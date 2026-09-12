@@ -1,0 +1,52 @@
+import SwiftUI
+
+struct PrivacyPolicyView: View {
+    var body: some View {
+        List {
+            Section {
+                Text("Akkhara Keyboard processes everything you type entirely on your device. It has no servers, makes no network requests, and requires no permissions.")
+            } header: {
+                Text("Akkhara Privacy Policy")
+            }
+
+            Section("What we collect") {
+                bullet("Nothing. Akkhara has no analytics, no telemetry, and no account.")
+                bullet("Keyboard input is processed on-device for suggestions and corrections, and never leaves the device.")
+                bullet("Words you add to the custom dictionary are stored on your device only.")
+            }
+
+            Section("Permissions") {
+                bullet("Akkhara does not request Full Access, so iOS never prompts you for it.")
+                bullet("Without Full Access, a keyboard extension cannot make network requests at all.")
+            }
+
+            Section("Differences from Khmerlang") {
+                bullet("Akkhara is a fork of Khmerlang Keyboard and uses its on-device suggestion engine unmodified.")
+                bullet("Khmerlang's optional cloud spell check was removed, along with the endpoint it called.")
+                bullet("Akkhara is not affiliated with Khmerlang and sends them nothing.")
+            }
+
+            Section("Source") {
+                Link(destination: URL(string: "https://github.com/khmerlang/Khmerlang-Keyboard-IOS")!) {
+                    Label("Upstream source (GPL-3.0)", systemImage: "chevron.left.forwardslash.chevron.right")
+                }
+            }
+        }
+        .navigationTitle("Privacy Policy")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func bullet(_ text: LocalizedStringKey) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text("•")
+            Text(text)
+        }
+        .padding(.vertical, 1)
+    }
+}
+
+#Preview {
+    NavigationStack {
+        PrivacyPolicyView()
+    }
+}

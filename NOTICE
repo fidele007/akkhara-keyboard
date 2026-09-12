@@ -1,0 +1,30 @@
+Akkhara Keyboard
+================
+
+This program is a modified version of Khmerlang Keyboard iOS:
+
+    https://github.com/khmerlang/Khmerlang-Keyboard-IOS
+
+Copyright (C) Khmerlang contributors.
+
+Licensed under the GNU General Public License v3.0. See LICENSE for the
+full text. As a derivative work, Akkhara Keyboard is also licensed under
+GPL-3.0.
+
+Modifications made in this fork
+-------------------------------
+
+- The Khmer alphabetic layout (normal and shift pages) was replaced with
+  the standard NiDA layout, as used by the Romdoul Khmer keyboard and as
+  previously shipped by Khmerlang's own Android app in
+  res/xml/old_khmer_qwerty.xml.
+- KeyboardLayouts.swift and KeyboardModels.swift were moved from
+  Khmerlang/ to AkkharaKit/ so the test target can compile them.
+- Bundle identifiers, App Group identifier, URL scheme, display names,
+  and the Xcode scheme were renamed to Akkhara.
+- Cloud spell-check was disabled: the api.khmerlang.com endpoint was
+  removed and the keyboard no longer requests Full Access.
+
+The suggestion engine -- the n-gram database, word segmentation, BK-tree
+fuzzy correction, and roman-to-Khmer transliteration -- is upstream's work,
+used unmodified.
