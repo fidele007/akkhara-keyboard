@@ -7,17 +7,29 @@ Akkhara is a fork of [Khmerlang Keyboard iOS](https://github.com/khmerlang/Khmer
 whose suggestion engine it uses unmodified. See [NOTICE](NOTICE) for the full
 list of modifications.
 
-## Download
+Akkhara is not distributed through any app store. Build it from source with
+the commands below. For upstream's shipped builds, see the
+[Khmerlang App Store listing](https://apps.apple.com/us/app/khmerlang-keyboard/id6792233688).
 
-- App Store: https://apps.apple.com/us/app/khmerlang-keyboard/id6792233688
-- Google Play (Android version): https://play.google.com/store/apps/details?id=com.rathanak.khmerroman
-- Android source: https://github.com/khmerlang/Khmerlang-Keyboard
+## Layout
 
-## Production Defaults
+Akkhara uses the standard NiDA Khmer layout rather than upstream's own
+arrangement. Shift gives each key its second character; long-press inserts the
+same character without switching pages.
 
-- Cloud spell check is opt-in by default.
-- Users must grant explicit consent before cloud spell check is enabled.
-- Keyboard still requires Full Access for cloud spell-check requests.
+|       | Unshifted             | Shifted               |
+| ----- | --------------------- | --------------------- |
+| Row 1 | ឆ ឹ េ រ ត យ ុ ិ ោ ផ | ឈ ឺ ែ ឬ ទ ួ ូ ី ៅ ភ |
+| Row 2 | ា ស ដ ថ ង ហ ្ ក ល    | ាំ ៃ ឌ ធ អ ះ ញ គ ឡ   |
+| Row 3 | ឋ ខ ច វ ប ន ម ់      | ឍ ឃ ជ េះ ព ណ ំ ៉     |
+
+## Privacy
+
+Akkhara runs entirely on-device.
+
+- No cloud spell check. Upstream's `api.khmerlang.com` endpoint is removed.
+- No Full Access. `RequestsOpenAccess` is `false`, so iOS never prompts for it.
+- Nothing you type leaves the device.
 
 ## Build
 
@@ -37,17 +49,14 @@ xcodebuild -scheme Akkhara -destination 'platform=iOS Simulator,name=iPhone 17' 
 - Hostable web page source: docs/privacy-policy.html
 - Markdown source: PRIVACY_POLICY.md
 
-To publish at your production URL:
-
-1. Upload docs/privacy-policy.html to your website as /ios-privacy.
-2. Verify https://www.khmerlang.com/ios-privacy is publicly accessible without login.
-3. Keep web content aligned with PRIVACY_POLICY.md and the in-app policy text.
+These are inherited from upstream and still describe cloud spell check, which
+Akkhara removes. They need rewriting before any public distribution.
 
 ## Release Checklist
 
-- Verify App Store privacy answers match actual keyboard data handling.
-- Verify cloud spell-check consent and disable paths in app and keyboard.
-- Verify Full Access messaging and fallback behavior.
+- Rewrite PRIVACY_POLICY.md and docs/privacy-policy.html: they still describe
+  cloud spell check, which this fork removed.
+- Resolve the GPL-3.0 / App Store question below before distributing.
 - Run release build and unit tests in CI.
 - Bump MARKETING_VERSION and CURRENT_PROJECT_VERSION.
 - Validate app + keyboard behavior on at least one older iOS version and one latest iOS version.
