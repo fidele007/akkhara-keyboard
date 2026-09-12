@@ -86,6 +86,11 @@
 			path = KhmerlangTests;
 			sourceTree = "<group>";
 		};
+		AAAA0001AAAA0001AAAA0001 /* AkkharaKit */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AkkharaKit;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -119,6 +124,7 @@
 				D9CDBB7D300280D400B82913 /* Khmerlang-Keyboard-IOS */,
 				D9CDBB8E300280F900B82913 /* Khmerlang */,
 				E1A0A002300280F900B82913 /* KhmerlangTests */,
+				AAAA0001AAAA0001AAAA0001 /* AkkharaKit */,
 				D9CDBB7C300280D400B82913 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -174,6 +180,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				D9CDBB8E300280F900B82913 /* Khmerlang */,
+				AAAA0001AAAA0001AAAA0001 /* AkkharaKit */,
 			);
 			name = Khmerlang;
 			packageProductDependencies = (
@@ -198,6 +205,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				E1A0A002300280F900B82913 /* KhmerlangTests */,
+				AAAA0001AAAA0001AAAA0001 /* AkkharaKit */,
 			);
 			name = KhmerlangTests;
 			packageProductDependencies = (
