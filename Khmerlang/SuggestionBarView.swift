@@ -50,7 +50,7 @@ final class SuggestionBarView: UIView {
     private func setupView() {
         backgroundColor = theme.background
 
-        logoButton.setImage(UIImage(named: "khmerlang-logo")?.withRenderingMode(.alwaysOriginal), for: .normal)
+        logoButton.setImage(UIImage(named: "akkhara-logo")?.withRenderingMode(.alwaysOriginal), for: .normal)
         logoButton.imageView?.contentMode = .scaleAspectFit
         logoButton.addTarget(self, action: #selector(logoTapped), for: .touchUpInside)
         logoButton.translatesAutoresizingMaskIntoConstraints = false
