@@ -1,6 +1,11 @@
-# Khmerlang Keyboard iOS
+# Akkhara Keyboard
 
-Khmerlang is an iOS app plus custom keyboard extension for Khmer + English typing.
+An iOS app plus custom keyboard extension for Khmer + English typing, using
+the standard NiDA Khmer layout.
+
+Akkhara is a fork of [Khmerlang Keyboard iOS](https://github.com/khmerlang/Khmerlang-Keyboard-IOS),
+whose suggestion engine it uses unmodified. See [NOTICE](NOTICE) for the full
+list of modifications.
 
 ## Download
 
@@ -17,13 +22,13 @@ Khmerlang is an iOS app plus custom keyboard extension for Khmer + English typin
 ## Build
 
 ```bash
-xcodebuild -scheme Khmerlang-Keyboard-IOS -configuration Release -sdk iphonesimulator build
+xcodebuild -scheme Akkhara -configuration Release -sdk iphonesimulator build
 ```
 
 ## Test
 
 ```bash
-xcodebuild -scheme Khmerlang-Keyboard-IOS -destination 'platform=iOS Simulator,name=iPhone 17' test
+xcodebuild -scheme Akkhara -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 
 ## Privacy Policy Page
