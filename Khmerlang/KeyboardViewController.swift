@@ -551,11 +551,11 @@ extension KeyboardViewController: SpellCheckPanelViewDelegate {
         spellCheckPanel = panel
 
         guard SharedStore.spellCheckEnabled && SharedStore.spellCheckConsentGranted else {
-            panel.show(message: "Cloud spell check is disabled.\nEnable it in the Khmerlang app first.")
+            panel.show(message: "Cloud spell check is disabled.\nEnable it in the Akkhara app first.")
             return
         }
         guard hasFullAccess else {
-            panel.show(message: "Spell check needs Full Access.\nEnable it in Settings › General › Keyboard › Keyboards › Khmerlang.")
+            panel.show(message: "Spell check needs Full Access.\nEnable it in Settings › General › Keyboard › Keyboards › Akkhara.")
             return
         }
         let text = textDocumentProxy.documentContextBeforeInput ?? ""

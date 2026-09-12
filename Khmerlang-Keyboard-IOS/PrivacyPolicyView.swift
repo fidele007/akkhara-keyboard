@@ -4,53 +4,31 @@ struct PrivacyPolicyView: View {
     var body: some View {
         List {
             Section {
-                Text("Effective date: July 12, 2026")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Text("Khmerlang Keyboard is designed to process typing locally on your device whenever possible. Cloud spell check is optional and disabled by default.")
+                Text("Akkhara Keyboard processes everything you type entirely on your device. It has no servers, makes no network requests, and requires no permissions.")
             } header: {
-                Text("Khmerlang Privacy Policy")
+                Text("Akkhara Privacy Policy")
             }
 
             Section("What we collect") {
-                bullet("Keyboard input is processed on-device for local suggestions and corrections.")
-                bullet("If you enable cloud spell check, text before your cursor is sent to Khmerlang servers to return spelling suggestions.")
-                bullet("If you pick a cloud suggestion, we may send the original word and selected suggestion to improve ranking quality.")
-            }
-
-            Section("What we do not collect") {
-                bullet("We do not require account sign-in to use the keyboard.")
-                bullet("Cloud spell check is not active unless you explicitly consent and enable it in the app.")
-                bullet("If cloud spell check is disabled, typed text is not sent to Khmerlang servers.")
+                bullet("Nothing. Akkhara has no analytics, no telemetry, and no account.")
+                bullet("Keyboard input is processed on-device for suggestions and corrections, and never leaves the device.")
+                bullet("Words you add to the custom dictionary are stored on your device only.")
             }
 
             Section("Permissions") {
-                bullet("Full Access is required only for cloud spell-check network requests.")
-                bullet("Without Full Access, cloud spell check cannot run and the keyboard continues with local features.")
+                bullet("Akkhara does not request Full Access, so iOS never prompts you for it.")
+                bullet("Without Full Access, a keyboard extension cannot make network requests at all.")
             }
 
-            Section("Data use and retention") {
-                bullet("Cloud spell-check requests are used to generate spelling suggestions.")
-                bullet("Selection feedback may be used to improve suggestion ranking.")
-                bullet("We retain only the minimum operational data needed to run and improve the service.")
+            Section("Differences from Khmerlang") {
+                bullet("Akkhara is a fork of Khmerlang Keyboard and uses its on-device suggestion engine unmodified.")
+                bullet("Khmerlang's optional cloud spell check was removed, along with the endpoint it called.")
+                bullet("Akkhara is not affiliated with Khmerlang and sends them nothing.")
             }
 
-            Section("Security") {
-                bullet("Network communication uses HTTPS.")
-                bullet("We apply reasonable safeguards to protect data in transit and at rest.")
-            }
-
-            Section("Your choices") {
-                bullet("You can disable cloud spell check at any time in this app.")
-                bullet("You can revoke keyboard Full Access in iOS Settings at any time.")
-            }
-
-            Section("Contact") {
-                Link(destination: URL(string: "https://www.khmerlang.com/ios-privacy")!) {
-                    Label("Hosted privacy policy page", systemImage: "globe")
-                }
-                Link(destination: URL(string: "mailto:privacy@khmerlang.com")!) {
-                    Label("privacy@khmerlang.com", systemImage: "envelope")
+            Section("Source") {
+                Link(destination: URL(string: "https://github.com/khmerlang/Khmerlang-Keyboard-IOS")!) {
+                    Label("Upstream source (GPL-3.0)", systemImage: "chevron.left.forwardslash.chevron.right")
                 }
             }
         }

@@ -60,7 +60,7 @@ final class SpellCheckClient {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 12
         // The API's WAF rejects some default agents; identify ourselves.
-        config.httpAdditionalHeaders = ["User-Agent": "Khmerlang-Keyboard-iOS/1.0"]
+        config.httpAdditionalHeaders = ["User-Agent": "Akkhara-Keyboard-iOS/1.0"]
         session = URLSession(configuration: config)
     }
 

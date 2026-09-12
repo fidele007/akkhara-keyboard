@@ -38,7 +38,7 @@ final class SpellCheckPanelView: UIView {
     private func setupView() {
         backgroundColor = theme.background
 
-        titleLabel.text = "Khmerlang Spell Check"
+        titleLabel.text = "Akkhara Spell Check"
         titleLabel.font = .systemFont(ofSize: 15, weight: .semibold)
         titleLabel.textColor = theme.keyText
         titleLabel.translatesAutoresizingMaskIntoConstraints = false

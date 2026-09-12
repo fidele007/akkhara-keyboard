@@ -22,7 +22,7 @@ struct ContentView: View {
             List {
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Khmerlang Keyboard")
+                        Text("Akkhara Keyboard")
                             .font(.title2).bold()
                         Text("A modern Khmer + English keyboard.")
                             .foregroundStyle(.secondary)
@@ -40,8 +40,8 @@ struct ContentView: View {
 
                 Section("Enable the keyboard") {
                     stepRow(1, "Open Settings › General › Keyboard › Keyboards.")
-                    stepRow(2, "Tap “Add New Keyboard…” and choose Khmerlang.")
-                    stepRow(3, "In any app, tap the 🌐 globe key to switch to Khmerlang.")
+                    stepRow(2, "Tap “Add New Keyboard…” and choose Akkhara.")
+                    stepRow(3, "In any app, tap the 🌐 globe key to switch to Akkhara.")
                 }
 
                 Section("Try it out") {
@@ -75,33 +75,15 @@ struct ContentView: View {
                 }
 
                 Section {
-                    Toggle("I consent to cloud spell check", isOn: $cloudSpellCheckConsent)
-                        .onChange(of: cloudSpellCheckConsent) { value in
-                            SharedStore.spellCheckConsentGranted = value
-                            if !value {
-                                cloudSpellCheckEnabled = false
-                                SharedStore.spellCheckEnabled = false
-                            }
-                        }
-                    Toggle("Enable cloud spell check in keyboard", isOn: $cloudSpellCheckEnabled)
-                        .disabled(!cloudSpellCheckConsent)
-                        .onChange(of: cloudSpellCheckEnabled) { value in
-                            if value, !cloudSpellCheckConsent {
-                                cloudSpellCheckEnabled = false
-                                SharedStore.spellCheckEnabled = false
-                            } else {
-                                SharedStore.spellCheckEnabled = value
-                            }
-                        }
                     NavigationLink {
                         PrivacyPolicyView()
                     } label: {
                         Label("Privacy policy", systemImage: "lock.doc")
                     }
                 } header: {
-                    Text("Cloud spell check")
+                    Text("Privacy")
                 } footer: {
-                    Text("When enabled, typed text before the cursor is sent to Khmerlang servers to return spelling suggestions. This requires Full Access for the keyboard extension.")
+                    Text("Akkhara runs entirely on your device. Nothing you type is sent anywhere.")
                 }
 
                 Section("Tips") {
@@ -110,19 +92,20 @@ struct ContentView: View {
                     Label("Tap ១២៣ / ?123 for symbols and numbers.", systemImage: "number")
                 }
 
-                Section("About") {
+                Section {
+                    Link(destination: URL(string: "https://github.com/khmerlang/Khmerlang-Keyboard-IOS")!) {
+                        Label("Khmerlang Keyboard iOS", systemImage: "chevron.left.forwardslash.chevron.right")
+                    }
                     Link(destination: URL(string: "https://www.khmerlang.com")!) {
                         Label("khmerlang.com", systemImage: "globe")
                     }
-                    Link(destination: URL(string: "https://github.com/khmerlang")!) {
-                        Label("GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
-                    }
-                    Link(destination: URL(string: "https://web.facebook.com/khmerlang.official")!) {
-                        Label("Facebook", systemImage: "person.2")
-                    }
+                } header: {
+                    Text("Based on")
+                } footer: {
+                    Text("Akkhara is a fork of Khmerlang Keyboard, licensed under GPL-3.0, and uses its suggestion engine unmodified.")
                 }
             }
-            .navigationTitle("Khmerlang")
+            .navigationTitle("Akkhara")
         }
     }
 
