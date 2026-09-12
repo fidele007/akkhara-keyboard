@@ -1,0 +1,9 @@
+# App Store binaries used for reference analysis only
+*.ipa
+
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.DS_Store
