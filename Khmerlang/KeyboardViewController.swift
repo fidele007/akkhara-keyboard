@@ -496,7 +496,7 @@ extension KeyboardViewController: KeyButtonDelegate {
     /// `openViaHostApplication(_:)` and both calls to it below — the official
     /// `extensionContext.open` path stays and the button degrades gracefully.
     private func openContainingApp() {
-        guard hasFullAccess, let url = URL(string: "khmerlang://") else { return }
+        guard hasFullAccess, let url = URL(string: "akkhara://") else { return }
         if let context = extensionContext {
             context.open(url) { [weak self] success in
                 if !success {
