@@ -36,6 +36,15 @@ enum KeyboardLayouts {
         Key(label: "", action: .backspace, width: 15, icon: "delete.left",
             isSpecial: true, isRepeatable: true)
     }
+
+    // Narrow variants for the Khmer rows, which carry one more character key
+    // than the English rows: 10 + 8 x 10 + 10 = 100.
+    private static var narrowShiftKey: Key { fn(.shift, icon: "shift", w: 10) }
+    private static var narrowUnshiftKey: Key { fn(.unshift, icon: "shift.fill", w: 10) }
+    private static var narrowDeleteKey: Key {
+        Key(label: "", action: .backspace, width: 10, icon: "delete.left",
+            isSpecial: true, isRepeatable: true)
+    }
     private static var modeChangeKey: Key { fn(.modeChange, icon: "arrow.left.arrow.right", w: 10) }
     private static var globeKey: Key { fn(.nextKeyboard, icon: "gearshape", w: 10) }
     private static var returnKey: Key { fn(.enter, icon: "return", w: 15) }
@@ -61,29 +70,34 @@ enum KeyboardLayouts {
         }
     }
 
-    // MARK: - Khmer: normal (khmer_qwerty.xml)
+    // MARK: - Khmer: normal (NiDA - Android old_khmer_qwerty.xml)
 
     private static var khmerNormal: KeyboardGrid {
         [
-            [c("ំ", sub: "៌"), c("េ", sub: "ោះ"), c("ែ", sub: "ឯ"), c("រ", sub: "ឫ"),
-             c("ត", sub: "ឥ"), c("យ", sub: "ឧ"), c("ុ", sub: "ុំ"), c("ិ", sub: "័"),
-             c("ី", sub: "៍"), c("់", sub: "៉")],
-            [c("ា", sub: "ាំ"), c("ៃ", sub: "៏"), c("ស"), c("ដ"), c("ង"),
-             c("ទ", sub: "ឦ"), c("្", sub: "៊"), c("ញ"), c("ក", sub: "៖"), c("ល", sub: "ៗ")],
-            [shiftKey, c("ើ", sub: "ុះ"), c("ច", sub: "ិះ"), c("ជ", sub: "ៈ"),
-             c("ព", sub: "ឭ"), c("ប", sub: "ឪ"), c("ន", sub: "ឰ"), c("ម", sub: "ឭ"), deleteKey],
+            [c("ឆ", sub: "ឈ"), c("ឹ", sub: "ឺ"), c("េ", sub: "ែ"), c("រ", sub: "ឬ"),
+             c("ត", sub: "ទ"), c("យ", sub: "ួ"), c("ុ", sub: "ូ"), c("ិ", sub: "ី"),
+             c("ោ", sub: "ៅ"), c("ផ", sub: "ភ")],
+            [c("ា", sub: "ាំ"), c("ស", sub: "ៃ"), c("ដ", sub: "ឌ"), c("ថ", sub: "ធ"),
+             c("ង", sub: "អ"), c("ហ", sub: "ះ"), c("្", sub: "ញ"), c("ក", sub: "គ"),
+             c("ល", sub: "ឡ")],
+            [narrowShiftKey,
+             c("ឋ", sub: "ឍ"), c("ខ", sub: "ឃ"), c("ច", sub: "ជ"), c("វ", sub: "េះ"),
+             c("ប", sub: "ព"), c("ន", sub: "ណ"), c("ម", sub: "ំ"), c("់", sub: "៉"),
+             narrowDeleteKey],
             [fn(.symbols, label: "១២៣", w: 15, fontScale: 0.6), modeChangeKey, globeKey,
              spaceKey(.khmer), c("។", sub: "៕", w: 10), returnKey]
         ]
     }
 
-    // MARK: - Khmer: shift (khmer_qwerty_shift.xml)
+    // MARK: - Khmer: shift (NiDA - Android old_khmer_qwerty_shift.xml)
 
     private static var khmerShift: KeyboardGrid {
         [
-            [c("ឈ"), c("ឆ"), c("ឹ"), c("ឺ"), c("ួ"), c("ូ"), c("ោ"), c("ៅ"), c("ភ"), c("ផ")],
-            [c("ៀ"), c("ឿ"), c("ឌ"), c("ធ"), c("ថ"), c("អ"), c("ះ"), c("ហ"), c("គ"), c("ឡ")],
-            [unshiftKey, c("ឋ"), c("ឍ"), c("ខ"), c("ឃ"), c("វ"), c("ណ"), c("ឲ"), deleteKey],
+            [c("ឈ"), c("ឺ"), c("ែ"), c("ឬ"), c("ទ"), c("ួ"), c("ូ"), c("ី"), c("ៅ"), c("ភ")],
+            [c("ាំ"), c("ៃ"), c("ឌ"), c("ធ"), c("អ"), c("ះ"), c("ញ"), c("គ"), c("ឡ")],
+            [narrowUnshiftKey,
+             c("ឍ"), c("ឃ"), c("ជ"), c("េះ"), c("ព"), c("ណ"), c("ំ"), c("៉"),
+             narrowDeleteKey],
             [fn(.symbols, label: "១២៣", w: 15, fontScale: 0.6), modeChangeKey, globeKey,
              spaceKey(.khmer), c("?", w: 10), returnKey]
         ]
