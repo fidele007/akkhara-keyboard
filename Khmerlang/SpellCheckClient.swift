@@ -51,7 +51,10 @@ final class SpellCheckClient {
     static let shared = SpellCheckClient()
 
     private let session: URLSession
-    private let base = URL(string: "https://api.khmerlang.com")!
+    /// No cloud spell-check backend is configured for this fork. Upstream
+    /// pointed this at Khmerlang's servers, which are not ours to call.
+    /// Set a URL here to re-enable the feature against your own service.
+    private let base: URL? = nil
 
     private init() {
         let config = URLSessionConfiguration.ephemeral
@@ -71,6 +74,10 @@ final class SpellCheckClient {
         }
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             finish(.failure(.emptyText))
+            return
+        }
+        guard let base else {
+            finish(.success([]))
             return
         }
         var request = URLRequest(url: base.appendingPathComponent("v1/spelling-check"))
@@ -96,6 +103,7 @@ final class SpellCheckClient {
     /// /v2/words/selection telemetry that improves the service's ranking).
     func logSelection(word: String, selected: String) {
         struct SelectionRequest: Encodable { let word: String; let selected: String }
+        guard let base else { return }
         var request = URLRequest(url: base.appendingPathComponent("v2/words/selection"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

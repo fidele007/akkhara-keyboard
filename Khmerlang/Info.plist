@@ -15,7 +15,7 @@
 			<key>PrimaryLanguage</key>
 			<string>km</string>
 			<key>RequestsOpenAccess</key>
-			<true/>
+			<false/>
 		</dict>
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.keyboard-service</string>

@@ -27,4 +27,18 @@ final class KeyboardLogicTests: XCTestCase {
         XCTAssertTrue(SharedStore.spellCheckConsentGranted)
         XCTAssertTrue(SharedStore.spellCheckEnabled)
     }
+
+    /// A fork must not transmit keystrokes to Khmerlang's servers.
+    func testNoKhmerlangEndpointRemainsInTheKeyboardSource() throws {
+        let source = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // KhmerlangTests/
+            .deletingLastPathComponent()      // repo root
+            .appendingPathComponent("Khmerlang/SpellCheckClient.swift")
+
+        let text = try String(contentsOf: source, encoding: .utf8)
+        XCTAssertFalse(
+            text.contains("api.khmerlang.com"),
+            "SpellCheckClient still points at Khmerlang's servers"
+        )
+    }
 }
