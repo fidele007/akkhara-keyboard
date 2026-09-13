@@ -1,0 +1,105 @@
+//
+//  SwipePath.swift
+//  Khmerlang
+//
+//  Polyline geometry for swipe decoding: resampling a touch path to a fixed
+//  number of points and measuring how far two such paths are from each other.
+//
+//  Deliberately free of UIKit and of any state — every function here is a
+//  function of its arguments, so the decoder's geometry is unit-testable
+//  without a keyboard, a simulator, or a database.
+//
+
+import CoreGraphics
+import Foundation
+
+enum SwipePath {
+
+    /// Points every path is reduced to before comparison. Two paths can only
+    /// be compared once both are resampled to this count.
+    static let sampleCount = 32
+
+    static func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat {
+        hypot(a.x - b.x, a.y - b.y)
+    }
+
+    /// Total arc length walked along `points`.
+    static func length(of points: [CGPoint]) -> CGFloat {
+        guard points.count > 1 else { return 0 }
+        return zip(points, points.dropFirst()).reduce(0) { $0 + distance($1.0, $1.1) }
+    }
+
+    /// Resample to exactly `count` points spaced uniformly along the path's arc
+    /// length. Both endpoints are preserved exactly, so a decoded word's first
+    /// and last key stay anchored to where the finger actually started and
+    /// stopped — which is what the decoder's pruning relies on.
+    static func resample(_ points: [CGPoint], to count: Int = sampleCount) -> [CGPoint] {
+        guard count > 0, let first = points.first, let last = points.last else { return [] }
+        guard count > 1 else { return [first] }
+
+        let total = length(of: points)
+        // A stationary touch has no arc length to walk; every sample is the
+        // same point. Guards the division below.
+        guard total > 0 else { return Array(repeating: first, count: count) }
+
+        let step = total / CGFloat(count - 1)
+        var output: [CGPoint] = [first]
+        var current = first
+        var index = 1
+        var carried: CGFloat = 0   // arc length banked toward the next sample
+
+        while index < points.count && output.count < count {
+            let next = points[index]
+            let segment = distance(current, next)
+            if carried + segment >= step {
+                let t = (step - carried) / segment
+                let sample = CGPoint(x: current.x + t * (next.x - current.x),
+                                     y: current.y + t * (next.y - current.y))
+                output.append(sample)
+                current = sample
+                carried = 0
+            } else {
+                carried += segment
+                current = next
+                index += 1
+            }
+        }
+
+        // Floating-point drift can leave the output a sample or two short.
+        while output.count < count { output.append(last) }
+        // Pin the final sample: the drift above must never move the endpoint.
+        output[count - 1] = last
+        return output
+    }
+
+    /// Mean point-to-point distance between two equal-length resampled paths,
+    /// in whatever coordinate space they were sampled in.
+    ///
+    /// Mismatched lengths return `.greatestFiniteMagnitude` rather than
+    /// trapping: the decoder scores this against every candidate, and one
+    /// malformed template must lose, not crash the keyboard.
+    static func locationDistance(_ a: [CGPoint], _ b: [CGPoint]) -> CGFloat {
+        guard a.count == b.count, !a.isEmpty else { return .greatestFiniteMagnitude }
+        return zip(a, b).reduce(0) { $0 + distance($1.0, $1.1) } / CGFloat(a.count)
+    }
+
+    /// Translate the centroid to the origin and scale to unit RMS radius, so
+    /// two paths of the same shape drawn at different places and sizes compare
+    /// equal.
+    static func normalized(_ points: [CGPoint]) -> [CGPoint] {
+        guard !points.isEmpty else { return [] }
+        let n = CGFloat(points.count)
+        let cx = points.reduce(0) { $0 + $1.x } / n
+        let cy = points.reduce(0) { $0 + $1.y } / n
+        let centred = points.map { CGPoint(x: $0.x - cx, y: $0.y - cy) }
+        let rms = sqrt(centred.reduce(0) { $0 + $1.x * $1.x + $1.y * $1.y } / n)
+        guard rms > 0 else { return centred }
+        return centred.map { CGPoint(x: $0.x / rms, y: $0.y / rms) }
+    }
+
+    /// Location distance after normalising both paths: a scale- and
+    /// translation-invariant comparison of shape alone.
+    static func shapeDistance(_ a: [CGPoint], _ b: [CGPoint]) -> CGFloat {
+        locationDistance(normalized(a), normalized(b))
+    }
+}

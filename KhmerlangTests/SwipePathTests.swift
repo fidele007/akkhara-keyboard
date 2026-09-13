@@ -1,0 +1,71 @@
+import XCTest
+
+final class SwipePathTests: XCTestCase {
+
+    private let accuracy: CGFloat = 0.0001
+
+    // MARK: - resample
+
+    func testResampleReturnsExactlyTheRequestedPointCount() {
+        let line = [CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0)]
+        XCTAssertEqual(SwipePath.resample(line, to: 32).count, 32)
+        XCTAssertEqual(SwipePath.resample(line, to: 2).count, 2)
+    }
+
+    func testResamplePreservesEndpoints() {
+        let path = [CGPoint(x: 3, y: 7), CGPoint(x: 40, y: 2), CGPoint(x: 90, y: 55)]
+        let out = SwipePath.resample(path, to: 16)
+        XCTAssertEqual(out.first!.x, 3, accuracy: accuracy)
+        XCTAssertEqual(out.first!.y, 7, accuracy: accuracy)
+        XCTAssertEqual(out.last!.x, 90, accuracy: accuracy)
+        XCTAssertEqual(out.last!.y, 55, accuracy: accuracy)
+    }
+
+    func testResampleSpacesPointsUniformlyAlongAStraightLine() {
+        let out = SwipePath.resample([CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0)], to: 11)
+        for (index, point) in out.enumerated() {
+            XCTAssertEqual(point.x, CGFloat(index) * 10, accuracy: 0.001, "point \(index)")
+            XCTAssertEqual(point.y, 0, accuracy: 0.001)
+        }
+    }
+
+    func testResampleOfAnLShapedPathPutsTheMidSampleAtTheCorner() {
+        // Two equal 50-unit legs; the 3rd of 5 samples lands exactly on the bend.
+        let out = SwipePath.resample([CGPoint(x: 0, y: 0), CGPoint(x: 50, y: 0), CGPoint(x: 50, y: 50)], to: 5)
+        XCTAssertEqual(out[2].x, 50, accuracy: 0.001)
+        XCTAssertEqual(out[2].y, 0, accuracy: 0.001)
+    }
+
+    func testResampleHandlesDegenerateInput() {
+        XCTAssertTrue(SwipePath.resample([], to: 8).isEmpty)
+        let single = SwipePath.resample([CGPoint(x: 5, y: 5)], to: 8)
+        XCTAssertEqual(single.count, 8)
+        XCTAssertTrue(single.allSatisfy { $0 == CGPoint(x: 5, y: 5) })
+        // A zero-length path (all points identical) must not divide by zero.
+        let stationary = SwipePath.resample(Array(repeating: CGPoint(x: 2, y: 2), count: 4), to: 8)
+        XCTAssertEqual(stationary.count, 8)
+    }
+
+    // MARK: - distances
+
+    func testLocationDistanceIsZeroForIdenticalPathsAndPositiveOtherwise() {
+        let a = SwipePath.resample([CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0)], to: 32)
+        let b = SwipePath.resample([CGPoint(x: 0, y: 20), CGPoint(x: 100, y: 20)], to: 32)
+        XCTAssertEqual(SwipePath.locationDistance(a, a), 0, accuracy: accuracy)
+        XCTAssertEqual(SwipePath.locationDistance(a, b), 20, accuracy: 0.001)
+    }
+
+    func testShapeDistanceIgnoresTranslationAndScale() {
+        let small = SwipePath.resample([CGPoint(x: 0, y: 0), CGPoint(x: 10, y: 0), CGPoint(x: 10, y: 10)], to: 32)
+        let large = SwipePath.resample([CGPoint(x: 500, y: 300), CGPoint(x: 600, y: 300), CGPoint(x: 600, y: 400)], to: 32)
+        XCTAssertEqual(SwipePath.shapeDistance(small, large), 0, accuracy: 0.001)
+        // …but location distance must still see them as far apart.
+        XCTAssertGreaterThan(SwipePath.locationDistance(small, large), 100)
+    }
+
+    func testDistanceBetweenMismatchedLengthsIsRejectedNotCrashing() {
+        let a = [CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 1)]
+        let b = [CGPoint(x: 0, y: 0)]
+        XCTAssertEqual(SwipePath.locationDistance(a, b), .greatestFiniteMagnitude)
+    }
+}
