@@ -1,4 +1,5 @@
 import XCTest
+import SQLite3
 
 /// Decoding is verified by SYNTHETIC ROUND-TRIP: build the ideal path for a
 /// known word from its key centres, perturb it the way a finger would, and
@@ -119,5 +120,106 @@ final class SwipeDecoderTests: XCTestCase {
         let decoder = makeDecoder(words: [("cat", 1)])
         XCTAssertTrue(decoder.decode(path: []).isEmpty)
         XCTAssertTrue(decoder.decode(path: [CGPoint(x: 5, y: 5)]).isEmpty)
+    }
+
+    // MARK: - The real thing
+
+    /// Key centres for a real grid, mirroring KeyboardView.layoutSubviews:
+    /// rows share the height equally, each key takes its `width` percent, and
+    /// a row that does not fill the width is centred.
+    private func realCentres(_ grid: KeyboardGrid, size: CGSize) -> [CGPoint] {
+        var centres: [CGPoint] = []
+        let rowHeight = size.height / CGFloat(grid.count)
+        for (rowIndex, row) in grid.enumerated() {
+            let total = row.reduce(0) { $0 + $1.width }
+            var x = size.width * (max(0, 100 - total) / 100) / 2
+            let y = CGFloat(rowIndex) * rowHeight + rowHeight / 2
+            for key in row {
+                let width = size.width * (key.width / 100)
+                if SwipeLexicon.isCharacterKey(key) {
+                    centres.append(CGPoint(x: x + width / 2, y: y))
+                }
+                x += width
+            }
+        }
+        return centres
+    }
+
+    /// Top-1 / top-3 over the SHIPPED Khmer lexicon, on the real NiDA
+    /// geometry, bucketed by key-sequence length.
+    ///
+    /// The synthetic sweep above is too easy to be evidence — eight words with
+    /// distinct endpoints are near-unlosable. This is the number that decides
+    /// whether swipe can ship on by default, and it is bucketed by length
+    /// because the spec's stated risk is specifically that LONG Khmer words
+    /// (p95 key-sequence length 11, about double an English word) degrade
+    /// under template scoring. An aggregate would hide exactly that.
+    func testAccuracyOverTheShippedKhmerLexicon() throws {
+        let path = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Khmerlang/khmerlang.sqlite")
+        var db: OpaquePointer?
+        try XCTSkipUnless(sqlite3_open_v2(path.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
+                          "khmerlang.sqlite not readable")
+        defer { sqlite3_close(db) }
+
+        let grid = KeyboardLayouts.grid(language: .khmer, page: .normal)
+        var lexicon = SwipeLexicon(grid: grid)
+        var ranked: [(word: String, count: Int)] = []
+
+        var stmt: OpaquePointer?
+        let sql = """
+            SELECT keyword, count FROM ngram
+            WHERE gram = 1 AND lang = 0 AND keyword != '<s>' ORDER BY count DESC
+            """
+        XCTAssertEqual(sqlite3_prepare_v2(db, sql, -1, &stmt, nil), SQLITE_OK)
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            guard let raw = sqlite3_column_text(stmt, 0) else { continue }
+            let word = String(cString: raw)
+            let count = Int(sqlite3_column_int(stmt, 1))
+            lexicon.insert(word: word, count: count)
+            if ranked.count < 4000, lexicon.keySequence(of: word) != nil {
+                ranked.append((word, count))
+            }
+        }
+        sqlite3_finalize(stmt)
+
+        // Portrait key grid: 402pt wide, the controller's 244pt key height.
+        let decoder = SwipeDecoder(lexicon: lexicon,
+                                   keyCentres: realCentres(grid, size: CGSize(width: 402, height: 244)))
+
+        // Every 8th of the 4000 commonest swipeable words: deterministic, and
+        // weighted toward words people actually type.
+        let sample = stride(from: 0, to: min(4000, ranked.count), by: 8).map { ranked[$0] }
+        var byLength: [Int: (top1: Int, top3: Int, total: Int)] = [:]
+        var seed: UInt64 = 20260913
+
+        for (word, _) in sample {
+            let keys = decoder.lexicon.keySequence(of: word)!
+            let noisy = perturb(decoder.template(for: keys), amplitude: 0.25, seed: seed)
+            seed &+= 7919
+            let out = decoder.decode(path: noisy, limit: 3)
+            var bucket = byLength[keys.count] ?? (0, 0, 0)
+            bucket.total += 1
+            if out.first == word { bucket.top1 += 1 }
+            if out.contains(word) { bucket.top3 += 1 }
+            byLength[keys.count] = bucket
+        }
+
+        var t1 = 0, t3 = 0, n = 0
+        print("=== swipe accuracy, shipped Khmer lexicon, jitter 0.25 ===")
+        for (length, b) in byLength.sorted(by: { $0.key < $1.key }) {
+            print(String(format: "  keys %2d  n=%4d  top-1 %5.1f%%  top-3 %5.1f%%",
+                         length, b.total,
+                         100.0 * Double(b.top1) / Double(b.total),
+                         100.0 * Double(b.top3) / Double(b.total)))
+            t1 += b.top1; t3 += b.top3; n += b.total
+        }
+        print(String(format: "  OVERALL  n=%4d  top-1 %5.1f%%  top-3 %5.1f%%",
+                     n, 100.0 * Double(t1) / Double(n), 100.0 * Double(t3) / Double(n)))
+
+        XCTAssertGreaterThan(n, 100, "sample too small to mean anything")
+        XCTAssertGreaterThan(Double(t3) / Double(n), 0.5,
+                             "top-3 below 50% on real words — ranking is not working")
     }
 }

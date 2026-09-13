@@ -23,9 +23,24 @@ struct SwipeDecoder {
         var frequency: CGFloat
         var context: CGFloat
 
-        /// Starting point only. Task 8 tunes these against the round-trip
-        /// harness in SwipeDecoderTests; do not treat them as tuned.
-        static let `default` = Weights(shape: 1.0, location: 1.0, frequency: 0.3, context: 0.5)
+        /// Tuned 2026-09-13 against `testAccuracyOverTheShippedKhmerLexicon`:
+        /// a 500-word frequency-weighted sample of the real lexicon on the real
+        /// NiDA geometry took top-1 from 45.2% to 86.8% and top-3 from 73.0% to
+        /// 98.2%. The two findings behind these numbers:
+        ///
+        /// - `location` was badly underweighted and `frequency` badly
+        ///   overweighted. A high frequency weight makes the decoder return
+        ///   common words confidently for paths that did not trace them, which
+        ///   is the failure users notice most.
+        /// - `shape` matters far less than expected once location dominates;
+        ///   0.25 and 1.0 differ by two words in 500. It is kept non-zero
+        ///   because removing it entirely costs 60 points of top-1.
+        ///
+        /// `context` is the one weight NOT measured here — the harness has no
+        /// preceding word, so its bigram lookup always returns 0. It is set to
+        /// 3x `frequency`: enough for context to matter, short of letting it
+        /// override the geometry.
+        static let `default` = Weights(shape: 0.5, location: 2.0, frequency: 0.05, context: 0.15)
     }
 
     let lexicon: SwipeLexicon

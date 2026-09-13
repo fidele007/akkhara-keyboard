@@ -274,16 +274,82 @@ an accuracy number that justifies flipping it — the gesture changes how every
 drag on the keyboard behaves, and shipping it on by default before it is
 measured would be a regression risk for ordinary typing.
 
-## 11. Open risks
+## 11. Measured outcome
 
-- **Decode accuracy on Khmer is unmeasured until §9 runs.** The lexicon
-  statistics are strong, but they bound *disambiguation*, not the geometry of
-  real human swipes. If synthetic top-3 accuracy is poor, the fallback is to
-  make swipe fill the bar without auto-inserting (the alternative commit model
-  considered and set aside).
-- **Long Khmer words produce long, self-intersecting paths.** p95 key-sequence
-  length is 11, roughly double a typical English word. Template scoring
-  degrades as paths grow; the §9 harness should report accuracy bucketed by
-  word length so this is visible rather than assumed.
-- **The 17.6% of words swipe cannot reach** stay tap-only. Users will not know
-  which words those are. Phase 2 (§8) reduces this to 3.5%.
+Implemented 2026-09-13. `testAccuracyOverTheShippedKhmerLexicon` decodes a
+500-word frequency-weighted sample of the real 18,611-word swipeable lexicon,
+on the real NiDA geometry, with seeded jitter at 0.25 of key width:
+
+| key-sequence length | n | top-1 | top-3 |
+| --- | --- | --- | --- |
+| 2 | 41 | 73.2% | 95.1% |
+| 3 | 92 | 75.0% | 97.8% |
+| 4 | 71 | 88.7% | 97.2% |
+| 5 | 123 | 91.1% | 99.2% |
+| 6 | 95 | 90.5% | 98.9% |
+| 7 | 25 | 88.0% | 96.0% |
+| 8 | 28 | 96.4% | 100% |
+| 9+ | 25 | 100% | 100% |
+| **overall** | **500** | **86.8%** | **98.2%** |
+
+Tuned weights: `shape 0.5, location 2.0, frequency 0.05, context 0.15`,
+up from an untuned `1.0 / 1.0 / 0.3 / 0.5` that scored 45.2% / 73.0%.
+
+### The §11 long-word risk was wrong, in direction
+
+This spec predicted that long Khmer words would decode worst, because p95
+key-sequence length is 11 and template scoring degrades on long paths. The
+measurement says the **opposite**: accuracy rises monotonically with length,
+and the hard case is two- and three-key words at 73-75% top-1.
+
+In hindsight it is obvious. A long path is a distinctive shape that few words
+share; a two-key path is a short stroke between two points, and many words
+share those endpoints. The prediction confused path *length* with path
+*ambiguity*.
+
+Nothing in the design needed to change — the fix was weight tuning, not
+architecture — but the bucketing that exposed it was worth building.
+
+### What the tuning revealed
+
+- **`location` was underweighted and `frequency` overweighted** by roughly an
+  order of magnitude each. A high frequency weight returns common words
+  confidently for paths that did not trace them, which is the failure users
+  notice most. This alone accounts for most of the 45% → 87% gain.
+- **`shape` matters far less than expected** once location dominates: 0.25 and
+  1.0 differ by two words in 500. It stays non-zero because removing it
+  entirely costs 60 points of top-1.
+- **`context` is unmeasured.** The harness has no preceding word, so its
+  bigram lookup always returns 0. Set to 3x `frequency` by reasoning, not
+  measurement — enough to matter, short of overriding geometry.
+
+### Defect found by manual verification
+
+A swipe whose finger dwells on the first key past the 0.35s long-press delay
+typed the sub-label and lost the entire gesture — a wrong character, silently.
+People rest a finger before gliding, so this was not an edge case. Promotion
+now survives a fired long-press and retracts what it inserted. That in turn
+exposed a second bug: retraction was a single `deleteBackward()`, but a
+sub-label can be two scalars (ាំ, េះ), so it now goes through `TextReplacer`
+with an explicit scalar count.
+
+Neither was reachable from the unit tests — `KeyButton` lives in `Khmerlang/`,
+outside the test target — which is worth remembering as the limit of §9's
+coverage.
+
+## 12. Remaining risks
+
+- **The 86.8% is synthetic.** Seeded Gaussian jitter is not a human finger:
+  real paths have correlated noise, overshoot, and curvature that this model
+  does not reproduce. The number justifies confidence in the *algorithm*, not
+  a claim about real-world accuracy. **`SharedStore.swipeEnabled` therefore
+  stays off by default** pending real-use feedback; flipping it is a product
+  decision, not one the harness can make.
+- **Two-key words at 73.2% top-1** are the weak spot. Mitigated by 95.1%
+  top-3 and one-tap correction from the bar, and by these being the cheapest
+  words to type by tapping anyway.
+- **The 17.6% of words swipe cannot reach** stay tap-only, and users will not
+  know which. §8 reduces this to 3.5%.
+- **Gesture arbitration has no automated coverage.** `Key.shouldPromoteToSwipe`
+  is unit-tested, but the `touchesMoved` ordering around it is not, because
+  `KeyButton` is outside the test target. Both defects above lived in that gap.
