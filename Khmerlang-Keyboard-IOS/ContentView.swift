@@ -13,6 +13,7 @@ struct ContentView: View {
     @State private var tryOutText: String = ""
     @State private var romanEnabled = SharedStore.romanCorrectionEnabled
     @State private var romanAutoCommit = SharedStore.romanAutoCommitEnabled
+    @State private var swipeEnabled = SharedStore.swipeEnabled
     @State private var englishEnabled = SharedStore.englishCorrectionEnabled
     @State private var cloudSpellCheckEnabled = SharedStore.spellCheckEnabled
     @State private var cloudSpellCheckConsent = SharedStore.spellCheckConsentGranted
@@ -64,6 +65,10 @@ struct ContentView: View {
                     Toggle("English suggestions", isOn: $englishEnabled)
                         .onChange(of: englishEnabled) { value in
                             SharedStore.englishCorrectionEnabled = value
+                        }
+                    Toggle("Swipe typing", isOn: $swipeEnabled)
+                        .onChange(of: swipeEnabled) { value in
+                            SharedStore.swipeEnabled = value
                         }
                     NavigationLink {
                         CustomMappingsView()

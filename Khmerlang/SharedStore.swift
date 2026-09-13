@@ -57,6 +57,16 @@ enum SharedStore {
     }
     private static let romanAutoCommitKey = "key_rm_auto_commit_mode"
 
+    /// Swipe typing: drag across the keys to type a whole word (default off).
+    /// Off by default because promotion changes what every drag on the
+    /// keyboard does, and it should not alter ordinary typing until its
+    /// decode accuracy has been measured.
+    static var swipeEnabled: Bool {
+        get { defaults?.object(forKey: swipeKey) as? Bool ?? false }
+        set { defaults?.set(newValue, forKey: swipeKey) }
+    }
+    private static let swipeKey = "key_swipe_mode"
+
     /// User-defined romanisation → Khmer pairs, oldest first.
     static var customMappings: [CustomMapping] {
         get {
