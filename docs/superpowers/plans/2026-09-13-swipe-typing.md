@@ -812,8 +812,6 @@ struct SwipeDecoder {
         // sloppy finger, and ±1 on length to forgive a key skimmed or missed.
         let firstKeys = nearestKeys(to: start, count: 4)
         let lastKeys = nearestKeys(to: end, count: 4)
-        let estimated = max(2, resampled.count / 4)
-        _ = estimated   // length is taken from each bucket, not estimated from the path
         let candidates = lexicon.candidates(firstKeys: firstKeys,
                                             lastKeys: lastKeys,
                                             lengths: 1 ... 24)
@@ -850,18 +848,7 @@ Expected: PASS, 8 tests. The sweep prints three `swipe top-1 @ jitter …` lines
 
 Note the `lengths: 1 ... 24` range: the longest Khmer unigram is 24 scalars, so this admits every bucket for the given endpoints. Task 8 revisits narrowing it if profiling shows it matters; correctness first.
 
-- [ ] **Step 5: Remove the dead local**
-
-The `estimated` local above is unused. Delete both its lines before committing:
-
-```swift
-        let estimated = max(2, resampled.count / 4)
-        _ = estimated   // length is taken from each bucket, not estimated from the path
-```
-
-Re-run the test command from Step 4 and confirm it still passes.
-
-- [ ] **Step 6: Commit**
+- [ ] **Step 5: Commit**
 
 ```bash
 git add AkkharaKit/SwipeDecoder.swift KhmerlangTests/SwipeDecoderTests.swift
@@ -1282,15 +1269,33 @@ protocol KeyButtonDelegate: AnyObject {
         swipePath = []
 ```
 
-- [ ] **Step 6: Verify the build**
+- [ ] **Step 6: Add stub conformances so the build stays green**
+
+Adding three protocol requirements breaks `KeyboardViewController`'s conformance. Task 7 implements them properly; add minimal stubs now so this task ends on a building tree rather than a deliberately broken one.
+
+Add to the `extension KeyboardViewController: KeyButtonDelegate` block in `Khmerlang/KeyboardViewController.swift`:
+
+```swift
+    // Stubs: Task 7 replaces these with the real decode-and-commit path.
+    var isSwipeEnabled: Bool { false }
+    func keyButtonDidRetractCommit(_ button: KeyButton) {}
+    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint]) {}
+```
+
+With `isSwipeEnabled` returning `false`, `touchesMoved` never promotes, so keyboard behaviour is byte-for-byte unchanged until Task 7.
+
+- [ ] **Step 7: Verify the build and that typing is unaffected**
 
 Run: `xcodebuild -scheme Akkhara -configuration Debug -sdk iphonesimulator build`
-Expected: FAIL — `KeyboardViewController` does not yet satisfy the three new protocol requirements. That is correct at this point; Task 7 adds them. Confirm the errors name exactly `didSwipe`, `keyButtonDidRetractCommit`, and `isSwipeEnabled`, and nothing else.
+Expected: BUILD SUCCEEDED.
 
-- [ ] **Step 7: Commit**
+Run: `xcodebuild -scheme Akkhara -destination 'platform=iOS Simulator,name=iPhone 17' test`
+Expected: PASS, whole suite — the flick and tap behaviour must be untouched at this point.
+
+- [ ] **Step 8: Commit**
 
 ```bash
-git add AkkharaKit/KeyboardModels.swift Khmerlang/KeyButton.swift KhmerlangTests/SwipeGestureTests.swift
+git add AkkharaKit/KeyboardModels.swift Khmerlang/KeyButton.swift Khmerlang/KeyboardViewController.swift KhmerlangTests/SwipeGestureTests.swift
 git commit -m "Promote a drag off a key to a swipe, preserving the flick"
 ```
 
@@ -1344,9 +1349,9 @@ and wrap the trailing `if isKhmerPick { … } else { … }` block (lines 679-691
 
 The default keeps every existing caller behaving exactly as before. A swipe passes `false` because it fills the bar with its own runners-up, which the prediction lookup would otherwise overwrite.
 
-- [ ] **Step 3: Implement the three delegate requirements**
+- [ ] **Step 3: Replace the Task 6 stubs with the real implementation**
 
-Add to the `extension KeyboardViewController: KeyButtonDelegate` block in `Khmerlang/KeyboardViewController.swift`:
+In `Khmerlang/KeyboardViewController.swift`, delete the three stub lines added in Task 6 Step 6 and put these in their place:
 
 ```swift
     var isSwipeEnabled: Bool { SharedStore.swipeEnabled }
