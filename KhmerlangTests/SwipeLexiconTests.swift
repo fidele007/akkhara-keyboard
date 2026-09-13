@@ -1,4 +1,5 @@
 import XCTest
+import SQLite3
 
 final class SwipeLexiconTests: XCTestCase {
 
@@ -98,5 +99,45 @@ final class SwipeLexiconTests: XCTestCase {
         let c = lexicon.charToKey["c"]!, t = lexicon.charToKey["t"]!
         let hits = lexicon.candidates(firstKeys: [c], lastKeys: [t], lengths: 3...3)
         XCTAssertEqual(Set(hits.map(\.word)), ["cat", "cot"])
+    }
+
+    // MARK: - The real lexicon
+
+    /// Coverage over the SHIPPED dictionary, not a handful of fixtures.
+    ///
+    /// The spec's 82.4% figure was measured in Python; this asserts the Swift
+    /// mapping agrees. Without it, a charToKey bug would silently shrink the
+    /// set of swipeable words with every other test still green. Reads the
+    /// database by path, the same trick KeyboardLogicTests uses to reach a
+    /// file the test target cannot import.
+    func testCoverageOverTheShippedDictionaryMatchesTheSpec() throws {
+        let path = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // KhmerlangTests/
+            .deletingLastPathComponent()      // repo root
+            .appendingPathComponent("Khmerlang/khmerlang.sqlite")
+
+        var db: OpaquePointer?
+        try XCTSkipUnless(sqlite3_open_v2(path.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
+                          "khmerlang.sqlite not readable at \(path.path)")
+        defer { sqlite3_close(db) }
+
+        var stmt: OpaquePointer?
+        let sql = "SELECT keyword FROM ngram WHERE gram = 1 AND lang = 0 AND keyword != '<s>'"
+        XCTAssertEqual(sqlite3_prepare_v2(db, sql, -1, &stmt, nil), SQLITE_OK)
+        defer { sqlite3_finalize(stmt) }
+
+        let lexicon = khmer
+        var total = 0, covered = 0
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            guard let raw = sqlite3_column_text(stmt, 0) else { continue }
+            total += 1
+            if lexicon.keySequence(of: String(cString: raw)) != nil { covered += 1 }
+        }
+
+        XCTAssertEqual(total, 22588, "the shipped dictionary changed size")
+        let percent = Double(covered) / Double(total) * 100
+        print("swipe coverage over the shipped Khmer lexicon: \(covered)/\(total) = \(percent)%")
+        XCTAssertEqual(percent, 82.4, accuracy: 0.1,
+                       "Swift coverage diverged from the spec's measured 82.4%")
     }
 }

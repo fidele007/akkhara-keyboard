@@ -62,6 +62,9 @@ class KeyboardViewController: UIInputViewController {
         KhmerlangCorrector.shared.notifyWhenReady { [weak self] in
             self?.updateSuggestions()
         }
+        if SharedStore.swipeEnabled {
+            SwipeEngine.shared.buildIfNeeded()
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
