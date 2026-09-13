@@ -1,0 +1,260 @@
+# Swipe Typing — Design
+
+**Date:** 2026-09-13
+**Status:** Approved
+**Approach:** Template scoring (SHARK²-style) over a key-sequence lexicon. No ML.
+
+---
+
+## 1. Goal
+
+Let users type a whole word with one continuous finger path, on both the Khmer
+NiDA page and the English QWERTY page, decoded entirely on-device.
+
+## 2. Background
+
+### Why not a neural decoder
+
+[FUTO Swipe](https://swipe.futo.tech/) is the strongest open system available:
+a layout-agnostic encoder, a per-language ContextLM, and a per-layout decoder,
+~2.5M parameters total. Only **English QWERTY has a trained decoder**; a new
+language needs a crowdsourced swipe corpus (theirs was 1M swipes collected in
+August 2024). No such corpus exists for Khmer and collecting one is out of
+scope. The models also ship under the FUTO Model License and the inference
+library under GPL.
+
+### Why Khmer's "74 characters, 27 keys" problem is not a blocker
+
+The obvious objection to swipe on Khmer is that a single path cannot reach
+SHIFT-page characters (គ ព ណ ី ែ ូ …), which are common. But on the NiDA
+layout **every character key is exactly `{main, sub}`**, so a path yields a
+*key* sequence and the lexicon resolves which character was meant — T9
+disambiguation, not machine learning.
+
+Measured over the 22,588 Khmer unigrams in `khmerlang.sqlite`:
+
+| Metric | Value |
+| --- | --- |
+| Words typeable on the alphabet pages | 82.4% (88.2% frequency-weighted) |
+| Words with a **unique** key sequence | 88.5% |
+| Worst-case collision on one key sequence | 5 words |
+| Candidates per (firstKey, lastKey, length) bucket | 5.6 average, 94 worst |
+| Median / p95 key-sequence length | 6 / 11 |
+
+Ambiguity is small enough to ignore as a design risk.
+
+### The layout gap found while measuring
+
+Eight common Khmer characters are on **no page** of the current keyboard:
+
+| Char | NiDA key | Char | NiDA key |
+| --- | --- | --- | --- |
+| ើ | `;` | ៍ | Shift+6 |
+| ៀ | `[` | ័ | Shift+7 |
+| ឿ | Shift+`[` | ៗ | Shift+2 |
+| ៊ | `/` | ៈ | `'` layer |
+
+Single cause: the fork narrowed NiDA's desktop rows (12/11/10 plus a number
+row) to 10/9/8 to fit a phone, dropping the `[ ] ; ' /` keys and the
+number-row shift layer. `ើ` alone appears in 1,093 lexicon words, which are
+untypeable today. This is a pre-existing bug, not one swipe introduces.
+
+Restoring them as a third character layer was measured:
+
+| | Coverage | Unique key-seq | Worst collision |
+| --- | --- | --- | --- |
+| Current (2 chars/key) | 82.4% | 88.5% | 5 |
+| +8 as a third layer | **96.5%** | **89.4%** | 5 |
+
+Disambiguation *improves*, because the added words are mostly unambiguous.
+Placement barely moves the numbers, so the characters can be placed
+ergonomically (ើ near ល, ៀ/ឿ near ផ, ៊ near ់, following NiDA geography)
+rather than by decoder math.
+
+## 3. Scope
+
+### In
+
+- Swipe decoding on the Khmer `.normal` page and the English `.normal` page.
+- Gesture promotion in `KeyButton`, preserving the existing vertical flick.
+- Auto-insert of the top candidate, with alternates in the suggestion bar.
+- A `SharedStore` toggle, off by default until decode accuracy is measured.
+- A synthetic round-trip accuracy test that the ranking weights are tuned against.
+
+### Out (explicitly deferred)
+
+- **The third character layer** (§8). Separable: swipe ships at 82.4%
+  coverage, the layer lifts it to 96.5% later without touching the decoder.
+- Swipe on the symbol, symbolShift, and number pages. Words there are rare and
+  the lexicon does not cover them.
+- Swipe on the `.shift` page. Unnecessary by construction — SHIFT characters
+  are reachable from the `.normal` page via key-sequence ambiguity.
+- Any neural component, any new dependency, any model file.
+- Roman-swipe→Khmer (swipe on QWERTY, decode romanised, run through
+  `Roman2KhmerModel`). Two lossy stages compound: roman→Khmer is ~61% top-1
+  even on cleanly typed input.
+
+## 4. Components
+
+| Unit | Home | Responsibility | Depends on |
+| --- | --- | --- | --- |
+| `SwipePath` | `AkkharaKit/` | Arc-length resampling; shape and location distance between two polylines | CoreGraphics |
+| `SwipeLexicon` | `Khmerlang/` | char→key map for a page; word→key-sequence index bucketed by (firstKey, lastKey, length) | `KhmerlangDictionary` |
+| `SwipeDecoder` | `Khmerlang/` | prune → build templates → score → rank | the two above |
+| gesture plumbing | `KeyButton`, `KeyboardView` | promote a drag to a swipe, collect the path | — |
+
+`SwipePath` is pure geometry with no UIKit dependency, so it is testable
+headlessly. `SwipeLexicon` builds on the background thread that already builds
+the corrector's BK-trees, reusing `KhmerlangCorrector.notifyWhenReady`; no new
+scheduling is introduced.
+
+### `SwipeLexicon` construction
+
+Built per language from `KhmerlangDictionary.forEachUnigram(lang:)`:
+
+1. Build `charToKey: [String: Int]` from the `.normal` grid of that language,
+   including every key's `subLabel`. Matching is **longest-first**: `ាំ` and
+   `េះ` are multi-scalar sub-labels and must not be split into their parts.
+2. Map each word to its key sequence; **skip** any word containing a character
+   absent from the map (this is what produces the 82.4% coverage figure).
+3. Bucket entries by `(firstKey, lastKey, keySequenceLength)`.
+
+For English there are no sub-labels, so key sequence equals character sequence
+and the ambiguity map is degenerate. The same decoder runs unchanged.
+
+## 5. Gesture arbitration
+
+No `UIPanGestureRecognizer`. UIKit delivers an entire touch sequence to the
+view that received `touchesBegan`, so the originating `KeyButton` already sees
+the full path — it simply is not retaining it today. This avoids any conflict
+with `KeyboardView.hitTest` and the retired-button machinery that keeps touches
+alive across page switches.
+
+One new delegate method on `KeyButtonDelegate`:
+
+```swift
+func keyButton(_ button: KeyButton, didSwipe path: [CGPoint])  // keyboard coordinates
+```
+
+**Promotion rule**, evaluated in `KeyButton.touchesMoved`:
+
+> Promote to a swipe when the point leaves the start key's bounds **and**
+> `!Key.isFlick(dx:dy:keyHeight:)`.
+
+`Key.isFlick` already requires `abs(dy) > abs(dx)`, so a dominant-vertical drag
+stays a flick and everything else exiting the key becomes a swipe. The flick
+behaviour shipped in 22d6ada is preserved exactly.
+
+On promotion the button cancels its long-press timer, hides its preview, and
+stops tracking as a tap.
+
+### Retracting the touch-down commit
+
+Character keys without a `subLabel` commit on touch-**down**
+(`KeyButton.swift:147`) — a deliberate latency fix, per that file's header
+comment, for keys silently dropped when a touch was cancelled. Reverting it for
+swipe's sake would regress ordinary typing.
+
+Instead, promotion issues a single `deleteBackward()` to retract the character
+already inserted. Taps keep their latency win; only the rare promoted drag pays
+the retraction. This path is **English-only**: every Khmer character key has a
+`subLabel` and so already commits on touch-up.
+
+## 6. Data flow
+
+```
+KeyButton path
+  → KeyboardView (supplies key centres for the live layout)
+  → KeyboardViewController
+  → suggestionQueue          (existing serial queue, existing generation guard)
+  → SwipeDecoder.decode(...)
+  → main thread: insert top candidate, alternates into the suggestion bar
+```
+
+Decoding runs behind the existing generation/cancellation machinery in
+`scheduleSuggestions`, so a swipe superseded by newer input abandons
+mid-pipeline like any other candidate lookup. Document context is captured on
+the main thread before dispatch, because `textDocumentProxy` is main-thread-only.
+
+The commit reuses `commit(suggestion:)`. A swipe appends a *new* word rather
+than replacing the composing one, which is exactly the existing
+`suggestionsAreNextWords == true` branch: it already inserts a zero-width space
+before Khmer words and a trailing space after English ones.
+
+## 7. Ranking
+
+```
+score = w₁·shapeDistance + w₂·locationDistance − w₃·log(count) − w₄·contextBonus
+```
+
+- `shapeDistance` — distance between the two polylines after scale and
+  translation normalisation.
+- `locationDistance` — distance between them in raw keyboard coordinates,
+  un-normalised.
+- `count` — the unigram frequency already in the `ngram` table.
+- `contextBonus` — from `KhmerlangDictionary.counts(for:lang:)` on the
+  `(previousWord, candidate)` bigram, the same signal `KhmerlangCorrector`
+  uses for correction ranking.
+
+Both paths are resampled to 32 points before comparison.
+
+**Pruning** admits the start and end key *plus their immediate neighbours*, so a
+sloppy finger does not lose the word outright. This takes the average bucket
+from 5.6 candidates to roughly 50 — still microseconds to score.
+
+The four weights are tuned against the accuracy harness in §9, not fixed by
+guesswork.
+
+## 8. Deferred: the third character layer
+
+Restoring ើ ៀ ័ ៈ ៍ ៊ ៗ ឿ raises coverage from 82.4% to 96.5%.
+
+The obvious mechanism — horizontal flick — **collides directly with swipe
+promotion** in §5 and must not be used.
+
+The resolution is that **typing reachability and swipe reachability are
+independent**. `SwipeDecoder` only needs `charToKey`; it does not care how a
+human types the character. So the third layer is reached by a long-press popup
+(zero gesture conflict) while `SwipeLexicon` maps those characters to their
+host key regardless.
+
+This is why the phase is separable: it lifts coverage without a single change
+to the decoder.
+
+## 9. Testing
+
+Plain XCTest in `KhmerlangTests/`, matching the existing suite's style.
+
+- **`SwipePathTests`** — resampling invariants: exact output point count,
+  endpoints preserved, uniform arc-length spacing, degenerate inputs (one
+  point, zero-length path) do not crash.
+- **`SwipeLexiconTests`** — `charToKey` longest-match (`ាំ` and `េះ` map to one
+  key each and are never split); words containing unmapped characters are
+  excluded; bucket keys are computed as specified.
+- **`SwipeDecoderTests`** — the load-bearing test. A **synthetic round-trip**:
+  for a sample of frequent words, generate the ideal path from key centres, add
+  Gaussian jitter, and assert the word returns at top-1 and top-3. This yields
+  an actual accuracy number, so §7's weights are tuned against evidence, and it
+  fails loudly if geometry or ranking regresses.
+
+## 10. Settings
+
+A `SharedStore.swipeEnabled` flag with a toggle in the container app, following
+the existing settings pattern. **Off by default** until the §9 harness produces
+an accuracy number that justifies flipping it — the gesture changes how every
+drag on the keyboard behaves, and shipping it on by default before it is
+measured would be a regression risk for ordinary typing.
+
+## 11. Open risks
+
+- **Decode accuracy on Khmer is unmeasured until §9 runs.** The lexicon
+  statistics are strong, but they bound *disambiguation*, not the geometry of
+  real human swipes. If synthetic top-3 accuracy is poor, the fallback is to
+  make swipe fill the bar without auto-inserting (the alternative commit model
+  considered and set aside).
+- **Long Khmer words produce long, self-intersecting paths.** p95 key-sequence
+  length is 11, roughly double a typical English word. Template scoring
+  degrades as paths grow; the §9 harness should report accuracy bucketed by
+  word length so this is visible rather than assumed.
+- **The 17.6% of words swipe cannot reach** stay tap-only. Users will not know
+  which words those are. Phase 2 (§8) reduces this to 3.5%.
