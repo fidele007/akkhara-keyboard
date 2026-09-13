@@ -184,10 +184,10 @@ final class SuggestionBarView: UIView {
         // the attributed title, but candidateTapped reads title(for:).
         button.setTitle(title, for: .normal)
         button.setTitleColor(theme.keyText, for: .normal)
-        button.titleLabel?.font = .systemFont(ofSize: 18)
+        button.titleLabel?.font = KeyboardFont.current.font(for: title, size: 18)
         if highlighted {
             button.setAttributedTitle(NSAttributedString(string: title, attributes: [
-                .font: UIFont.systemFont(ofSize: 18, weight: .semibold),
+                .font: KeyboardFont.current.font(for: title, size: 18, weight: .semibold),
                 .foregroundColor: UIColor.systemBlue,
                 .underlineStyle: NSUnderlineStyle.single.rawValue,
                 .underlineColor: UIColor.systemBlue

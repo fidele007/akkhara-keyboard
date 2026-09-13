@@ -51,6 +51,7 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        KeyboardFont.current = KeyboardFont(rawValue: SharedStore.keyboardFontRaw) ?? .system
         buildKeyboard()
         requestSupplementaryLexicon { [weak self] lexicon in
             guard let self else { return }
@@ -68,6 +69,13 @@ class KeyboardViewController: UIInputViewController {
         // The extension process survives across presentations; pick up custom
         // dictionary edits made in the container app since the trees were built.
         KhmerlangCorrector.shared.refreshCustomMappingsIfNeeded()
+
+        // Same for the font: re-read it and rebuild only if it actually changed.
+        let selected = KeyboardFont(rawValue: SharedStore.keyboardFontRaw) ?? .system
+        if selected != KeyboardFont.current {
+            KeyboardFont.current = selected
+            buildKeyboard()
+        }
     }
 
     override func textDidChange(_ textInput: UITextInput?) {

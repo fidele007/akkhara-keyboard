@@ -78,7 +78,7 @@ final class KeyButton: UIView {
                 subLabel.text = sub
                 subLabel.textAlignment = .center
                 subLabel.textColor = theme.subLabelText
-                subLabel.font = .systemFont(ofSize: 10)
+                subLabel.font = KeyboardFont.current.font(for: sub, size: 10)
                 addSubview(subLabel)
             }
         }
@@ -95,7 +95,7 @@ final class KeyButton: UIView {
                                     width: side, height: side)
         } else {
             let baseSize = min(bounds.height * 0.42, 24) * key.fontScale
-            mainLabel.font = .systemFont(ofSize: max(11, baseSize))
+            mainLabel.font = KeyboardFont.current.font(for: key.label, size: max(11, baseSize))
             if key.subLabel != nil {
                 // Main label sits slightly lower; sub-label pinned top-right.
                 mainLabel.frame = CGRect(x: 0, y: bounds.height * 0.18,
@@ -194,7 +194,7 @@ final class KeyButton: UIView {
         preview.textAlignment = .center
         preview.textColor = theme.keyText
         preview.backgroundColor = theme.popupBackground
-        preview.font = .systemFont(ofSize: 30)
+        preview.font = KeyboardFont.current.font(for: key.label, size: 30)
         preview.layer.cornerRadius = 6
         preview.layer.masksToBounds = true
 
