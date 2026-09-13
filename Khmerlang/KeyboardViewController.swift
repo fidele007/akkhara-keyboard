@@ -408,6 +408,11 @@ extension KeyboardViewController: KeyButtonDelegate {
         handle(action: key.action)
     }
 
+    // Stubs: Task 7 replaces these with the real decode-and-commit path.
+    var isSwipeEnabled: Bool { false }
+    func keyButtonDidRetractCommit(_ button: KeyButton) {}
+    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint]) {}
+
     func keyButton(_ button: KeyButton, didLongPress key: Key) {
         guard let sub = key.subLabel else { return }
         UIDevice.current.playInputClick()

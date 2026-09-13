@@ -72,6 +72,21 @@ extension Key {
     static func isFlick(dx: CGFloat, dy: CGFloat, keyHeight: CGFloat) -> Bool {
         abs(dy) > max(keyHeight * 0.35, 14) && abs(dy) > abs(dx)
     }
+
+    /// Whether a drag has become a swipe rather than a tap or a flick.
+    ///
+    /// Two gestures start identically — the vertical flick that inserts a
+    /// key's sub-label, and the first moments of swiping a word — so the order
+    /// here is the whole arbitration: a dominant-vertical drag stays a flick
+    /// (`isFlick` already requires `abs(dy) > abs(dx)`), and anything else that
+    /// leaves the key's bounds becomes a swipe. A key with no sub-label has no
+    /// flick to protect, so any exit swipes.
+    static func shouldPromoteToSwipe(point: CGPoint, start: CGPoint,
+                                     bounds: CGRect, hasSubLabel: Bool) -> Bool {
+        guard !bounds.contains(point) else { return false }
+        guard hasSubLabel else { return true }
+        return !isFlick(dx: point.x - start.x, dy: point.y - start.y, keyHeight: bounds.height)
+    }
 }
 
 typealias KeyRow = [Key]
