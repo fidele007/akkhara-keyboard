@@ -158,6 +158,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				D9CDBB7D300280D400B82913 /* Khmerlang-Keyboard-IOS */,
+				AAAA0001AAAA0001AAAA0001 /* AkkharaKit */,
 			);
 			name = "Khmerlang-Keyboard-IOS";
 			packageProductDependencies = (
