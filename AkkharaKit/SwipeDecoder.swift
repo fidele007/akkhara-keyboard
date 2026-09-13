@@ -1,0 +1,127 @@
+//
+//  SwipeDecoder.swift
+//  Khmerlang
+//
+//  Turns a finger path into ranked words.
+//
+//  The approach is template scoring: build the ideal path each candidate word
+//  would trace through the key centres, resample both to the same point count,
+//  and measure how far apart they are. There is deliberately no corner or
+//  velocity-minimum detection — inferring "intended keys" from the path is the
+//  fragile part of gesture decoding (a word whose keys fall in a straight line
+//  has no corners to find), and skipping it is both more robust and less code.
+//
+
+import CoreGraphics
+import Foundation
+
+struct SwipeDecoder {
+
+    struct Weights {
+        var shape: CGFloat
+        var location: CGFloat
+        var frequency: CGFloat
+        var context: CGFloat
+
+        /// Starting point only. Task 8 tunes these against the round-trip
+        /// harness in SwipeDecoderTests; do not treat them as tuned.
+        static let `default` = Weights(shape: 1.0, location: 1.0, frequency: 0.3, context: 0.5)
+    }
+
+    let lexicon: SwipeLexicon
+    let keyCentres: [CGPoint]
+    var weights: Weights
+
+    /// Typical distance between neighbouring key centres, used to express
+    /// location distance in key widths so the weights stay meaningful across
+    /// device sizes and orientations.
+    private let keyPitch: CGFloat
+
+    init(lexicon: SwipeLexicon, keyCentres: [CGPoint], weights: Weights = .default) {
+        self.lexicon = lexicon
+        self.keyCentres = keyCentres
+        self.weights = weights
+        self.keyPitch = Self.pitch(of: keyCentres)
+    }
+
+    /// Median nearest-neighbour distance among the key centres. Median, not
+    /// mean: row ends and the wide keys would drag a mean around.
+    private static func pitch(of centres: [CGPoint]) -> CGFloat {
+        guard centres.count > 1 else { return 1 }
+        let nearest = centres.map { point in
+            centres.filter { $0 != point }
+                .map { SwipePath.distance(point, $0) }
+                .min() ?? 1
+        }
+        return nearest.sorted()[nearest.count / 2]
+    }
+
+    // MARK: - Geometry
+
+    /// The ideal path for a key sequence: straight lines through the key
+    /// centres, resampled like any real path so the two are comparable.
+    func template(for keys: [Int]) -> [CGPoint] {
+        let points = keys.compactMap { keyCentres.indices.contains($0) ? keyCentres[$0] : nil }
+        return SwipePath.resample(points)
+    }
+
+    /// The `count` key indices whose centres sit closest to `point`.
+    ///
+    /// Nearest-by-distance rather than grid adjacency: it needs no row/column
+    /// topology and copes with the layout's variable key widths and the
+    /// centred rows that do not fill the full width.
+    func nearestKeys(to point: CGPoint, count: Int) -> Set<Int> {
+        let ranked = keyCentres.indices.sorted {
+            SwipePath.distance(keyCentres[$0], point) < SwipePath.distance(keyCentres[$1], point)
+        }
+        return Set(ranked.prefix(count))
+    }
+
+    // MARK: - Decoding
+
+    /// Ranked words for a finger path, best first.
+    ///
+    /// `bigramCount` supplies the frequency of `(previous word, candidate)` so
+    /// context can outrank raw popularity; it defaults to no context, which
+    /// makes the decoder usable in tests and before the database is ready.
+    func decode(path: [CGPoint],
+                limit: Int = 6,
+                bigramCount: (String) -> Int = { _ in 0 }) -> [String] {
+        // A path needs real extent: a tap or a stationary touch is not a swipe.
+        guard path.count > 1, SwipePath.length(of: path) > keyPitch / 2 else { return [] }
+        guard let start = path.first, let end = path.last else { return [] }
+
+        let resampled = SwipePath.resample(path)
+        let normalised = SwipePath.normalized(resampled)
+
+        // Endpoints are the most reliable thing a swipe reports, so they drive
+        // pruning — with their three nearest neighbours each to forgive a
+        // sloppy finger. The length range admits every bucket for those
+        // endpoints; the longest Khmer unigram is 24 scalars.
+        let candidates = lexicon.candidates(firstKeys: nearestKeys(to: start, count: 4),
+                                            lastKeys: nearestKeys(to: end, count: 4),
+                                            lengths: 1 ... 24)
+
+        let scored = candidates.map { entry -> (word: String, score: CGFloat) in
+            let template = template(for: entry.keys)
+            let location = SwipePath.locationDistance(resampled, template) / keyPitch
+            let shape = SwipePath.locationDistance(normalised, SwipePath.normalized(template))
+            // log(1 + n) on both counts: raw frequencies span several orders
+            // of magnitude and would otherwise swamp the distance terms, and an
+            // unseen bigram scores 0 — neutral, not penalised.
+            let frequency = log(1 + CGFloat(entry.count))
+            let context = log(1 + CGFloat(bigramCount(entry.word)))
+            return (entry.word,
+                    weights.shape * shape
+                    + weights.location * location
+                    - weights.frequency * frequency
+                    - weights.context * context)
+        }
+
+        var seen = Set<String>()
+        return scored.sorted { $0.score < $1.score }
+            .filter { seen.insert($0.word).inserted }
+            .prefix(limit)
+            .map(\.word)
+    }
+}
