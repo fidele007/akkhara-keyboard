@@ -192,15 +192,22 @@ score = w₁·shapeDistance + w₂·locationDistance − w₃·log(count) − w�
 - `locationDistance` — distance between them in raw keyboard coordinates,
   un-normalised.
 - `count` — the unigram frequency already in the `ngram` table.
-- `contextBonus` — from `KhmerlangDictionary.counts(for:lang:)` on the
-  `(previousWord, candidate)` bigram, the same signal `KhmerlangCorrector`
-  uses for correction ranking.
+- `contextBonus` — `log(1 + bigramCount)` from
+  `KhmerlangDictionary.counts(for:lang:)` on the `(previousWord, candidate)`
+  bigram, the same signal `KhmerlangCorrector` uses for correction ranking.
+  Zero when the bigram is absent, so an unseen pairing is neutral rather than
+  penalised.
+
+`count` enters as `log(1 + count)` for the same reason: raw frequencies span
+several orders of magnitude and would otherwise swamp both distance terms.
 
 Both paths are resampled to 32 points before comparison.
 
-**Pruning** admits the start and end key *plus their immediate neighbours*, so a
-sloppy finger does not lose the word outright. This takes the average bucket
-from 5.6 candidates to roughly 50 — still microseconds to score.
+**Pruning** admits the start and end key *plus every key sharing an edge or
+corner with it in the grid* (up to 8 neighbours, fewer at row ends), so a
+sloppy finger does not lose the word outright. Length is matched within ±1 to
+absorb a key skimmed or missed. This takes the average bucket from 5.6
+candidates to roughly 50 — still microseconds to score.
 
 The four weights are tuned against the accuracy harness in §9, not fixed by
 guesswork.
@@ -233,7 +240,10 @@ Plain XCTest in `KhmerlangTests/`, matching the existing suite's style.
   excluded; bucket keys are computed as specified.
 - **`SwipeDecoderTests`** — the load-bearing test. A **synthetic round-trip**:
   for a sample of frequent words, generate the ideal path from key centres, add
-  Gaussian jitter, and assert the word returns at top-1 and top-3. This yields
+  Gaussian jitter of a fixed seed at several amplitudes expressed as a fraction
+  of key width (0.1, 0.25, 0.4), and assert the word returns at top-1 and
+  top-3. Seeding keeps the test deterministic; the amplitude sweep is what
+  makes the result a curve rather than a single number. This yields
   an actual accuracy number, so §7's weights are tuned against evidence, and it
   fails loudly if geometry or ranking regresses.
 
