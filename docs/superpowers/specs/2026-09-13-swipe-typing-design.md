@@ -99,13 +99,28 @@ rather than by decoder math.
 | Unit | Home | Responsibility | Depends on |
 | --- | --- | --- | --- |
 | `SwipePath` | `AkkharaKit/` | Arc-length resampling; shape and location distance between two polylines | CoreGraphics |
-| `SwipeLexicon` | `Khmerlang/` | char→key map for a page; word→key-sequence index bucketed by (firstKey, lastKey, length) | `KhmerlangDictionary` |
-| `SwipeDecoder` | `Khmerlang/` | prune → build templates → score → rank | the two above |
+| `SwipeLexicon` | `AkkharaKit/` | char→key map for a page; word→key-sequence index bucketed by (firstKey, lastKey, length) | injected `[(word, count)]` |
+| `SwipeDecoder` | `AkkharaKit/` | prune → build templates → score → rank | the two above |
+| `SwipeEngine` | `Khmerlang/` | Glue: feeds the dictionary's unigrams into `SwipeLexicon` on the background build thread | `KhmerlangDictionary`, `SwipeLexicon` |
 | gesture plumbing | `KeyButton`, `KeyboardView` | promote a drag to a swipe, collect the path | — |
 
-`SwipePath` is pure geometry with no UIKit dependency, so it is testable
-headlessly. `SwipeLexicon` builds on the background thread that already builds
-the corrector's BK-trees, reusing `KhmerlangCorrector.notifyWhenReady`; no new
+**Placement is forced by the test target.** `KhmerlangTests` synchronizes only
+`KhmerlangTests/` and `AkkharaKit/` — the `Khmerlang/` extension sources are
+not importable from tests, which is why the existing endpoint test in
+`KeyboardLogicTests` reads `SpellCheckClient.swift` as *text* rather than
+importing it. So every unit that needs real test coverage lives in
+`AkkharaKit/`, and `SwipeLexicon` takes its words as an injected
+`[(word: String, count: Int)]` sequence instead of owning a
+`KhmerlangDictionary`. That keeps it testable without SQLite and confines the
+untestable glue to `SwipeEngine`.
+
+`AkkharaKit/` is a `PBXFileSystemSynchronizedRootGroup` belonging to all three
+targets, so new files there need **no `project.pbxproj` edit** and are visible
+to tests with no `import` statement — exactly how `KeyboardLayoutTests` already
+reaches `KeyboardLayouts`.
+
+`SwipeEngine` builds on the background thread that already builds the
+corrector's BK-trees, reusing `KhmerlangCorrector.notifyWhenReady`; no new
 scheduling is introduced.
 
 ### `SwipeLexicon` construction
@@ -250,7 +265,10 @@ Plain XCTest in `KhmerlangTests/`, matching the existing suite's style.
 ## 10. Settings
 
 A `SharedStore.swipeEnabled` flag with a toggle in the container app, following
-the existing settings pattern. **Off by default** until the §9 harness produces
+the existing settings pattern. It must be added to **both** copies of the file
+— `Khmerlang/SharedStore.swift` and `Khmerlang-Keyboard-IOS/SharedStore.swift`
+— which that file's own header note requires be kept in sync, since each
+target's synchronized folder needs its own copy. **Off by default** until the §9 harness produces
 an accuracy number that justifies flipping it — the gesture changes how every
 drag on the keyboard behaves, and shipping it on by default before it is
 measured would be a regression risk for ordinary typing.
