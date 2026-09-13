@@ -79,6 +79,11 @@ final class KeyButton: UIView {
                 subLabel.textAlignment = .center
                 subLabel.textColor = theme.subLabelText
                 subLabel.font = KeyboardFont.current.font(for: sub, size: 10)
+                // Faces that place combining marks on a dotted circle (Google
+                // Sans does) draw wider than the system font, so a two-mark
+                // sub-label like េះ would otherwise truncate to an ellipsis.
+                subLabel.adjustsFontSizeToFitWidth = true
+                subLabel.minimumScaleFactor = 0.6
                 addSubview(subLabel)
             }
         }
