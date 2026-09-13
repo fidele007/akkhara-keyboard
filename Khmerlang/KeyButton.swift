@@ -19,9 +19,9 @@ protocol KeyButtonDelegate: AnyObject {
     func keyButton(_ button: KeyButton, didLongPress key: Key)
     /// A completed swipe, as points in the KEYBOARD's coordinate space.
     func keyButton(_ button: KeyButton, didSwipe path: [CGPoint])
-    /// Undo the character this key already inserted on touch-down, because the
-    /// gesture turned out to be a swipe.
-    func keyButtonDidRetractCommit(_ button: KeyButton)
+    /// Undo `text`, which this key already inserted on touch-down or as a
+    /// long-press sub-label, because the gesture turned out to be a swipe.
+    func keyButton(_ button: KeyButton, didRetract text: String)
     /// Read once per touch rather than per move; the setting lives in the App
     /// Group and must not be hit on every touch event.
     var isSwipeEnabled: Bool { get }
@@ -174,10 +174,10 @@ final class KeyButton: UIView {
             swipePath.append(touch.location(in: container))
             return
         }
-        guard !didFireLongPress, !key.isRepeatable else { return }
+        guard !key.isRepeatable else { return }
 
         let point = touch.location(in: self)
-        if key.subLabel != nil,
+        if !didFireLongPress, key.subLabel != nil,
            Key.isFlick(dx: point.x - touchStart.x, dy: point.y - touchStart.y,
                        keyHeight: bounds.height) {
             fireSubLabel()
@@ -190,19 +190,31 @@ final class KeyButton: UIView {
         beginSwipe(at: touch, in: container)
     }
 
+    /// What this key has already put in the document during this touch, if
+    /// anything — so a swipe can take it back out again.
+    private var pendingInsertion: String? {
+        if didFireLongPress { return key.subLabel }
+        if didCommitOnDown, case .character(let text) = key.action { return text }
+        return nil
+    }
+
     /// Take over the touch as a word gesture.
     private func beginSwipe(at touch: UITouch, in container: UIView) {
         isSwiping = true
         cancelTimers()
         hidePreview()
         setHighlighted(false)
-        if didCommitOnDown {
-            // Keys without a sub-label insert on touch-DOWN (see this file's
-            // header — it is a deliberate latency fix). Retract that character
-            // rather than reverting the optimisation for swipe's sake; only a
-            // promoted drag pays for it, never an ordinary tap.
+        if let inserted = pendingInsertion {
+            // Two ways a character can already be in the document by now:
+            // keys without a sub-label insert on touch-DOWN (see this file's
+            // header — a deliberate latency fix), and a finger that dwelled
+            // past the long-press delay before moving has inserted the
+            // sub-label. Retract either rather than reverting the latency fix
+            // or losing the gesture; only a promoted drag pays for it, never
+            // an ordinary tap.
             didCommitOnDown = false
-            delegate?.keyButtonDidRetractCommit(self)
+            didFireLongPress = false
+            delegate?.keyButton(self, didRetract: inserted)
         }
         swipePath = [convert(touchStart, to: container), touch.location(in: container)]
     }

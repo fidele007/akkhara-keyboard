@@ -113,6 +113,19 @@ final class KeyboardView: UIView {
         return best
     }
 
+    /// Centres of the character keys, in the same row-major order as
+    /// `SwipeLexicon.characterKeys(in:)`.
+    ///
+    /// The two orderings MUST agree — a key's position in this array IS its
+    /// key index to the decoder. Both filter with
+    /// `SwipeLexicon.isCharacterKey(_:)` for exactly that reason; do not
+    /// replace either with a local predicate.
+    func characterKeyCentres() -> [CGPoint] {
+        buttonRows.flatMap { $0 }
+            .filter { SwipeLexicon.isCharacterKey($0.key) }
+            .map(\.center)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         guard !buttonRows.isEmpty else { return }

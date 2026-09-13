@@ -408,10 +408,55 @@ extension KeyboardViewController: KeyButtonDelegate {
         handle(action: key.action)
     }
 
-    // Stubs: Task 7 replaces these with the real decode-and-commit path.
-    var isSwipeEnabled: Bool { false }
-    func keyButtonDidRetractCommit(_ button: KeyButton) {}
-    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint]) {}
+    var isSwipeEnabled: Bool { SharedStore.swipeEnabled }
+
+    /// The gesture turned out to be a swipe, so take back what the key already
+    /// inserted. Goes through TextReplacer rather than a single
+    /// deleteBackward(): a sub-label can be more than one scalar (ាំ, េះ), and
+    /// hosts differ on how much one backspace removes.
+    func keyButton(_ button: KeyButton, didRetract text: String) {
+        replaceBeforeCursor(scalarCount: text.unicodeScalars.count, with: "")
+    }
+
+    /// Decode a finished swipe and commit its best word, with the runners-up
+    /// left in the suggestion bar so one tap corrects it.
+    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint]) {
+        guard page == .normal,
+              let lexicon = SwipeEngine.shared.lexicon(for: language),
+              let keyboardView
+        else { return }
+
+        UIDevice.current.playInputClick()
+
+        // Everything touching the proxy or the view hierarchy is read here, on
+        // the main thread, before any of it crosses to the suggestion queue.
+        let centres = keyboardView.characterKeyCentres()
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        let previousWord = composingContext(before: before).prevTwo
+        let langCode = (language == .khmer)
+            ? KhmerlangDictionary.langKhmer : KhmerlangDictionary.langEnglish
+        let dictionary = KhmerlangCorrector.shared.dictionary
+
+        suggestionQueue.async { [weak self] in
+            guard let self else { return }
+            let decoder = SwipeDecoder(lexicon: lexicon, keyCentres: centres)
+            let words = decoder.decode(path: path) { candidate in
+                guard !previousWord.isEmpty, previousWord != "<s>" else { return 0 }
+                return dictionary?.counts(for: ["\(previousWord) \(candidate)"],
+                                          lang: langCode).values.first ?? 0
+            }
+            DispatchQueue.main.async {
+                guard let top = words.first else { return }
+                // A swipe always produces a NEW word rather than replacing the
+                // one being composed, which is exactly what the next-word
+                // branch of commit(suggestion:) does — including the
+                // zero-width space before Khmer and the space after English.
+                self.suggestionsAreNextWords = true
+                self.commit(suggestion: top, followWithPredictions: false)
+                self.suggestionBar.setSuggestions(Array(words.dropFirst()), highlighting: nil)
+            }
+        }
+    }
 
     func keyButton(_ button: KeyButton, didLongPress key: Key) {
         guard let sub = key.subLabel else { return }
@@ -661,7 +706,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
 
     /// Apply a picked candidate to the document (shared by bar taps and the
     /// space auto-commit).
-    private func commit(suggestion: String) {
+    private func commit(suggestion: String, followWithPredictions: Bool = true) {
         // Replace the word currently being composed (the trailing segment of a
         // spaceless Khmer run, or the whitespace-delimited word) with the
         // chosen candidate. Khmer is written without spaces, so only Latin
@@ -684,6 +729,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             let word = composingContext(before: proxy.documentContextBeforeInput ?? "").word
             replaceBeforeCursor(scalarCount: word.unicodeScalars.count, with: insertion)
         }
+        guard followWithPredictions else { return }
         if isKhmerPick {
             // Follow the committed word with next-word predictions.
             let before = proxy.documentContextBeforeInput ?? ""
