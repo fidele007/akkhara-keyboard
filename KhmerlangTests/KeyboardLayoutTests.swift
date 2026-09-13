@@ -78,4 +78,22 @@ final class KeyboardLayoutTests: XCTestCase {
             }
         }
     }
+
+    // MARK: - Flick gesture
+
+    /// A vertical flick inserts the sub-label; a tap or a sideways slide across
+    /// the row must not.
+    func testFlickRecognisesDeliberateVerticalDragsOnly() {
+        let height: CGFloat = 58   // a portrait key row
+
+        XCTAssertTrue(Key.isFlick(dx: 0, dy: 30, keyHeight: height), "flick down")
+        XCTAssertTrue(Key.isFlick(dx: 0, dy: -30, keyHeight: height), "flick up")
+        XCTAssertTrue(Key.isFlick(dx: -8, dy: 28, keyHeight: height), "slightly skewed flick")
+
+        XCTAssertFalse(Key.isFlick(dx: 0, dy: 0, keyHeight: height), "a plain tap")
+        XCTAssertFalse(Key.isFlick(dx: 2, dy: 6, keyHeight: height), "finger wobble")
+        XCTAssertFalse(Key.isFlick(dx: 60, dy: 25, keyHeight: height), "sideways slide")
+        // Short keys still need a real gesture, not a few pixels.
+        XCTAssertFalse(Key.isFlick(dx: 0, dy: 10, keyHeight: 20), "tiny key, tiny drag")
+    }
 }

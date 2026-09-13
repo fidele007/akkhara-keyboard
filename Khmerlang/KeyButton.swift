@@ -34,6 +34,7 @@ final class KeyButton: UIView {
     private var repeatTimer: Timer?
     private var didFireLongPress = false
     private var didCommitOnDown = false
+    private var touchStart: CGPoint = .zero
 
     /// True while a touch is in progress on this key. KeyboardView keeps
     /// tracking buttons alive across page switches so the touch isn't cancelled.
@@ -119,6 +120,7 @@ final class KeyButton: UIView {
         didFireLongPress = false
         didCommitOnDown = false
         isTracking = true
+        touchStart = touches.first?.location(in: self) ?? .zero
         setHighlighted(true)
 
         if key.isRepeatable {
@@ -137,11 +139,7 @@ final class KeyButton: UIView {
                 // Long-press keys must wait for touch-up to know which of the
                 // two characters the user meant.
                 longPressTimer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: false) { [weak self] _ in
-                    guard let self else { return }
-                    self.didFireLongPress = true
-                    self.hidePreview()
-                    self.delegate?.keyButton(self, didLongPress: self.key)
-                    self.setHighlighted(false)
+                    self?.fireSubLabel()
                 }
             } else if key.action != .nextKeyboard {
                 // Commit on touch-down. The globe key stays on touch-up so the
@@ -150,6 +148,26 @@ final class KeyButton: UIView {
                 delegate?.keyButton(self, didTap: key)
             }
         }
+    }
+
+    /// A vertical flick inserts the sub-label immediately — the fast way to
+    /// reach a SHIFT-page character without pressing SHIFT or holding the key.
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard key.subLabel != nil, !didFireLongPress, let touch = touches.first else { return }
+        let point = touch.location(in: self)
+        guard Key.isFlick(dx: point.x - touchStart.x, dy: point.y - touchStart.y,
+                          keyHeight: bounds.height) else { return }
+        fireSubLabel()
+    }
+
+    /// Commit the sub-label (long-press timer or flick) and stop this touch
+    /// from also delivering the main character on touch-up.
+    private func fireSubLabel() {
+        didFireLongPress = true
+        cancelTimers()
+        hidePreview()
+        delegate?.keyButton(self, didLongPress: key)
+        setHighlighted(false)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {

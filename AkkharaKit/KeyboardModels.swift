@@ -62,6 +62,18 @@ struct Key {
     var fontScale: CGFloat = 1.0
 }
 
+extension Key {
+    /// Whether a drag from the touch-down point counts as a vertical flick —
+    /// the gesture that inserts a key's sub-label (its SHIFT-page character)
+    /// without waiting out the long-press delay or switching pages. Must be
+    /// dominantly vertical, and far enough not to be finger wobble during fast
+    /// typing. Either direction: down matches the system keyboard, up matches
+    /// where the sub-label is drawn.
+    static func isFlick(dx: CGFloat, dy: CGFloat, keyHeight: CGFloat) -> Bool {
+        abs(dy) > max(keyHeight * 0.35, 14) && abs(dy) > abs(dx)
+    }
+}
+
 typealias KeyRow = [Key]
 typealias KeyboardGrid = [KeyRow]
 
