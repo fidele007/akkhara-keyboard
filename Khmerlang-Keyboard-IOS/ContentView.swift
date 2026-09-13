@@ -78,7 +78,7 @@ struct ContentView: View {
                 } header: {
                     Text("Suggestions")
                 } footer: {
-                    Text("Toggles control what appears when typing with Latin letters. “Space converts to Khmer” works like a pinyin keyboard: pressing space replaces the roman word you typed with the first Khmer suggestion. Changes apply the next time the keyboard opens.")
+                    Text("The first three toggles control what appears when typing with Latin letters. “Space converts to Khmer” works like a pinyin keyboard: pressing space replaces the roman word you typed with the first Khmer suggestion. “Swipe typing” works on both the Khmer and English layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens.")
                 }
 
                 Section {
