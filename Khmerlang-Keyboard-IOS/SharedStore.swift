@@ -96,4 +96,11 @@ enum SharedStore {
         set { defaults?.set(newValue, forKey: spellCheckConsentKey) }
     }
     private static let spellCheckConsentKey = "key_spell_check_consent"
+
+    /// Khmer typeface for key caps and suggestions (default: system).
+    static var keyboardFontRaw: String {
+        get { defaults?.string(forKey: keyboardFontKey) ?? "system" }
+        set { defaults?.set(newValue, forKey: keyboardFontKey) }
+    }
+    private static let keyboardFontKey = "key_keyboard_font"
 }
