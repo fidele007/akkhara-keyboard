@@ -218,11 +218,12 @@ several orders of magnitude and would otherwise swamp both distance terms.
 
 Both paths are resampled to 32 points before comparison.
 
-**Pruning** admits the start and end key *plus every key sharing an edge or
-corner with it in the grid* (up to 8 neighbours, fewer at row ends), so a
-sloppy finger does not lose the word outright. Length is matched within ±1 to
-absorb a key skimmed or missed. This takes the average bucket from 5.6
-candidates to roughly 50 — still microseconds to score.
+**Pruning** admits the **4 key centres nearest each endpoint** of the path, so
+a sloppy finger does not lose the word outright. Length is matched within ±1 to
+absorb a key skimmed or missed. Nearest-by-distance is used rather than grid
+adjacency because it needs no row/column topology and degrades gracefully
+across the layout's variable key widths. 4 × 4 × 3 buckets takes the average
+from 5.6 candidates to roughly 50 — still microseconds to score.
 
 The four weights are tuned against the accuracy harness in §9, not fixed by
 guesswork.
