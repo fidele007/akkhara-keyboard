@@ -8,10 +8,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.forcefidele.akkhara</string>
+			<string>com.forcefidele.akkhara-keyboard</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>akkhara</string>
+				<string>akkhara-keyboard</string>
 			</array>
 		</dict>
 	</array>

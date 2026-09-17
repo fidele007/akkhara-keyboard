@@ -30,7 +30,7 @@ class KeyboardViewController: UIInputViewController {
     /// extension's CPU budget is small, and at a higher QoS a burst of
     /// keystrokes lets candidate crunching starve the main thread's touch
     /// handling — the bar may lag slightly, key presses must not.
-    private let suggestionQueue = DispatchQueue(label: "com.forcefidele.akkhara.suggestions",
+    private let suggestionQueue = DispatchQueue(label: "com.forcefidele.akkhara-keyboard.suggestions",
                                                 qos: .utility)
     /// Identifies the latest suggestion request. Guarded by `generationLock`:
     /// bumped on the main thread, read on the queue so superseded requests
@@ -557,7 +557,7 @@ extension KeyboardViewController: KeyButtonDelegate {
     /// `openViaHostApplication(_:)` and both calls to it below — the official
     /// `extensionContext.open` path stays and the button degrades gracefully.
     private func openContainingApp() {
-        guard hasFullAccess, let url = URL(string: "akkhara://") else { return }
+        guard hasFullAccess, let url = URL(string: "akkhara-keyboard://") else { return }
         if let context = extensionContext {
             context.open(url) { [weak self] success in
                 if !success {
