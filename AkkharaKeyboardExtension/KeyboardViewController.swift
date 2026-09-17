@@ -30,7 +30,7 @@ class KeyboardViewController: UIInputViewController {
     /// extension's CPU budget is small, and at a higher QoS a burst of
     /// keystrokes lets candidate crunching starve the main thread's touch
     /// handling — the bar may lag slightly, key presses must not.
-    private let suggestionQueue = DispatchQueue(label: "com.akkhara.keyboard.suggestions",
+    private let suggestionQueue = DispatchQueue(label: "com.forcefidele.akkhara.suggestions",
                                                 qos: .utility)
     /// Identifies the latest suggestion request. Guarded by `generationLock`:
     /// bumped on the main thread, read on the queue so superseded requests
