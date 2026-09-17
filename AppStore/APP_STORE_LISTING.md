@@ -1,4 +1,7 @@
-# Khmerlang Keyboard — App Store Release Materials
+# Akkhara Keyboard — App Store Release Materials
+
+> Draft. Akkhara is not currently distributed through any app store, and the
+> GPL-3.0 / App Store question in the README must be resolved before it is.
 
 Everything to paste into App Store Connect. Character limits are noted per field;
 all provided copy fits within them.
@@ -9,17 +12,14 @@ all provided copy fits within them.
 
 | Field | Limit | Value |
 |---|---|---|
-| App Name | 30 chars | `Khmerlang Keyboard` |
+| App Name | 30 chars | `Akkhara Keyboard` |
 | Subtitle | 30 chars | `Smart Khmer + English typing` |
 
 Khmer subtitle (for the km-KH localization): `វាយអក្សរខ្មែរ ឆ្លាតវៃ` (Smart Khmer typing)
 
-> ⚠️ **v1.0 was rejected (Guideline 5.2.5, July 28 2026):** the App Store Connect
-> app-name field had been left as the Xcode target name `Khmerlang-Keyboard-IOS`,
-> which contains Apple's "iOS" trademark. **The name must NOT contain "iOS".** Use
-> `Khmerlang Keyboard`. This is metadata-only — the shipped binary's display name
-> is already `ខ្មែរឡេង-Khmerlang`, so no rebuild is required, just a metadata edit
-> and a reply to App Review. Do not put "iOS" in the name field for any localization.
+> ⚠️ **The name must NOT contain "iOS"** (Guideline 5.2.5 — Apple's trademark).
+> Never paste an Xcode target or project name into the app-name field; use
+> `Akkhara Keyboard` in every localization.
 
 ---
 
@@ -39,7 +39,7 @@ Khmer subtitle (for the km-KH localization): `វាយអក្សរខ្ម�
 
 **English:**
 
-> Khmerlang Keyboard is a modern keyboard for typing Khmer and English on iPhone and iPad — with smart word suggestions, spelling correction, and Roman-to-Khmer input built in.
+> Akkhara Keyboard is a modern keyboard for typing Khmer and English on iPhone and iPad — with smart word suggestions, spelling correction, and Roman-to-Khmer input built in.
 >
 > Everything important happens on your device: suggestions, corrections, and word prediction work offline, with no account and no sign-in.
 >
@@ -47,6 +47,7 @@ Khmer subtitle (for the km-KH localization): `វាយអក្សរខ្ម�
 > • Full Khmer keyboard layout with long-press secondary characters
 > • Roman-to-Khmer input: type "somleng" and get សំឡេង — like a pinyin keyboard for Khmer
 > • Optional "space converts to Khmer" mode: press space and your roman word becomes Khmer automatically
+> • Optional swipe typing: drag across the keys to type a whole Khmer or English word
 > • One-tap ⇄ switch between Khmer and English layouts
 > • Khmer and Latin numbers and symbols (១២៣ / ?123)
 >
@@ -58,23 +59,22 @@ Khmer subtitle (for the km-KH localization): `វាយអក្សរខ្ម�
 > • Custom dictionary: add your own words and Roman-to-Khmer mappings
 >
 > PRIVACY FIRST
-> • Typing is processed locally on your device by default
+> • Everything you type is processed on your device
 > • No account, no sign-in, no tracking
-> • Optional cloud spell check is OFF by default and only runs with your explicit consent — you can turn it off anytime
-> • Works fully offline without Full Access
+> • No network requests at all — the keyboard never asks for Full Access
 >
 > EASY SETUP
 > 1. Open Settings › General › Keyboard › Keyboards
-> 2. Tap "Add New Keyboard…" and choose Khmerlang
-> 3. In any app, tap the 🌐 globe key to switch to Khmerlang
+> 2. Tap "Add New Keyboard…" and choose Akkhara
+> 3. In any app, tap the 🌐 globe key to switch to Akkhara
 >
-> Khmerlang Keyboard is built for everyone who types Khmer every day — students, professionals, and families staying in touch. Whether you learned to type on a Khmer layout or you're more comfortable spelling Khmer words with Latin letters, Khmerlang keeps up with you.
+> Akkhara Keyboard is built for everyone who types Khmer every day — students, professionals, and families staying in touch. Whether you learned to type on a Khmer layout or you're more comfortable spelling Khmer words with Latin letters, Akkhara keeps up with you.
 >
-> Questions or feedback? Visit khmerlang.com or write to us — we read everything.
+> Questions or feedback? Open an issue at github.com/fidele007/akkhara-keyboard/issues — we read everything.
 
 **Khmer (km-KH):**
 
-> Khmerlang Keyboard គឺជាក្ដារចុចទំនើបសម្រាប់វាយអក្សរខ្មែរ និងអង់គ្លេសនៅលើ iPhone និង iPad — ភ្ជាប់មកជាមួយការណែនាំពាក្យឆ្លាតវៃ ការកែអក្ខរាវិរុទ្ធ និងការវាយឡាតាំងទៅខ្មែរ។
+> Akkhara Keyboard គឺជាក្ដារចុចទំនើបសម្រាប់វាយអក្សរខ្មែរ និងអង់គ្លេសនៅលើ iPhone និង iPad — ភ្ជាប់មកជាមួយការណែនាំពាក្យឆ្លាតវៃ ការកែអក្ខរាវិរុទ្ធ និងការវាយឡាតាំងទៅខ្មែរ។
 >
 > មុខងារសំខាន់ៗទាំងអស់ដំណើរការនៅលើឧបករណ៍របស់អ្នក៖ ការណែនាំ ការកែតម្រូវ និងការទស្សន៍ទាយពាក្យ ដំណើរការដោយគ្មានអ៊ីនធឺណិត គ្មានគណនី និងគ្មានការចុះឈ្មោះ។
 >
@@ -93,15 +93,14 @@ Khmer subtitle (for the km-KH localization): `វាយអក្សរខ្ម�
 > • វចនានុក្រមផ្ទាល់ខ្លួន៖ បន្ថែមពាក្យ និងការផ្គូផ្គងឡាតាំង-ខ្មែររបស់អ្នក
 >
 > ភាពឯកជនជាចម្បង
-> • ការវាយអក្សរដំណើរការនៅលើឧបករណ៍របស់អ្នកតាមលំនាំដើម
+> • អ្វីៗដែលអ្នកវាយ ដំណើរការនៅលើឧបករណ៍របស់អ្នក
 > • គ្មានគណនី គ្មានការតាមដាន
-> • ការពិនិត្យអក្ខរាវិរុទ្ធតាមអ៊ីនធឺណិត បិទតាមលំនាំដើម ហើយដំណើរការតែពេលអ្នកយល់ព្រម — អាចបិទបានគ្រប់ពេល
-> • ដំណើរការពេញលេញដោយគ្មានអ៊ីនធឺណិត និងគ្មាន Full Access
+> • គ្មានការភ្ជាប់អ៊ីនធឺណិតទាល់តែសោះ — មិនស្នើសុំ Full Access ឡើយ
 >
 > របៀបដំឡើង
 > 1. បើក Settings › General › Keyboard › Keyboards
-> 2. ចុច "Add New Keyboard…" រួចជ្រើសរើស Khmerlang
-> 3. នៅក្នុងកម្មវិធីណាមួយ ចុចគ្រាប់ចុច 🌐 ដើម្បីប្ដូរទៅ Khmerlang
+> 2. ចុច "Add New Keyboard…" រួចជ្រើសរើស Akkhara
+> 3. នៅក្នុងកម្មវិធីណាមួយ ចុចគ្រាប់ចុច 🌐 ដើម្បីប្ដូរទៅ Akkhara
 
 ---
 
@@ -111,7 +110,7 @@ Khmer subtitle (for the km-KH localization): `វាយអក្សរខ្ម�
 khmer,keyboard,cambodia,ក្តារចុច,ខ្មែរ,typing,unicode,romanization,spell,dictionary,ខ្មែរឡាតាំង
 ```
 
-(97 characters. Don't repeat "Khmerlang" or "keyboard" words already in the app name — but "keyboard" alone is high-traffic enough to keep.)
+(97 characters. Don't repeat "Akkhara" or "keyboard" words already in the app name — but "keyboard" alone is high-traffic enough to keep.)
 
 ---
 
@@ -119,15 +118,14 @@ khmer,keyboard,cambodia,ក្តារចុច,ខ្មែរ,typing,unicode,
 
 | Field | Value |
 |---|---|
-| Support URL | `https://www.khmerlang.com` |
-| Marketing URL (optional) | `https://www.khmerlang.com` |
-| Privacy Policy URL (required) | `https://www.khmerlang.com/ios-privacy` |
-| Copyright | `© 2026 Khmerlang` |
+| Support URL | `https://github.com/fidele007/akkhara-keyboard/issues` |
+| Marketing URL (optional) | `https://github.com/fidele007/akkhara-keyboard` |
+| Privacy Policy URL (required) | `https://github.com/fidele007/akkhara-keyboard/blob/main/PRIVACY_POLICY.md` |
+| Copyright | `© 2026 Akkhara Keyboard contributors` |
 
-⚠️ **Before submitting:** verify `https://www.khmerlang.com/ios-privacy` is actually
-live and matches the in-app privacy policy (effective date July 12, 2026). App Review
-checks this link. Ideally create a dedicated support page (e.g. `khmerlang.com/support`
-or a contact email link on the homepage) — the Support URL must offer a way to contact you.
+⚠️ **Before submitting:** App Review checks that the privacy policy URL is live and
+matches the in-app policy (effective date September 17, 2026). A hosted copy of
+`docs/privacy-policy.html` (e.g. GitHub Pages) reads better than a repository file.
 
 ---
 
@@ -147,7 +145,7 @@ strongest ones first.
 **Recommended shot list (in order):**
 
 1. **Hero — keyboard in action**: Messages-style conversation in Khmer with the
-   Khmerlang keyboard open and suggestion bar showing Khmer predictions.
+   Akkhara keyboard open and suggestion bar showing Khmer predictions.
    Caption: *"Smart Khmer typing" / «វាយខ្មែរឆ្លាតវៃ»*
 2. **Roman → Khmer**: mid-typing "somleng" with សំឡេង shown in the suggestion bar.
    Caption: *"Type with Latin letters, get Khmer" / «វាយឡាតាំង បានខ្មែរ»*
@@ -157,8 +155,8 @@ strongest ones first.
    Caption: *"Khmer and English in one keyboard"*
 5. **Custom dictionary**: the CustomMappingsView screen.
    Caption: *"Add your own words"*
-6. **Privacy**: the app's settings screen with cloud spell check toggles visible (off).
-   Caption: *"On-device by default. No account. No tracking."*
+6. **Privacy**: the in-app privacy policy screen.
+   Caption: *"Everything stays on your device."*
 
 **How to capture:** run on the largest iPhone simulator (e.g. iPhone 17 Pro Max),
 open Messages or the app's "Try it out" field with the keyboard active, press
@@ -166,7 +164,7 @@ open Messages or the app's "Try it out" field with the keyboard active, press
 Take each shot twice — once with Khmer UI, once with English — and upload per localization.
 
 **App Preview video (optional but high-impact for a keyboard):** 15–30 s screen
-recording: switch to Khmerlang via globe key → type roman → space converts to Khmer →
+recording: switch to Akkhara via globe key → type roman → space converts to Khmer →
 show suggestion taps. Record with `xcrun simctl io booted recordVideo preview.mp4`
 or QuickTime on device. Portrait, no hands/device frames, first 3 seconds must hook.
 
@@ -176,17 +174,15 @@ or QuickTime on device. Portrait, no hands/device frames, first 3 seconds must h
 
 - **Notes for reviewer** (paste):
 
-  > Khmerlang is a Khmer + English keyboard extension. To test: launch the app,
+  > Akkhara is a Khmer + English keyboard extension. To test: launch the app,
   > follow the in-app steps to add the keyboard (Settings › General › Keyboard ›
-  > Keyboards › Add New Keyboard › Khmerlang), then use the "Try it out" field.
+  > Keyboards › Add New Keyboard › Akkhara), then use the "Try it out" field.
   > All suggestions/corrections run on-device from a bundled database. The keyboard
-  > does NOT request Full Access for core features. Optional cloud spell check is
-  > OFF by default, requires explicit user consent via a toggle in the container app,
-  > and only then requires Full Access. No account or sign-in exists.
-  > Try Roman-to-Khmer: type "somleng" and tap the Khmer suggestion.
+  > does NOT request Full Access and makes no network requests. No account or
+  > sign-in exists. Try Roman-to-Khmer: type "somleng" and tap the Khmer suggestion.
 
 - **Sign-in required:** No
-- **Contact:** support@khmerlang.com
+- **Contact:** https://github.com/fidele007/akkhara-keyboard/issues
 
 ## 8. Other App Store Connect settings
 
@@ -196,12 +192,10 @@ or QuickTime on device. Portrait, no hands/device frames, first 3 seconds must h
 | Secondary category | Productivity |
 | Age rating | 4+ (all "No" in questionnaire) |
 | Price | Free |
-| App Privacy (nutrition label) | With cloud spell check: "Data Not Linked to You" → User Content (keyboard input, only when user enables cloud spell check). If declaring nothing collected, you must be sure no request ever leaves the device by default. |
+| App Privacy (nutrition label) | Data Not Collected |
 | Version | 1.0 |
 | What's New (v1.0) | `Initial release: smart Khmer + English keyboard with on-device suggestions, spelling correction, Roman-to-Khmer input, and custom dictionary.` |
 
-**App Privacy note:** because cloud spell check can send typed text (User Content)
-to your servers when enabled, declare **"Keyboard Input / Other User Content —
-collected, not linked to identity, used for App Functionality"** in the privacy
-questionnaire. Declaring "Data Not Collected" while shipping the cloud feature is
-a common rejection/compliance trap.
+**App Privacy note:** Akkhara makes no network requests and has no analytics,
+so "Data Not Collected" is accurate. Revisit this if any networked feature is
+ever added.

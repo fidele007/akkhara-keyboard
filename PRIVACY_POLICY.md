@@ -1,42 +1,26 @@
-# Khmerlang Privacy Policy
+# Akkhara Privacy Policy
 
-Effective date: July 12, 2026
+Effective date: September 17, 2026
 
-Khmerlang Keyboard is designed to process typing locally on your device whenever possible. Cloud spell check is optional and disabled by default.
+Akkhara Keyboard processes everything you type entirely on your device. It has no servers, makes no network requests, and requires no permissions.
 
 ## What we collect
 
-- Keyboard input is processed on-device for local suggestions and corrections.
-- If you enable cloud spell check, text before your cursor is sent to Khmerlang servers to return spelling suggestions.
-- If you pick a cloud suggestion, we may send the original word and selected suggestion to improve ranking quality.
-
-## What we do not collect
-
-- We do not require account sign-in to use the keyboard.
-- Cloud spell check is not active unless you explicitly consent and enable it in the app.
-- If cloud spell check is disabled, typed text is not sent to Khmerlang servers.
+- Nothing. Akkhara has no analytics, no telemetry, and no account.
+- Keyboard input, including swipe typing, is processed on-device for suggestions and corrections, and never leaves the device.
+- Words you add to the custom dictionary are stored on your device only.
 
 ## Permissions
 
-- Full Access is required only for cloud spell-check network requests.
-- Without Full Access, cloud spell check cannot run and the keyboard continues with local features.
+- Akkhara does not request Full Access, so iOS never prompts you for it.
+- Without Full Access, a keyboard extension cannot make network requests at all.
 
-## Data use and retention
+## Differences from Khmerlang
 
-- Cloud spell-check requests are used to generate spelling suggestions.
-- Selection feedback may be used to improve suggestion ranking.
-- We retain only the minimum operational data needed to run and improve the service.
-
-## Security
-
-- Network communication uses HTTPS.
-- We apply reasonable safeguards to protect data in transit and at rest.
-
-## Your choices
-
-- You can disable cloud spell check at any time in the Khmerlang app.
-- You can revoke keyboard Full Access in iOS Settings at any time.
+- Akkhara is a fork of Khmerlang Keyboard and uses its on-device suggestion engine.
+- Khmerlang's optional cloud spell check was removed, along with the endpoint it called.
+- Akkhara is not affiliated with Khmerlang and sends them nothing.
 
 ## Contact
 
-Questions can be sent to privacy@khmerlang.com.
+Questions can be raised at https://github.com/fidele007/akkhara-keyboard/issues.

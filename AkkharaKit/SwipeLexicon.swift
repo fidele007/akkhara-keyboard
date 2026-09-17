@@ -1,6 +1,6 @@
 //
 //  SwipeLexicon.swift
-//  Khmerlang
+//  AkkharaKit
 //
 //  Maps words to KEY sequences rather than character sequences, and indexes
 //  them for fast retrieval by a swipe's endpoints.

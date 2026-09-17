@@ -1,13 +1,13 @@
-# Contributing to Khmerlang Keyboard
+# Contributing to Akkhara Keyboard
 
 Thanks for your interest in improving Khmer typing on iOS.
 
 ## Getting started
 
 1. Fork the repo and clone your fork.
-2. Open `Khmerlang-Keyboard-IOS.xcodeproj` in Xcode.
-3. Build and run the `Khmerlang-Keyboard-IOS` scheme on a simulator or device.
-4. Add the Khmerlang keyboard via Settings › General › Keyboard › Keyboards
+2. Open `AkkharaKeyboard.xcodeproj` in Xcode.
+3. Build and run the `Akkhara` scheme on a simulator or device.
+4. Add the Akkhara keyboard via Settings › General › Keyboard › Keyboards
    to test the keyboard extension itself.
 
 See [README.md](README.md) for build/test commands.
@@ -16,16 +16,16 @@ See [README.md](README.md) for build/test commands.
 
 - Keep pull requests focused on a single change.
 - Match the existing code style (see nearby files for conventions).
-- Add or update tests in `KhmerlangTests/` for behavior changes.
+- Add or update tests in `AkkharaKeyboardTests/` for behavior changes.
 - Run the test suite before opening a PR:
 
   ```bash
-  xcodebuild -scheme Khmerlang-Keyboard-IOS -destination 'platform=iOS Simulator,name=iPhone 17' test
+  xcodebuild -scheme Akkhara -destination 'platform=iOS Simulator,name=iPhone 17' test
   ```
 
 - If you touch the roman-to-Khmer ML model, see `ml/roman2khmer/README.md`
   for the training/export pipeline. Model bundles committed to
-  `Khmerlang/` and `ml/roman2khmer/dist/` should be regenerated with the
+  `AkkharaKeyboardExtension/` and `ml/roman2khmer/dist/` should be regenerated with the
   documented scripts, not hand-edited.
 
 ## Reporting bugs

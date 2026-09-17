@@ -1,5 +1,5 @@
 """Exact-match shortcut layer: for every romanization that maps unambiguously
-to exactly one Khmer word across the full khmerlang.sqlite unigram table, if
+to exactly one Khmer word across the full akkhara.sqlite unigram table, if
 the typed input exactly matches it, force that word to rank 1 (ahead of
 whatever the model predicted), keeping the model's own ranking to fill out
 the rest of the top-5.
@@ -26,7 +26,7 @@ import config
 
 def build_shortcut_map(restrict_to=None):
     """Returns {romanization: khmer_word} for every romanization in
-    khmerlang.sqlite's Khmer-unigram table that maps to exactly one word.
+    akkhara.sqlite's Khmer-unigram table that maps to exactly one word.
 
     `restrict_to`, if given, is an iterable of words; the already-resolved
     map is filtered down to entries whose word is in that set. This does

@@ -1,6 +1,6 @@
 //
 //  SwipeDecoder.swift
-//  Khmerlang
+//  AkkharaKit
 //
 //  Turns a finger path into ranked words.
 //

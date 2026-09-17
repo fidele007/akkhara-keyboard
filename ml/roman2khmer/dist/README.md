@@ -7,7 +7,7 @@ conversion. Regenerate with `python -m conversion.export_dist` from
 
 This is the **v3** model (frequency-oversampled training) plus an
 exact-match shortcut covering every romanization that maps unambiguously to
-exactly one Khmer word across the full `khmerlang.sqlite` unigram table
+exactly one Khmer word across the full `akkhara.sqlite` unigram table
 (27,751 romanizations as of the last export, covering 5,656/6,782 of the
 model's vocab words) -- see the `comparison/` scripts for how that
 combination was chosen over plain (v2) training and over a smaller,
@@ -67,5 +67,5 @@ specifically to disambiguate those using the previous word.
 - CoreML inference was exported but not runtime-validated (coremltools can
   only run predictions on macOS); validate on a Mac/iOS device before
   shipping.
-- Wired into `KhmerlangCorrector`/`Roman2KhmerModel` (iOS); the Android
+- Wired into `AkkharaCorrector`/`Roman2KhmerModel` (iOS); the Android
   equivalent is a separate follow-up.

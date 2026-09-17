@@ -45,24 +45,21 @@ xcodebuild -scheme Akkhara -destination 'platform=iOS Simulator,name=iPhone 17' 
 
 ## Privacy Policy Page
 
-- In-app policy screen: Khmerlang-Keyboard-IOS/PrivacyPolicyView.swift
+- In-app policy screen: AkkharaKeyboard/PrivacyPolicyView.swift
 - Hostable web page source: docs/privacy-policy.html
 - Markdown source: PRIVACY_POLICY.md
 
-These are inherited from upstream and still describe cloud spell check, which
-Akkhara removes. They need rewriting before any public distribution.
+All three describe the same on-device, no-network behaviour.
 
 ## Release Checklist
 
-- Rewrite PRIVACY_POLICY.md and docs/privacy-policy.html: they still describe
-  cloud spell check, which this fork removed.
 - Resolve the GPL-3.0 / App Store question below before distributing.
 - Run release build and unit tests in CI.
 - Bump MARKETING_VERSION and CURRENT_PROJECT_VERSION.
 - Validate app + keyboard behavior on at least one older iOS version and one latest iOS version.
 - If App Review objects to the "open containing app" behavior, remove the
   responder-chain fallback (`openViaHostApplication` in
-  Khmerlang/KeyboardViewController.swift) and resubmit; the official
+  AkkharaKeyboardExtension/KeyboardViewController.swift) and resubmit; the official
   `extensionContext.open` path remains.
 
 ## License

@@ -1,7 +1,7 @@
 """Keyboard-aware typo noise for training-data augmentation.
 
 QWERTY_NEIGHBORS is ported from the roman half of the adjacency table in
-Khmerlang/Levenshtein.swift, so the noise this generates matches the same
+AkkharaKeyboardExtension/Levenshtein.swift, so the noise this generates matches the same
 "physically adjacent key" model the app's own fuzzy matcher already uses.
 """
 

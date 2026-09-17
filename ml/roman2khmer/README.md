@@ -2,7 +2,7 @@
 
 Trains a small on-device model that predicts a Khmer word from romanized
 (English-letter) input, as a machine-learned alternative/complement to the
-BK-tree fuzzy matcher in `Khmerlang/KhmerlangCorrector.swift`.
+BK-tree fuzzy matcher in `AkkharaKeyboardExtension/AkkharaCorrector.swift`.
 
 **Scope**: this pipeline produces a trained, validated model bundle
 (`.tflite` + `.mlpackage` + vocab files). Wiring it into the iOS/Android
@@ -10,7 +10,7 @@ apps is a separate, later phase.
 
 The model is a char-level BiLSTM classifier over a closed vocabulary of
 ~6,800 Khmer words (those with `count >= 5` romanizations in
-`Khmerlang/khmerlang.sqlite`), trained on both full romanized spellings and
+`AkkharaKeyboardExtension/akkhara.sqlite`), trained on both full romanized spellings and
 truncated prefixes, so it can predict the completed word while the user is
 still typing.
 
@@ -47,12 +47,12 @@ python -m conversion.convert_to_mobile   # -> artifacts/model/Roman2Khmer.{tflit
 ```
 
 `data/export_dataset.py` has no ML dependencies (stdlib only) and can be
-re-run any time the source `khmerlang.sqlite` changes.
+re-run any time the source `akkhara.sqlite` changes.
 
 ## Artifacts
 
 Everything under `artifacts/` is generated and gitignored — it's fully
-reproducible from `Khmerlang/khmerlang.sqlite` plus these scripts. The
+reproducible from `AkkharaKeyboardExtension/akkhara.sqlite` plus these scripts. The
 deliverable bundle for a future mobile integration is the five files in
 `artifacts/model/`: `Roman2Khmer.tflite`, `Roman2Khmer.mlpackage`,
 `vocab.json`, `char_vocab.json`, `context_vocab.json`.

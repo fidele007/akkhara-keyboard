@@ -1,6 +1,6 @@
 //
 //  SwipePath.swift
-//  Khmerlang
+//  AkkharaKit
 //
 //  Polyline geometry for swipe decoding: resampling a touch path to a fixed
 //  number of points and measuring how far two such paths are from each other.

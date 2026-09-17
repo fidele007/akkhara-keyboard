@@ -24,6 +24,11 @@ Modifications made in this fork
   and the Xcode scheme were renamed to Akkhara.
 - Cloud spell-check was disabled: the api.khmerlang.com endpoint was
   removed and the keyboard no longer requests Full Access.
+- The project was renamed Akkhara Keyboard: the Xcode project, targets,
+  folders, module, bundle identifiers, the KhmerlangCorrector and
+  KhmerlangDictionary classes (now AkkharaCorrector / AkkharaDictionary), and
+  the bundled database (khmerlang.sqlite, now akkhara.sqlite). Behaviour is
+  unchanged by the rename.
 
 The suggestion engine -- the n-gram database, word segmentation, BK-tree
 fuzzy correction, and roman-to-Khmer transliteration -- is upstream's work,

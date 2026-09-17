@@ -2,7 +2,7 @@
 
 Char-level BiLSTM encoder -> softmax over the closed vocabulary of Khmer
 words with known romanizations. Same forward+backward-LSTM-concat idea as
-Khmerlang/MLWordSegmenter.swift's WordSegModel, adapted from per-timestep
+AkkharaKeyboardExtension/MLWordSegmenter.swift's WordSegModel, adapted from per-timestep
 tagging to whole-sequence classification. Unlike that model (which
 hand-rolls forward/backward LSTMs + a Lambda reverse layer to match
 weights ported from an external .tflite file), this model is trained from

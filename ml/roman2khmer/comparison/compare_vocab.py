@@ -75,7 +75,7 @@ def main():
         print(
             f"\nNOTE: population sizes differ (v3 subset n={int(mask.sum())}, v5 n={len(rows5)}) "
             "-- the exact row-alignment this comparison assumes doesn't hold here "
-            "(e.g. khmerlang.sqlite changed between exports); treat the numbers above "
+            "(e.g. akkhara.sqlite changed between exports); treat the numbers above "
             "as approximate, not exact, apples-to-apples."
         )
 

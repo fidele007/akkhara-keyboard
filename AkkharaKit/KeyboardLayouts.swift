@@ -1,6 +1,6 @@
 //
 //  KeyboardLayouts.swift
-//  Khmerlang
+//  AkkharaKit
 //
 //  The keyboard layouts, ported 1:1 from the Android resources:
 //    res/xml/khmer_qwerty.xml, khmer_qwerty_shift.xml, khmer_symbol.xml,

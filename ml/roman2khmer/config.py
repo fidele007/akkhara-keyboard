@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-SQLITE_PATH = ROOT.parent.parent / "Khmerlang" / "khmerlang.sqlite"
+SQLITE_PATH = ROOT.parent.parent / "AkkharaKeyboardExtension" / "akkhara.sqlite"
 
 # Shared by data/export_dataset.py (filtering romanized variants) and
 # comparison/shortcut.py (filtering shortcut-map keys) -- lives here, not in
@@ -88,12 +88,12 @@ VAL_SEED = 1234
 
 # Typo augmentation: one keyboard-aware-noisy copy generated per base example
 # (skipped for very short strings), reusing the QWERTY-neighbor table from
-# Khmerlang/Levenshtein.swift so noise matches plausible fat-finger mistakes.
+# AkkharaKeyboardExtension/Levenshtein.swift so noise matches plausible fat-finger mistakes.
 MIN_LEN_FOR_TYPO = 3
 
 # Previous-word context: <unk> = no known/recognized previous word (also what
 # rare/out-of-vocab predecessors fold into), <s> = sentence start. Real
-# distributions come from khmerlang.sqlite's Khmer bigram rows (gram=2,
+# distributions come from akkhara.sqlite's Khmer bigram rows (gram=2,
 # lang=0), which already contain <s>/<unk>/<oth>/<num> sentinel predecessors.
 CONTEXT_UNK = "<unk>"
 CONTEXT_S = "<s>"

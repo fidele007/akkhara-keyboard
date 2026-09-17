@@ -3,14 +3,14 @@ head-to-head comparison against the new ML model on the exact same
 held-out val.jsonl set.
 
 Ported from (line-for-line where practical):
-  Khmerlang/KhmerlangCorrector.swift  (correctBy: BK-tree search + n-gram
+  AkkharaKeyboardExtension/AkkharaCorrector.swift  (correctBy: BK-tree search + n-gram
                                         context re-ranking)
-  Khmerlang/BKTree.swift              (tree structure + tolerance search)
-  Khmerlang/Levenshtein.swift         (keyboard-aware edit distance; the
+  AkkharaKeyboardExtension/BKTree.swift              (tree structure + tolerance search)
+  AkkharaKeyboardExtension/Levenshtein.swift         (keyboard-aware edit distance; the
                                         QWERTY table is shared via data/typo.py)
-  Khmerlang/KhmerlangDictionary.swift (counts(for:lang:) -- replicated here
+  AkkharaKeyboardExtension/AkkharaDictionary.swift (counts(for:lang:) -- replicated here
                                         as a direct, identical SQL query
-                                        against the same khmerlang.sqlite)
+                                        against the same akkhara.sqlite)
 
 Differences from the app, and why they don't bias the comparison:
   - No custom user mappings / personal lexicon (SharedStore) -- those are
@@ -125,7 +125,7 @@ class BKTree:
 
 
 def tolerance_for(word):
-    """Ported from KhmerlangCorrector.correct's length-scaled tolerance."""
+    """Ported from AkkharaCorrector.correct's length-scaled tolerance."""
     n = len(word)
     if n <= 2:
         return 1
@@ -135,7 +135,7 @@ def tolerance_for(word):
 
 
 def tokenize(word, lang_khmer=True):
-    """Ported from KhmerlangCorrector.tokenize (lang fixed to Khmer here,
+    """Ported from AkkharaCorrector.tokenize (lang fixed to Khmer here,
     since every query in this comparison is the roman->Khmer path)."""
     if not word:
         return "<oth>"
@@ -184,7 +184,7 @@ class LegacyCorrector:
         return out
 
     def correct(self, misspelling, token_one, token_two):
-        """Direct port of KhmerlangCorrector.correctBy for the roman tree path."""
+        """Direct port of AkkharaCorrector.correctBy for the roman tree path."""
         tolerance = tolerance_for(misspelling)
         cache_key = (misspelling, tolerance)
         results = self._search_cache.get(cache_key)

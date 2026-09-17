@@ -1,4 +1,4 @@
-"""Export roman2khmer training data from Khmerlang/khmerlang.sqlite.
+"""Export roman2khmer training data from AkkharaKeyboardExtension/akkhara.sqlite.
 
 Reads Khmer unigrams (gram=1, lang=0) with a non-empty `other` column
 (comma-separated romanizations), filters to a manageable vocabulary,

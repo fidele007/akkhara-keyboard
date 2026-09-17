@@ -41,7 +41,8 @@ the project in public spaces.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to **privacy@khmerlang.com**. All complaints will be reviewed and
+reported privately to the maintainer through
+[GitHub](https://github.com/fidele007/akkhara-keyboard/issues). All complaints will be reviewed and
 investigated promptly and fairly.
 
 ## Attribution
