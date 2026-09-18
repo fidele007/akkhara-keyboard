@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AAAA0002AAAA0002AAAA0002 /* Roman2Khmer.mlmodelc in Resources */ = {isa = PBXBuildFile; fileRef = AAAA0004AAAA0004AAAA0004 /* Roman2Khmer.mlmodelc */; };
+		AAAA0003AAAA0003AAAA0003 /* WordSegModel.mlmodelc in Resources */ = {isa = PBXBuildFile; fileRef = AAAA0005AAAA0005AAAA0005 /* WordSegModel.mlmodelc */; };
 		D9CDBB94300280F900B82913 /* AkkharaKeyboardExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D9CDBB8D300280F900B82913 /* AkkharaKeyboardExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -42,6 +44,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		AAAA0004AAAA0004AAAA0004 /* Roman2Khmer.mlmodelc */ = {isa = PBXFileReference; lastKnownFileType = wrapper.mlmodelc; path = Roman2Khmer.mlmodelc; sourceTree = "<group>"; };
+		AAAA0005AAAA0005AAAA0005 /* WordSegModel.mlmodelc */ = {isa = PBXFileReference; lastKnownFileType = wrapper.mlmodelc; path = WordSegModel.mlmodelc; sourceTree = "<group>"; };
 		D9CDBB7B300280D400B82913 /* AkkharaKeyboard.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "AkkharaKeyboard.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		D9CDBB8D300280F900B82913 /* AkkharaKeyboardExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AkkharaKeyboardExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		E1A0A001300280F900B82913 /* AkkharaKeyboardTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AkkharaKeyboardTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -52,6 +56,8 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				Roman2Khmer.mlmodelc,
+				WordSegModel.mlmodelc,
 			);
 			target = D9CDBB8C300280F900B82913 /* AkkharaKeyboardExtension */;
 		};
@@ -79,6 +85,10 @@
 				D9CDBB95300280F900B82913 /* Exceptions for "AkkharaKeyboardExtension" folder in "AkkharaKeyboardExtension" target */,
 			);
 			path = AkkharaKeyboardExtension;
+			children = (
+				AAAA0004AAAA0004AAAA0004 /* Roman2Khmer.mlmodelc */,
+				AAAA0005AAAA0005AAAA0005 /* WordSegModel.mlmodelc */,
+			);
 			sourceTree = "<group>";
 		};
 		E1A0A002300280F900B82913 /* AkkharaKeyboardTests */ = {
@@ -266,6 +276,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AAAA0002AAAA0002AAAA0002 /* Roman2Khmer.mlmodelc in Resources */,
+				AAAA0003AAAA0003AAAA0003 /* WordSegModel.mlmodelc in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
