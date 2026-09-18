@@ -62,15 +62,13 @@ final class KeyButton: UIView {
     // MARK: - Setup
 
     private func setupView() {
-        layer.cornerRadius = 5
-        layer.masksToBounds = false
-        backgroundColor = key.isSpecial ? theme.specialKeyBackground : theme.keyBackground
-
-        // Subtle drop shadow to mimic the raised key look.
-        layer.shadowColor = theme.keyShadow.cgColor
-        layer.shadowOffset = CGSize(width: 0, height: 1)
-        layer.shadowRadius = 0
-        layer.shadowOpacity = 1.0
+        // Continuous ("squircle") corners, sized in layoutSubviews.
+        layer.cornerCurve = .continuous
+        backgroundColor = restingBackground
+        // No drop shadow: sampling the iOS 26 keyboard directly under a key
+        // finds the plate colour unchanged. The raised-plate shadow of earlier
+        // releases is gone, and adding one is the clearest tell that a keyboard
+        // is not the system's.
 
         if let icon = key.icon {
             iconView.image = UIImage(systemName: icon)
@@ -102,7 +100,10 @@ final class KeyButton: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius).cgPath
+        // Measured off iOS 26: a 41.7pt-tall key carries a ~7pt radius. Kept as
+        // a ratio so the shorter landscape key stays in proportion, capped so a
+        // tall Khmer key doesn't drift toward a pill.
+        layer.cornerRadius = min(bounds.height * 0.168, 10)
 
         if key.icon != nil {
             let side = min(bounds.width, bounds.height) * 0.5
@@ -265,19 +266,38 @@ final class KeyButton: UIView {
         repeatTimer?.invalidate(); repeatTimer = nil
     }
 
+    private var restingBackground: UIColor {
+        key.isSpecial ? theme.specialKeyBackground : theme.keyBackground
+    }
+
+    /// The system keyboard never tints a key that pops a preview bubble — the
+    /// bubble *is* the feedback, and tinting underneath it double-reports the
+    /// press. Function keys and space have no bubble, so they dim while held.
     private func setHighlighted(_ highlighted: Bool) {
-        let normal = key.isSpecial ? theme.specialKeyBackground : theme.keyBackground
-        backgroundColor = highlighted ? normal.highlighted : normal
+        guard !showsPreview else { return }
+        guard highlighted else {
+            backgroundColor = restingBackground
+            return
+        }
+        backgroundColor = key.isSpecial ? theme.specialKeyHighlight : theme.keyHighlight
     }
 
     // MARK: - Preview popup
 
     private var previewLabel: UILabel?
 
+    /// Whether this key pops a preview bubble on touch-down. Gated on
+    /// `.character` rather than `!isSpecial` so the space bar — which is an
+    /// ordinary-coloured key carrying a wide "English"/"ខ្មែរ" label — doesn't
+    /// pop a balloon the system keyboard never shows. `setHighlighted` reads
+    /// the same property, so the bubble and the tint can't both appear.
+    private var showsPreview: Bool {
+        guard case .character = key.action else { return false }
+        return key.icon == nil && !key.isSpecial && !key.label.isEmpty
+    }
+
     private func showPreview() {
-        // Only character keys with a text label get a preview bubble.
-        guard key.icon == nil, !key.isSpecial, !key.label.isEmpty, previewLabel == nil,
-              let container = superview else { return }
+        guard showsPreview, previewLabel == nil, let container = superview else { return }
 
         let preview = UILabel()
         preview.text = key.label
@@ -285,14 +305,17 @@ final class KeyButton: UIView {
         preview.textColor = theme.keyText
         preview.backgroundColor = theme.popupBackground
         preview.font = KeyboardFont.current.font(for: key.label, size: 30)
-        preview.layer.cornerRadius = 6
+        preview.layer.cornerCurve = .continuous
+        preview.layer.cornerRadius = 12
         preview.layer.masksToBounds = true
-
-        let width = max(bounds.width, 42)
-        let height = bounds.height + 14
+        // Wider than the key and lifted above it, the way the system bubble
+        // overhangs the key it belongs to.
+        let width = max(bounds.width * 1.3, 46)
+        let height = bounds.height + 22
         var originX = frame.midX - width / 2
         originX = min(max(originX, 2), container.bounds.width - width - 2)
-        preview.frame = CGRect(x: originX, y: frame.minY - height - 4, width: width, height: height)
+        preview.frame = CGRect(x: originX, y: frame.minY - height - 6,
+                               width: width, height: height)
         container.addSubview(preview)
         previewLabel = preview
     }
@@ -300,19 +323,5 @@ final class KeyButton: UIView {
     private func hidePreview() {
         previewLabel?.removeFromSuperview()
         previewLabel = nil
-    }
-}
-
-private extension UIColor {
-    /// A slightly shifted variant used for the pressed state.
-    var highlighted: UIColor {
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        getRed(&r, green: &g, blue: &b, alpha: &a)
-        // Darken light keys, lighten dark keys.
-        let delta: CGFloat = (r + g + b) / 3 > 0.5 ? -0.12 : 0.15
-        return UIColor(red: max(0, min(1, r + delta)),
-                       green: max(0, min(1, g + delta)),
-                       blue: max(0, min(1, b + delta)),
-                       alpha: a)
     }
 }

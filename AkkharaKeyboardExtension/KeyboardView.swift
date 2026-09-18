@@ -15,8 +15,11 @@ final class KeyboardView: UIView {
     private var buttonRows: [[KeyButton]] = []
     private let theme: KeyboardTheme
 
-    private let keyGapX: CGFloat = 3
-    private let keyGapY: CGFloat = 5
+    // Half-gaps, applied as an inset on each side of a key's cell. Measured off
+    // the iOS 26 iPhone keyboard: 7.4pt between keys horizontally, 11pt between
+    // rows.
+    private let keyGapX: CGFloat = 3.7
+    private let keyGapY: CGFloat = 5.5
 
     init(theme: KeyboardTheme) {
         self.theme = theme
@@ -130,15 +133,20 @@ final class KeyboardView: UIView {
         super.layoutSubviews()
         guard !buttonRows.isEmpty else { return }
 
+        // Inset by a half-gap so the outermost keys sit a FULL gap from the
+        // screen edge once each cell is inset again below. Without this the
+        // edge margin comes out at half the gap between keys; iOS keeps the
+        // two equal (measured 7.7pt at the edge against 7.4pt between keys).
+        let content = bounds.insetBy(dx: keyGapX, dy: 0)
         let rowHeight = bounds.height / CGFloat(buttonRows.count)
         for (rowIndex, row) in buttonRows.enumerated() {
             let totalFraction = row.reduce(0) { $0 + $1.key.width }
             // Center rows that don't fill the full width (e.g. the a–l row).
-            let sideMargin = bounds.width * (max(0, 100 - totalFraction) / 100) / 2
-            var x = sideMargin
+            let sideMargin = content.width * (max(0, 100 - totalFraction) / 100) / 2
+            var x = content.minX + sideMargin
             let y = CGFloat(rowIndex) * rowHeight
             for button in row {
-                let width = bounds.width * (button.key.width / 100)
+                let width = content.width * (button.key.width / 100)
                 let cell = CGRect(x: x, y: y, width: width, height: rowHeight)
                 button.frame = cell.insetBy(dx: keyGapX, dy: keyGapY)
                 x += width

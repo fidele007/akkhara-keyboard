@@ -114,38 +114,61 @@ enum KeyboardLanguage {
     }
 }
 
-/// Simple light/dark theme derived from the host's keyboard appearance.
+/// Light/dark theme derived from the host's keyboard appearance, matched to the
+/// iOS 26 system keyboard.
+///
+/// The light values are measured off the iOS 26 iPhone keyboard rather than
+/// guessed: plate #DFDFE5, every key #FFFFFF. The headline change from earlier
+/// releases is that **function keys are no longer darker** — shift, backspace,
+/// 123 and emoji are the same white as the letters, and the only grey key is a
+/// *disabled* return. `isSpecial` therefore no longer picks a darker fill; it
+/// still distinguishes behaviour (no preview bubble, and a dimming press state
+/// instead of one).
+///
+/// Dark is measured the same way: plate #1B1B1D, every key #404041 — again
+/// uniform across letters and function keys, with only a disabled return
+/// (#767677) standing apart.
+///
+/// Key fills are semi-transparent so the plate tints them very slightly, the
+/// way iOS 26 keys sit *in* the keyboard surface. This is NOT a real blurred
+/// backdrop: a keyboard extension renders in its own process and cannot sample
+/// the host app's pixels, so a UIVisualEffectView here would blur nothing.
 struct KeyboardTheme {
+    let isDark: Bool
     let background: UIColor
     let keyBackground: UIColor
+    /// Equal to `keyBackground` on iOS 26 — see the note above.
     let specialKeyBackground: UIColor
+    /// Function keys dim while held (they have no preview bubble to stand in
+    /// for the press), as do space and return.
+    let specialKeyHighlight: UIColor
+    let keyHighlight: UIColor
     let keyText: UIColor
     let subLabelText: UIColor
-    let keyShadow: UIColor
     let popupBackground: UIColor
 
-    static func theme(for appearance: UIKeyboardAppearance) -> KeyboardTheme {
-        let dark = appearance == .dark
-        if dark {
-            return KeyboardTheme(
-                background: UIColor(white: 0.13, alpha: 1.0),
-                keyBackground: UIColor(white: 0.35, alpha: 1.0),
-                specialKeyBackground: UIColor(white: 0.22, alpha: 1.0),
-                keyText: .white,
-                subLabelText: UIColor(white: 0.75, alpha: 1.0),
-                keyShadow: UIColor(white: 0.0, alpha: 0.6),
-                popupBackground: UIColor(white: 0.45, alpha: 1.0)
-            )
-        } else {
-            return KeyboardTheme(
-                background: UIColor(red: 0.82, green: 0.84, blue: 0.86, alpha: 1.0),
-                keyBackground: .white,
-                specialKeyBackground: UIColor(red: 0.67, green: 0.70, blue: 0.74, alpha: 1.0),
-                keyText: .black,
-                subLabelText: UIColor(white: 0.4, alpha: 1.0),
-                keyShadow: UIColor(white: 0.5, alpha: 0.9),
-                popupBackground: .white
-            )
-        }
-    }
+    static let light = KeyboardTheme(
+        isDark: false,
+        background: UIColor(red: 0.875, green: 0.875, blue: 0.898, alpha: 1.0),   // #DFDFE5
+        keyBackground: UIColor(white: 1.00, alpha: 0.96),
+        specialKeyBackground: UIColor(white: 1.00, alpha: 0.96),
+        specialKeyHighlight: UIColor(white: 0.72, alpha: 0.55),
+        keyHighlight: UIColor(white: 0.72, alpha: 0.55),
+        keyText: .black,
+        subLabelText: UIColor(white: 0.32, alpha: 0.60),
+        popupBackground: UIColor(white: 1.00, alpha: 0.98)
+    )
+
+    static let dark = KeyboardTheme(
+        isDark: true,
+        background: UIColor(red: 0.106, green: 0.106, blue: 0.114, alpha: 1.0),   // #1B1B1D
+        // 0.163 over the plate lands on the measured #404041.
+        keyBackground: UIColor(white: 1.00, alpha: 0.163),
+        specialKeyBackground: UIColor(white: 1.00, alpha: 0.163),
+        specialKeyHighlight: UIColor(white: 1.00, alpha: 0.30),
+        keyHighlight: UIColor(white: 1.00, alpha: 0.30),
+        keyText: .white,
+        subLabelText: UIColor(white: 1.00, alpha: 0.60),
+        popupBackground: UIColor(white: 0.42, alpha: 0.98)
+    )
 }

@@ -45,14 +45,35 @@ class KeyboardViewController: UIInputViewController {
     /// Last seen return-key type; the grid reloads when the host field changes it.
     private var lastReturnKeyType: UIReturnKeyType = .default
 
+    /// Only an explicit `.dark` request is binding; everything else follows the
+    /// system appearance.
+    ///
+    /// `.light` is deliberately NOT treated as "force light". Safari's address
+    /// bar reports `keyboardAppearance == .light` even with the system in dark
+    /// mode, and the system keyboard renders dark there anyway — so honouring
+    /// `.light` is what left this keyboard stuck bright-white on a dark screen.
+    ///
+    /// Read the style off the view CONTROLLER, not `view`/`inputView`: those two
+    /// keep reporting the old style after a live light/dark switch, while the
+    /// controller's (and the window's) update.
     private var theme: KeyboardTheme {
-        KeyboardTheme.theme(for: textDocumentProxy.keyboardAppearance ?? .default)
+        if (textDocumentProxy.keyboardAppearance ?? .default) == .dark { return .dark }
+        return traitCollection.userInterfaceStyle == .dark ? .dark : .light
     }
+
+    /// Themed views are built once and cached, so a light/dark switch while the
+    /// keyboard is on screen needs an explicit rebuild.
+    private var lastAppliedThemeIsDark: Bool?
 
     override func viewDidLoad() {
         super.viewDidLoad()
         KeyboardFont.current = KeyboardFont(rawValue: SharedStore.keyboardFontRaw) ?? .system
         buildKeyboard()
+        if #available(iOS 17.0, *) {
+            registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in
+                self.rebuildIfAppearanceChanged()
+            }
+        }
         requestSupplementaryLexicon { [weak self] lexicon in
             guard let self else { return }
             self.suggestionQueue.async { self.suggestionProvider.lexicon = lexicon }
@@ -78,6 +99,9 @@ class KeyboardViewController: UIInputViewController {
         if selected != KeyboardFont.current {
             KeyboardFont.current = selected
             buildKeyboard()
+        } else {
+            // Light/dark may have changed while the keyboard was off screen.
+            rebuildIfAppearanceChanged()
         }
     }
 
@@ -95,6 +119,23 @@ class KeyboardViewController: UIInputViewController {
     override func updateViewConstraints() {
         super.updateViewConstraints()
         heightConstraint?.constant = preferredKeyboardHeight
+    }
+
+    /// Rebuild when the system flips light/dark. `traitCollectionDidChange` is
+    /// deprecated and is no longer delivered to code built against recent SDKs,
+    /// so the iOS 17+ registration API is the one that actually fires; the
+    /// override is kept for the iOS 16 deployment floor.
+    private func rebuildIfAppearanceChanged() {
+        guard theme.isDark != lastAppliedThemeIsDark else { return }
+        buildKeyboard()
+    }
+
+    @available(iOS, deprecated: 17.0)
+    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
+        super.traitCollectionDidChange(previous)
+        if #unavailable(iOS 17.0) {
+            rebuildIfAppearanceChanged()
+        }
     }
 
     // MARK: - Building
@@ -115,6 +156,8 @@ class KeyboardViewController: UIInputViewController {
         keyboardView?.removeFromSuperview()
         suggestionBar?.removeFromSuperview()
 
+        let theme = self.theme
+        lastAppliedThemeIsDark = theme.isDark
         let bar = SuggestionBarView(theme: theme)
         bar.delegate = self
         bar.translatesAutoresizingMaskIntoConstraints = false
