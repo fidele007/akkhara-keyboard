@@ -453,6 +453,14 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     var isSwipeEnabled: Bool { SharedStore.swipeEnabled }
 
+    /// A character picked from a key's hold-to-reveal popup.
+    func keyButton(_ button: KeyButton, didSelect text: String) {
+        UIDevice.current.playInputClick()
+        textDocumentProxy.insertText(text)
+        revertShiftIfNeeded()
+        updateSuggestions()
+    }
+
     /// The gesture turned out to be a swipe, so take back what the key already
     /// inserted. Goes through TextReplacer rather than a single
     /// deleteBackward(): a sub-label can be more than one scalar (ាំ, េះ), and

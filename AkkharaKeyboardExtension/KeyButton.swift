@@ -22,6 +22,8 @@ protocol KeyButtonDelegate: AnyObject {
     /// Undo `text`, which this key already inserted on touch-down or as a
     /// long-press sub-label, because the gesture turned out to be a swipe.
     func keyButton(_ button: KeyButton, didRetract text: String)
+    /// A character chosen from the hold-to-reveal popup.
+    func keyButton(_ button: KeyButton, didSelect text: String)
     /// Read once per touch rather than per move; the setting lives in the App
     /// Group and must not be hit on every touch event.
     var isSwipeEnabled: Bool { get }
@@ -45,6 +47,7 @@ final class KeyButton: UIView {
     private var touchStart: CGPoint = .zero
     private var swipePath: [CGPoint] = []
     private var isSwiping = false
+    private var alternatesPopup: KeyAlternatesPopup?
 
     /// True while a touch is in progress on this key. KeyboardView keeps
     /// tracking buttons alive across page switches so the touch isn't cancelled.
@@ -152,7 +155,12 @@ final class KeyButton: UIView {
                 // Long-press keys must wait for touch-up to know which of the
                 // two characters the user meant.
                 longPressTimer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: false) { [weak self] _ in
-                    self?.fireSubLabel()
+                    guard let self else { return }
+                    if self.key.alternates.isEmpty {
+                        self.fireSubLabel()
+                    } else {
+                        self.showAlternates()
+                    }
                 }
             } else if key.action != .nextKeyboard {
                 // Commit on touch-down. The globe key stays on touch-up so the
@@ -173,6 +181,10 @@ final class KeyButton: UIView {
 
         if isSwiping {
             swipePath.append(touch.location(in: container))
+            return
+        }
+        if let popup = alternatesPopup {
+            popup.updateSelection(at: touch.location(in: popup))
             return
         }
         guard !key.isRepeatable else { return }
@@ -197,6 +209,39 @@ final class KeyButton: UIView {
         if didFireLongPress { return key.subLabel }
         if didCommitOnDown, case .character(let text) = key.action { return text }
         return nil
+    }
+
+    /// Show the hold-to-reveal popup, pre-selecting the sub-label so releasing
+    /// without moving types exactly what holding the key always did.
+    private func showAlternates() {
+        guard alternatesPopup == nil, let container = superview else { return }
+        let items = KeyAlternates.items(for: key)
+        guard !items.isEmpty else { return }
+
+        hidePreview()
+        let popup = KeyAlternatesPopup(items: items, theme: theme)
+        let width = KeyAlternatesPopup.preferredWidth(itemCount: items.count,
+                                                      keyWidth: bounds.width,
+                                                      maxWidth: container.bounds.width - 4)
+        let height = bounds.height + 8
+        let placement = KeyAlternates.layout(keyMidX: frame.midX,
+                                             itemWidth: width / CGFloat(items.count),
+                                             width: width,
+                                             containerWidth: container.bounds.width)
+        popup.isReversed = placement.reversed
+        popup.frame = CGRect(x: placement.originX, y: frame.minY - height - 4,
+                             width: width, height: height)
+        container.addSubview(popup)
+        popup.layoutIfNeeded()
+        // Item 0 sits under the key, so releasing without moving types the
+        // sub-label — exactly what holding the key did before popups existed.
+        popup.updateSelection(at: popup.convert(CGPoint(x: frame.midX, y: frame.midY), from: container))
+        alternatesPopup = popup
+    }
+
+    private func hideAlternates() {
+        alternatesPopup?.removeFromSuperview()
+        alternatesPopup = nil
     }
 
     /// Take over the touch as a word gesture.
@@ -231,6 +276,14 @@ final class KeyButton: UIView {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if let popup = alternatesPopup {
+            // A touch that wandered off the popup commits nothing: better to
+            // type no character than the wrong one.
+            let choice = popup.selectedItem
+            finishTouch(deliverTap: false)
+            if let choice { delegate?.keyButton(self, didSelect: choice) }
+            return
+        }
         if isSwiping {
             let path = swipePath
             finishTouch(deliverTap: false)
@@ -256,6 +309,7 @@ final class KeyButton: UIView {
         didCommitOnDown = false
         isSwiping = false
         swipePath = []
+        hideAlternates()
         // If a page switch retired this button mid-touch, remove it now.
         (superview as? KeyboardView)?.keyButtonDidFinishTouch(self)
     }

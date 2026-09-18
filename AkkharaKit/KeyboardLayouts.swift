@@ -16,8 +16,9 @@ enum KeyboardLayouts {
 
     /// A character key whose inserted text equals its label, optionally with a
     /// long-press sub-label.
-    private static func c(_ label: String, sub: String? = nil, w: CGFloat = 10) -> Key {
-        Key(label: label, subLabel: sub, action: .character(label), width: w)
+    private static func c(_ label: String, sub: String? = nil,
+                          alt: [String] = [], w: CGFloat = 10) -> Key {
+        Key(label: label, subLabel: sub, alternates: alt, action: .character(label), width: w)
     }
 
     /// A function (special) key.
@@ -74,18 +75,18 @@ enum KeyboardLayouts {
 
     private static var khmerNormal: KeyboardGrid {
         [
-            [c("ឆ", sub: "ឈ"), c("ឹ", sub: "ឺ"), c("េ", sub: "ែ"), c("រ", sub: "ឬ"),
-             c("ត", sub: "ទ"), c("យ", sub: "ួ"), c("ុ", sub: "ូ"), c("ិ", sub: "ី"),
-             c("ោ", sub: "ៅ"), c("ផ", sub: "ភ")],
+            [c("ឆ", sub: "ឈ"), c("ឹ", sub: "ឺ"), c("េ", sub: "ែ", alt: ["ឯ"]), c("រ", sub: "ឬ", alt: ["ឫ"]),
+             c("ត", sub: "ទ"), c("យ", sub: "ួ"), c("ុ", sub: "ូ"), c("ិ", sub: "ី", alt: ["ឦ"]),
+             c("ោ", sub: "ៅ", alt: ["ឱ"]), c("ផ", sub: "ភ", alt: ["ៀ", "ឿ", "ឩ", "ឪ", "ឧ", "ឳ", "ឰ"])],
             [c("ា", sub: "ាំ"), c("ស", sub: "ៃ"), c("ដ", sub: "ឌ"), c("ថ", sub: "ធ"),
-             c("ង", sub: "អ"), c("ហ", sub: "ះ"), c("្", sub: "ញ"), c("ក", sub: "គ"),
-             c("ល", sub: "ឡ")],
+             c("ង", sub: "អ", alt: ["ឥ", "ឲ"]), c("ហ", sub: "ះ"), c("្", sub: "ញ"), c("ក", sub: "គ"),
+             c("ល", sub: "ឡ", alt: ["ើ", "៖"])],
             [narrowShiftKey,
-             c("ឋ", sub: "ឍ"), c("ខ", sub: "ឃ"), c("ច", sub: "ជ"), c("វ", sub: "េះ"),
-             c("ប", sub: "ព"), c("ន", sub: "ណ"), c("ម", sub: "ំ"), c("់", sub: "៉"),
+             c("ឋ", sub: "ឍ", alt: ["ឮ", "ឭ"]), c("ខ", sub: "ឃ"), c("ច", sub: "ជ"), c("វ", sub: "េះ"),
+             c("ប", sub: "ព"), c("ន", sub: "ណ"), c("ម", sub: "ំ"), c("់", sub: "៉", alt: ["៊", "ៈ", "៍", "័", "៌", "៏", "៎"]),
              narrowDeleteKey],
             [fn(.symbols, label: "១២៣", w: 15, fontScale: 0.6), modeChangeKey, globeKey,
-             spaceKey(.khmer), c("។", sub: "៕", w: 10), returnKey]
+             spaceKey(.khmer), c("។", sub: "៕", alt: ["ៗ"], w: 10), returnKey]
         ]
     }
 
@@ -114,7 +115,7 @@ enum KeyboardLayouts {
             [fn(.symbolsShift, label: "1/2", w: 15), c("៚"), c("ៜ"), c("៝"), c("៎"),
              c("ឝ"), c("ឞ"), c("ឳ"), deleteKey],
             [fn(.alphabet, label: "កខគ", w: 15, fontScale: 0.7), modeChangeKey, globeKey,
-             spaceKey(language), c("។", sub: "៕", w: 10), returnKey]
+             spaceKey(language), c("។", sub: "៕", alt: ["ៗ"], w: 10), returnKey]
         ]
     }
 

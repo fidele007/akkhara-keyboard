@@ -78,6 +78,12 @@ struct SwipeLexicon {
             // appears twice on a page decodes to one stable key.
             if map[key.label] == nil { map[key.label] = index }
             if let sub = key.subLabel, map[sub] == nil { map[sub] = index }
+            // Popup alternates decode as their host key: typing reachability
+            // and swipe reachability are independent, so a character reached by
+            // holding ផ is still swipeable by passing over ផ.
+            for alternate in key.alternates where map[alternate] == nil {
+                map[alternate] = index
+            }
         }
         charToKey = map
         maxTokenScalars = map.keys.map { $0.unicodeScalars.count }.max() ?? 1

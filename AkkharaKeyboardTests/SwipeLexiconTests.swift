@@ -54,9 +54,19 @@ final class SwipeLexiconTests: XCTestCase {
         XCTAssertEqual(keys?[2], lexicon.charToKey["ស"])
     }
 
+    func testAlternatesDecodeAsTheirHostKey() {
+        let lexicon = khmer
+        // ើ used to be on no page at all; it now hangs off ល (its NiDA
+        // neighbour) and so decodes as the ល key.
+        XCTAssertEqual(lexicon.charToKey["ើ"], lexicon.charToKey["ល"])
+        XCTAssertEqual(lexicon.charToKey["ៀ"], lexicon.charToKey["ផ"])
+        XCTAssertEqual(lexicon.charToKey["៊"], lexicon.charToKey["់"])
+        XCTAssertNotNil(lexicon.keySequence(of: "ជើង"))
+    }
+
     func testWordsWithUnreachableCharactersAreRejected() {
-        // ើ is on no page of this keyboard (see the spec's layout-gap section).
-        XCTAssertNil(khmer.keySequence(of: "ជើង"))
+        // Latin letters are not on the Khmer grid at all.
+        XCTAssertNil(khmer.keySequence(of: "កz"))
         XCTAssertNil(khmer.keySequence(of: ""))
     }
 
@@ -137,7 +147,47 @@ final class SwipeLexiconTests: XCTestCase {
         XCTAssertEqual(total, 22588, "the shipped dictionary changed size")
         let percent = Double(covered) / Double(total) * 100
         print("swipe coverage over the shipped Khmer lexicon: \(covered)/\(total) = \(percent)%")
-        XCTAssertEqual(percent, 82.4, accuracy: 0.1,
-                       "Swift coverage diverged from the spec's measured 82.4%")
+        XCTAssertGreaterThan(percent, 99.0,
+                             "swipe coverage regressed below 99% of the shipped lexicon")
+    }
+
+    /// Every Khmer character that appears in the shipped dictionary must be
+    /// typeable somewhere on the Khmer layouts — the NiDA repertoire, not a
+    /// subset. Before alternates existed, 18 characters (\u{17BE}, \u{17C0}, \u{17D0} \u{2026}) were on no
+    /// page at all, so 3,642 words could not be typed by any means.
+    func testEveryKhmerCharacterInTheLexiconIsTypeable() throws {
+        let path = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite")
+        var db: OpaquePointer?
+        try XCTSkipUnless(sqlite3_open_v2(path.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
+                          "akkhara.sqlite not readable")
+        defer { sqlite3_close(db) }
+
+        var reachable = Set<Unicode.Scalar>()
+        for page in [KeyboardPage.normal, .shift, .symbol, .symbolShift] {
+            for key in KeyboardLayouts.grid(language: .khmer, page: page).flatMap({ $0 }) {
+                for text in [key.label, key.subLabel].compactMap({ $0 }) + key.alternates {
+                    reachable.formUnion(text.unicodeScalars)
+                }
+            }
+        }
+
+        var stmt: OpaquePointer?
+        XCTAssertEqual(sqlite3_prepare_v2(db, "SELECT keyword FROM ngram WHERE gram = 1 AND lang = 0", -1, &stmt, nil), SQLITE_OK)
+        defer { sqlite3_finalize(stmt) }
+        var missing: [Unicode.Scalar: Int] = [:]
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            guard let raw = sqlite3_column_text(stmt, 0) else { continue }
+            // Scalars, not Characters: a Swift Character is a grapheme
+            // cluster, so \u{1780}\u{17B6} would count as one unit and hide the mark.
+            for scalar in Set(String(cString: raw).unicodeScalars)
+            where (0x1780...0x17FF).contains(scalar.value) && !reachable.contains(scalar) {
+                missing[scalar, default: 0] += 1
+            }
+        }
+        let report = missing.sorted { $0.value > $1.value }
+            .map { "\($0.key) U+\(String(format: "%04X", $0.key.value)) in \($0.value) words" }
+        XCTAssertTrue(missing.isEmpty, "Khmer characters reachable on no page:\n" + report.joined(separator: "\n"))
     }
 }

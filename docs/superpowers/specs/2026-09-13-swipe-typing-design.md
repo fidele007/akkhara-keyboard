@@ -228,21 +228,51 @@ from 5.6 candidates to roughly 50 — still microseconds to score.
 The four weights are tuned against the accuracy harness in §9, not fixed by
 guesswork.
 
-## 8. Deferred: the third character layer
+## 8. The third character layer — implemented 2026-09-18
 
-Restoring ើ ៀ ័ ៈ ៍ ៊ ៗ ឿ raises coverage from 82.4% to 96.5%.
+Restoring the 18 characters that were on no page took coverage from 82.4% to
+**99.3%** of the lexicon (100% frequency-weighted). Every Khmer character in
+the shipped dictionary is now typeable, enforced by
+`testEveryKhmerCharacterInTheLexiconIsTypeable`.
 
-The obvious mechanism — horizontal flick — **collides directly with swipe
-promotion** in §5 and must not be used.
+The obvious mechanism — horizontal flick — **collides with swipe promotion**
+(§5) and was not used. Instead a key with `alternates` opens a popup on hold;
+`SwipeLexicon` maps each alternate to its host key, so a character reached by
+holding ផ is still swipeable by passing over ផ. Typing reachability and swipe
+reachability stay independent, which is why the decoder needed no changes.
 
-The resolution is that **typing reachability and swipe reachability are
-independent**. `SwipeDecoder` only needs `charToKey`; it does not care how a
-human types the character. So the third layer is reached by a long-press popup
-(zero gesture conflict) while `SwipeLexicon` maps those characters to their
-host key regardless.
+### Why not Apple's layout
 
-This is why the phase is separable: it lifts coverage without a single change
-to the decoder.
+Apple's own Khmer keyboard puts 12 keys per row on an iPhone and so has room
+for ៀ ឪ ើ ់ ៊ as real keys. Copying it was considered and rejected: 12 keys
+across 402pt is ~30pt each, and the user reports the native keyboard as slow
+and error-prone to type on. Measured alternatives:
+
+| | Key width | Words typeable |
+| --- | --- | --- |
+| Before | ~40pt | 82.4% |
+| Apple-style 12 per row | ~30pt | 91.1% |
+| Popups, keys unchanged | ~40pt | **99.3%** |
+
+Popups beat Apple's own coverage while keeping the larger targets, so speed
+and accuracy are not traded away for completeness.
+
+### Placement
+
+Hosts follow NiDA adjacency so muscle memory carries over — the dropped
+`[`/`]` keys hang off ផ, `;` off ល, `\` off ឋ, and each key's own AltGr layer
+stays on that key. The one deliberate exception is ៊, placed on ់ beside ៉:
+the two register shifters belong together, which beats its positional home.
+
+A popup's first item is its sub-label, and the popup flips at the right edge
+rather than sliding, so item 0 always sits under the finger: holding and
+releasing without moving still types the sub-label, exactly as before popups
+existed. A touch that wanders off the popup commits nothing rather than the
+nearest item.
+
+Swipe accuracy did not regress — key sizes are unchanged, and the harness
+reports top-1 89.0% / top-3 99.6% (a different sample than the 86.8% figure
+above, since previously-unswipeable common words now qualify).
 
 ## 9. Testing
 
