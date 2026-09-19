@@ -57,7 +57,7 @@ struct ContentView: View {
                 } header: {
                     Text("Font")
                 } footer: {
-                    Text("Applies to Khmer letters on the keys and in suggestions. Latin always uses the system font. Changes apply the next time the keyboard opens.")
+                    Text("Applies to Khmer letters on the keys and in suggestions. Latin always uses the system font. Text you type uses each app's own font. Changes apply the next time the keyboard opens.")
                 }
                 
                 Section("Try it out") {
