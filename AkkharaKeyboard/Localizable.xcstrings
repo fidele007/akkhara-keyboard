@@ -79,6 +79,16 @@
         }
       }
     },
+    "Applies to Khmer letters on the keys and in suggestions. Latin always uses the system font. Text you type uses each app's own font. Changes apply the next time the keyboard opens." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អនុវត្តចំពោះអក្សរខ្មែរលើគ្រាប់ចុច និងក្នុងការណែនាំ។ អក្សរឡាតាំងប្រើពុម្ពអក្សររបស់ប្រព័ន្ធជានិច្ច។ អត្ថបទដែលអ្នកវាយប្រើពុម្ពអក្សររបស់កម្មវិធីនីមួយៗ។ ការផ្លាស់ប្ដូរនឹងមានប្រសិទ្ធភាពនៅពេលបើកក្ដារចុចលើកក្រោយ។"
+          }
+        }
+      }
+    },
     "Cloud spell check" : {
       "localizations" : {
         "km" : {
