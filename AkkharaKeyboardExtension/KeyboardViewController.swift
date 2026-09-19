@@ -94,12 +94,9 @@ class KeyboardViewController: UIInputViewController {
         // dictionary edits made in the container app since the trees were built.
         AkkharaCorrector.shared.refreshCustomMappingsIfNeeded()
 
-        // Same for the font: re-read it and rebuild only if it actually changed.
-        let selected = KeyboardFont(rawValue: SharedStore.keyboardFontRaw) ?? .system
-        if selected != KeyboardFont.current {
-            KeyboardFont.current = selected
-            buildKeyboard()
-        } else {
+        // Same for the font. The extension runs in a separate process, so the
+        // App Group value must be refreshed before deciding whether to rebuild.
+        if !refreshSelectedFont() {
             // Light/dark may have changed while the keyboard was off screen.
             rebuildIfAppearanceChanged()
         }
@@ -107,6 +104,9 @@ class KeyboardViewController: UIInputViewController {
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
+        // Covers hosts that keep the input view alive while the user changes
+        // the setting in the container app, without touching Latin key labels.
+        _ = refreshSelectedFont()
         // Relabel the return key when moving to a field with a different action.
         let returnType = textDocumentProxy.returnKeyType ?? .default
         if returnType != lastReturnKeyType {
@@ -139,6 +139,16 @@ class KeyboardViewController: UIInputViewController {
     }
 
     // MARK: - Building
+
+    /// Reloads the grid when the shared Khmer font preference changes.
+    @discardableResult
+    private func refreshSelectedFont() -> Bool {
+        let selected = KeyboardFont(rawValue: SharedStore.keyboardFontRaw) ?? .system
+        guard selected != KeyboardFont.current else { return false }
+        KeyboardFont.current = selected
+        buildKeyboard()
+        return true
+    }
 
     /// Height of the key grid alone (excludes the suggestion bar).
     private var preferredKeysHeight: CGFloat {
@@ -202,7 +212,7 @@ class KeyboardViewController: UIInputViewController {
     /// Cache key for the current layout; must change whenever the grid's
     /// content would (the return-key label varies with the host field).
     private func gridCacheKey() -> String {
-        "\(language)-\(page)-\(lastReturnKeyType.rawValue)"
+        "\(language)-\(page)-\(lastReturnKeyType.rawValue)-\(KeyboardFont.current.rawValue)"
     }
 
     /// The grid for the current language/page, with the return key relabelled

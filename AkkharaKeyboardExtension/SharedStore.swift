@@ -109,8 +109,17 @@ enum SharedStore {
 
     /// Khmer typeface for key caps and suggestions (default: system).
     static var keyboardFontRaw: String {
-        get { defaults?.string(forKey: keyboardFontKey) ?? "system" }
-        set { defaults?.set(newValue, forKey: keyboardFontKey) }
+        get {
+            // The container app and extension have independent UserDefaults
+            // caches despite sharing an App Group. Refresh before reading so
+            // the extension receives the latest font selection.
+            defaults?.synchronize()
+            return defaults?.string(forKey: keyboardFontKey) ?? "system"
+        }
+        set {
+            defaults?.set(newValue, forKey: keyboardFontKey)
+            defaults?.synchronize()
+        }
     }
     private static let keyboardFontKey = "key_keyboard_font"
 }

@@ -23,16 +23,6 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Akkhara Keyboard")
-                            .font(.title2).bold()
-                        Text("A modern Khmer + English keyboard.")
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 4)
-                }
-
                 Section("Language") {
                     Picker("App language", selection: $appLanguage) {
                         Text("English").tag("en")
@@ -47,6 +37,29 @@ struct ContentView: View {
                     stepRow(3, "In any app, tap the 🌐 globe key to switch to Akkhara.")
                 }
 
+                Section {
+                    Picker("Khmer font", selection: $keyboardFont) {
+                        ForEach(KeyboardFont.allCases, id: \.self) { font in
+                            Text(font.displayName).tag(font)
+                        }
+                    }
+                    .onChange(of: keyboardFont) { value in
+                        SharedStore.keyboardFontRaw = value.rawValue
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Preview")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(verbatim: "ជាតិ សាសនា ព្រះមហាក្សត្រ")
+                            .font(Font(keyboardFont.font(for: "ភាសាខ្មែរ", size: 24)))
+                    }
+                    .padding(.vertical, 2)
+                } header: {
+                    Text("Font")
+                } footer: {
+                    Text("Applies to Khmer letters on the keys and in suggestions. Latin always uses the system font. Changes apply the next time the keyboard opens.")
+                }
+                
                 Section("Try it out") {
                     TextField("Type here to test the keyboard…", text: $tryOutText, axis: .vertical)
                         .lineLimit(3, reservesSpace: true)
@@ -82,29 +95,6 @@ struct ContentView: View {
                 }
 
                 Section {
-                    Picker("Khmer font", selection: $keyboardFont) {
-                        ForEach(KeyboardFont.allCases, id: \.self) { font in
-                            Text(font.displayName).tag(font)
-                        }
-                    }
-                    .onChange(of: keyboardFont) { value in
-                        SharedStore.keyboardFontRaw = value.rawValue
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: "ភាសាខ្មែរ ១២៣")
-                            .font(Font(keyboardFont.font(for: "ភាសាខ្មែរ", size: 24)))
-                        Text("Preview")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 2)
-                } header: {
-                    Text("Font")
-                } footer: {
-                    Text("Applies to Khmer letters on the keys and in suggestions. Latin always uses the system font. Changes apply the next time the keyboard opens.")
-                }
-
-                Section {
                     NavigationLink {
                         PrivacyPolicyView()
                     } label: {
@@ -125,9 +115,6 @@ struct ContentView: View {
                 Section {
                     Link(destination: URL(string: "https://github.com/khmerlang/Khmerlang-Keyboard-IOS")!) {
                         Label("Khmerlang Keyboard iOS", systemImage: "chevron.left.forwardslash.chevron.right")
-                    }
-                    Link(destination: URL(string: "https://www.khmerlang.com")!) {
-                        Label("khmerlang.com", systemImage: "globe")
                     }
                 } header: {
                     Text("Based on")
