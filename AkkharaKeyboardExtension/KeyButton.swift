@@ -266,11 +266,15 @@ final class KeyButton: UIView {
     }
 
     /// Commit the sub-label (long-press timer or flick) and stop this touch
-    /// from also delivering the main character on touch-up.
+    /// from also delivering the main character on touch-up. The bubble swaps
+    /// to the sub-label so the user sees which character went in.
     private func fireSubLabel() {
         didFireLongPress = true
         cancelTimers()
-        hidePreview()
+        if let sub = key.subLabel {
+            previewLabel?.text = sub
+            previewLabel?.font = KeyboardFont.current.font(for: sub, size: 30)
+        }
         delegate?.keyButton(self, didLongPress: key)
         setHighlighted(false)
     }
