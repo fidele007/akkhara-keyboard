@@ -15,8 +15,6 @@ struct ContentView: View {
     @State private var romanAutoCommit = SharedStore.romanAutoCommitEnabled
     @State private var swipeEnabled = SharedStore.swipeEnabled
     @State private var englishEnabled = SharedStore.englishCorrectionEnabled
-    @State private var cloudSpellCheckEnabled = SharedStore.spellCheckEnabled
-    @State private var cloudSpellCheckConsent = SharedStore.spellCheckConsentGranted
     @State private var keyboardFont =
         KeyboardFont(rawValue: SharedStore.keyboardFontRaw) ?? .system
 

@@ -13,8 +13,6 @@ protocol SuggestionBarViewDelegate: AnyObject {
     /// The quick-settings strip was closed after (possibly) changing settings;
     /// the controller should recompute the candidates.
     func suggestionBarDidChangeSettings(_ bar: SuggestionBarView)
-    /// The user asked for a server spell check from the quick-settings strip.
-    func suggestionBarDidRequestSpellCheck(_ bar: SuggestionBarView)
 }
 
 final class SuggestionBarView: UIView {
@@ -134,22 +132,6 @@ final class SuggestionBarView: UIView {
         displayedSuggestions = nil
         displayedHighlight = nil
         clearStack()
-        // Spell check is the future premium feature; hidden when not entitled.
-        if SharedStore.spellCheckEnabled && SharedStore.spellCheckConsentGranted {
-            let check = UIButton(type: .system, primaryAction: UIAction { [weak self] _ in
-                guard let self else { return }
-                self.showingSettings = false
-                self.delegate?.suggestionBarDidRequestSpellCheck(self)
-            })
-            check.setImage(UIImage(systemName: "text.magnifyingglass"), for: .normal)
-            check.setTitle(" ពិនិត្យ", for: .normal)
-            check.tintColor = theme.keyText
-            check.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
-            check.contentEdgeInsets = UIEdgeInsets(top: 4, left: 16, bottom: 4, right: 16)
-            check.widthAnchor.constraint(greaterThanOrEqualToConstant: minButtonWidth).isActive = true
-            stack.addArrangedSubview(check)
-            stack.addArrangedSubview(makeSeparator())
-        }
         stack.addArrangedSubview(makeSettingChip("Roman → ខ្មែរ", isOn: SharedStore.romanCorrectionEnabled) {
             SharedStore.romanCorrectionEnabled.toggle()
         })

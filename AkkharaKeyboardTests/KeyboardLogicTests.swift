@@ -5,14 +5,10 @@ final class KeyboardLogicTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        SharedStore.spellCheckEnabled = false
-        SharedStore.spellCheckConsentGranted = false
         SharedStore.swipeEnabled = false
     }
 
     override func tearDown() {
-        SharedStore.spellCheckEnabled = false
-        SharedStore.spellCheckConsentGranted = false
         SharedStore.swipeEnabled = false
         super.tearDown()
     }
@@ -30,30 +26,21 @@ final class KeyboardLogicTests: XCTestCase {
         XCTAssertFalse(SharedStore.swipeEnabled)
     }
 
-    func testCloudSpellCheckDefaultsAreOff() {
-        XCTAssertFalse(SharedStore.spellCheckEnabled)
-        XCTAssertFalse(SharedStore.spellCheckConsentGranted)
-    }
-
-    func testCloudSpellCheckConsentAndFeatureFlagsPersist() {
-        SharedStore.spellCheckConsentGranted = true
-        SharedStore.spellCheckEnabled = true
-
-        XCTAssertTrue(SharedStore.spellCheckConsentGranted)
-        XCTAssertTrue(SharedStore.spellCheckEnabled)
-    }
-
     /// A fork must not transmit keystrokes to Khmerlang's servers.
     func testNoKhmerlangEndpointRemainsInTheKeyboardSource() throws {
-        let source = URL(fileURLWithPath: #filePath)
+        let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()      // AkkharaKeyboardTests/
             .deletingLastPathComponent()      // repo root
-            .appendingPathComponent("AkkharaKeyboardExtension/SpellCheckClient.swift")
 
-        let text = try String(contentsOf: source, encoding: .utf8)
-        XCTAssertFalse(
-            text.contains("api.khmerlang.com"),
-            "SpellCheckClient still points at Khmerlang's servers"
-        )
+        for dir in ["AkkharaKeyboard", "AkkharaKeyboardExtension", "AkkharaKit"] {
+            let files = FileManager.default.enumerator(
+                at: root.appendingPathComponent(dir), includingPropertiesForKeys: nil)
+            while let file = files?.nextObject() as? URL {
+                guard file.pathExtension == "swift" else { continue }
+                let text = try String(contentsOf: file, encoding: .utf8)
+                XCTAssertFalse(text.contains("khmerlang.com"),
+                               "\(file.lastPathComponent) points at Khmerlang's servers")
+            }
+        }
     }
 }

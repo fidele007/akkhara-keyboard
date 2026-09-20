@@ -17,7 +17,6 @@ class KeyboardViewController: UIInputViewController {
     private var keyboardView: KeyboardView!
     private var suggestionBar: SuggestionBarView!
     private var heightConstraint: NSLayoutConstraint!
-    private var spellCheckPanel: SpellCheckPanelView?
 
     /// Candidate sources; only ever touched on `suggestionQueue` so the
     /// UITextChecker and lexicon inside need no locking.
@@ -651,74 +650,12 @@ extension KeyboardViewController: KeyButtonDelegate {
     }
 }
 
-// MARK: - Server spell check
-
-extension KeyboardViewController: SpellCheckPanelViewDelegate {
-
-    /// Show the spell-check panel over the key grid and run the server check
-    /// on the text before the cursor (the Android spellSuggestionView flow).
-    private func presentSpellCheckPanel() {
-        guard spellCheckPanel == nil, let keyboardView else { return }
-
-        let panel = SpellCheckPanelView(theme: theme)
-        panel.delegate = self
-        panel.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(panel)
-        NSLayoutConstraint.activate([
-            panel.leadingAnchor.constraint(equalTo: keyboardView.leadingAnchor),
-            panel.trailingAnchor.constraint(equalTo: keyboardView.trailingAnchor),
-            panel.topAnchor.constraint(equalTo: keyboardView.topAnchor),
-            panel.bottomAnchor.constraint(equalTo: keyboardView.bottomAnchor)
-        ])
-        spellCheckPanel = panel
-
-        guard SharedStore.spellCheckEnabled && SharedStore.spellCheckConsentGranted else {
-            panel.show(message: "Cloud spell check is disabled.\nEnable it in the Akkhara app first.")
-            return
-        }
-        guard hasFullAccess else {
-            panel.show(message: "Spell check needs Full Access.\nEnable it in Settings › General › Keyboard › Keyboards › Akkhara.")
-            return
-        }
-        let text = textDocumentProxy.documentContextBeforeInput ?? ""
-        panel.setLoading()
-        SpellCheckClient.shared.check(text: text) { [weak panel] result in
-            guard let panel else { return }
-            switch result {
-            case .success(let typos):
-                panel.show(typos: typos)
-            case .failure(let error):
-                panel.show(message: error.userMessage)
-            }
-        }
-    }
-
-    func spellCheckPanel(_ panel: SpellCheckPanelView, didPick suggestion: String, for typo: SpellCheckTypo) {
-        let before = textDocumentProxy.documentContextBeforeInput ?? ""
-        guard let plan = SpellCheckClient.plan(replacing: typo, with: suggestion, in: before) else {
-            return   // text changed since the check; nothing safe to do
-        }
-        replaceBeforeCursor(scalarCount: plan.deleteScalars, with: plan.insert)
-        SpellCheckClient.shared.logSelection(word: typo.word, selected: suggestion)
-    }
-
-    func spellCheckPanelDidClose(_ panel: SpellCheckPanelView) {
-        panel.removeFromSuperview()
-        spellCheckPanel = nil
-        updateSuggestions()
-    }
-}
-
 // MARK: - Suggestion bar
 
 extension KeyboardViewController: SuggestionBarViewDelegate {
 
     func suggestionBarDidChangeSettings(_ bar: SuggestionBarView) {
         updateSuggestions()
-    }
-
-    func suggestionBarDidRequestSpellCheck(_ bar: SuggestionBarView) {
-        presentSpellCheckPanel()
     }
 
     func suggestionBar(_ bar: SuggestionBarView, didSelect suggestion: String) {
