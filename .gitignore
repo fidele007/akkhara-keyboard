@@ -53,3 +53,6 @@ fastlane/test_output/
 # Claude Code local session config
 .claude/
 
+
+# App Store Connect API keys
+*.p8

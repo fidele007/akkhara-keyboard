@@ -1,0 +1,8 @@
+app_identifier("com.forcefidele.akkhara-keyboard") # The bundle identifier of your app
+apple_id("forcefidele@protonmail.com") # Your Apple Developer Portal username
+
+team_id("27UH36784V") # Developer Portal Team ID
+# itc_team_id("") # App Store Connect Team ID — only needed if your Apple ID is in several ASC teams
+
+# For more information about the Appfile, see:
+#     https://docs.fastlane.tools/advanced/#appfile
