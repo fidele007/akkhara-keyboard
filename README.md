@@ -53,6 +53,8 @@ All three describe the same on-device, no-network behaviour.
 
 ## Release Checklist
 
+Full App Store / TestFlight runbook: [docs/RELEASE.md](docs/RELEASE.md).
+
 - Resolve the GPL-3.0 / App Store question below before distributing.
 - Run release build and unit tests in CI.
 - Bump MARKETING_VERSION and CURRENT_PROJECT_VERSION.
