@@ -181,6 +181,10 @@ final class KeyButton: UIView {
 
         if isSwiping {
             swipePath.append(touch.location(in: container))
+            // Coalesced touches fill in the samples between frames, so a fast
+            // stroke draws as a curve rather than a polyline.
+            let samples = event?.coalescedTouches(for: touch) ?? [touch]
+            trailView?.extendSwipeTrail(with: samples.map { $0.location(in: container) })
             return
         }
         if let popup = alternatesPopup {
@@ -263,7 +267,10 @@ final class KeyButton: UIView {
             delegate?.keyButton(self, didRetract: inserted)
         }
         swipePath = [convert(touchStart, to: container), touch.location(in: container)]
+        trailView?.extendSwipeTrail(with: swipePath)
     }
+
+    private var trailView: KeyboardView? { superview as? KeyboardView }
 
     /// Commit the sub-label (long-press timer or flick) and stop this touch
     /// from also delivering the main character on touch-up. The bubble swaps
@@ -298,6 +305,7 @@ final class KeyButton: UIView {
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if isSwiping { trailView?.clearSwipeTrail() }
         finishTouch(deliverTap: false)
     }
 

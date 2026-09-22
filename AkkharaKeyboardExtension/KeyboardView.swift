@@ -86,6 +86,21 @@ final class KeyboardView: UIView {
         button.removeFromSuperview()
     }
 
+    /// Drawn over the keys while swipe typing; never hit-tested.
+    private let swipeTrail = SwipeTrailView()
+
+    /// Extend the swipe trail, in this view's coordinate space.
+    func extendSwipeTrail(with points: [CGPoint]) {
+        if swipeTrail.superview == nil { addSubview(swipeTrail) }
+        // Keys added by a later page switch would otherwise cover it.
+        bringSubviewToFront(swipeTrail)
+        swipeTrail.add(points)
+    }
+
+    func clearSwipeTrail() {
+        swipeTrail.clear()
+    }
+
     /// Touches landing in the gaps between keys (or the side margins of a
     /// centered row) hit-test to this view and would be silently dropped —
     /// a major cause of missed presses during fast typing. Route them to the
@@ -131,6 +146,7 @@ final class KeyboardView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        swipeTrail.frame = bounds
         guard !buttonRows.isEmpty else { return }
 
         // Inset by a half-gap so the outermost keys sit a FULL gap from the
