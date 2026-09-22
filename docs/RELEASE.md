@@ -585,6 +585,35 @@ you reply there.
 
 ---
 
+## 8.5 Troubleshooting: "profile doesn't include signing certificate"
+
+Seen on the first local run. This Mac's keychain holds three Apple Distribution
+certificates with the identical name `Apple Distribution: Force Fidele KIEN
+(4Q3R2WQCWP)`, so `xcodebuild` picks one at random and it may not be the one
+match's profiles were built against.
+
+Find the fingerprint the profiles expect, then the ones you hold:
+
+```bash
+security cms -D -i ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/<uuid>.mobileprovision
+```
+```bash
+security find-identity -v -p codesigning
+```
+
+Pin the matching one for the run, without touching the repo:
+
+```bash
+GYM_XCARGS="CODE_SIGN_IDENTITY=<sha1>" bundle exec fastlane beta
+```
+
+CI never hits this: `setup_ci` builds a fresh keychain holding only the
+certificate match installs. The lasting fix is to delete the stale duplicates
+from your login keychain, but check first that nothing else (Akkhara) still
+signs with them.
+
+---
+
 ## 9. Keyboard-specific rejection risks
 
 | Risk | Status here |
