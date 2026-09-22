@@ -13,8 +13,8 @@ This document covers the *mechanics* only, and does not repeat that copy.
 
 ## 0. Read this before you start
 
-Two things are still open: the licence question (a genuine go/no-go) and which
-Apple team owns the app. The privacy-manifest issue in §0.3 is already fixed.
+One thing is still open: the licence question in §0.1, a genuine go/no-go.
+The team question (§0.2) and the privacy-manifest issue (§0.3) are resolved.
 
 ### 0.1 GPL-3.0 vs the App Store (blocker)
 
@@ -40,18 +40,12 @@ exposure is between you and upstream.
 
 ### 0.2 Which Apple team owns this app
 
-- This project builds under `DEVELOPMENT_TEAM = 27UH36784V`.
-- The Akkhara Flutter app ships under `team_id 4Q3R2WQCWP` / `itc_team_id 126751972`.
+**Resolved:** `27UH36784V` was stale, inherited from the upstream Khmerlang
+project — the Apple ID `forcefidele@protonmail.com` has no such team. It has exactly
+one: `4Q3R2WQCWP` ("Force Fidele KIEN", Individual), the same team the Akkhara
+Flutter app ships under. The project and `fastlane/Appfile` now use it.
 
-Those are different teams. Before anything else, open
-[developer.apple.com/account](https://developer.apple.com/account) → Membership
-and confirm which team `27UH36784V` is and that it is a **paid Apple Developer
-Program** membership — a free personal team can build to a device but cannot
-create an App Store Connect record or upload anything. If you want this app on
-the same team as Akkhara, change `DEVELOPMENT_TEAM` in the project to
-`4Q3R2WQCWP` now, before you register any identifiers.
-
-Everything below writes out the team ID as `<TEAM_ID>`; substitute the one you settle on.
+Everything below uses `4Q3R2WQCWP`.
 
 ### 0.3 Privacy manifest contradicted the privacy label — fixed
 
@@ -113,11 +107,11 @@ in `SharedStore.swift`.
 | Pre-build steps | Flutter setup, `get_assets.sh`, `pod install` | none |
 | Bundle IDs | `com.fidele007.akara` (+ `.Share-Extension`) | `com.forcefidele.akkhara-keyboard` (+ `.extension`) |
 | App Group | — | `group.com.forcefidele.akkhara-keyboard` |
-| Signing style | Manual + match profiles | **Automatic today — must change, see §3** |
-| Versioning | `apple-generic` (agvtool works) | **not set today — must change, see §3** |
+| Signing style | Manual + match profiles | same, set up in §3 |
+| Versioning | `apple-generic` (agvtool works) | same, set up in §3 |
 | Trigger | push tag `v*` | same |
 
-The two "must change" rows are the only real work; the rest is copy-and-adapt.
+Both signing rows are already applied in the repo; the rest is copy-and-adapt.
 
 ---
 
@@ -173,9 +167,9 @@ Akkhara's workflow.
 ### 2.4 Create the distribution certificate and profiles with match
 
 Akkhara stores its signing assets in the private repo
-`https://github.com/fidele007/fastlane-certificates`. Reuse it, but **on its own
-branch** — match's storage layout does not cleanly mix two Apple teams in one
-branch, and `27UH36784V` ≠ `4Q3R2WQCWP`.
+`https://github.com/fidele007/fastlane-certificates`. Akkhara Keyboard shares that
+team, so its certificate is reusable, but it gets **its own branch** to keep the
+two apps' profiles apart.
 
 From this repo, after §4 creates the fastlane files:
 
@@ -198,8 +192,7 @@ and only consumes what exists.
 ## 3. Project changes required for unattended signing
 
 > **Done in repo.** `project.pbxproj` now has both changes below, for team
-> `27UH36784V`. If you switch teams (§0.2), update `DEVELOPMENT_TEAM` there and
-> `team_id` in `fastlane/Appfile`. Until §2.4 has run, device **Release**
+> `4Q3R2WQCWP`. Until §2.4 has run, device **Release**
 > archives fail locally because the match profiles don't exist yet; Debug and
 > simulator builds are unaffected.
 
@@ -215,7 +208,7 @@ For target **AkkharaKeyboard**, Build Settings → Release:
 | Code Signing Style | `Manual` |
 | Code Signing Identity (iOS) | `Apple Distribution` |
 | Provisioning Profile | `match AppStore com.forcefidele.akkhara-keyboard` |
-| Development Team | `<TEAM_ID>` |
+| Development Team | `4Q3R2WQCWP` |
 
 For target **AkkharaKeyboardExtension**, Release: identical, except
 
@@ -236,7 +229,7 @@ update_code_signing_settings(
   path: "AkkharaKeyboard.xcodeproj",
   targets: ["AkkharaKeyboard"],
   use_automatic_signing: false,
-  team_id: "<TEAM_ID>",
+  team_id: "4Q3R2WQCWP",
   code_sign_identity: "Apple Distribution",
   profile_name: "match AppStore com.forcefidele.akkhara-keyboard",
   build_configurations: ["Release"]
@@ -299,7 +292,7 @@ gem "fastlane"
 app_identifier("com.forcefidele.akkhara-keyboard")
 apple_id("forcefidele@protonmail.com")
 
-team_id("27UH36784V") # Developer Portal Team ID
+team_id("4Q3R2WQCWP") # Developer Portal Team ID
 # itc_team_id("") # only needed if your Apple ID is in several ASC teams
 ```
 
