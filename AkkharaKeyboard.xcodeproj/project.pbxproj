@@ -52,8 +52,6 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
-				Roman2Khmer.mlmodelc,
-				WordSegModel.mlmodelc,
 			);
 			target = D9CDBB8C300280F900B82913 /* AkkharaKeyboardExtension */;
 		};
