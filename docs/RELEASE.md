@@ -585,14 +585,15 @@ you reply there.
 
 ---
 
-## 8.5 Troubleshooting: "profile doesn't include signing certificate"
+## 8.5 Troubleshooting from the first real run
 
-Seen on the first local run. This Mac's keychain holds three Apple Distribution
-certificates with the identical name `Apple Distribution: Force Fidele KIEN
-(4Q3R2WQCWP)`, so `xcodebuild` picks one at random and it may not be the one
-match's profiles were built against.
+All three of these hit on the first local upload and are now handled.
 
-Find the fingerprint the profiles expect, then the ones you hold:
+**"Provisioning profile … doesn't include signing certificate".** This Mac's
+keychain holds three certificates all named `Apple Distribution: Force Fidele
+KIEN (4Q3R2WQCWP)`, so Xcode picks one arbitrarily and it may not be the one
+match's profiles were built against. Find the profile's expected fingerprint and
+your identities:
 
 ```bash
 security cms -D -i ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/<uuid>.mobileprovision
@@ -601,16 +602,26 @@ security cms -D -i ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/<uu
 security find-identity -v -p codesigning
 ```
 
-Pin the matching one for the run, without touching the repo:
+Then run with that fingerprint. `SIGNING_CERT_SHA1` feeds both the archive and
+the export options; setting only one of the two is not enough, because the
+export resolves its certificate separately:
 
 ```bash
-GYM_XCARGS="CODE_SIGN_IDENTITY=<sha1>" bundle exec fastlane beta
+SIGNING_CERT_SHA1=<sha1> bundle exec fastlane beta
 ```
 
-CI never hits this: `setup_ci` builds a fresh keychain holding only the
-certificate match installs. The lasting fix is to delete the stale duplicates
-from your login keychain, but check first that nothing else (Akkhara) still
-signs with them.
+CI never needs it: `setup_ci` builds a throwaway keychain holding only match's
+certificate. The lasting fix is deleting the stale duplicates from your login
+keychain — check nothing else (Akkhara) still signs with them first.
+
+**"Failed to find an account with App Store Connect access for team".**
+`exportArchive` authenticates separately from fastlane and no account is signed
+into Xcode. The lane writes the API key to a temp file and passes
+`-authenticationKeyPath/-authenticationKeyID/-authenticationKeyIssuerID`.
+
+**"Please sign in with an app-specific password".** The upload fell back to
+Apple ID auth because `ASC_KEY_ID` was not set in that shell. Set the three
+`ASC_*` variables and the lane uses the API key end to end.
 
 ---
 
