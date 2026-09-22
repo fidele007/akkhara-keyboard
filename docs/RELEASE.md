@@ -167,14 +167,14 @@ Akkhara's workflow.
 ### 2.4 Create the distribution certificate and profiles with match
 
 Akkhara stores its signing assets in the private repo
-`https://github.com/fidele007/fastlane-certificates`. Akkhara Keyboard shares that
-team, so its certificate is reusable, but it gets **its own branch** to keep the
-two apps' profiles apart.
+`https://github.com/fidele007/fastlane-certificates`. Akkhara Keyboard is on the same
+team, so it reuses that repo's existing distribution certificate and only adds
+two new provisioning profiles to it — no extra certificate, no extra branch.
 
 From this repo, after §4 creates the fastlane files:
 
 ```bash
-bundle exec fastlane match appstore --git_branch akkhara-keyboard
+bundle exec fastlane match appstore
 ```
 
 It will ask for the match passphrase (the `MATCH_PASSWORD` you already use for
@@ -300,7 +300,6 @@ team_id("4Q3R2WQCWP") # Developer Portal Team ID
 
 ```ruby
 git_url("https://github.com/fidele007/fastlane-certificates.git")
-git_branch("akkhara-keyboard")
 
 storage_mode("git")
 type("appstore")
@@ -382,7 +381,7 @@ a 20-minute CI loop is miserable.
 
 ```bash
 # one-time: create certs and profiles (see §2.4)
-bundle exec fastlane match appstore --git_branch akkhara-keyboard
+bundle exec fastlane match appstore
 
 # dry run of the real thing
 export ASC_KEY_ID="..."
@@ -614,6 +613,6 @@ Routine release, start to finish:
    attach that same build, write What's New, submit.
 
 Renewals to watch: the distribution certificate expires yearly — rerun
-`bundle exec fastlane match appstore --git_branch akkhara-keyboard` (non-readonly,
+`bundle exec fastlane match appstore` (non-readonly,
 from your Mac) when it does. The App Store Connect API key does not expire, but
 revoke and re-issue it if the `.p8` is ever exposed.

@@ -1,7 +1,4 @@
 git_url("https://github.com/fidele007/fastlane-certificates.git")
-# Own branch: this app's team differs from Akkhara's, and match doesn't mix teams well in one branch.
-git_branch("akkhara-keyboard")
-
 storage_mode("git")
 
 type("appstore")
