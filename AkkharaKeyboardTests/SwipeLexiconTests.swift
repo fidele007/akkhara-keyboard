@@ -15,8 +15,8 @@ final class SwipeLexiconTests: XCTestCase {
         // so a label-based filter would wrongly include it.
         XCTAssertFalse(keys.contains { $0.action == .space }, "space bar must not be a character key")
         XCTAssertFalse(keys.contains { $0.isSpecial })
-        // 27 Khmer character keys (10 + 9 + 8) plus the ។ key on the bottom row.
-        XCTAssertEqual(keys.count, 28)
+        // 28 Khmer character keys (10 + 10 + 8) plus the ។ key on the bottom row.
+        XCTAssertEqual(keys.count, 29)
     }
 
     func testKeyIndexIsRowMajorOrder() {
@@ -56,12 +56,15 @@ final class SwipeLexiconTests: XCTestCase {
 
     func testAlternatesDecodeAsTheirHostKey() {
         let lexicon = khmer
-        // ើ used to be on no page at all; it now hangs off ល (its NiDA
-        // neighbour) and so decodes as the ល key.
-        XCTAssertEqual(lexicon.charToKey["ើ"], lexicon.charToKey["ល"])
+        XCTAssertEqual(lexicon.charToKey["ោះ"], lexicon.charToKey["ើ"], "ើ / ោះ is its own key")
+        XCTAssertNotEqual(lexicon.charToKey["ើ"], lexicon.charToKey["ល"])
         XCTAssertEqual(lexicon.charToKey["ៀ"], lexicon.charToKey["ផ"])
         XCTAssertEqual(lexicon.charToKey["៊"], lexicon.charToKey["់"])
         XCTAssertNotNil(lexicon.keySequence(of: "ជើង"))
+        // The ុំ shortcut on ុ must not shorten ខ្ញុំ's path: it still ends ុ → ម.
+        XCTAssertNil(lexicon.charToKey["ុំ"])
+        XCTAssertEqual(lexicon.keySequence(of: "ខ្ញុំ")?.suffix(2),
+                       [lexicon.charToKey["ុ"]!, lexicon.charToKey["ម"]!])
     }
 
     func testWordsWithUnreachableCharactersAreRejected() {

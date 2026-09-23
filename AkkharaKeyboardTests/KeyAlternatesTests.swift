@@ -9,7 +9,7 @@ final class KeyAlternatesTests: XCTestCase {
 
     func testSubLabelComesFirstSoHoldAndReleaseIsUnchanged() {
         XCTAssertEqual(KeyAlternates.items(for: key("ល")).first, "ឡ")
-        XCTAssertEqual(KeyAlternates.items(for: key("ល")), ["ឡ", "ើ", "៖"])
+        XCTAssertEqual(KeyAlternates.items(for: key("ល")), ["ឡ", "៖"])
     }
 
     func testKeysWithoutAlternatesOfferOnlyTheSubLabel() {

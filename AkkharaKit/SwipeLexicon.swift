@@ -80,8 +80,11 @@ struct SwipeLexicon {
             if let sub = key.subLabel, map[sub] == nil { map[sub] = index }
             // Popup alternates decode as their host key: typing reachability
             // and swipe reachability are independent, so a character reached by
-            // holding ផ is still swipeable by passing over ផ.
-            for alternate in key.alternates where map[alternate] == nil {
+            // holding ផ is still swipeable by passing over ផ. Multi-scalar
+            // alternates (ុំ, ុះ, ោះ) are shortcuts for characters that already
+            // have keys, so words keep swiping through ុ → ម / ហ as typed.
+            for alternate in key.alternates
+            where map[alternate] == nil && alternate.unicodeScalars.count == 1 {
                 map[alternate] = index
             }
         }
