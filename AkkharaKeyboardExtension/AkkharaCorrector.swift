@@ -7,10 +7,11 @@
 //  and, for a possibly-misspelled word, returns dictionary words within a
 //  length-based edit-distance tolerance, re-ranked by bi-/tri-gram context.
 //
-//  Roman→Khmer suggestions come from Roman2KhmerModel (exact-match shortcut +
-//  CoreML model). The roman BK-tree (Android's bkRM, built from the unigram
-//  `other` column) remains as a fallback for when the model resources are
-//  missing. Until the trees are ready, `correct` falls back to an exact
+//  Roman→Khmer suggestions come from RomanRanker: exact, fuzzy (the roman
+//  BK-tree, Android's bkRM, built from the unigram `other` column) and prefix
+//  matches over every romanisation in the dictionary, ranked by n-gram
+//  context. The Roman2Khmer CoreML model only fills slots the dictionary
+//  leaves empty. Until the trees are ready, `correct` falls back to an exact
 //  roman-prefix lookup so the bar is never silently empty.
 //
 
@@ -30,11 +31,11 @@ final class AkkharaCorrector {
         let khmer: BKTree
         let english: BKTree
         let roman: BKTree
+        let romanRanker: RomanRanker
         let segmenter: KhmerSegmenter
         let specialCases: [String: String]
-        /// User-defined roman→Khmer mappings for exact lookup; the ML
-        /// roman→Khmer path doesn't go through the roman BK-tree these
-        /// mappings also feed, so they get their own layer above the model.
+        /// User-defined roman→Khmer mappings, always offered first: the
+        /// user wrote them, so they outrank anything the dictionary scores.
         let customRoman: [String: String]
     }
 
@@ -42,9 +43,9 @@ final class AkkharaCorrector {
     /// queue while finished builds are swapped in from the main thread.
     private let stateLock = NSLock()
     private var treeSet: TreeSet?
-    /// Roman→Khmer transliteration (exact-match shortcut + CoreML model);
-    /// loaded once with the first tree build, nil if its resources are
-    /// missing — the roman BK-tree then keeps serving as the fallback.
+    /// Roman→Khmer CoreML model; fills suggestion slots RomanRanker leaves
+    /// empty. Loaded once with the first tree build, nil if its resources
+    /// are missing.
     private var roman2khmer: Roman2KhmerModel?
 
     /// Splits spaceless Khmer runs into words; built with the trees, nil until then.
@@ -96,6 +97,7 @@ final class AkkharaCorrector {
             // to its Khmer word.
             let khmer = BKTree()
             let roman = BKTree()
+            var romanEntries: [(roman: String, word: String)] = []
             var khmerCounts: [String: Int] = [:]
             var maxWordScalars = 1
             dictionary.forEachUnigram(lang: AkkharaDictionary.langKhmer) { word, other, count in
@@ -105,7 +107,10 @@ final class AkkharaCorrector {
                 if !other.isEmpty {
                     for variant in other.split(separator: ",") {
                         let romanized = variant.trimmingCharacters(in: .whitespaces).lowercased()
-                        if !romanized.isEmpty { roman.add(romanized, other: word) }
+                        if !romanized.isEmpty {
+                            roman.add(romanized, other: word)
+                            romanEntries.append((romanized, word))
+                        }
                     }
                 }
             }
@@ -119,6 +124,7 @@ final class AkkharaCorrector {
                 let romanized = mapping.roman.trimmingCharacters(in: .whitespaces).lowercased()
                 if !romanized.isEmpty {
                     roman.add(romanized, other: mapping.khmer)
+                    romanEntries.append((romanized, mapping.khmer))
                     customRoman[romanized] = mapping.khmer
                 }
             }
@@ -128,6 +134,7 @@ final class AkkharaCorrector {
                 english.add(word, other: "")
                 if !other.isEmpty { special[word] = other }
             }
+            let romanRanker = RomanRanker(entries: romanEntries, counts: khmerCounts)
             let segmenter = KhmerSegmenter(counts: khmerCounts,
                                            maxWordScalars: maxWordScalars,
                                            ml: MLWordSegmenter())
@@ -137,6 +144,7 @@ final class AkkharaCorrector {
             let roman2khmer = needsRoman2Khmer ? Roman2KhmerModel() : nil
             DispatchQueue.main.async {
                 let set = TreeSet(khmer: khmer, english: english, roman: roman,
+                                  romanRanker: romanRanker,
                                   segmenter: segmenter, specialCases: special,
                                   customRoman: customRoman)
                 self.stateLock.lock()
@@ -174,19 +182,10 @@ final class AkkharaCorrector {
             return []
         }
 
-        // Scalar count, not Character count: Khmer graphemes cluster several
-        // scalars, which would understate length (and thus tolerance) badly.
-        // Capped at 3: tolerance 4 visits most of the tree (~2× the search
-        // cost) while returning almost nothing that survives ranking.
-        let tolerance: Int
-        switch word.unicodeScalars.count {
-        case ...2: tolerance = 1
-        case ...4: tolerance = 2
-        default:   tolerance = 3
-        }
+        let tolerance = Self.tolerance(for: word)
 
         if isKhmer(word.first!) {
-            return correctBy(dictionary: dictionary, tree: trees.khmer, isOther: false,
+            return correctBy(dictionary: dictionary, tree: trees.khmer,
                              misspelling: normalizeKhmer(word), lang: AkkharaDictionary.langKhmer,
                              tolerance: tolerance, prevOne: prevOne, prevTwo: prevTwo,
                              isStartSentence: isStartSentence, specialCases: trees.specialCases)
@@ -196,34 +195,34 @@ final class AkkharaCorrector {
             // Android SpellCorrector. Each source is gated by its user toggle
             // (Android's KEY_RM_CORRECTION_MODE / KEY_EN_CORRECTION_MODE).
             //
-            // Roman→Khmer comes from the ML bundle (exact-match shortcut,
-            // then Roman2Khmer model predictions, with the user's custom
-            // mappings layered on top); the roman BK-tree only serves when
-            // the model resources failed to load.
+            // Roman→Khmer: the user's custom mapping, then RomanRanker's
+            // dictionary ranking, then the Roman2Khmer model for any slots
+            // still empty.
             let lower = word.lowercased()
-            stateLock.lock()
-            let roman2khmer = self.roman2khmer
-            stateLock.unlock()
             var romanOut: [String] = []
             if SharedStore.romanCorrectionEnabled {
-                if let roman2khmer {
-                    if let custom = trees.customRoman[lower] { romanOut.append(custom) }
+                if let custom = trees.customRoman[lower] { romanOut.append(custom) }
+                for candidate in rankRoman(lower, trees: trees, dictionary: dictionary,
+                                           prevOne: prevOne, prevTwo: prevTwo,
+                                           isStartSentence: isStartSentence)
+                where !romanOut.contains(candidate.word) {
+                    romanOut.append(candidate.word)
+                }
+                stateLock.lock()
+                let roman2khmer = self.roman2khmer
+                stateLock.unlock()
+                if romanOut.count < Self.romanLimit, let roman2khmer {
                     for candidate in roman2khmer.suggestions(for: lower, prevWord: prevTwo,
                                                              isStartSentence: isStartSentence,
-                                                             limit: 6)
-                    where !romanOut.contains(candidate) {
+                                                             limit: Self.romanLimit)
+                    where !romanOut.contains(candidate) && romanOut.count < Self.romanLimit {
                         romanOut.append(candidate)
                     }
-                } else {
-                    romanOut = correctBy(dictionary: dictionary, tree: trees.roman, isOther: true,
-                                         misspelling: lower, lang: AkkharaDictionary.langKhmer,
-                                         tolerance: tolerance, prevOne: prevOne, prevTwo: prevTwo,
-                                         isStartSentence: isStartSentence, specialCases: trees.specialCases)
                 }
             }
             if isCancelled() { return [] }
             let englishOut = SharedStore.englishCorrectionEnabled
-                ? correctBy(dictionary: dictionary, tree: trees.english, isOther: false,
+                ? correctBy(dictionary: dictionary, tree: trees.english,
                             misspelling: lower, lang: AkkharaDictionary.langEnglish,
                             tolerance: tolerance, prevOne: prevOne, prevTwo: prevTwo,
                             isStartSentence: isStartSentence, specialCases: trees.specialCases)
@@ -234,20 +233,60 @@ final class AkkharaCorrector {
 
     /// Whether `candidate` is safe to silently auto-commit for the composing
     /// roman word `word` (the "Space → ខ្មែរ" mode): true for a user-defined
-    /// custom mapping (the user wrote it themselves), the ML shortcut's
-    /// unambiguous exact match, or the model's top-1 guess at or above its
-    /// calibrated confidence threshold -- never the model's raw top-1 alone.
-    /// See Roman2KhmerModel.isSafeAutoCommit.
-    func isSafeToAutoCommit(candidate: String, word: String, prevWord: String,
+    /// custom mapping (the user wrote it themselves), or RomanRanker's top
+    /// candidate when it's an exact spelling match that clearly beats every
+    /// alternative (RomanRanker.isSafeAutoCommit). Fuzzy, prefix and model
+    /// suggestions are never committed silently.
+    func isSafeToAutoCommit(candidate: String, word: String, prevOne: String, prevTwo: String,
                             isStartSentence: Bool) -> Bool {
         let lower = word.lowercased()
         stateLock.lock()
-        let isCustomMatch = treeSet?.customRoman[lower] == candidate
-        let roman2khmer = self.roman2khmer
+        let trees = treeSet
         stateLock.unlock()
-        if isCustomMatch { return true }
-        return roman2khmer?.isSafeAutoCommit(candidate, for: lower, prevWord: prevWord,
-                                             isStartSentence: isStartSentence) ?? false
+        guard let trees, let dictionary else { return false }
+        if let custom = trees.customRoman[lower] { return custom == candidate }
+        let ranked = rankRoman(lower, trees: trees, dictionary: dictionary,
+                               prevOne: prevOne, prevTwo: prevTwo,
+                               isStartSentence: isStartSentence, limit: nil)
+        return ranked.first?.word == candidate && RomanRanker.isSafeAutoCommit(ranked)
+    }
+
+    /// Roman→Khmer candidates shown per keystroke.
+    private static let romanLimit = 6
+
+    /// Edit-distance tolerance for fuzzy matching `word`. Scalar count, not
+    /// Character count: Khmer graphemes cluster several scalars, which would
+    /// understate length (and thus tolerance) badly. Capped at 3: tolerance 4
+    /// visits most of the tree (~2× the search cost) while returning almost
+    /// nothing that survives ranking.
+    private static func tolerance(for word: String) -> Int {
+        switch word.unicodeScalars.count {
+        case ...2: return 1
+        case ...4: return 2
+        default:   return 3
+        }
+    }
+
+    /// RomanRanker's candidates for the lowercased roman input `lower`, with
+    /// the context words mapped to the n-gram tables' tokens ("<s>" at a
+    /// sentence start, "<oth>"/"<num>" for non-Khmer words).
+    private func rankRoman(_ lower: String, trees: TreeSet, dictionary: AkkharaDictionary,
+                           prevOne: String, prevTwo: String, isStartSentence: Bool,
+                           limit: Int? = AkkharaCorrector.romanLimit) -> [RomanRanker.Candidate] {
+        let lang = AkkharaDictionary.langKhmer
+        let one: String, two: String
+        if isStartSentence || prevTwo.isEmpty {
+            (one, two) = (RomanRanker.sentenceStart, RomanRanker.sentenceStart)
+        } else {
+            two = tokenize(prevTwo, lang: lang)
+            one = prevOne.isEmpty ? RomanRanker.sentenceStart : tokenize(prevOne, lang: lang)
+        }
+        let fuzzy = trees.roman.search(Array(lower.unicodeScalars),
+                                       tolerance: Self.tolerance(for: lower))
+            .map { (roman: $0.word, distance: $0.distance) }
+        return trees.romanRanker.rank(lower, fuzzy: fuzzy, prevOne: one, prevTwo: two,
+                                      counts: { dictionary.counts(for: $0, gram: $1, lang: lang) },
+                                      limit: limit)
     }
 
     /// Interleave two candidate lists as 2-from-a, 2-from-b, repeating.
@@ -263,7 +302,7 @@ final class AkkharaCorrector {
         return output
     }
 
-    private func correctBy(dictionary: AkkharaDictionary, tree: BKTree, isOther: Bool,
+    private func correctBy(dictionary: AkkharaDictionary, tree: BKTree,
                            misspelling: String, lang: Int32, tolerance: Int,
                            prevOne: String, prevTwo: String, isStartSentence: Bool,
                            specialCases: [String: String]) -> [String] {
@@ -274,18 +313,11 @@ final class AkkharaCorrector {
         var candidates: [(word: String, distance: Int)] = []
         var keys: Set<String> = ["<s>", "<s> <s>", "<s> <s> <s>"]
         for result in tree.search(Array(misspelling.unicodeScalars), tolerance: tolerance) {
-            // For the roman tree the match is a romanisation; the Khmer word(s)
-            // it maps to live in `other` (joined by "_"). Otherwise the match
-            // itself is the candidate.
-            let words: [String] = isOther
-                ? result.other.lowercased().split(separator: "_").map(String.init)
-                : [result.word.lowercased()]
-            for word in words where !word.isEmpty {
-                candidates.append((word, result.distance))
-                keys.insert(word)
-                keys.insert("\(tokenTwo) \(word)")
-                keys.insert("\(tokenOne) \(tokenTwo) \(word)")
-            }
+            let word = result.word.lowercased()
+            candidates.append((word, result.distance))
+            keys.insert(word)
+            keys.insert("\(tokenTwo) \(word)")
+            keys.insert("\(tokenOne) \(tokenTwo) \(word)")
         }
         guard !candidates.isEmpty else { return [] }
 

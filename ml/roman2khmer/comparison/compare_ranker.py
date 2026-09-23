@@ -1,0 +1,251 @@
+"""Head-to-head: the shipped roman->Khmer path (exact-match shortcut, then
+the v3 model) against the dictionary-first ranker
+(comparison/dictionary_ranker.py, mirrored by RomanRanker.swift), with and
+without the model filling in behind it.
+
+Test inputs are drawn from real usage: trigrams from akkhara.sqlite
+(prev_one, prev_two, word), sampled in proportion to their corpus count,
+typed with one of the word's romanizations. Four conditions:
+
+  full    -- the whole romanization, as typed before pressing space
+  prefix  -- a partial romanization (2..len-1 letters), mid-word
+  typo    -- the whole romanization with one keyboard-aware typo
+  unseen  -- a romanization missing from the dictionary (removed for the
+             query) that the model also never trained on: the model's own
+             held-out variant from data/export_dataset.split_examples
+
+Reported per condition: top-1, and top-2 (the two Khmer slots the bar
+shows before interleaving English). For `full`, also Space auto-commit
+coverage and precision.
+
+`--tune` grid-searches dictionary_ranker's channel weights on a separate
+dev sample instead.
+
+Results, 2026-09-23 (--n 2000; top-1/top-2 %, auto-commit coverage/precision %):
+
+                      full       prefix     typo       unseen     commit full  commit typo
+  shipped (model)     84.5/89.0  28.3/45.9  42.2/54.0  22.0/32.2  67.2/99.9    11.7/35.2
+  dictionary          99.0/99.5  83.6/91.5  92.0/96.9  62.9/69.6  92.8/99.9     0.1/ 0.0
+  dictionary + model  99.0/99.5  83.6/91.5  92.0/96.9  62.9/69.7  92.8/99.9     0.1/ 0.0
+
+The model behind the dictionary changes nothing measurable; "commit typo"
+is how often Space would silently commit a word for a mistyped input.
+
+Usage: python -m comparison.compare_ranker [--tune] [--n N]
+       (needs `pip install ai-edge-litert rapidfuzz`)
+"""
+
+import argparse
+import json
+import random
+import sqlite3
+import sys
+from pathlib import Path
+
+import numpy as np
+from rapidfuzz import process
+from rapidfuzz.distance import Levenshtein
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import config
+import comparison.dictionary_ranker as dr
+from data.export_dataset import load_words, split_examples
+from data.typo import apply_typo
+
+DIST = config.ROOT / "dist"
+
+
+class Model:
+    """The shipped model + shortcut + confidence gate (dist/), run via TFLite
+    exactly as Roman2KhmerModel.swift runs the CoreML copy."""
+
+    def __init__(self):
+        from ai_edge_litert.interpreter import Interpreter
+        self.it = Interpreter(model_path=str(DIST / "Roman2Khmer.tflite"))
+        self.it.allocate_tensors()
+        inputs = self.it.get_input_details()
+        self.chars_in = next(d["index"] for d in inputs if "chars" in d["name"])
+        self.prev_in = next(d["index"] for d in inputs if "prev" in d["name"])
+        self.out = self.it.get_output_details()[0]["index"]
+        self.char_vocab = json.load(open(DIST / "char_vocab.json"))
+        self.vocab = json.load(open(DIST / "vocab.json"))
+        self.context = {w: i for i, w in enumerate(json.load(open(DIST / "context_vocab.json")))}
+        self.shortcut = json.load(open(DIST / "shortcut.json"))
+        self.threshold = json.load(open(DIST / "confidence.json"))["recommendations"]["0.99"]["threshold"]
+        self.cache = {}
+
+    def predict(self, typed, prev, limit=6):
+        key = (typed, prev)
+        if key not in self.cache:
+            chars = np.zeros((1, self.char_vocab["max_len"]), np.int32)
+            for i, ch in enumerate(typed[: self.char_vocab["max_len"]]):
+                chars[0, i] = self.char_vocab["chars"].get(ch, self.char_vocab["unk_index"])
+            prev_index = self.context["<s>"] if prev == "<s>" else self.context.get(prev, 0)
+            self.it.set_tensor(self.chars_in, chars)
+            self.it.set_tensor(self.prev_in, np.array([prev_index], np.int32))
+            self.it.invoke()
+            p = self.it.get_tensor(self.out)[0]
+            top = np.argsort(-p)[:limit]
+            self.cache[key] = [(self.vocab[i], float(p[i])) for i in top]
+        return self.cache[key]
+
+    def shipped(self, typed, prev, known, limit=6):
+        """Roman2KhmerModel.suggestions + isSafeAutoCommit of the top.
+        `known` is False for an unseen spelling, which the shortcut (built
+        from the same dictionary) can't contain either."""
+        shortcut = self.shortcut.get(typed) if known else None
+        out = [shortcut] if shortcut else []
+        preds = self.predict(typed, prev, limit)
+        for word, _ in preds:
+            if word not in out:
+                out.append(word)
+        out = out[:limit]
+        safe = bool(out) and (shortcut == out[0]
+                              or (preds[0][0] == out[0] and preds[0][1] >= self.threshold))
+        return out, safe
+
+
+def fuzzy(d, typed):
+    tol = dr.tolerance(typed)
+    # Plain Levenshtein never exceeds the keyboard-aware distance, so it's a
+    # safe prefilter.
+    hits = process.extract(typed, d.romans, scorer=Levenshtein.distance,
+                           score_cutoff=tol, limit=None)
+    out = []
+    for roman, _, _ in hits:
+        dist = dr.keyboard_distance(roman, typed)
+        if dist <= tol:
+            out.append((roman, dist))
+    return out
+
+
+def dictionary_system(d, typed, prev_one, prev_two, model=None):
+    ranked = dr.rank(d, typed, prev_one, prev_two, fuzzy(d, typed), limit=None)
+    words = [w for w, _, _ in ranked[:6]]
+    safe = dr.safe_auto_commit(ranked)
+    if len(words) < 6 and model is not None:
+        words += [w for w, _ in model.predict(typed, prev_two) if w not in words]
+    return words, safe
+
+
+def build_samples(d, n, seed, words_meta):
+    """Trigram-weighted (prev_one, prev_two, word, roman, condition, typed)."""
+    rng = random.Random(seed)
+    tris = []
+    for key, count in d.trigram.items():
+        parts = key.split(" ")
+        if len(parts) == 3 and parts[2] in words_meta and parts[2] != "<s>":
+            tris.append((parts[0], parts[1], parts[2], count))
+    weights = [t[3] for t in tris]
+    picks = rng.choices(tris, weights=weights, k=n)
+    samples = []
+    for p1, p2, word, _ in picks:
+        variants, held_out = words_meta[word]
+        roman = rng.choice(variants)
+        samples.append((p1, p2, word, roman, "full", roman))
+        if len(roman) >= 3:
+            k = rng.randint(2, len(roman) - 1)
+            samples.append((p1, p2, word, roman, "prefix", roman[:k]))
+        noisy = apply_typo(roman, rng)
+        if noisy != roman and word not in d.roman_to_words.get(noisy, ()):
+            samples.append((p1, p2, word, roman, "typo", noisy))
+        if held_out:
+            samples.append((p1, p2, word, held_out, "unseen", held_out))
+    return samples
+
+
+def words_metadata(d):
+    """word -> (romanizations, model-held-out variant or None)."""
+    conn = sqlite3.connect(str(config.SQLITE_PATH))
+    model_words = load_words(conn)
+    conn.close()
+    model_words.sort(key=lambda w: -w[1])
+    rng = random.Random(config.VAL_SEED)
+    held = {}
+    for word, _count, variants in model_words:
+        _train, val = split_examples(rng, variants)
+        full_val = [text for text, is_full, _ in val if is_full]
+        if full_val:
+            held[word] = full_val[0]
+    meta = {}
+    for roman, words in d.roman_to_words.items():
+        if not config.ROMAN_RE.match(roman):
+            continue
+        for word in words:
+            meta.setdefault(word, ([], held.get(word)))[0].append(roman)
+    for word in meta:
+        meta[word][0].sort()
+    return meta
+
+
+def evaluate(d, samples, systems):
+    stats = {}
+    for p1, p2, word, roman, cond, typed in samples:
+        query_d = d.without(roman, word) if cond == "unseen" else d
+        for name, system in systems.items():
+            words, safe = system(query_d, typed, p1, p2)
+            s = stats.setdefault((name, cond), [0, 0, 0, 0, 0])
+            s[0] += 1
+            s[1] += bool(words) and words[0] == word
+            s[2] += word in words[:2]
+            if safe:
+                s[3] += 1
+                s[4] += words[0] == word
+    return stats
+
+
+def report(stats, systems):
+    conds = ["full", "prefix", "typo", "unseen"]
+    print(f"{'system':<22}" + "".join(f"{c + ' top1/top2':>22}" for c in conds)
+          + f"{'commit full cov/prec':>24}{'commit typo cov/prec':>24}")
+    for name in systems:
+        row = f"{name:<22}"
+        for c in conds:
+            n, t1, t2, _, _ = stats.get((name, c), [0] * 5)
+            row += f"{100 * t1 / max(n, 1):>13.1f}/{100 * t2 / max(n, 1):5.1f} %"
+        for c in ("full", "typo"):
+            n, _, _, commits, correct = stats[(name, c)]
+            row += f"{100 * commits / n:>14.1f}/{100 * correct / max(commits, 1):5.1f} %"
+        print(row)
+    n = stats[(next(iter(systems)), "full")][0]
+    print(f"\n{n} trigram draws; conditions sized: "
+          + ", ".join(f"{c}={stats[(next(iter(systems)), c)][0]}" for c in conds))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--n", type=int, default=3000)
+    parser.add_argument("--tune", action="store_true")
+    args = parser.parse_args()
+
+    d = dr.Dictionary()
+    meta = words_metadata(d)
+
+    if args.tune:
+        samples = build_samples(d, args.n, seed=7, words_meta=meta)
+        best = None
+        for fw in (0.005, 0.01, 0.02, 0.05, 0.1):
+            for pw in (0.05, 0.1, 0.15, 0.25, 0.4):
+                dr.FUZZY_WEIGHT_PER_EDIT, dr.PREFIX_WEIGHT = fw, pw
+                stats = evaluate(d, samples, {"dict": lambda *a: dictionary_system(*a)})
+                # Equal weight on the four conditions' top-2 (what the bar shows).
+                score = sum(stats[("dict", c)][2] / stats[("dict", c)][0]
+                            for c in ("full", "prefix", "typo", "unseen"))
+                print(f"fuzzy={fw:<6} prefix={pw:<5} score={score:.4f}")
+                if best is None or score > best[0]:
+                    best = (score, fw, pw)
+        print("best:", best)
+        return
+
+    model = Model()
+    systems = {
+        "shipped (model)": lambda d_, t, p1, p2: model.shipped(t, p2, t in d_.roman_to_words),
+        "dictionary": lambda d_, t, p1, p2: dictionary_system(d_, t, p1, p2),
+        "dictionary + model": lambda d_, t, p1, p2: dictionary_system(d_, t, p1, p2, model),
+    }
+    samples = build_samples(d, args.n, seed=2026, words_meta=meta)
+    report(evaluate(d, samples, systems), systems)
+
+
+if __name__ == "__main__":
+    main()

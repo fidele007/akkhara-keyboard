@@ -686,17 +686,14 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // Only convert a purely roman composing word; Khmer text under the
         // cursor (or digits/empty) gets an ordinary space.
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
-        let (word, _, prevTwo) = composingContext(before: before)
+        let (word, prevOne, prevTwo) = composingContext(before: before)
         guard !word.isEmpty, !Self.containsKhmer(word), word.contains(where: \.isLetter) else { return nil }
-        // Silent auto-commit is only safe for a calibrated source: a custom
-        // mapping, the shortcut's unambiguous exact match, or the model's
-        // top-1 guess above its calibrated confidence threshold. The model's
-        // raw top-1 alone is only ~31-35% accurate on held-out data (see
-        // ml/roman2khmer/dist/README.md) and must never be silently
-        // committed just for ranking first in the suggestion bar.
+        // Silent auto-commit is only safe for a custom mapping or an exact
+        // spelling match that clearly outranks every alternative; fuzzy,
+        // prefix and model suggestions only ever fill the bar.
         let isStartSentence = Self.isSentenceStart(String(before.dropLast(word.count)))
         guard AkkharaCorrector.shared.isSafeToAutoCommit(candidate: candidate, word: word,
-                                                            prevWord: prevTwo,
+                                                            prevOne: prevOne, prevTwo: prevTwo,
                                                             isStartSentence: isStartSentence)
         else { return nil }
         return candidate

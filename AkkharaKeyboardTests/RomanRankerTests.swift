@@ -1,0 +1,117 @@
+import XCTest
+import SQLite3
+
+final class RomanRankerTests: XCTestCase {
+
+    // MARK: - Synthetic dictionary
+
+    private func makeRanker(_ entries: [(String, String)], counts: [String: Int]) -> RomanRanker {
+        RomanRanker(entries: entries.map { (roman: $0.0, word: $0.1) }, counts: counts)
+    }
+
+    private let noCounts: ([String], Int32) -> [String: Int] = { _, _ in [:] }
+
+    func testSharedSpellingRanksTheCommonerWordFirst() {
+        let ranker = makeRanker([("tov", "ទៅ"), ("tov", "ទៅឯ")], counts: ["ទៅ": 58083, "ទៅឯ": 3])
+        let ranked = ranker.rank("tov", fuzzy: [("tov", 0)], prevOne: "<s>", prevTwo: "<s>",
+                                 counts: noCounts)
+        XCTAssertEqual(ranked.map(\.word), ["ទៅ", "ទៅឯ"])
+        XCTAssertTrue(RomanRanker.isSafeAutoCommit(ranked))
+    }
+
+    func testEvenlySplitSpellingIsNotAutoCommitted() {
+        let ranker = makeRanker([("neak", "អ្នក"), ("neak", "នាក់")], counts: ["អ្នក": 500, "នាក់": 400])
+        let ranked = ranker.rank("neak", fuzzy: [("neak", 0)], prevOne: "<s>", prevTwo: "<s>",
+                                 counts: noCounts)
+        XCTAssertEqual(ranked.first?.word, "អ្នក")
+        XCTAssertFalse(RomanRanker.isSafeAutoCommit(ranked))
+    }
+
+    func testContextOutranksRawFrequency() {
+        let ranker = makeRanker([("neak", "អ្នក"), ("neak", "នាក់")], counts: ["អ្នក": 500, "នាក់": 400])
+        // "ពីរ នាក់" (two people) is a strong bigram; "ពីរ អ្នក" never occurs.
+        let counts: ([String], Int32) -> [String: Int] = { keys, gram in
+            let table: [Int32: [String: Int]] = [1: ["ពីរ": 100], 2: ["ពីរ នាក់": 60]]
+            return table[gram, default: [:]].filter { keys.contains($0.key) }
+        }
+        let ranked = ranker.rank("neak", fuzzy: [("neak", 0)], prevOne: "<s>", prevTwo: "ពីរ",
+                                 counts: counts)
+        XCTAssertEqual(ranked.first?.word, "នាក់")
+    }
+
+    func testFuzzyAndPrefixMatchesNeverAutoCommit() {
+        let ranker = makeRanker([("srolanh", "ស្រឡាញ់")], counts: ["ស្រឡាញ់": 1000])
+        let typo = ranker.rank("srolamh", fuzzy: [("srolanh", 1)], prevOne: "<s>", prevTwo: "<s>",
+                               counts: noCounts)
+        XCTAssertEqual(typo.map(\.word), ["ស្រឡាញ់"])
+        XCTAssertFalse(RomanRanker.isSafeAutoCommit(typo))
+
+        let prefix = ranker.rank("srol", fuzzy: [], prevOne: "<s>", prevTwo: "<s>", counts: noCounts)
+        XCTAssertEqual(prefix.map(\.word), ["ស្រឡាញ់"])
+        XCTAssertFalse(RomanRanker.isSafeAutoCommit(prefix))
+    }
+
+    func testExactMatchBeatsACommonerPrefixCompletion() {
+        let ranker = makeRanker([("ka", "ក៏"), ("kar", "ការ")], counts: ["ក៏": 41383, "ការ": 62277])
+        let ranked = ranker.rank("ka", fuzzy: [("ka", 0)], prevOne: "<s>", prevTwo: "<s>",
+                                 counts: noCounts)
+        XCTAssertEqual(ranked.map(\.word), ["ក៏", "ការ"])
+    }
+
+    // MARK: - Shipped dictionary
+
+    /// Common words whose romanisation another (rare) word shares. The
+    /// Roman2Khmer model got every one of these wrong at a sentence start
+    /// (e.g. "tov" → ត្រូវ, តួយ៉ាង), which is what prompted RomanRanker.
+    func testCommonSharedSpellingsOverTheShippedDictionary() throws {
+        let path = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite")
+        var db: OpaquePointer?
+        try XCTSkipUnless(sqlite3_open_v2(path.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
+                          "akkhara.sqlite not readable at \(path.path)")
+        defer { sqlite3_close(db) }
+
+        func rows(_ sql: String, bind: (OpaquePointer?) -> Void = { _ in },
+                  _ body: (OpaquePointer?) -> Void) {
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+            defer { sqlite3_finalize(stmt) }
+            bind(stmt)
+            while sqlite3_step(stmt) == SQLITE_ROW { body(stmt) }
+        }
+        func text(_ stmt: OpaquePointer?, _ column: Int32) -> String {
+            sqlite3_column_text(stmt, column).map { String(cString: $0) } ?? ""
+        }
+
+        var entries: [(roman: String, word: String)] = []
+        var unigrams: [String: Int] = [:]
+        rows("SELECT keyword, other, count FROM ngram WHERE gram = 1 AND lang = 0 AND keyword != '<s>'") { stmt in
+            let word = text(stmt, 0)
+            unigrams[word] = Int(sqlite3_column_int(stmt, 2))
+            for variant in text(stmt, 1).split(separator: ",") {
+                let roman = variant.trimmingCharacters(in: .whitespaces).lowercased()
+                if !roman.isEmpty { entries.append((roman, word)) }
+            }
+        }
+        let ranker = RomanRanker(entries: entries, counts: unigrams)
+        let counts: ([String], Int32) -> [String: Int] = { keys, gram in
+            var out: [String: Int] = [:]
+            for key in keys {
+                rows("SELECT count FROM ngram WHERE gram = ? AND lang = 0 AND keyword = ?", bind: { stmt in
+                    sqlite3_bind_int(stmt, 1, gram)
+                    sqlite3_bind_text(stmt, 2, key, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
+                }) { stmt in out[key] = Int(sqlite3_column_int(stmt, 0)) }
+            }
+            return out
+        }
+
+        for (roman, expected) in [("tov", "ទៅ"), ("nov", "នៅ"), ("ban", "បាន"), ("mean", "មាន"),
+                                  ("pi", "ពី"), ("kar", "ការ"), ("min", "មិន"), ("ka", "ក៏")] {
+            let ranked = ranker.rank(roman, fuzzy: [(roman, 0)], prevOne: "<s>", prevTwo: "<s>",
+                                     counts: counts, limit: nil)
+            XCTAssertEqual(ranked.first?.word, expected, "\(roman) ranked \(ranked.map(\.word))")
+            XCTAssertTrue(RomanRanker.isSafeAutoCommit(ranked), "\(roman) should auto-commit")
+        }
+    }
+}

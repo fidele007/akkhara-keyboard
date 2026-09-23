@@ -163,6 +163,28 @@ final class AkkharaDictionary {
         return out
     }
 
+    /// Like `counts(for:lang:)`, restricted to one n-gram order. Sentinel
+    /// keys repeat across orders ("<s> <s>" is both a bigram and a trigram
+    /// prefix row), so a mixed lookup can return either count.
+    func counts(for keys: [String], gram: Int32, lang: Int32) -> [String: Int] {
+        guard !keys.isEmpty else { return [:] }
+        let placeholders = Array(repeating: "?", count: keys.count).joined(separator: ",")
+        let sql = "SELECT keyword, count FROM ngram WHERE gram = ? AND lang = ? AND keyword IN (\(placeholders))"
+        var out: [String: Int] = [:]
+        query(sql) { stmt in
+            sqlite3_bind_int(stmt, 1, gram)
+            sqlite3_bind_int(stmt, 2, lang)
+            for (index, key) in keys.enumerated() {
+                sqlite3_bind_text(stmt, Int32(index + 3), key, -1, SQLITE_TRANSIENT)
+            }
+        } row: { stmt in
+            if let keyword = column(stmt, 0) {
+                out[keyword] = Int(sqlite3_column_int(stmt, 1))
+            }
+        }
+        return out
+    }
+
     // MARK: - Helpers
 
     private func query(_ sql: String,
