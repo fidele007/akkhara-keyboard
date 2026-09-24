@@ -113,17 +113,14 @@ final class KeyboardLayoutTests: XCTestCase {
                        ["!", "ៗ", "\"", "៛", "%", "៍", "័", "៏", "(", ")"])
     }
 
-    /// The digit row sits first, so it must not claim any letter the swipe
-    /// lexicon would otherwise decode to the letter's own key.
+    /// Digit keys are not swipe keys, so adding the row must leave every
+    /// character decoding to the same key index.
     func testDigitRowLeavesSwipeKeysUnchanged() {
         defer { KeyboardLayouts.khmerLayout = .default }
         let plain = SwipeLexicon(grid: KeyboardLayouts.grid(language: .khmer, page: .normal))
         KeyboardLayouts.khmerLayout = KhmerLayout.nida.withDigitRow
         let withDigits = SwipeLexicon(grid: KeyboardLayouts.grid(language: .khmer, page: .normal))
-        let offset = KhmerLayout.digitRow.count
-        for (char, key) in plain.charToKey {
-            XCTAssertEqual(withDigits.charToKey[char], key + offset, char)
-        }
+        XCTAssertEqual(withDigits.charToKey, plain.charToKey)
     }
 
     func testElevenColumnLayoutHasElevenKeysInTheTopRows() {

@@ -44,4 +44,12 @@ final class SwipeGestureTests: XCTestCase {
         // and a downward drag off the key is a swipe.
         XCTAssertTrue(promote(dx: 2, dy: 40, hasSubLabel: false))
     }
+
+    func testVerticalDragPastOneKeyHeightBecomesASwipe() {
+        // Swiping a word upward starts like a flick; once the finger reaches
+        // the next row it is a swipe, not the sub-label.
+        XCTAssertTrue(Key.isFlick(dx: 2, dy: -60, keyHeight: bounds.height))
+        XCTAssertTrue(promote(dx: 2, dy: -60))
+        XCTAssertTrue(promote(dx: 0, dy: 60))
+    }
 }

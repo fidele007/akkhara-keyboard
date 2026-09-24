@@ -51,7 +51,7 @@ struct Key {
     /// Further characters reachable by holding the key, shown in a popup after
     /// the sub-label. This is how the NiDA characters that no longer have a key
     /// of their own stay typeable without shrinking the keys: the phone layout
-    /// drops NiDA's `[ ] ; ' /` keys and its number-row shift layer, and narrow
+    /// drops NiDA's `[ ] ; ' /` keys, and narrow
     /// keys cost more in mistypes and swipe accuracy than they buy.
     var alternates: [String] = []
     /// The action performed on tap.
@@ -83,15 +83,18 @@ extension Key {
     ///
     /// Two gestures start identically — the vertical flick that inserts a
     /// key's sub-label, and the first moments of swiping a word — so the order
-    /// here is the whole arbitration: a dominant-vertical drag stays a flick
-    /// (`isFlick` already requires `abs(dy) > abs(dx)`), and anything else that
-    /// leaves the key's bounds becomes a swipe. A key with no sub-label has no
-    /// flick to protect, so any exit swipes.
+    /// here is the whole arbitration: a short dominant-vertical drag stays a
+    /// flick (`isFlick` already requires `abs(dy) > abs(dx)`), and anything
+    /// else that leaves the key's bounds becomes a swipe — including a vertical
+    /// drag that travels past a full key height, since by then the finger is
+    /// on the next row's key and is swiping, not flicking. A key with no
+    /// sub-label has no flick to protect, so any exit swipes.
     static func shouldPromoteToSwipe(point: CGPoint, start: CGPoint,
                                      bounds: CGRect, hasSubLabel: Bool) -> Bool {
         guard !bounds.contains(point) else { return false }
         guard hasSubLabel else { return true }
-        return !isFlick(dx: point.x - start.x, dy: point.y - start.y, keyHeight: bounds.height)
+        let dx = point.x - start.x, dy = point.y - start.y
+        return !isFlick(dx: dx, dy: dy, keyHeight: bounds.height) || abs(dy) > bounds.height
     }
 }
 

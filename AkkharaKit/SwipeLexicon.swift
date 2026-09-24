@@ -53,9 +53,13 @@ struct SwipeLexicon {
     /// Tested on the ACTION, not the label: the space bar has a non-empty
     /// label ("ខ្មែរ" / "English") and `isSpecial == false`, so a label-based
     /// filter would wrongly admit it and shift every later key index by one.
+    ///
+    /// Digit keys (the Khmer number row) are excluded: no word is swiped
+    /// through them, and their sub-labels (៍ ័ ៏) would otherwise claim those
+    /// signs away from the ់ key they are swiped through.
     static func isCharacterKey(_ key: Key) -> Bool {
-        if case .character = key.action { return true }
-        return false
+        guard case .character = key.action else { return false }
+        return key.label.unicodeScalars.first?.properties.numericType != .decimal
     }
 
     /// The grid's character keys in row-major order. **A key's position in
@@ -83,12 +87,8 @@ struct SwipeLexicon {
             // holding ផ is still swipeable by passing over ផ. Multi-scalar
             // alternates (ុំ, ុះ, ោះ) are shortcuts for characters that already
             // have keys, so words keep swiping through ុ → ម / ហ as typed.
-            // Number keys lend nothing: nobody swipes through a digit to
-            // spell a word, and the digit row comes first, so its sign popups
-            // would otherwise claim ៍ ័ ៏ from the letter keys.
-            let isNumberKey = key.label.unicodeScalars.allSatisfy { $0.properties.numericType != nil }
             for alternate in key.alternates
-            where !isNumberKey && map[alternate] == nil && alternate.unicodeScalars.count == 1 {
+            where map[alternate] == nil && alternate.unicodeScalars.count == 1 {
                 map[alternate] = index
             }
         }

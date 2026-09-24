@@ -168,11 +168,14 @@ class KeyboardViewController: UIInputViewController {
     /// Height of the key grid alone (excludes the suggestion bar).
     private var preferredKeysHeight: CGFloat {
         // A little taller than a Latin keyboard so Khmer glyphs read well.
+        // Sized per row so the Khmer number row adds height instead of
+        // squashing every key.
         let portrait = UIScreen.main.bounds.height > UIScreen.main.bounds.width
-        // A digit row gets room of its own on every page, so the keyboard
-        // doesn't change height when switching pages or languages.
-        let digitRow: CGFloat = KeyboardLayouts.khmerLayout.hasDigitRow ? (portrait ? 54 : 32) : 0
-        return (portrait ? 244 : 190) + digitRow
+        // Sized per row, counting the selected layout's rows on every page,
+        // so a digit row adds height instead of squashing every key and the
+        // keyboard doesn't jump when switching pages or languages.
+        let rows = CGFloat(KeyboardLayouts.khmerLayout.rows.count + 1)
+        return rows * (portrait ? 61 : 47.5)
     }
 
     /// Total input-view height (suggestion bar + keys).
@@ -221,10 +224,11 @@ class KeyboardViewController: UIInputViewController {
         updateSuggestions()
     }
 
-    /// Rebuild only the grid (keeps the same view/height).
+    /// Rebuild only the grid (keeps the same view; height follows the row count).
     private func reloadGrid() {
         let grid = currentGrid()   // also refreshes lastReturnKeyType
         keyboardView.setGrid(grid, cacheKey: gridCacheKey())
+        heightConstraint?.constant = preferredKeyboardHeight
     }
 
     /// Cache key for the current layout; must change whenever the grid's

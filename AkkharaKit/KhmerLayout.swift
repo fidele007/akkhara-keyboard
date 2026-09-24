@@ -108,8 +108,8 @@ extension KhmerLayout {
     var hasDigitRow: Bool { rows.count == 4 }
 
     /// Khmer digits, Latin digits on shift, and NiDA's shifted number-row
-    /// signs in the hold popup. Swipe ignores popups on number keys (see
-    /// SwipeLexicon), so ៍ ័ ៏ still decode to their letter-row keys.
+    /// signs in the hold popup. Swipe skips digit keys entirely (see
+    /// SwipeLexicon.isCharacterKey), so ៍ ័ ៏ still decode to the ់ key.
     static let digitRow: [KeySpec] = [
         k("១", "1", ["!"]), k("២", "2", ["ៗ"]), k("៣", "3", ["\""]), k("៤", "4", ["៛"]),
         k("៥", "5", ["%"]), k("៦", "6", ["៍"]), k("៧", "7", ["័"]), k("៨", "8", ["៏"]),

@@ -47,6 +47,11 @@ final class KeyButton: UIView {
     private var touchStart: CGPoint = .zero
     private var swipePath: [CGPoint] = []
     private var isSwiping = false
+    /// Cached at touch-down; see `KeyButtonDelegate.isSwipeEnabled`.
+    private var swipeEnabled = false
+    /// A flick seen while swipe typing is on. It commits on touch-up rather
+    /// than mid-drag, because until then it may still grow into a swipe.
+    private var isFlickPending = false
     private var alternatesPopup: KeyAlternatesPopup?
 
     /// True while a touch is in progress on this key. KeyboardView keeps
@@ -134,6 +139,8 @@ final class KeyButton: UIView {
         didFireLongPress = false
         didCommitOnDown = false
         isSwiping = false
+        isFlickPending = false
+        swipeEnabled = delegate?.isSwipeEnabled == true
         swipePath = []
         isTracking = true
         touchStart = touches.first?.location(in: self) ?? .zero
@@ -174,8 +181,10 @@ final class KeyButton: UIView {
     /// Routes a drag to one of three outcomes: continue an in-progress swipe,
     /// fire the sub-label flick, or promote to a swipe.
     ///
-    /// A vertical flick inserts the sub-label immediately — the fast way to
-    /// reach a SHIFT-page character without pressing SHIFT or holding the key.
+    /// A vertical flick inserts the sub-label — the fast way to reach a
+    /// SHIFT-page character without pressing SHIFT or holding the key. With
+    /// swipe typing on, the flick waits for touch-up: a word swiped upward
+    /// starts exactly like a flick, and firing early hijacked it.
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first, let container = superview else { return }
 
@@ -194,17 +203,23 @@ final class KeyButton: UIView {
         guard !key.isRepeatable else { return }
 
         let point = touch.location(in: self)
-        if !didFireLongPress, key.subLabel != nil,
-           Key.isFlick(dx: point.x - touchStart.x, dy: point.y - touchStart.y,
-                       keyHeight: bounds.height) {
-            fireSubLabel()
+        if swipeEnabled,
+           Key.shouldPromoteToSwipe(point: point, start: touchStart,
+                                    bounds: bounds, hasSubLabel: key.subLabel != nil) {
+            beginSwipe(at: touch, in: container)
             return
         }
-        guard delegate?.isSwipeEnabled == true,
-              Key.shouldPromoteToSwipe(point: point, start: touchStart,
-                                       bounds: bounds, hasSubLabel: key.subLabel != nil)
+        guard !didFireLongPress, !isFlickPending, key.subLabel != nil,
+              Key.isFlick(dx: point.x - touchStart.x, dy: point.y - touchStart.y,
+                          keyHeight: bounds.height)
         else { return }
-        beginSwipe(at: touch, in: container)
+        if swipeEnabled {
+            isFlickPending = true
+            cancelTimers()
+            showSubLabelPreview()
+        } else {
+            fireSubLabel()
+        }
     }
 
     /// What this key has already put in the document during this touch, if
@@ -259,6 +274,7 @@ final class KeyButton: UIView {
     /// Take over the touch as a word gesture.
     private func beginSwipe(at touch: UITouch, in container: UIView) {
         isSwiping = true
+        isFlickPending = false
         cancelTimers()
         hidePreview()
         setHighlighted(false)
@@ -286,12 +302,15 @@ final class KeyButton: UIView {
     private func fireSubLabel() {
         didFireLongPress = true
         cancelTimers()
-        if let sub = key.subLabel {
-            previewLabel?.text = sub
-            previewLabel?.font = KeyboardFont.current.font(for: sub, size: 30)
-        }
+        showSubLabelPreview()
         delegate?.keyButton(self, didLongPress: key)
         setHighlighted(false)
+    }
+
+    private func showSubLabelPreview() {
+        guard let sub = key.subLabel else { return }
+        previewLabel?.text = sub
+        previewLabel?.font = KeyboardFont.current.font(for: sub, size: 30)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -309,6 +328,7 @@ final class KeyButton: UIView {
             delegate?.keyButton(self, didSwipe: path)
             return
         }
+        if isFlickPending { fireSubLabel() }
         finishTouch(deliverTap: !didFireLongPress && !didCommitOnDown && !key.isRepeatable)
     }
 
@@ -328,6 +348,7 @@ final class KeyButton: UIView {
         didFireLongPress = false
         didCommitOnDown = false
         isSwiping = false
+        isFlickPending = false
         swipePath = []
         hideAlternates()
         // If a page switch retired this button mid-touch, remove it now.

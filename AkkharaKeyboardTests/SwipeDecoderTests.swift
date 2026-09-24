@@ -184,7 +184,7 @@ final class SwipeDecoderTests: XCTestCase {
         }
         sqlite3_finalize(stmt)
 
-        // Portrait key grid: 402pt wide, the controller's 244pt key height.
+        // Portrait key grid: 402pt wide, the controller's 4 x 61pt key height.
         let decoder = SwipeDecoder(lexicon: lexicon,
                                    keyCentres: realCentres(grid, size: CGSize(width: 402, height: 244)))
 
