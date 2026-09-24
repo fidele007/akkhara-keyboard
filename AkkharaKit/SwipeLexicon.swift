@@ -83,8 +83,12 @@ struct SwipeLexicon {
             // holding ផ is still swipeable by passing over ផ. Multi-scalar
             // alternates (ុំ, ុះ, ោះ) are shortcuts for characters that already
             // have keys, so words keep swiping through ុ → ម / ហ as typed.
+            // Number keys lend nothing: nobody swipes through a digit to
+            // spell a word, and the digit row comes first, so its sign popups
+            // would otherwise claim ៍ ័ ៏ from the letter keys.
+            let isNumberKey = key.label.unicodeScalars.allSatisfy { $0.properties.numericType != nil }
             for alternate in key.alternates
-            where map[alternate] == nil && alternate.unicodeScalars.count == 1 {
+            where !isNumberKey && map[alternate] == nil && alternate.unicodeScalars.count == 1 {
                 map[alternate] = index
             }
         }

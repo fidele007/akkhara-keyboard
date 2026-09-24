@@ -36,6 +36,18 @@ struct ContentView: View {
                 }
 
                 Section {
+                    NavigationLink {
+                        KeyboardLayoutsView()
+                    } label: {
+                        Label("Khmer layout", systemImage: "keyboard")
+                    }
+                } header: {
+                    Text("Layout")
+                } footer: {
+                    Text("Choose NiDA, NiDA with 11 columns or the Khmerlang layout, each with or without a digit row, or make, import and export your own.")
+                }
+
+                Section {
                     Picker("Khmer font", selection: $keyboardFont) {
                         ForEach(KeyboardFont.allCases, id: \.self) { font in
                             Text(font.displayName).tag(font)

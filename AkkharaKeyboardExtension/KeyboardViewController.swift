@@ -67,6 +67,7 @@ class KeyboardViewController: UIInputViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         KeyboardFont.current = KeyboardFont(rawValue: SharedStore.keyboardFontRaw) ?? .system
+        KeyboardLayouts.khmerLayout = SharedStore.selectedLayout
         buildKeyboard()
         if #available(iOS 17.0, *) {
             registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in
@@ -95,7 +96,8 @@ class KeyboardViewController: UIInputViewController {
 
         // Same for the font. The extension runs in a separate process, so the
         // App Group value must be refreshed before deciding whether to rebuild.
-        if !refreshSelectedFont() {
+        let layoutChanged = refreshSelectedLayout()
+        if !refreshSelectedFont() && !layoutChanged {
             // Light/dark may have changed while the keyboard was off screen.
             rebuildIfAppearanceChanged()
         }
@@ -149,11 +151,28 @@ class KeyboardViewController: UIInputViewController {
         return true
     }
 
+    /// Picks up a Khmer layout chosen or edited in the container app.
+    @discardableResult
+    private func refreshSelectedLayout() -> Bool {
+        let selected = SharedStore.selectedLayout
+        guard selected != KeyboardLayouts.khmerLayout else { return false }
+        KeyboardLayouts.khmerLayout = selected
+        SwipeEngine.shared.invalidate()
+        if SharedStore.swipeEnabled {
+            SwipeEngine.shared.buildIfNeeded()
+        }
+        buildKeyboard()
+        return true
+    }
+
     /// Height of the key grid alone (excludes the suggestion bar).
     private var preferredKeysHeight: CGFloat {
         // A little taller than a Latin keyboard so Khmer glyphs read well.
         let portrait = UIScreen.main.bounds.height > UIScreen.main.bounds.width
-        return portrait ? 244 : 190
+        // A digit row gets room of its own on every page, so the keyboard
+        // doesn't change height when switching pages or languages.
+        let digitRow: CGFloat = KeyboardLayouts.khmerLayout.hasDigitRow ? (portrait ? 54 : 32) : 0
+        return (portrait ? 244 : 190) + digitRow
     }
 
     /// Total input-view height (suggestion bar + keys).
@@ -483,7 +502,9 @@ extension KeyboardViewController: KeyButtonDelegate {
     func keyButton(_ button: KeyButton, didSwipe path: [CGPoint]) {
         guard page == .normal,
               let lexicon = SwipeEngine.shared.lexicon(for: language),
-              let keyboardView
+              let keyboardView,
+              // A lexicon built for another layout would index the wrong keys.
+              keyboardView.characterKeyCentres().count == lexicon.keyCount
         else { return }
 
         UIDevice.current.playInputClick()

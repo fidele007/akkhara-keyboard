@@ -79,6 +79,95 @@ final class KeyboardLayoutTests: XCTestCase {
         }
     }
 
+    // MARK: - Selectable layouts
+
+    /// Every built-in layout validates, fills rows 1–3 to exactly 100, and
+    /// keeps the long-press / shift-page agreement.
+    func testBuiltInLayoutsProduceFullWidthConsistentPages() {
+        defer { KeyboardLayouts.khmerLayout = .default }
+        for layout in KhmerLayout.builtIns {
+            XCTAssertNoThrow(try layout.validate(), layout.name)
+            KeyboardLayouts.khmerLayout = layout
+            let normal = KeyboardLayouts.grid(language: .khmer, page: .normal)
+            let shifted = KeyboardLayouts.grid(language: .khmer, page: .shift)
+            XCTAssertEqual(normal.count, layout.rows.count + 1, layout.name)
+            for row in layout.rows.indices {
+                let total = normal[row].reduce(CGFloat(0)) { $0 + $1.width }
+                XCTAssertEqual(total, 100, accuracy: 0.001, "\(layout.name) row \(row)")
+                XCTAssertEqual(characterKeys(normal, row: row).map(\.subLabel),
+                               labels(shifted, row: row), "\(layout.name) row \(row)")
+            }
+        }
+    }
+
+    func testEveryBuiltInComesWithAndWithoutADigitRow() {
+        let plain = KhmerLayout.builtIns.filter { !$0.hasDigitRow }
+        XCTAssertEqual(plain.map(\.name), ["NiDA", "NiDA (11 columns)", "Khmerlang"])
+        for layout in plain {
+            let digits = KhmerLayout.builtIns.first { $0.name == layout.name + " + digits" }
+            XCTAssertEqual(digits?.rows.dropFirst().map { $0 }, layout.rows, layout.name)
+            XCTAssertEqual(digits?.rows.first?.prefix(10).map { $0 }, KhmerLayout.digitRow, layout.name)
+        }
+        XCTAssertEqual(KhmerLayout.digitRow.map(\.label).joined(), "១២៣៤៥៦៧៨៩០")
+        XCTAssertEqual(KhmerLayout.digitRow.flatMap { $0.alternates ?? [] },
+                       ["!", "ៗ", "\"", "៛", "%", "៍", "័", "៏", "(", ")"])
+    }
+
+    /// The digit row sits first, so it must not claim any letter the swipe
+    /// lexicon would otherwise decode to the letter's own key.
+    func testDigitRowLeavesSwipeKeysUnchanged() {
+        defer { KeyboardLayouts.khmerLayout = .default }
+        let plain = SwipeLexicon(grid: KeyboardLayouts.grid(language: .khmer, page: .normal))
+        KeyboardLayouts.khmerLayout = KhmerLayout.nida.withDigitRow
+        let withDigits = SwipeLexicon(grid: KeyboardLayouts.grid(language: .khmer, page: .normal))
+        let offset = KhmerLayout.digitRow.count
+        for (char, key) in plain.charToKey {
+            XCTAssertEqual(withDigits.charToKey[char], key + offset, char)
+        }
+    }
+
+    func testElevenColumnLayoutHasElevenKeysInTheTopRows() {
+        XCTAssertEqual(KhmerLayout.nida11.rows.map(\.count), [11, 11, 9])
+        XCTAssertEqual(KhmerLayout.nida11.keyWidth, 100 / 11, accuracy: 0.001)
+    }
+
+    /// A key with no shift character shows its own label on the SHIFT page.
+    func testCustomLayoutWithoutShiftCharacters() {
+        defer { KeyboardLayouts.khmerLayout = .default }
+        KeyboardLayouts.khmerLayout = KhmerLayout(name: "Mini", rows: [
+            [.init(label: "ក")], [.init(label: "ខ", shift: "ឃ")], [.init(label: "គ")],
+        ])
+        let shifted = KeyboardLayouts.grid(language: .khmer, page: .shift)
+        XCTAssertEqual(labels(shifted, row: 0), ["ក"])
+        XCTAssertEqual(labels(shifted, row: 1), ["ឃ"])
+        XCTAssertLessThanOrEqual(shifted[2].reduce(CGFloat(0)) { $0 + $1.width }, 100)
+    }
+
+    func testLayoutJSONRoundTrips() throws {
+        for layout in KhmerLayout.builtIns {
+            XCTAssertEqual(try KhmerLayout.decode(layout.encoded()), layout)
+        }
+    }
+
+    func testImportRejectsUnusableLayouts() {
+        func decode(_ json: String) throws -> KhmerLayout { try KhmerLayout.decode(Data(json.utf8)) }
+        XCTAssertThrowsError(try decode("not json"))
+        XCTAssertThrowsError(try decode(#"{"name":"X","rows":[[{"label":"ក"}]]}"#)) {
+            XCTAssertEqual($0 as? KhmerLayout.ValidationError, .wrongRowCount)
+        }
+        XCTAssertThrowsError(try decode(#"{"name":"X","rows":[[{"label":"ក"}],[],[{"label":"ខ"}]]}"#)) {
+            XCTAssertEqual($0 as? KhmerLayout.ValidationError, .badRow(1))
+        }
+        XCTAssertThrowsError(try decode(#"{"name":"X","rows":[[{"label":""}],[{"label":"ក"}],[{"label":"ខ"}]]}"#)) {
+            XCTAssertEqual($0 as? KhmerLayout.ValidationError, .emptyKey(row: 0))
+        }
+        XCTAssertThrowsError(try decode(#"{"name":" ","rows":[[{"label":"ក"}],[{"label":"ក"}],[{"label":"ខ"}]]}"#)) {
+            XCTAssertEqual($0 as? KhmerLayout.ValidationError, .emptyName)
+        }
+        let minimal = #"{"name":"X","rows":[[{"label":"ក"}],[{"label":"ក"}],[{"label":"ខ"}]]}"#
+        XCTAssertNoThrow(try decode(minimal), "shift and alternates are optional")
+    }
+
     // MARK: - Flick gesture
 
     /// A vertical flick inserts the sub-label; a tap or a sideways slide across

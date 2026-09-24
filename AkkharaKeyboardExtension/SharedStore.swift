@@ -105,4 +105,39 @@ enum SharedStore {
         }
     }
     private static let keyboardFontKey = "key_keyboard_font"
+    /// Layouts the user made or imported, in the order they were added.
+    static var customLayouts: [KhmerLayout] {
+        get {
+            guard let data = defaults?.data(forKey: customLayoutsKey),
+                  let layouts = try? JSONDecoder().decode([KhmerLayout].self, from: data) else {
+                return []
+            }
+            return layouts
+        }
+        set {
+            guard let data = try? JSONEncoder().encode(newValue) else { return }
+            defaults?.set(data, forKey: customLayoutsKey)
+            defaults?.synchronize()
+        }
+    }
+    private static let customLayoutsKey = "key_custom_layouts"
+
+    /// Name of the Khmer layout in use (default: NiDA).
+    static var selectedLayoutName: String {
+        get {
+            defaults?.synchronize()
+            return defaults?.string(forKey: selectedLayoutKey) ?? KhmerLayout.default.name
+        }
+        set {
+            defaults?.set(newValue, forKey: selectedLayoutKey)
+            defaults?.synchronize()
+        }
+    }
+    private static let selectedLayoutKey = "key_khmer_layout"
+
+    /// The selected layout, falling back to the default if it was deleted.
+    static var selectedLayout: KhmerLayout {
+        let name = selectedLayoutName
+        return (KhmerLayout.builtIns + customLayouts).first { $0.name == name } ?? .default
+    }
 }

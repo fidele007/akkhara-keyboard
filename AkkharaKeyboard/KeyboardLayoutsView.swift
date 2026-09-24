@@ -1,0 +1,374 @@
+//
+//  KeyboardLayoutsView.swift
+//  AkkharaKeyboard
+//
+//  Pick the Khmer layout, build your own, and import / export layouts as JSON
+//  files. Stored in the App Group; the keyboard picks the change up the next
+//  time it appears.
+//
+
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct KeyboardLayoutsView: View {
+    @State private var selectedName = SharedStore.selectedLayoutName
+    @State private var customLayouts = SharedStore.customLayouts
+    /// The layout open in the editor, and the name it had (nil for a new one).
+    @State private var editing: (layout: KhmerLayout, originalName: String?)?
+    @State private var isImporting = false
+    @State private var failure: (title: LocalizedStringKey, message: String)?
+    /// A written-out layout file waiting in the share sheet.
+    @State private var exportURL: URL?
+
+    private var allLayouts: [KhmerLayout] { KhmerLayout.builtIns + customLayouts }
+
+    private var selected: KhmerLayout {
+        allLayouts.first { $0.name == selectedName } ?? .default
+    }
+
+    var body: some View {
+        List {
+            Section {
+                LayoutPreview(layout: selected)
+                    .padding(.vertical, 4)
+            }
+
+            Section("Built-in") {
+                ForEach(KhmerLayout.builtIns) { row($0, custom: false) }
+            }
+
+            Section {
+                ForEach(customLayouts) { row($0, custom: true) }
+                    .onDelete { offsets in
+                        customLayouts.remove(atOffsets: offsets)
+                        save()
+                    }
+                Button {
+                    editing = (copy(of: selected), nil)
+                } label: {
+                    Label("New layout", systemImage: "plus.circle.fill")
+                }
+                Button {
+                    isImporting = true
+                } label: {
+                    Label("Import from file", systemImage: "square.and.arrow.down")
+                }
+            } header: {
+                Text("My layouts")
+            } footer: {
+                Text("A new layout starts as a copy of the selected one. Touch and hold a layout to edit, duplicate or export it. Changes apply the next time the keyboard opens.")
+            }
+        }
+        .navigationTitle("Khmer Layout")
+        .sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
+            if let editing {
+                LayoutEditorView(layout: editing.layout,
+                                 takenNames: Set(allLayouts.map(\.name)).subtracting([editing.originalName].compactMap { $0 }),
+                                 onSave: { commitEdit($0, originalName: editing.originalName) })
+            }
+        }
+        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.json]) { result in
+            importLayout(result)
+        }
+        .sheet(isPresented: Binding(get: { exportURL != nil }, set: { if !$0 { exportURL = nil } })) {
+            if let exportURL {
+                ActivityView(url: exportURL) { self.exportURL = nil }
+                    .presentationDetents([.medium, .large])
+            }
+        }
+        .alert(failure?.title ?? "", isPresented: Binding(get: { failure != nil },
+                                                          set: { if !$0 { failure = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(failure?.message ?? "")
+        }
+    }
+
+    private func row(_ layout: KhmerLayout, custom: Bool) -> some View {
+        Button {
+            selectedName = layout.name
+            SharedStore.selectedLayoutName = layout.name
+        } label: {
+            HStack {
+                Text(verbatim: layout.name).foregroundStyle(Color.primary)
+                Spacer()
+                if layout.name == selected.name {
+                    Image(systemName: "checkmark").foregroundStyle(.tint)
+                }
+            }
+        }
+        .contextMenu {
+            if custom {
+                Button {
+                    editing = (layout, layout.name)
+                } label: {
+                    Label("Edit", systemImage: "pencil")
+                }
+            }
+            Button {
+                editing = (copy(of: layout), nil)
+            } label: {
+                Label("Duplicate", systemImage: "plus.square.on.square")
+            }
+            // Not ShareLink: its share sheet does not appear from a context menu.
+            Button {
+                exportLayout(layout)
+            } label: {
+                Label("Export", systemImage: "square.and.arrow.up")
+            }
+            if custom {
+                Button(role: .destructive) {
+                    customLayouts.removeAll { $0.name == layout.name }
+                    save()
+                } label: {
+                    Label("Delete", systemImage: "trash")
+                }
+            }
+        }
+    }
+
+    // MARK: - Actions
+
+    /// `name` with a number appended until no layout uses it.
+    private func uniqueName(_ name: String) -> String {
+        let taken = Set(allLayouts.map(\.name))
+        var candidate = name
+        var n = 2
+        while taken.contains(candidate) {
+            candidate = "\(name) \(n)"
+            n += 1
+        }
+        return candidate
+    }
+
+    private func copy(of layout: KhmerLayout) -> KhmerLayout {
+        KhmerLayout(name: uniqueName(layout.name), rows: layout.rows)
+    }
+
+    private func commitEdit(_ layout: KhmerLayout, originalName: String?) {
+        if let originalName, let index = customLayouts.firstIndex(where: { $0.name == originalName }) {
+            customLayouts[index] = layout
+            if selectedName == originalName { selectedName = layout.name }
+        } else {
+            customLayouts.append(layout)
+            selectedName = layout.name
+        }
+        editing = nil
+        save()
+    }
+
+    private func importLayout(_ result: Result<URL, Error>) {
+        do {
+            let url = try result.get()
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            var layout = try KhmerLayout.decode(Data(contentsOf: url))
+            layout.name = uniqueName(layout.name)
+            customLayouts.append(layout)
+            save()
+        } catch {
+            failure = ("Couldn’t import layout", error.localizedDescription)
+        }
+    }
+
+    /// Writes `<name>.json` to the temporary directory for the share sheet.
+    private func exportLayout(_ layout: KhmerLayout) {
+        do {
+            let safeName = layout.name.replacingOccurrences(of: "/", with: "-")
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent(safeName).appendingPathExtension("json")
+            try layout.encoded().write(to: url, options: .atomic)
+            exportURL = url
+        } catch {
+            failure = ("Couldn’t export layout", error.localizedDescription)
+        }
+    }
+
+    /// Writes both, since deleting or renaming can change what is selected.
+    private func save() {
+        SharedStore.customLayouts = customLayouts
+        if !allLayouts.contains(where: { $0.name == selectedName }) {
+            selectedName = KhmerLayout.default.name
+        }
+        SharedStore.selectedLayoutName = selectedName
+    }
+}
+
+/// The system share sheet (AirDrop, Messages, Save to Files, …).
+private struct ActivityView: UIViewControllerRepresentable {
+    let url: URL
+    let onFinish: () -> Void
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        controller.completionWithItemsHandler = { _, _, _, _ in onFinish() }
+        return controller
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+// MARK: - Preview
+
+/// The alphabet page drawn small, keys at their real proportions.
+struct LayoutPreview: View {
+    let layout: KhmerLayout
+
+    var body: some View {
+        GeometryReader { geo in
+            let unit = geo.size.width / 100
+            VStack(spacing: 4) {
+                ForEach(layout.rows.indices, id: \.self) { r in
+                    HStack(spacing: 0) {
+                        if r == layout.rows.count - 1 { cap(Image(systemName: "shift"), width: layout.sideKeyWidth * unit) }
+                        ForEach(layout.rows[r].indices, id: \.self) { k in
+                            cap(Text(verbatim: layout.rows[r][k].label), width: layout.keyWidth * unit)
+                        }
+                        if r == layout.rows.count - 1 { cap(Image(systemName: "delete.left"), width: layout.sideKeyWidth * unit) }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+        }
+        .frame(height: CGFloat(layout.rows.count) * 40 - 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: layout.name))
+    }
+
+    private func cap(_ content: some View, width: CGFloat) -> some View {
+        content
+            .font(.system(size: 16))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 5).fill(Color(.secondarySystemFill)))
+            .padding(1.5)
+            .frame(width: width, height: 36)
+    }
+}
+
+// MARK: - Editor
+
+struct LayoutEditorView: View {
+    /// One key as the user types it: alternates as space-separated text.
+    private struct DraftKey: Identifiable {
+        let id = UUID()
+        var label: String
+        var shift: String
+        var alternates: String
+
+        init(_ spec: KhmerLayout.KeySpec = .init(label: "")) {
+            label = spec.label
+            shift = spec.shift ?? ""
+            alternates = (spec.alternates ?? []).joined(separator: " ")
+        }
+
+        var spec: KhmerLayout.KeySpec {
+            let trim = { (s: String) in s.trimmingCharacters(in: .whitespacesAndNewlines) }
+            let alts = alternates.split(whereSeparator: \.isWhitespace).map(String.init)
+            return .init(label: trim(label),
+                         shift: trim(shift).isEmpty ? nil : trim(shift),
+                         alternates: alts.isEmpty ? nil : alts)
+        }
+    }
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var name: String
+    @State private var rows: [[DraftKey]]
+    private let takenNames: Set<String>
+    private let onSave: (KhmerLayout) -> Void
+
+    init(layout: KhmerLayout, takenNames: Set<String>, onSave: @escaping (KhmerLayout) -> Void) {
+        _name = State(initialValue: layout.name)
+        _rows = State(initialValue: layout.rows.map { $0.map(DraftKey.init) })
+        self.takenNames = takenNames
+        self.onSave = onSave
+    }
+
+    private var hasDigitRow: Bool { rows.count == 4 }
+
+    private var result: KhmerLayout {
+        KhmerLayout(name: name.trimmingCharacters(in: .whitespaces), rows: rows.map { $0.map(\.spec) })
+    }
+
+    /// Why Save is disabled, or nil when the layout is usable.
+    private var problem: String? {
+        if takenNames.contains(result.name) {
+            return String(localized: "Another layout already uses this name.")
+        }
+        do { try result.validate(); return nil } catch { return error.localizedDescription }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    TextField("Layout name", text: $name)
+                    Toggle("Digit row", isOn: Binding(get: { hasDigitRow }, set: { on in
+                        if on {
+                            rows.insert(KhmerLayout.digitRow.map(DraftKey.init), at: 0)
+                        } else {
+                            rows.removeFirst()
+                        }
+                    }))
+                    LayoutPreview(layout: result).padding(.vertical, 4)
+                } footer: {
+                    if let problem { Text(problem).foregroundStyle(.red) }
+                }
+
+                ForEach(rows.indices, id: \.self) { r in
+                    Section {
+                        ForEach($rows[r]) { $key in
+                            HStack {
+                                TextField("Key", text: $key.label)
+                                    .frame(width: 56)
+                                TextField("Shift", text: $key.shift)
+                                    .frame(width: 56)
+                                TextField("Hold", text: $key.alternates)
+                            }
+                            .font(.body)
+                            .textFieldStyle(.roundedBorder)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
+                        }
+                        .onDelete { rows[r].remove(atOffsets: $0) }
+                        .onMove { rows[r].move(fromOffsets: $0, toOffset: $1) }
+                        Button {
+                            rows[r].append(DraftKey())
+                        } label: {
+                            Label("Add key", systemImage: "plus")
+                        }
+                        .disabled(rows[r].count >= (r == rows.count - 1 ? KhmerLayout.maxKeysPerRow - 2 : KhmerLayout.maxKeysPerRow))
+                    } header: {
+                        if hasDigitRow && r == 0 { Text("Digit row") } else { Text("Row \(r + 1)") }
+                    } footer: {
+                        if r == rows.count - 1 { Text("The last row sits between shift and delete.") }
+                    }
+                }
+
+                Section {
+                } footer: {
+                    Text("“Key” is typed on tap. “Shift” appears on the shift page and is typed by flicking or holding the key. “Hold” adds more characters, separated by spaces, to the hold popup. Tap Edit to reorder keys.")
+                }
+            }
+            .navigationTitle("Edit Layout")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { onSave(result) }
+                        .disabled(problem != nil)
+                }
+                ToolbarItem(placement: .bottomBar) {
+                    EditButton()
+                }
+            }
+        }
+    }
+}
+
+#Preview {
+    NavigationStack {
+        KeyboardLayoutsView()
+    }
+}

@@ -20,6 +20,9 @@ final class SwipeEngine {
     private var khmer: SwipeLexicon?
     private var english: SwipeLexicon?
     private var building = false
+    /// Bumped by `invalidate()`, so a build started for the old layout does
+    /// not publish over the new one.
+    private var generation = 0
 
     private init() {}
 
@@ -35,16 +38,19 @@ final class SwipeEngine {
         lock.lock()
         guard !building, khmer == nil else { lock.unlock(); return }
         building = true
+        let generation = self.generation
         lock.unlock()
 
         guard let dictionary = AkkharaCorrector.shared.dictionary else { return }
+        // Read on the caller's (main) thread, where the layout is set.
+        let khmerGrid = KeyboardLayouts.grid(language: .khmer, page: .normal)
 
         // .utility, matching the suggestion queue: the extension's CPU budget
         // is small and index building must never starve touch handling.
         DispatchQueue.global(qos: .utility).async { [weak self] in
             guard let self else { return }
 
-            var khmerLexicon = SwipeLexicon(grid: KeyboardLayouts.grid(language: .khmer, page: .normal))
+            var khmerLexicon = SwipeLexicon(grid: khmerGrid)
             dictionary.forEachUnigram(lang: AkkharaDictionary.langKhmer) { word, _, count in
                 khmerLexicon.insert(word: word, count: count)
             }
@@ -55,10 +61,23 @@ final class SwipeEngine {
             }
 
             self.lock.lock()
-            self.khmer = khmerLexicon
-            self.english = englishLexicon
-            self.building = false
+            if generation == self.generation {
+                self.khmer = khmerLexicon
+                self.english = englishLexicon
+                self.building = false
+            }
             self.lock.unlock()
         }
+    }
+
+    /// Drop the lexicons after the Khmer layout changed; key indices are
+    /// positions on the grid, so the old ones would decode nonsense.
+    func invalidate() {
+        lock.lock()
+        khmer = nil
+        english = nil
+        building = false
+        generation += 1
+        lock.unlock()
     }
 }
