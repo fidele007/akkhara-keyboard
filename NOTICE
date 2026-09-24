@@ -33,6 +33,14 @@ Modifications made in this fork
   database (khmerlang.sqlite, now akkhara.sqlite). Behaviour is unchanged
   by the rename.
 
-The suggestion engine -- the n-gram database, word segmentation, BK-tree
-fuzzy correction, and roman-to-Khmer transliteration -- is upstream's work,
-used unmodified.
+- Roman-to-Khmer suggestions are ranked dictionary-first
+  (AkkharaKit/RomanRanker.swift): exact, fuzzy and prefix matches over
+  every romanisation in the database, scored by n-gram context. Upstream
+  ranks them with its Roman2Khmer CoreML model, which Akkhara keeps only
+  to fill slots the dictionary leaves empty; "Space converts to Khmer"
+  commits only a clearly dominant exact match (or a custom mapping). The
+  head-to-head is ml/roman2khmer/comparison/compare_ranker.py.
+
+The rest of the suggestion engine -- the n-gram database, word
+segmentation, BK-tree fuzzy correction, and the Roman2Khmer model -- is
+upstream's work.

@@ -4,8 +4,8 @@ An iOS app plus custom keyboard extension for Khmer + English typing, using
 the standard NiDA Khmer layout.
 
 Akkhara is a fork of [Khmerlang Keyboard iOS](https://github.com/khmerlang/Khmerlang-Keyboard-IOS),
-whose suggestion engine it uses unmodified. See [NOTICE](NOTICE) for the full
-list of modifications.
+whose suggestion engine it builds on. Roman-to-Khmer ranking differs from
+upstream: see [NOTICE](NOTICE) for the full list of modifications.
 
 Akkhara is not distributed through any app store. Build it from source with
 the commands below. For upstream's shipped builds, see the

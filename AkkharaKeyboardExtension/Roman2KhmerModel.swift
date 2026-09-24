@@ -2,22 +2,18 @@
 //  Roman2KhmerModel.swift
 //  AkkharaKeyboardExtension
 //
-//  Roman→Khmer transliteration for the suggestion bar, replacing the fuzzy
-//  roman BK-tree lookup. Two layers, per ml/roman2khmer/dist/README.md:
+//  Roman→Khmer transliteration from the upstream ML bundle. The keyboard
+//  ranks roman input with RomanRanker (dictionary-first) and only asks this
+//  model to fill suggestion slots the dictionary leaves empty: measured on
+//  corpus-weighted input, the model alone ranks the intended word first far
+//  less often (ml/roman2khmer/comparison/compare_ranker.py). Two layers, per
+//  ml/roman2khmer/dist/README.md:
 //    1. Exact-match shortcut (Roman2KhmerShortcut.json): romanizations that
 //       map unambiguously to exactly one Khmer word — top-1 when hit.
 //    2. The v3 CoreML model (Roman2Khmer.mlmodelc): chars typed so far plus
 //       the previous Khmer word as context, softmax over the 6,782-word
 //       vocabulary — fills the ranked list, including the ambiguous
 //       romanizations the shortcut intentionally leaves out.
-//
-//  Both layers rank candidates for the suggestion bar, but only a subset is
-//  safe to *silently* commit on space ("Space → ខ្មែរ"): the shortcut is
-//  100% correct by construction, while the model alone is only ~31-35%
-//  accurate on held-out data. isSafeAutoCommit gates the model's own guess
-//  behind Roman2KhmerConfidence.json's calibrated threshold so an
-//  unqualified low-confidence guess never gets silently committed just for
-//  ranking first.
 //
 //  Ships precompiled as Roman2Khmer.mlmodelc; loads CPU-only (extensions
 //  have no GPU access), inference is well under 1ms per keystroke.
@@ -42,13 +38,6 @@ final class Roman2KhmerModel {
         }
     }
 
-    /// Mirrors ml/roman2khmer/dist/confidence.json: recommended top-1 softmax
-    /// thresholds, keyed by target frequency-weighted precision ("0.99" etc).
-    private struct ConfidenceCalibration: Decodable {
-        struct Recommendation: Decodable { let threshold: Double }
-        let recommendations: [String: Recommendation]
-    }
-
     private let model: MLModel
     private let charVocab: CharVocab
     /// Output index → Khmer word.
@@ -58,12 +47,6 @@ final class Roman2KhmerModel {
     private let contextIndex: [String: Int]
     /// Romanization → its single unambiguous Khmer word.
     private let shortcut: [String: String]
-    /// Minimum top-1 softmax probability (target ~99% frequency-weighted
-    /// precision, per confidence.json) the model must clear before its own
-    /// guess -- as opposed to a shortcut hit -- is safe to auto-commit. Nil
-    /// if the calibration resource is missing, in which case only shortcut/
-    /// custom-mapping hits are ever considered safe (see isSafeAutoCommit).
-    private let autoCommitConfidenceThreshold: Double?
 
     init?(bundle: Bundle = .main) {
         guard let modelURL = bundle.url(forResource: "Roman2Khmer", withExtension: "mlmodelc"),
@@ -91,16 +74,6 @@ final class Roman2KhmerModel {
         for (index, word) in contextVocab.enumerated() { contextIndex[word] = index }
         self.contextIndex = contextIndex
         self.shortcut = shortcut
-
-        // Optional: auto-commit stays shortcut-only (safe default) if this
-        // resource is missing rather than failing the whole model load.
-        if let confidenceURL = bundle.url(forResource: "Roman2KhmerConfidence", withExtension: "json"),
-           let data = try? Data(contentsOf: confidenceURL),
-           let calibration = try? decoder.decode(ConfidenceCalibration.self, from: data) {
-            self.autoCommitConfidenceThreshold = calibration.recommendations["0.99"]?.threshold
-        } else {
-            self.autoCommitConfidenceThreshold = nil
-        }
     }
 
     /// Ranked Khmer candidates for the romanized `word` typed so far: the
@@ -120,24 +93,6 @@ final class Roman2KhmerModel {
             if output.count >= limit { break }
         }
         return output
-    }
-
-    /// Whether `candidate` is safe to silently auto-commit for the roman
-    /// input `word` without user confirmation: true only if it's the exact-
-    /// match shortcut's unambiguous answer, or the model's own top-1 guess
-    /// at or above `autoCommitConfidenceThreshold`. The model's raw top-1
-    /// alone (~31-35% accuracy on held-out data, per
-    /// ml/roman2khmer/dist/README.md) is not reliable enough to auto-commit
-    /// on its own -- only these two calibrated sources are.
-    func isSafeAutoCommit(_ candidate: String, for word: String, prevWord: String,
-                          isStartSentence: Bool) -> Bool {
-        let lower = word.lowercased()
-        if shortcut[lower] == candidate { return true }
-        guard let threshold = autoCommitConfidenceThreshold,
-              let top = predict(lower, prevWord: prevWord, isStartSentence: isStartSentence,
-                                limit: 1).first
-        else { return false }
-        return top.word == candidate && top.probability >= threshold
     }
 
     private func predict(_ lower: String, prevWord: String, isStartSentence: Bool,

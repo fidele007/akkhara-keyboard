@@ -1,5 +1,11 @@
 # roman2khmer shippable bundle
 
+> **Akkhara no longer ranks roman input with this bundle.** The keyboard
+> ranks it dictionary-first with `AkkharaKit/RomanRanker.swift` and only asks
+> the model to fill suggestion slots the dictionary leaves empty;
+> `comparison/compare_ranker.py` has the head-to-head that motivated the
+> switch. `confidence.json` is no longer shipped in the keyboard.
+
 Committed to git (unlike `../artifacts/`) so it can be merged into the iOS
 (and Android) projects on another machine without re-running training or
 conversion. Regenerate with `python -m conversion.export_dist` from
@@ -39,11 +45,8 @@ specifically to disambiguate those using the previous word.
 - `confidence.json` -- for words the shortcut does *not* resolve, a menu of
   recommended ML top-1 softmax confidence thresholds (evaluated on held-out
   data, at target frequency-weighted precision bars of 95/97/99%) and the
-  coverage each buys. Consumed by `Roman2KhmerModel.isSafeAutoCommit` (the
-  `0.99` entry's threshold): only the model's top-1 guess above that
-  threshold -- or a shortcut/custom-mapping hit -- is trusted enough for
-  `KeyboardViewController.autoCommitTarget` to silently commit; everything
-  else still populates the suggestion bar without committing.
+  coverage each buys. Formerly consumed by `Roman2KhmerModel.isSafeAutoCommit`;
+  Space auto-commit is now decided by `RomanRanker.isSafeAutoCommit`.
 
 ## Known limitations (not yet addressed by this bundle)
 
@@ -67,5 +70,5 @@ specifically to disambiguate those using the previous word.
 - CoreML inference was exported but not runtime-validated (coremltools can
   only run predictions on macOS); validate on a Mac/iOS device before
   shipping.
-- Wired into `AkkharaCorrector`/`Roman2KhmerModel` (iOS); the Android
-  equivalent is a separate follow-up.
+- Wired into `AkkharaCorrector`/`Roman2KhmerModel` (iOS) as a gap-filler
+  behind `RomanRanker`; the Android equivalent is a separate follow-up.
