@@ -51,7 +51,7 @@ struct Key {
     /// Further characters reachable by holding the key, shown in a popup after
     /// the sub-label. This is how the NiDA characters that no longer have a key
     /// of their own stay typeable without shrinking the keys: the phone layout
-    /// drops NiDA's `[ ] ; ' /` keys and its number-row shift layer, and narrow
+    /// drops NiDA's `[ ] ; ' /` keys, and narrow
     /// keys cost more in mistypes and swipe accuracy than they buy.
     var alternates: [String] = []
     /// The action performed on tap.

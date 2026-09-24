@@ -75,6 +75,10 @@ enum KeyboardLayouts {
 
     private static var khmerNormal: KeyboardGrid {
         [
+            [c("១", sub: "!", alt: ["1"]), c("២", sub: "ៗ", alt: ["2"]), c("៣", sub: "\"", alt: ["3"]),
+             c("៤", sub: "៛", alt: ["4"]), c("៥", sub: "%", alt: ["5"]), c("៦", sub: "៍", alt: ["6"]),
+             c("៧", sub: "័", alt: ["7"]), c("៨", sub: "៏", alt: ["8"]), c("៩", sub: "(", alt: ["9"]),
+             c("០", sub: ")", alt: ["0"])],
             [c("ឆ", sub: "ឈ"), c("ឹ", sub: "ឺ"), c("េ", sub: "ែ", alt: ["ឯ"]), c("រ", sub: "ឬ", alt: ["ឫ"]),
              c("ត", sub: "ទ"), c("យ", sub: "ួ"), c("ុ", sub: "ូ", alt: ["ុំ", "ុះ"]), c("ិ", sub: "ី", alt: ["ឦ"]),
              c("ោ", sub: "ៅ", alt: ["ោះ", "ឱ"]), c("ផ", sub: "ភ", alt: ["ៀ", "ឿ", "ឩ", "ឪ", "ឧ", "ឳ", "ឰ"])],
@@ -94,6 +98,7 @@ enum KeyboardLayouts {
 
     private static var khmerShift: KeyboardGrid {
         [
+            [c("!"), c("ៗ"), c("\""), c("៛"), c("%"), c("៍"), c("័"), c("៏"), c("("), c(")")],
             [c("ឈ"), c("ឺ"), c("ែ"), c("ឬ"), c("ទ"), c("ួ"), c("ូ"), c("ី"), c("ៅ"), c("ភ")],
             [c("ាំ"), c("ៃ"), c("ឌ"), c("ធ"), c("អ"), c("ះ"), c("ញ"), c("គ"), c("ឡ"), c("ោះ")],
             [narrowUnshiftKey,

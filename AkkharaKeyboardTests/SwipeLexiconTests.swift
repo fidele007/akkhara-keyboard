@@ -15,6 +15,7 @@ final class SwipeLexiconTests: XCTestCase {
         // so a label-based filter would wrongly include it.
         XCTAssertFalse(keys.contains { $0.action == .space }, "space bar must not be a character key")
         XCTAssertFalse(keys.contains { $0.isSpecial })
+        XCTAssertFalse(keys.contains { $0.label == "១" }, "number row must not be swipeable")
         // 28 Khmer character keys (10 + 10 + 8) plus the ។ key on the bottom row.
         XCTAssertEqual(keys.count, 29)
     }
