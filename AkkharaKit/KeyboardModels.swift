@@ -83,18 +83,18 @@ extension Key {
     ///
     /// Two gestures start identically — the vertical flick that inserts a
     /// key's sub-label, and the first moments of swiping a word — so the order
-    /// here is the whole arbitration: a short dominant-vertical drag stays a
-    /// flick (`isFlick` already requires `abs(dy) > abs(dx)`), and anything
-    /// else that leaves the key's bounds becomes a swipe — including a vertical
-    /// drag that travels past a full key height, since by then the finger is
-    /// on the next row's key and is swiping, not flicking. A key with no
-    /// sub-label has no flick to protect, so any exit swipes.
+    /// here is the whole arbitration: a dominantly vertical drag stays a flick
+    /// until it has crossed two rows, and anything else that leaves the key's
+    /// bounds becomes a swipe. A fast flick easily overshoots one key height
+    /// (and often reports its first move already past it), so one row was too
+    /// little. A key with no sub-label has no flick to protect, so any exit
+    /// swipes.
     static func shouldPromoteToSwipe(point: CGPoint, start: CGPoint,
                                      bounds: CGRect, hasSubLabel: Bool) -> Bool {
         guard !bounds.contains(point) else { return false }
         guard hasSubLabel else { return true }
         let dx = point.x - start.x, dy = point.y - start.y
-        return !isFlick(dx: dx, dy: dy, keyHeight: bounds.height) || abs(dy) > bounds.height
+        return abs(dx) >= abs(dy) || abs(dy) > bounds.height * 2
     }
 }
 

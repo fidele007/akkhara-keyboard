@@ -100,17 +100,17 @@ final class KeyboardLayoutTests: XCTestCase {
         }
     }
 
-    func testEveryBuiltInComesWithAndWithoutADigitRow() {
-        let plain = KhmerLayout.builtIns.filter { !$0.hasDigitRow }
-        XCTAssertEqual(plain.map(\.name), ["NiDA", "NiDA (11 columns)", "Khmerlang"])
-        for layout in plain {
+    func testNiDALayoutsComeWithAndWithoutADigitRow() {
+        XCTAssertEqual(KhmerLayout.builtIns.map(\.name),
+                       ["NiDA", "NiDA + digits", "NiDA (11 columns)", "NiDA (11 columns) + digits", "Khmerlang"])
+        for layout in [KhmerLayout.nida, .nida11] {
             let digits = KhmerLayout.builtIns.first { $0.name == layout.name + " + digits" }
             XCTAssertEqual(digits?.rows.dropFirst().map { $0 }, layout.rows, layout.name)
             XCTAssertEqual(digits?.rows.first?.prefix(10).map { $0 }, KhmerLayout.digitRow, layout.name)
         }
         XCTAssertEqual(KhmerLayout.digitRow.map(\.label).joined(), "១២៣៤៥៦៧៨៩០")
-        XCTAssertEqual(KhmerLayout.digitRow.flatMap { $0.alternates ?? [] },
-                       ["!", "ៗ", "\"", "៛", "%", "៍", "័", "៏", "(", ")"])
+        XCTAssertEqual(KhmerLayout.digitRow.map(\.shift), ["!", "ៗ", "\"", "៛", "%", "៍", "័", "៏", "(", ")"])
+        XCTAssertEqual(KhmerLayout.digitRow.flatMap { $0.alternates ?? [] }.joined(), "1234567890")
     }
 
     /// Digit keys are not swipe keys, so adding the row must leave every

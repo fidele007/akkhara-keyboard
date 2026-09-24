@@ -44,7 +44,7 @@ struct ContentView: View {
                 } header: {
                     Text("Layout")
                 } footer: {
-                    Text("Choose NiDA, NiDA with 11 columns or the Khmerlang layout, each with or without a digit row, or make, import and export your own.")
+                    Text("Choose NiDA or NiDA with 11 columns, each with or without a digit row, or the Khmerlang layout, or make, import and export your own.")
                 }
 
                 Section {

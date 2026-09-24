@@ -210,38 +210,46 @@ private struct ActivityView: UIViewControllerRepresentable {
 
 // MARK: - Preview
 
-/// The alphabet page drawn small, keys at their real proportions.
+/// The whole alphabet page drawn small, keys at their real proportions.
 struct LayoutPreview: View {
     let layout: KhmerLayout
 
     var body: some View {
+        let grid = KeyboardLayouts.khmerAlphabet(layout, shifted: false)
         GeometryReader { geo in
             let unit = geo.size.width / 100
             VStack(spacing: 4) {
-                ForEach(layout.rows.indices, id: \.self) { r in
+                ForEach(grid.indices, id: \.self) { r in
                     HStack(spacing: 0) {
-                        if r == layout.rows.count - 1 { cap(Image(systemName: "shift"), width: layout.sideKeyWidth * unit) }
-                        ForEach(layout.rows[r].indices, id: \.self) { k in
-                            cap(Text(verbatim: layout.rows[r][k].label), width: layout.keyWidth * unit)
+                        ForEach(grid[r].indices, id: \.self) { k in
+                            cap(grid[r][k], width: grid[r][k].width * unit)
                         }
-                        if r == layout.rows.count - 1 { cap(Image(systemName: "delete.left"), width: layout.sideKeyWidth * unit) }
                     }
                     .frame(maxWidth: .infinity)
                 }
             }
         }
-        .frame(height: CGFloat(layout.rows.count) * 40 - 4)
+        .frame(height: CGFloat(grid.count) * 40 - 4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: layout.name))
     }
 
-    private func cap(_ content: some View, width: CGFloat) -> some View {
-        content
-            .font(.system(size: 16))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(RoundedRectangle(cornerRadius: 5).fill(Color(.secondarySystemFill)))
-            .padding(1.5)
-            .frame(width: width, height: 36)
+    @ViewBuilder
+    private func cap(_ key: Key, width: CGFloat) -> some View {
+        Group {
+            if let icon = key.icon {
+                Image(systemName: icon)
+            } else {
+                Text(verbatim: key.label).minimumScaleFactor(0.5)
+            }
+        }
+        .font(.system(size: 16 * key.fontScale))
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(RoundedRectangle(cornerRadius: 5)
+            .fill(key.isSpecial ? Color(.tertiarySystemFill) : Color(.secondarySystemFill)))
+        .padding(1.5)
+        .frame(width: width, height: 36)
     }
 }
 

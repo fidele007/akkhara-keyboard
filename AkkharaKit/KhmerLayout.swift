@@ -102,27 +102,26 @@ extension KhmerLayout {
         KeySpec(label: label, shift: shift, alternates: alternates)
     }
 
-    static let builtIns: [KhmerLayout] = [nida, nida.withDigitRow, nida11, nida11.withDigitRow,
-                                          khmerlang, khmerlang.withDigitRow]
+    static let builtIns: [KhmerLayout] = [nida, nida.withDigitRow, nida11, nida11.withDigitRow, khmerlang]
 
     var hasDigitRow: Bool { rows.count == 4 }
 
-    /// Khmer digits, Latin digits on shift, and NiDA's shifted number-row
-    /// signs in the hold popup. Swipe skips digit keys entirely (see
-    /// SwipeLexicon.isCharacterKey), so ៍ ័ ៏ still decode to the ់ key.
+    /// NiDA's number row: Khmer digits, NiDA's shifted signs on shift (and
+    /// flick), the Latin digit in the hold popup. Swipe skips digit keys
+    /// entirely (see SwipeLexicon.isCharacterKey), so ៍ ័ ៏ still decode to
+    /// the ់ key.
     static let digitRow: [KeySpec] = [
-        k("១", "1", ["!"]), k("២", "2", ["ៗ"]), k("៣", "3", ["\""]), k("៤", "4", ["៛"]),
-        k("៥", "5", ["%"]), k("៦", "6", ["៍"]), k("៧", "7", ["័"]), k("៨", "8", ["៏"]),
-        k("៩", "9", ["("]), k("០", "0", [")"]),
+        k("១", "!", ["1"]), k("២", "ៗ", ["2"]), k("៣", "\"", ["3"]), k("៤", "៛", ["4"]),
+        k("៥", "%", ["5"]), k("៦", "៍", ["6"]), k("៧", "័", ["7"]), k("៨", "៏", ["8"]),
+        k("៩", "(", ["9"]), k("០", ")", ["0"]),
     ]
 
     /// The same layout with the digit row on top. Not localized: the name is
     /// how the selection is stored, and the extension has no string catalog.
-    /// Wider layouts fill the extra column with ៛ rather than NiDA's ឥ, which
-    /// would take ឥ away from ង for swipe.
+    /// Wider layouts get NiDA's next number-row key, ឥ / ៌.
     var withDigitRow: KhmerLayout {
         let columns = rows.map(\.count).max() ?? 10
-        let digits = Self.digitRow + (columns > 10 ? [Self.k("៛", "$", ["៌"])] : [])
+        let digits = Self.digitRow + (columns > 10 ? [Self.k("ឥ", "៌", ["ឲ"])] : [])
         return KhmerLayout(name: "\(name) + digits", rows: [digits] + rows)
     }
 

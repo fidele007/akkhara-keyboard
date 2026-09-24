@@ -165,17 +165,16 @@ class KeyboardViewController: UIInputViewController {
         return true
     }
 
+    /// Rows in the grid on screen; the keyboard height follows it.
+    private var gridRowCount = 4
+
     /// Height of the key grid alone (excludes the suggestion bar).
     private var preferredKeysHeight: CGFloat {
         // A little taller than a Latin keyboard so Khmer glyphs read well.
-        // Sized per row so the Khmer number row adds height instead of
-        // squashing every key.
+        // Sized per row of the page on screen, so a digit row adds height and
+        // a page without one is not stretched to fill it.
         let portrait = UIScreen.main.bounds.height > UIScreen.main.bounds.width
-        // Sized per row, counting the selected layout's rows on every page,
-        // so a digit row adds height instead of squashing every key and the
-        // keyboard doesn't jump when switching pages or languages.
-        let rows = CGFloat(KeyboardLayouts.khmerLayout.rows.count + 1)
-        return rows * (portrait ? 61 : 47.5)
+        return CGFloat(gridRowCount) * (portrait ? 61 : 47.5)
     }
 
     /// Total input-view height (suggestion bar + keys).
@@ -199,6 +198,7 @@ class KeyboardViewController: UIInputViewController {
         view.delegate = self
         view.translatesAutoresizingMaskIntoConstraints = false
         let grid = currentGrid()   // also refreshes lastReturnKeyType
+        gridRowCount = grid.count
         view.setGrid(grid, cacheKey: gridCacheKey())
         self.view.addSubview(view)
         self.keyboardView = view
@@ -227,6 +227,7 @@ class KeyboardViewController: UIInputViewController {
     /// Rebuild only the grid (keeps the same view; height follows the row count).
     private func reloadGrid() {
         let grid = currentGrid()   // also refreshes lastReturnKeyType
+        gridRowCount = grid.count
         keyboardView.setGrid(grid, cacheKey: gridCacheKey())
         heightConstraint?.constant = preferredKeyboardHeight
     }
@@ -642,7 +643,7 @@ extension KeyboardViewController: KeyButtonDelegate {
     /// `openViaHostApplication(_:)` and both calls to it below — the official
     /// `extensionContext.open` path stays and the button degrades gracefully.
     private func openContainingApp() {
-        guard hasFullAccess, let url = URL(string: "akkhara-keyboard://") else { return }
+        guard let url = URL(string: "akkhara-keyboard://") else { return }
         if let context = extensionContext {
             context.open(url) { [weak self] success in
                 if !success {

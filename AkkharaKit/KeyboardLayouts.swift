@@ -70,8 +70,7 @@ enum KeyboardLayouts {
     static var khmerLayout: KhmerLayout = .default
 
     /// SHIFT shows each key's shift character in place of its label.
-    private static func khmerAlphabet(shifted: Bool) -> KeyboardGrid {
-        let layout = khmerLayout
+    static func khmerAlphabet(_ layout: KhmerLayout = khmerLayout, shifted: Bool) -> KeyboardGrid {
         let w = layout.keyWidth
         let side = layout.sideKeyWidth
         var grid: KeyboardGrid = layout.rows.map { row in

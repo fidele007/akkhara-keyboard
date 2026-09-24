@@ -45,11 +45,16 @@ final class SwipeGestureTests: XCTestCase {
         XCTAssertTrue(promote(dx: 2, dy: 40, hasSubLabel: false))
     }
 
-    func testVerticalDragPastOneKeyHeightBecomesASwipe() {
-        // Swiping a word upward starts like a flick; once the finger reaches
-        // the next row it is a swipe, not the sub-label.
-        XCTAssertTrue(Key.isFlick(dx: 2, dy: -60, keyHeight: bounds.height))
-        XCTAssertTrue(promote(dx: 2, dy: -60))
-        XCTAssertTrue(promote(dx: 0, dy: 60))
+    func testFastFlickOvershootingTheKeyStaysAFlick() {
+        // A quick flick often reports its first move a full key height away,
+        // or leaves a key touched near its edge before the flick threshold.
+        XCTAssertFalse(promote(dx: 2, dy: -60))
+        XCTAssertFalse(promote(dx: 0, dy: 60))
+        XCTAssertFalse(promote(dx: 1, dy: -26))
+    }
+
+    func testVerticalDragPastTwoRowsBecomesASwipe() {
+        XCTAssertTrue(promote(dx: 2, dy: -100))
+        XCTAssertTrue(promote(dx: 0, dy: 100))
     }
 }
