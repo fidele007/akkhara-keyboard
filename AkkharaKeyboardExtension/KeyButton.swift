@@ -233,7 +233,7 @@ final class KeyButton: UIView {
                                              width: width,
                                              containerWidth: container.bounds.width)
         popup.isReversed = placement.reversed
-        popup.frame = CGRect(x: placement.originX, y: frame.minY - height - 4,
+        popup.frame = CGRect(x: placement.originX, y: popupOriginY(height: height, gap: 4, in: container),
                              width: width, height: height)
         container.addSubview(popup)
         popup.layoutIfNeeded()
@@ -241,6 +241,14 @@ final class KeyButton: UIView {
         // sub-label — exactly what holding the key did before popups existed.
         popup.updateSelection(at: popup.convert(CGPoint(x: frame.midX, y: frame.midY), from: container))
         alternatesPopup = popup
+    }
+
+    /// Y for a popup of `height` lifted `gap` above this key, pushed down just
+    /// enough to stay inside the input view — the system clips anything above
+    /// it, which chopped the top off popups on the top row.
+    private func popupOriginY(height: CGFloat, gap: CGFloat, in container: UIView) -> CGFloat {
+        let inputTop = container.superview.map { container.convert(CGPoint.zero, from: $0).y } ?? 0
+        return max(frame.minY - height - gap, inputTop + 2)
     }
 
     private func hideAlternates() {
@@ -380,7 +388,7 @@ final class KeyButton: UIView {
         let height = bounds.height + 22
         var originX = frame.midX - width / 2
         originX = min(max(originX, 2), container.bounds.width - width - 2)
-        preview.frame = CGRect(x: originX, y: frame.minY - height - 6,
+        preview.frame = CGRect(x: originX, y: popupOriginY(height: height, gap: 6, in: container),
                                width: width, height: height)
         container.addSubview(preview)
         previewLabel = preview
