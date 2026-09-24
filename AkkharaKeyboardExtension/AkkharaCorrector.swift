@@ -251,6 +251,34 @@ final class AkkharaCorrector {
         return ranked.first?.word == candidate && RomanRanker.isSafeAutoCommit(ranked)
     }
 
+    /// Remember that the user picked `khmer` for the roman spelling `roman`,
+    /// so it's offered first and Space converts it from now on. Only spellings
+    /// the dictionary doesn't know are learned: a known one (e.g. "neak" →
+    /// អ្នក / នាក់) is ambiguous by design and left to context ranking.
+    /// Saved as a custom mapping, so the user can review or delete it in the
+    /// container app. Off when the user disables learning. Main thread only.
+    func learn(roman: String, khmer: String) {
+        let lower = roman.lowercased()
+        guard SharedStore.romanLearningEnabled,
+              !lower.isEmpty, lower.allSatisfy({ $0.isASCII && $0.isLetter }) else { return }
+        stateLock.lock()
+        let trees = treeSet
+        stateLock.unlock()
+        guard let trees, trees.customRoman[lower] == nil,
+              trees.romanRanker.words(spelledBy: lower).isEmpty else { return }
+        SharedStore.customMappings.append(CustomMapping(khmer: khmer, roman: lower))
+        // Take effect now; the next full rebuild (on the version bump) also
+        // adds it to the fuzzy tree.
+        var customRoman = trees.customRoman
+        customRoman[lower] = khmer
+        let updated = TreeSet(khmer: trees.khmer, english: trees.english, roman: trees.roman,
+                              romanRanker: trees.romanRanker, segmenter: trees.segmenter,
+                              specialCases: trees.specialCases, customRoman: customRoman)
+        stateLock.lock()
+        treeSet = updated
+        stateLock.unlock()
+    }
+
     /// Roman→Khmer candidates shown per keystroke.
     private static let romanLimit = 6
 

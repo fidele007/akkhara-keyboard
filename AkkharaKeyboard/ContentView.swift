@@ -13,6 +13,7 @@ struct ContentView: View {
     @State private var tryOutText: String = ""
     @State private var romanEnabled = SharedStore.romanCorrectionEnabled
     @State private var romanAutoCommit = SharedStore.romanAutoCommitEnabled
+    @State private var romanLearning = SharedStore.romanLearningEnabled
     @State private var swipeEnabled = SharedStore.swipeEnabled
     @State private var englishEnabled = SharedStore.englishCorrectionEnabled
     @State private var keyboardFont =
@@ -84,6 +85,11 @@ struct ContentView: View {
                         .disabled(!romanEnabled)
                         .onChange(of: romanAutoCommit) { value in
                             SharedStore.romanAutoCommitEnabled = value
+                        }
+                    Toggle("Remember spellings I pick", isOn: $romanLearning)
+                        .disabled(!romanEnabled)
+                        .onChange(of: romanLearning) { value in
+                            SharedStore.romanLearningEnabled = value
                         }
                     Toggle("English suggestions", isOn: $englishEnabled)
                         .onChange(of: englishEnabled) { value in

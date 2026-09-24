@@ -685,6 +685,13 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
     }
 
     func suggestionBar(_ bar: SuggestionBarView, didSelect suggestion: String) {
+        // Picking Khmer for a roman word teaches the keyboard that spelling.
+        if !suggestionsAreNextWords, SharedStore.romanCorrectionEnabled, Self.containsKhmer(suggestion) {
+            let word = composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "").word
+            if !Self.containsKhmer(word) {
+                AkkharaCorrector.shared.learn(roman: word, khmer: suggestion)
+            }
+        }
         commit(suggestion: suggestion)
     }
 

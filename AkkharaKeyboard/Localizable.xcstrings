@@ -619,6 +619,17 @@
         }
       }
     },
+    "Remember spellings I pick" : {
+      "comment" : "Toggle: picking a Khmer suggestion for an unknown roman spelling saves it to the custom dictionary.",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចងចាំអក្ខរាវិរុទ្ធដែលខ្ញុំជ្រើសរើស"
+          }
+        }
+      }
+    },
     "Roman → Khmer suggestions" : {
       "localizations" : {
         "km" : {

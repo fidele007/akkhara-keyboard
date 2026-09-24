@@ -57,6 +57,14 @@ enum SharedStore {
     }
     private static let romanAutoCommitKey = "key_rm_auto_commit_mode"
 
+    /// Learn from picks: choosing a Khmer suggestion for a roman spelling the
+    /// dictionary doesn't know saves it as a custom mapping (default on).
+    static var romanLearningEnabled: Bool {
+        get { defaults?.object(forKey: romanLearningKey) as? Bool ?? true }
+        set { defaults?.set(newValue, forKey: romanLearningKey) }
+    }
+    private static let romanLearningKey = "key_rm_learning_mode"
+
     /// Swipe typing: drag across the keys to type a whole word (default off).
     /// Off by default because promotion changes what every drag on the
     /// keyboard does, and it should not alter ordinary typing until its
