@@ -19,6 +19,16 @@ final class RomanRankerTests: XCTestCase {
         XCTAssertTrue(RomanRanker.isSafeAutoCommit(ranked))
     }
 
+    /// Regression: "nov" → នៅ is one edit from "tov" and commoner than ទៅ;
+    /// that typo guess must not stop space from committing ទៅ.
+    func testCommonerFuzzyNeighbourDoesNotBlockAutoCommit() {
+        let ranker = makeRanker([("tov", "ទៅ"), ("nov", "នៅ")], counts: ["ទៅ": 58083, "នៅ": 89312])
+        let ranked = ranker.rank("tov", fuzzy: [("tov", 0), ("nov", 1)], prevOne: "<s>", prevTwo: "<s>",
+                                 counts: noCounts, limit: nil)
+        XCTAssertEqual(ranked.map(\.word), ["ទៅ", "នៅ"])
+        XCTAssertTrue(RomanRanker.isSafeAutoCommit(ranked))
+    }
+
     func testEvenlySplitSpellingIsNotAutoCommitted() {
         let ranker = makeRanker([("neak", "អ្នក"), ("neak", "នាក់")], counts: ["អ្នក": 500, "នាក់": 400])
         let ranked = ranker.rank("neak", fuzzy: [("neak", 0)], prevOne: "<s>", prevTwo: "<s>",

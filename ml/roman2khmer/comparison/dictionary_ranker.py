@@ -158,10 +158,10 @@ def rank(d, typed, prev_one, prev_two, fuzzy_matches, limit=6):
 
 def safe_auto_commit(ranked):
     """The top candidate is an exact spelling match and beats the best
-    other exact or fuzzy candidate by AUTO_COMMIT_MARGIN. Prefix completions
-    don't compete: pressing space says the word is finished. `ranked` must
-    be the full ranking (rank(..., limit=None))."""
+    other exact candidate by AUTO_COMMIT_MARGIN. Fuzzy and prefix candidates
+    don't compete: the user typed a real spelling and pressed space. `ranked`
+    must be the full ranking (rank(..., limit=None))."""
     if not ranked or ranked[0][2] != 1.0:
         return False
-    rivals = [score for _, score, channel in ranked[1:] if channel != PREFIX_WEIGHT]
+    rivals = [score for _, score, channel in ranked[1:] if channel == 1.0]
     return not rivals or ranked[0][1] >= AUTO_COMMIT_MARGIN * rivals[0]

@@ -43,7 +43,7 @@ struct RomanRanker {
     /// two-letter prefix can match thousands of words.
     static let prefixCandidates = 40
     /// Space auto-commits the top exact match only when it out-scores every
-    /// other exact or fuzzy candidate by this factor.
+    /// other exact candidate by this factor.
     static let autoCommitMargin = 20.0
 
     /// Sentence-start token in the n-gram tables.
@@ -133,14 +133,15 @@ struct RomanRanker {
     }
 
     /// Whether Space may silently commit `ranked`'s top candidate: it must be
-    /// an exact spelling match that clearly beats every other exact or fuzzy
-    /// candidate, so "tov" commits ទៅ (58,083 uses vs ទៅឯ's 3) but an evenly
-    /// split spelling like "neak" (អ្នក / នាក់) waits for the user to pick.
-    /// Prefix completions don't compete: pressing space says the word is
-    /// finished. `ranked` must be the full ranking (`limit: nil`).
+    /// an exact spelling match that clearly beats every other exact candidate,
+    /// so "tov" commits ទៅ (58,083 uses vs ទៅឯ's 3) but an evenly split
+    /// spelling like "neak" (អ្នក / នាក់) waits for the user to pick. Fuzzy and
+    /// prefix candidates don't compete: the user typed a real spelling and
+    /// pressed space, so a commoner word one typo away (នៅ via "nov") is no
+    /// reason to hold back. `ranked` must be the full ranking (`limit: nil`).
     static func isSafeAutoCommit(_ ranked: [Candidate]) -> Bool {
         guard let top = ranked.first, top.match == .exact else { return false }
-        guard let rival = ranked.dropFirst().first(where: { $0.match != .prefix }) else { return true }
+        guard let rival = ranked.dropFirst().first(where: { $0.match == .exact }) else { return true }
         return top.score >= autoCommitMargin * rival.score
     }
 
