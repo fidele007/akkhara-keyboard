@@ -31,8 +31,6 @@ enum KeyboardLayouts {
     }
 
     // Shared function keys.
-    private static var shiftKey: Key { fn(.shift, icon: "shift", w: 15) }
-    private static var unshiftKey: Key { fn(.unshift, icon: "shift.fill", w: 15) }
     private static var deleteKey: Key {
         Key(label: "", action: .backspace, width: 15, icon: "delete.left",
             isSpecial: true, isRepeatable: true)
@@ -57,9 +55,9 @@ enum KeyboardLayouts {
         case .shift:
             return language == .khmer ? khmerAlphabet(shifted: true) : englishShift
         case .symbol:
-            return language == .khmer ? khmerSymbol(language) : englishSymbol(language)
+            return language == .khmer ? khmerSymbol(language) : englishSymbol
         case .symbolShift:
-            return language == .khmer ? khmerSymbolShift(language) : englishSymbolShift(language)
+            return language == .khmer ? khmerSymbolShift(language) : englishSymbolShift
         }
     }
 
@@ -119,53 +117,81 @@ enum KeyboardLayouts {
         ]
     }
 
-    // MARK: - English: normal (qwerty.xml)
+    // MARK: - English: the iOS system keyboard
+    //
+    // Proportions measured off the iOS 26 iPhone keyboard: shift, delete and
+    // the page keys are 1.25 letter keys wide with an extra gap before the
+    // letters; the bottom row is 123 · (emoji, here ⇄) · space · return at
+    // 1.25 / 1.25 / 5 / 2.5 letter keys, with a blank space bar and a return
+    // icon. Letters are drawn larger than the Khmer keys' default.
 
-    private static var englishNormal: KeyboardGrid {
-        [
-            [c("q"), c("w"), c("e"), c("r"), c("t"), c("y"), c("u"), c("i"), c("o"), c("p")],
-            [c("a"), c("s"), c("d"), c("f"), c("g"), c("h"), c("j"), c("k"), c("l")],
-            [shiftKey, c("z"), c("x"), c("c"), c("v"), c("b"), c("n"), c("m"), deleteKey],
-            [fn(.symbols, label: "?123", w: 15, fontScale: 0.7), modeChangeKey, globeKey,
-             spaceKey(.english), c(".", w: 10), returnKey]
+    /// A letter key at the iOS letter size.
+    private static func l(_ label: String, w: CGFloat = 10, gap: CGFloat = 0) -> Key {
+        Key(label: label, action: .character(label), width: w, fontScale: 1.25, gapAfter: gap)
+    }
+
+    private static func englishLetters(shifted: Bool) -> KeyboardGrid {
+        let rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"].map { row in
+            row.map { shifted ? $0.uppercased() : String($0) }
+        }
+        var shift = fn(shifted ? .unshift : .shift, icon: shifted ? "shift.fill" : "shift", w: 12.5)
+        shift.gapAfter = 2.5
+        let bottom = rows[2].enumerated().map { i, letter in
+            l(letter, gap: i == rows[2].count - 1 ? 2.5 : 0)
+        }
+        return [
+            rows[0].map { l($0) },
+            rows[1].map { l($0) },
+            [shift] + bottom + [englishDeleteKey],
+            englishBottomRow(page: fn(.symbols, label: "123", w: 12.5, fontScale: 0.9))
         ]
     }
 
-    // MARK: - English: shift (qwerty_shift.xml)
+    private static var englishDeleteKey: Key {
+        var key = deleteKey
+        key.width = 12.5
+        return key
+    }
 
-    private static var englishShift: KeyboardGrid {
+    /// iOS's bottom row, with the language switch in the emoji key's place.
+    private static func englishBottomRow(page: Key) -> KeyRow {
+        [page, fn(.modeChange, icon: "arrow.left.arrow.right", w: 12.5),
+         Key(label: KeyboardLanguage.english.spaceLabel, action: .space, width: 50, fontScale: 0.9),
+         fn(.enter, icon: "return", w: 25)]
+    }
+
+    private static var englishNormal: KeyboardGrid { englishLetters(shifted: false) }
+    private static var englishShift: KeyboardGrid { englishLetters(shifted: true) }
+
+    /// iOS's third symbol row: a page key, five punctuation keys, delete.
+    private static func englishSymbolRow3(_ page: Key) -> KeyRow {
+        var page = page
+        page.gapAfter = 2.5
+        let marks = [".", ",", "?", "!", "'"].enumerated().map { i, mark in
+            l(mark, w: 14, gap: i == 4 ? 2.5 : 0)
+        }
+        return [page] + marks + [englishDeleteKey]
+    }
+
+    // MARK: - English: symbol (iOS "123" page)
+
+    private static var englishSymbol: KeyboardGrid {
         [
-            [c("Q"), c("W"), c("E"), c("R"), c("T"), c("Y"), c("U"), c("I"), c("O"), c("P")],
-            [c("A"), c("S"), c("D"), c("F"), c("G"), c("H"), c("J"), c("K"), c("L")],
-            [unshiftKey, c("Z"), c("X"), c("C"), c("V"), c("B"), c("N"), c("M"), deleteKey],
-            [fn(.symbols, label: "?123", w: 15, fontScale: 0.7), modeChangeKey, globeKey,
-             spaceKey(.english), c(",", w: 10), returnKey]
+            "1234567890".map { l(String($0)) },
+            ["-", "/", ":", ";", "(", ")", "$", "&", "@", "\""].map { l($0) },
+            englishSymbolRow3(fn(.symbolsShift, label: "#+=", w: 12.5, fontScale: 0.9)),
+            englishBottomRow(page: fn(.alphabet, label: "ABC", w: 12.5, fontScale: 0.9))
         ]
     }
 
-    // MARK: - English: symbol (qwerty_symbol.xml)
+    // MARK: - English: symbol shift (iOS "#+=" page)
 
-    private static func englishSymbol(_ language: KeyboardLanguage) -> KeyboardGrid {
+    private static var englishSymbolShift: KeyboardGrid {
         [
-            [c("1"), c("2"), c("3"), c("4"), c("5"), c("6"), c("7"), c("8"), c("9"), c("0")],
-            [c("@"), c("#"), c("$"), c("%"), c("&"), c("*"), c("-"), c("="), c("("), c(")")],
-            [fn(.symbolsShift, label: "=\\<", w: 15), c("!"), c("\""), c("'"), c(":"),
-             c(";"), c("/"), c("?"), deleteKey],
-            [fn(.alphabet, label: "ABC", w: 15, fontScale: 0.8), fn(.numberShift, icon: "circle.grid.3x3", w: 10),
-             globeKey, spaceKey(language), c(".", w: 10), returnKey]
-        ]
-    }
-
-    // MARK: - English: symbol shift (qwerty_symbol_shift.xml)
-
-    private static func englishSymbolShift(_ language: KeyboardLanguage) -> KeyboardGrid {
-        [
-            [c("~"), c("±"), c("×"), c("÷"), c("•"), c("°"), c("`"), c("´"), c("{"), c("}")],
-            [c("©"), c("£"), c("€"), c("^"), c("®"), c("¥"), c("_"), c("+"), c("["), c("]")],
-            [fn(.symbolsUnshift, label: "?123", w: 15, fontScale: 0.7), c("៛"), c("៚"), c("<"),
-             c(">"), c("|"), c("\\"), c("¿"), deleteKey],
-            [fn(.alphabet, label: "ABC", w: 15, fontScale: 0.8), fn(.numberShift, icon: "circle.grid.3x3", w: 10),
-             globeKey, spaceKey(language), c(",", w: 10), returnKey]
+            ["[", "]", "{", "}", "#", "%", "^", "*", "+", "="].map { l($0) },
+            ["_", "\\", "|", "~", "<", ">", "€", "£", "¥", "•"].map { l($0) },
+            englishSymbolRow3(fn(.symbolsUnshift, label: "123", w: 12.5, fontScale: 0.9)),
+            englishBottomRow(page: fn(.alphabet, label: "ABC", w: 12.5, fontScale: 0.9))
         ]
     }
 

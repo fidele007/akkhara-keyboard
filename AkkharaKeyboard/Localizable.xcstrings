@@ -155,6 +155,36 @@
         }
       }
     },
+    "“.” Shortcut" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ផ្លូវកាត់ “.”"
+          }
+        }
+      }
+    },
+    "Auto-Capitalization" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អក្សរធំស្វ័យប្រវត្តិ"
+          }
+        }
+      }
+    },
+    "Auto-Correction" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កែអក្ខរាវិរុទ្ធស្វ័យប្រវត្តិ"
+          }
+        }
+      }
+    },
     "Based on" : {
       "localizations" : {
         "km" : {
@@ -341,6 +371,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ទោះបីបើក Full Access ក៏ដោយ អក្ខរមិនធ្វើសំណើបណ្ដាញទេ ហើយអ្វីដែលអ្នកវាយមិនចាកចេញពីឧបករណ៍របស់អ្នកឡើយ។"
+          }
+        }
+      }
+    },
+    "Enable Caps Lock" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បើក Caps Lock"
+          }
+        }
+      }
+    },
+    "English keyboard" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ក្ដារចុចអង់គ្លេស"
+          }
+        }
+      }
+    },
+    "Double tapping the space bar will insert a period followed by a space." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចុចរបារដកឃ្លាពីរដង ដើម្បីបញ្ចូលចំណុច និងដកឃ្លាមួយ។"
           }
         }
       }

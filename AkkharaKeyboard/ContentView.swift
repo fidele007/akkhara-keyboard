@@ -16,6 +16,10 @@ struct ContentView: View {
     @State private var romanLearning = SharedStore.romanLearningEnabled
     @State private var swipeEnabled = SharedStore.swipeEnabled
     @State private var englishEnabled = SharedStore.englishCorrectionEnabled
+    @State private var autoCorrection = SharedStore.autoCorrectionEnabled
+    @State private var periodShortcut = SharedStore.periodShortcutEnabled
+    @State private var autoCapitalization = SharedStore.autoCapitalizationEnabled
+    @State private var capsLock = SharedStore.capsLockEnabled
     @State private var keyboardFont =
         KeyboardFont(rawValue: SharedStore.keyboardFontRaw) ?? .system
 
@@ -108,6 +112,29 @@ struct ContentView: View {
                     Text("Suggestions")
                 } footer: {
                     Text("The first three toggles control what appears when typing with Latin letters. “Space converts to Khmer” works like a pinyin keyboard: pressing space replaces the roman word you typed with the first Khmer suggestion. “Swipe typing” works on both the Khmer and English layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens.")
+                }
+
+                Section {
+                    Toggle("Auto-Capitalization", isOn: $autoCapitalization)
+                        .onChange(of: autoCapitalization) { value in
+                            SharedStore.autoCapitalizationEnabled = value
+                        }
+                    Toggle("Auto-Correction", isOn: $autoCorrection)
+                        .onChange(of: autoCorrection) { value in
+                            SharedStore.autoCorrectionEnabled = value
+                        }
+                    Toggle("Enable Caps Lock", isOn: $capsLock)
+                        .onChange(of: capsLock) { value in
+                            SharedStore.capsLockEnabled = value
+                        }
+                    Toggle("“.” Shortcut", isOn: $periodShortcut)
+                        .onChange(of: periodShortcut) { value in
+                            SharedStore.periodShortcutEnabled = value
+                        }
+                } header: {
+                    Text("English keyboard")
+                } footer: {
+                    Text("Double tapping the space bar will insert a period followed by a space.")
                 }
 
                 Section {

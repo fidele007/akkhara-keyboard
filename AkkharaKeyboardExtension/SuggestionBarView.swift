@@ -38,6 +38,8 @@ final class SuggestionBarView: UIView {
     /// The candidate the space key would auto-commit (pinyin-style mode);
     /// rendered tinted + underlined so the user knows what space will insert.
     private var displayedHighlight: String?
+    /// The typed word, shown in quotes beside its auto-correction.
+    private var displayedQuote: String?
 
     init(theme: KeyboardTheme) {
         self.theme = theme
@@ -103,18 +105,22 @@ final class SuggestionBarView: UIView {
             guard pasteOffer != oldValue, !showingSettings else { return }
             let suggestions = displayedSuggestions ?? [], highlight = displayedHighlight
             displayedSuggestions = nil   // defeat setSuggestions' no-change skip
-            setSuggestions(suggestions, highlighting: highlight)
+            setSuggestions(suggestions, highlighting: highlight, quoting: displayedQuote)
         }
     }
 
     /// Replace the displayed candidates. Typing closes the settings strip
     /// (mirrors the Android smartbar's setTyping behaviour). `highlighted`
-    /// marks the candidate the space key would auto-commit.
-    func setSuggestions(_ suggestions: [String], highlighting highlighted: String? = nil) {
-        if displayedSuggestions == suggestions && displayedHighlight == highlighted { return }
+    /// marks the candidate the space key would auto-commit; `quoted` is drawn
+    /// in quotes, the way iOS shows the typed word it is about to correct.
+    func setSuggestions(_ suggestions: [String], highlighting highlighted: String? = nil,
+                        quoting quoted: String? = nil) {
+        if displayedSuggestions == suggestions && displayedHighlight == highlighted
+            && displayedQuote == quoted { return }
         showingSettings = false
         displayedSuggestions = suggestions
         displayedHighlight = highlighted
+        displayedQuote = quoted
         clearStack()
 
         // The candidates stay stored and come back once the chip is dismissed.
@@ -130,7 +136,8 @@ final class SuggestionBarView: UIView {
             if index > 0 {
                 stack.addArrangedSubview(makeSeparator())
             }
-            stack.addArrangedSubview(makeButton(suggestion, highlighted: suggestion == highlighted))
+            stack.addArrangedSubview(makeButton(suggestion, highlighted: suggestion == highlighted,
+                                                quoted: suggestion == quoted))
         }
     }
 
@@ -156,6 +163,7 @@ final class SuggestionBarView: UIView {
     private func renderSettings() {
         displayedSuggestions = nil
         displayedHighlight = nil
+        displayedQuote = nil
         clearStack()
         stack.addArrangedSubview(makeSettingChip("Roman → ខ្មែរ", isOn: SharedStore.romanCorrectionEnabled) {
             SharedStore.romanCorrectionEnabled.toggle()
@@ -167,6 +175,10 @@ final class SuggestionBarView: UIView {
         stack.addArrangedSubview(makeSeparator())
         stack.addArrangedSubview(makeSettingChip("English", isOn: SharedStore.englishCorrectionEnabled) {
             SharedStore.englishCorrectionEnabled.toggle()
+        })
+        stack.addArrangedSubview(makeSeparator())
+        stack.addArrangedSubview(makeSettingChip("Auto-Correct", isOn: SharedStore.autoCorrectionEnabled) {
+            SharedStore.autoCorrectionEnabled.toggle()
         })
     }
 
@@ -185,7 +197,7 @@ final class SuggestionBarView: UIView {
 
     // MARK: - Subview factories
 
-    private func makeButton(_ title: String, highlighted: Bool = false) -> UIButton {
+    private func makeButton(_ title: String, highlighted: Bool = false, quoted: Bool = false) -> UIButton {
         let button = UIButton(type: .system)
         // The plain title stays set even in the highlighted case: display uses
         // the attributed title, but candidateTapped reads title(for:).
@@ -198,6 +210,11 @@ final class SuggestionBarView: UIView {
                 .foregroundColor: UIColor.systemBlue,
                 .underlineStyle: NSUnderlineStyle.single.rawValue,
                 .underlineColor: UIColor.systemBlue
+            ]), for: .normal)
+        } else if quoted {
+            button.setAttributedTitle(NSAttributedString(string: "\u{201C}\(title)\u{201D}", attributes: [
+                .font: KeyboardFont.current.font(for: title, size: 18),
+                .foregroundColor: theme.keyText
             ]), for: .normal)
         }
         button.titleLabel?.adjustsFontSizeToFitWidth = true

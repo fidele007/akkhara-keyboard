@@ -12,7 +12,13 @@ import UIKit
 class KeyboardViewController: UIInputViewController {
 
     private var language: KeyboardLanguage = .khmer
-    private var page: KeyboardPage = .normal
+    private var page: KeyboardPage = .normal {
+        didSet { if page != .shift { isCapsLocked = false } }
+    }
+    /// Shift held on by a double tap; typing no longer reverts it.
+    private var isCapsLocked = false
+    /// When shift was last tapped, to spot the double tap that locks it.
+    private var lastShiftTap: CFTimeInterval = 0
 
     private var keyboardView: KeyboardView!
     private var suggestionBar: SuggestionBarView!
@@ -40,6 +46,16 @@ class KeyboardViewController: UIInputViewController {
     /// True while the bar shows next-word predictions (nothing being composed):
     /// picking one must append, not replace the previous word.
     private var suggestionsAreNextWords = false
+
+    /// The correction a space or punctuation press would apply to `word`
+    /// (iOS-style auto-correction), shown highlighted in the bar with the
+    /// typed word in quotes beside it. Main thread only.
+    private var pendingAutocorrection: (word: String, correction: String)?
+
+    /// The last auto-correction applied and what it inserted (the correction
+    /// plus the space or punctuation that triggered it). A backspace straight
+    /// after puts the typed word back, like the system keyboard.
+    private var lastAutocorrection: (original: String, inserted: String)?
 
     /// Last seen return-key type; the grid reloads when the host field changes it.
     private var lastReturnKeyType: UIReturnKeyType = .default
@@ -101,6 +117,7 @@ class KeyboardViewController: UIInputViewController {
             // Light/dark may have changed while the keyboard was off screen.
             rebuildIfAppearanceChanged()
         }
+        updateShift()
         offerClipboardIfNew()
     }
 
@@ -140,6 +157,7 @@ class KeyboardViewController: UIInputViewController {
             lastReturnKeyType = returnType
             reloadGrid()
         }
+        updateShift()
         updateSuggestions()
     }
 
@@ -196,11 +214,13 @@ class KeyboardViewController: UIInputViewController {
 
     /// Height of the key grid alone (excludes the suggestion bar).
     private var preferredKeysHeight: CGFloat {
-        // A little taller than a Latin keyboard so Khmer glyphs read well.
-        // Sized per row of the page on screen, so a digit row adds height and
-        // a page without one is not stretched to fill it.
+        // Khmer rows are a little taller than a Latin keyboard's so the
+        // glyphs read well; English matches the iOS keyboard (54pt rows in
+        // portrait). Sized per row of the page on screen, so a digit row adds
+        // height and a page without one is not stretched to fill it.
         let portrait = UIScreen.main.bounds.height > UIScreen.main.bounds.width
-        return CGFloat(gridRowCount) * (portrait ? 61 : 47.5)
+        let row: CGFloat = language == .english ? (portrait ? 54 : 40) : (portrait ? 61 : 47.5)
+        return CGFloat(gridRowCount) * row
     }
 
     /// Total input-view height (suggestion bar + keys).
@@ -261,7 +281,7 @@ class KeyboardViewController: UIInputViewController {
     /// Cache key for the current layout; must change whenever the grid's
     /// content would (the return-key label varies with the host field).
     private func gridCacheKey() -> String {
-        "\(language)-\(page)-\(lastReturnKeyType.rawValue)-\(KeyboardFont.current.rawValue)"
+        "\(language)-\(page)-\(isCapsLocked)-\(lastReturnKeyType.rawValue)-\(KeyboardFont.current.rawValue)"
     }
 
     /// The grid for the current language/page, with the return key relabelled
@@ -269,12 +289,21 @@ class KeyboardViewController: UIInputViewController {
     /// IME-action dispatch.
     private func currentGrid() -> KeyboardGrid {
         var grid = KeyboardLayouts.grid(language: language, page: page)
+        if isCapsLocked {
+            for (r, row) in grid.enumerated() {
+                for (k, key) in row.enumerated() where key.action == .unshift {
+                    grid[r][k].icon = "capslock.fill"
+                }
+            }
+        }
         lastReturnKeyType = textDocumentProxy.returnKeyType ?? .default
         guard let title = Self.returnKeyTitle(for: lastReturnKeyType) else { return grid }
         for (r, row) in grid.enumerated() {
             for (k, key) in row.enumerated() where key.action == .enter {
-                grid[r][k] = Key(label: title, action: .enter, width: key.width,
-                                 isSpecial: true, fontScale: 0.7)
+                // The English layout follows iOS's lowercase key titles.
+                let english = language == .english
+                grid[r][k] = Key(label: english ? title.lowercased() : title, action: .enter,
+                                 width: key.width, isSpecial: true, fontScale: english ? 0.9 : 0.7)
             }
         }
         return grid
@@ -306,10 +335,14 @@ class KeyboardViewController: UIInputViewController {
     private func updateSuggestions() {
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
         let language = self.language
+        // The host can opt a field out (URLs, usernames, code), as it can for
+        // the system keyboard.
+        let autocorrects = language == .english && SharedStore.autoCorrectionEnabled
+            && textDocumentProxy.autocorrectionType != .no
         scheduleSuggestions { [weak self] isCancelled in
-            guard let self else { return ([], false) }
+            guard let self else { return ([], false, nil) }
             return self.computeSuggestions(before: before, language: language,
-                                           isCancelled: isCancelled)
+                                           autocorrects: autocorrects, isCancelled: isCancelled)
         }
     }
 
@@ -321,7 +354,9 @@ class KeyboardViewController: UIInputViewController {
     /// completion. The bar content and `suggestionsAreNextWords` are always
     /// updated together, so a pick can never mix a fresh flag with stale
     /// candidates.
-    private func scheduleSuggestions(_ compute: @escaping (_ isCancelled: () -> Bool) -> ([String], Bool)) {
+    private func scheduleSuggestions(
+        _ compute: @escaping (_ isCancelled: () -> Bool) -> ([String], Bool, (word: String, correction: String)?)
+    ) {
         guard suggestionBar != nil else { return }
         generationLock.lock()
         suggestionGeneration += 1
@@ -329,14 +364,28 @@ class KeyboardViewController: UIInputViewController {
         generationLock.unlock()
         suggestionQueue.async { [weak self] in
             guard let self, self.isCurrent(generation) else { return }
-            let (suggestions, areNextWords) = compute { !self.isCurrent(generation) }
+            let (suggestions, areNextWords, autocorrection) = compute { !self.isCurrent(generation) }
             DispatchQueue.main.async {
                 guard self.isCurrent(generation) else { return }
                 self.suggestionsAreNextWords = areNextWords
                 // Mark the candidate a space press would auto-commit, so the
-                // user can see what they'd get before committing.
-                self.suggestionBar.setSuggestions(suggestions,
-                                                  highlighting: self.autoCommitTarget(in: suggestions))
+                // user can see what they'd get before committing. Converting
+                // a roman word to Khmer, when that's on, beats English
+                // auto-correction.
+                if let target = self.autoCommitTarget(in: suggestions) {
+                    self.pendingAutocorrection = nil
+                    self.suggestionBar.setSuggestions(suggestions, highlighting: target)
+                } else if let autocorrection {
+                    // iOS's bar: the typed word in quotes, then the correction.
+                    self.pendingAutocorrection = autocorrection
+                    let rest = suggestions.filter { $0 != autocorrection.correction }
+                    self.suggestionBar.setSuggestions([autocorrection.word, autocorrection.correction] + rest,
+                                                      highlighting: autocorrection.correction,
+                                                      quoting: autocorrection.word)
+                } else {
+                    self.pendingAutocorrection = nil
+                    self.suggestionBar.setSuggestions(suggestions)
+                }
             }
         }
     }
@@ -347,23 +396,24 @@ class KeyboardViewController: UIInputViewController {
     }
 
     /// The candidate lookup itself; runs on `suggestionQueue`.
-    private func computeSuggestions(before: String, language: KeyboardLanguage,
-                                    isCancelled: () -> Bool) -> ([String], Bool) {
+    private func computeSuggestions(before: String, language: KeyboardLanguage, autocorrects: Bool,
+                                    isCancelled: () -> Bool) -> ([String], Bool, (word: String, correction: String)?) {
         let (word, prevOne, prevTwo) = composingContext(before: before)
-        if isCancelled() { return ([], word.isEmpty) }
+        if isCancelled() { return ([], word.isEmpty, nil) }
         if word.isEmpty {
             // No predictions at the start of a sentence (matches Android's
             // isStartSen guard) — "<s>" alone isn't usable context.
             let suggestions = (prevTwo.isEmpty || prevTwo == "<s>")
                 ? [] : suggestionProvider.nextWords(prevOne: prevOne, prevTwo: prevTwo)
-            return (suggestions, true)
+            return (suggestions, true, nil)
         }
         let isStartSentence = Self.isSentenceStart(String(before.dropLast(word.count)))
         let suggestions = suggestionProvider.completions(for: word, language: language,
                                                          prevOne: prevOne, prevTwo: prevTwo,
                                                          isStartSentence: isStartSentence,
                                                          isCancelled: isCancelled)
-        return (suggestions, false)
+        let correction = autocorrects ? suggestionProvider.autocorrection(for: word) : nil
+        return (suggestions, false, correction.map { (word, $0) })
     }
 
     /// The word being composed plus its two preceding context words, for the
@@ -517,7 +567,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         suggestionBar.pasteOffer = nil
         UIDevice.current.playInputClick()
         textDocumentProxy.insertText(text)
-        revertShiftIfNeeded()
+        updateShift()
         updateSuggestions()
     }
 
@@ -577,7 +627,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         suggestionBar.pasteOffer = nil
         UIDevice.current.playInputClick()
         textDocumentProxy.insertText(sub)
-        revertShiftIfNeeded()
+        updateShift()
         updateSuggestions()
     }
 
@@ -588,37 +638,66 @@ extension KeyboardViewController: KeyButtonDelegate {
         // System key click (respects the user's "Keyboard Clicks" setting).
         UIDevice.current.playInputClick()
 
+        // Only the very next key may undo an auto-correction.
+        let undo = lastAutocorrection
+        lastAutocorrection = nil
+
         // Note: iOS does not reliably call textDidChange for edits the keyboard
         // itself makes via the proxy, so every mutating case below refreshes
         // the suggestion bar explicitly.
         switch action {
         case .character(let text):
-            proxy.insertText(text)
-            revertShiftIfNeeded()
+            if Self.autocorrectTriggers.contains(text) {
+                applyAutocorrection(then: text)
+            } else {
+                proxy.insertText(text)
+            }
+            updateShift()
             updateSuggestions()
 
         case .space:
-            if !autoCommitRomanIfNeeded() {
-                proxy.insertText(" ")
+            let before = proxy.documentContextBeforeInput ?? ""
+            if language == .english, SharedStore.periodShortcutEnabled,
+               TypingRules.isPeriodShortcut(before: before) {
+                replaceBeforeCursor(scalarCount: 1, with: ". ")
+                updateSuggestions()
+            } else if !autoCommitRomanIfNeeded() {
+                applyAutocorrection(then: " ")
                 updateSuggestions()
             }
-            revertShiftIfNeeded()
+            updateShift()
 
         case .enter:
             proxy.insertText("\n")
-            revertShiftIfNeeded()
+            updateShift()
             updateSuggestions()
 
         case .backspace:
-            proxy.deleteBackward()
+            if let undo, (proxy.documentContextBeforeInput ?? "").hasSuffix(undo.inserted) {
+                replaceBeforeCursor(scalarCount: undo.inserted.unicodeScalars.count, with: undo.original)
+                // Rejecting a correction keeps it from coming back, as on iOS.
+                UITextChecker.learnWord(undo.original)
+            } else {
+                proxy.deleteBackward()
+            }
+            updateShift()
             updateSuggestions()
 
-        case .shift:
-            page = .shift
-            reloadGrid()
-
-        case .unshift:
-            page = .normal
+        case .shift, .unshift:
+            // A second tap within the double-tap window locks shift on; any
+            // tap on a locked shift releases it.
+            let now = CACurrentMediaTime()
+            if isCapsLocked {
+                page = .normal
+                lastShiftTap = 0
+            } else if SharedStore.capsLockEnabled, now - lastShiftTap < 0.35 {
+                page = .shift
+                isCapsLocked = true
+                lastShiftTap = 0
+            } else {
+                page = action == .shift ? .shift : .normal
+                lastShiftTap = now
+            }
             reloadGrid()
 
         case .symbols:
@@ -640,24 +719,54 @@ extension KeyboardViewController: KeyButtonDelegate {
         case .alphabet:
             page = .normal
             reloadGrid()
+            updateShift()
 
         case .modeChange:
             language = (language == .khmer) ? .english : .khmer
             page = .normal
             reloadGrid()
+            updateShift()
 
         case .nextKeyboard:
             openContainingApp()
         }
     }
 
-    /// SHIFT is one-shot: after typing a character it reverts to the normal page,
-    /// matching the Android behaviour.
-    private func revertShiftIfNeeded() {
-        if page == .shift {
-            page = .normal
-            reloadGrid()
+    /// Punctuation that ends a word and so, like space, applies iOS-style
+    /// auto-correction.
+    private static let autocorrectTriggers: Set<String> = [".", ",", "?", "!", ";", ":"]
+
+    /// Insert `suffix` (space or punctuation), first replacing the composing
+    /// word with its pending auto-correction. The correction is skipped when
+    /// the bar is behind the document (fast typing outran the lookup), so
+    /// only one computed for exactly this word is ever applied.
+    private func applyAutocorrection(then suffix: String) {
+        let pending = pendingAutocorrection
+        pendingAutocorrection = nil
+        let word = composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "").word
+        guard let pending, word == pending.word else {
+            textDocumentProxy.insertText(suffix)
+            return
         }
+        let inserted = pending.correction + suffix
+        replaceBeforeCursor(scalarCount: word.unicodeScalars.count, with: inserted)
+        lastAutocorrection = (word, inserted)
+    }
+
+    /// SHIFT is one-shot: after typing a character it reverts to the normal
+    /// page. On the English layout it also turns itself on where iOS would
+    /// capitalise (sentence start, per the host field's setting). Caps lock
+    /// holds it on.
+    private func updateShift() {
+        guard !isCapsLocked, page == .normal || page == .shift else { return }
+        let proxy = textDocumentProxy
+        let wanted = language == .english && SharedStore.autoCapitalizationEnabled
+            && TypingRules.autoCapitalizes(before: proxy.documentContextBeforeInput ?? "",
+                                           type: proxy.autocapitalizationType ?? .sentences)
+        let target: KeyboardPage = wanted ? .shift : .normal
+        guard target != page else { return }
+        page = target
+        reloadGrid()
     }
 
     /// Opens the Akkhara Keyboard app via its custom URL scheme. Tries the official
@@ -709,6 +818,10 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
     }
 
     func suggestionBar(_ bar: SuggestionBarView, didSelect suggestion: String) {
+        // Keeping the typed word over its correction teaches it, as on iOS.
+        if suggestion == pendingAutocorrection?.word {
+            UITextChecker.learnWord(suggestion)
+        }
         // Picking Khmer for a roman word teaches the keyboard that spelling.
         if !suggestionsAreNextWords, SharedStore.romanCorrectionEnabled, Self.containsKhmer(suggestion) {
             let word = composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "").word
@@ -725,6 +838,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         guard let text = pasteboard.string ?? pasteboard.url?.absoluteString else { return }
         UIDevice.current.playInputClick()
         textDocumentProxy.insertText(text)
+        updateShift()
         updateSuggestions()
     }
 
@@ -790,16 +904,17 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             let word = composingContext(before: proxy.documentContextBeforeInput ?? "").word
             replaceBeforeCursor(scalarCount: word.unicodeScalars.count, with: insertion)
         }
+        updateShift()
         guard followWithPredictions else { return }
         if isKhmerPick {
             // Follow the committed word with next-word predictions.
             let before = proxy.documentContextBeforeInput ?? ""
             scheduleSuggestions { [weak self] _ in
-                guard let self else { return ([], true) }
+                guard let self else { return ([], true, nil) }
                 let ctx = self.composingContext(before: before)
                 let committed = ctx.word.isEmpty ? ctx.prevTwo : ctx.word
                 let older = ctx.word.isEmpty ? ctx.prevOne : ctx.prevTwo
-                return (self.suggestionProvider.nextWords(prevOne: older, prevTwo: committed), true)
+                return (self.suggestionProvider.nextWords(prevOne: older, prevTwo: committed), true, nil)
             }
         } else {
             updateSuggestions()

@@ -251,6 +251,20 @@ final class AkkharaCorrector {
         return ranked.first?.word == candidate && RomanRanker.isSafeAutoCommit(ranked)
     }
 
+    /// Whether `word` could be roman Khmer rather than English: a spelling the
+    /// dictionary or the user's mappings know. While the trees are still
+    /// building nobody can tell, so it answers yes. Always no when roman
+    /// suggestions are off.
+    func mayBeRoman(_ word: String) -> Bool {
+        guard SharedStore.romanCorrectionEnabled else { return false }
+        let lower = word.lowercased()
+        stateLock.lock()
+        let trees = treeSet
+        stateLock.unlock()
+        guard let trees else { return true }
+        return trees.customRoman[lower] != nil || !trees.romanRanker.words(spelledBy: lower).isEmpty
+    }
+
     /// Remember that the user picked `khmer` for the roman spelling `roman`,
     /// so it's offered first and Space converts it from now on. Only spellings
     /// the dictionary doesn't know are learned: a known one (e.g. "neak" →

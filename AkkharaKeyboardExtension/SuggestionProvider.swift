@@ -80,6 +80,36 @@ final class SuggestionProvider {
         return dedupe(results, excluding: word, limit: 6)
     }
 
+    /// iOS-style auto-correction for the English word `word`, or nil to leave
+    /// it as typed: the user's text replacements first (omw → On my way!),
+    /// then UITextChecker's top guess for a word it flags as misspelled.
+    /// Words that may be roman Khmer are left alone, since the Latin layout
+    /// types those too.
+    /// ponytail: trusts the checker's first guess; add a confidence margin
+    /// (e.g. n-gram counts) if it corrects too eagerly.
+    func autocorrection(for word: String) -> String? {
+        if let replacement = lexicon?.entries.first(where: {
+            $0.userInput.caseInsensitiveCompare(word) == .orderedSame
+        })?.documentText, replacement != word {
+            return replacement
+        }
+        if word == "i" { return "I" }
+        // Letters only, and not an all-caps acronym.
+        guard word.count > 1, word.allSatisfy({ $0.isLetter || $0 == "'" }),
+              word != word.uppercased(), !corrector.mayBeRoman(word) else { return nil }
+        let range = NSRange(location: 0, length: (word as NSString).length)
+        let misspelled = checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0,
+                                                       wrap: false, language: "en_US")
+        guard misspelled.location != NSNotFound,
+              let guess = checker.guesses(forWordRange: range, in: word, language: "en_US")?.first
+        else { return nil }
+        // Keep a capitalised first letter (sentence start, names).
+        if word.first?.isUppercase == true, guess.first?.isLowercase == true {
+            return guess.prefix(1).uppercased() + guess.dropFirst()
+        }
+        return guess
+    }
+
     /// Next-word predictions given the preceding context (used when no word is
     /// currently being typed, e.g. right after a space).
     func nextWords(prevOne: String, prevTwo: String) -> [String] {

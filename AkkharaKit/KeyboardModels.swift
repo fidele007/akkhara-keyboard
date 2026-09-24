@@ -66,6 +66,9 @@ struct Key {
     var isRepeatable: Bool = false
     /// Scale factor applied to the label font (for keys with long text like "១២៣").
     var fontScale: CGFloat = 1.0
+    /// Empty space after the key, as a percentage of the row — the wider gap
+    /// the iOS keyboard leaves between shift/delete and the letters.
+    var gapAfter: CGFloat = 0
 }
 
 extension Key {
@@ -118,7 +121,8 @@ enum KeyboardLanguage {
     var spaceLabel: String {
         switch self {
         case .khmer: return "ខ្មែរ"
-        case .english: return "English"
+        // The iOS 26 space bar is blank.
+        case .english: return ""
         }
     }
 }

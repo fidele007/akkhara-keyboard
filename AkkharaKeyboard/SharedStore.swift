@@ -65,6 +65,38 @@ enum SharedStore {
     }
     private static let romanLearningKey = "key_rm_learning_mode"
 
+    /// iOS-style auto-correction on the English layout: space or punctuation
+    /// replaces a misspelled word with the highlighted correction (default on,
+    /// as on iOS).
+    static var autoCorrectionEnabled: Bool {
+        get { defaults?.object(forKey: autoCorrectionKey) as? Bool ?? true }
+        set { defaults?.set(newValue, forKey: autoCorrectionKey) }
+    }
+    private static let autoCorrectionKey = "key_auto_correction"
+
+    /// iOS's "." shortcut: a double space on the English layout types a
+    /// period and a space (default on, as on iOS).
+    static var periodShortcutEnabled: Bool {
+        get { defaults?.object(forKey: periodShortcutKey) as? Bool ?? true }
+        set { defaults?.set(newValue, forKey: periodShortcutKey) }
+    }
+    private static let periodShortcutKey = "key_period_shortcut"
+
+    /// iOS's Auto-Capitalization: shift turns itself on at the start of a
+    /// sentence on the English layout (default on, as on iOS).
+    static var autoCapitalizationEnabled: Bool {
+        get { defaults?.object(forKey: autoCapitalizationKey) as? Bool ?? true }
+        set { defaults?.set(newValue, forKey: autoCapitalizationKey) }
+    }
+    private static let autoCapitalizationKey = "key_auto_capitalization"
+
+    /// iOS's Enable Caps Lock: double-tapping shift locks it on (default on).
+    static var capsLockEnabled: Bool {
+        get { defaults?.object(forKey: capsLockKey) as? Bool ?? true }
+        set { defaults?.set(newValue, forKey: capsLockKey) }
+    }
+    private static let capsLockKey = "key_caps_lock"
+
     /// Swipe typing: drag across the keys to type a whole word (default off).
     /// Off by default because promotion changes what every drag on the
     /// keyboard does, and it should not alter ordinary typing until its
