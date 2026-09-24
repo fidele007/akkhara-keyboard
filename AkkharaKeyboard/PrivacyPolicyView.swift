@@ -4,7 +4,7 @@ struct PrivacyPolicyView: View {
     var body: some View {
         List {
             Section {
-                Text("Akkhara Keyboard processes everything you type entirely on your device. It has no servers, makes no network requests, and requires no permissions.")
+                Text("Akkhara Keyboard processes everything you type entirely on your device. It has no servers and makes no network requests.")
             } header: {
                 Text("Akkhara Privacy Policy")
             }
@@ -16,8 +16,8 @@ struct PrivacyPolicyView: View {
             }
 
             Section("Permissions") {
-                bullet("Akkhara does not request Full Access, so iOS never prompts you for it.")
-                bullet("Without Full Access, a keyboard extension cannot make network requests at all.")
+                bullet("Full Access is optional. Akkhara uses it only to offer pasting what you copied, and reads the clipboard only when you tap Paste.")
+                bullet("Even with Full Access on, Akkhara makes no network requests and nothing you type leaves your device.")
             }
 
             Section("Differences from Khmerlang") {

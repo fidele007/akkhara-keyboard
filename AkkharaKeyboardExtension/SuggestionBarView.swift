@@ -13,6 +13,8 @@ protocol SuggestionBarViewDelegate: AnyObject {
     /// The quick-settings strip was closed after (possibly) changing settings;
     /// the controller should recompute the candidates.
     func suggestionBarDidChangeSettings(_ bar: SuggestionBarView)
+    /// The clipboard chip was tapped.
+    func suggestionBarDidPasteClipboard(_ bar: SuggestionBarView)
 }
 
 final class SuggestionBarView: UIView {
@@ -87,7 +89,23 @@ final class SuggestionBarView: UIView {
     /// The candidates currently on screen (empty while the settings strip is
     /// shown). Read by the controller for the space-commits-Khmer mode, so a
     /// space press converts exactly what the user sees.
-    var currentSuggestions: [String] { displayedSuggestions ?? [] }
+    var currentSuggestions: [String] { pasteOffer == nil ? displayedSuggestions ?? [] : [] }
+
+    /// What was copied, for the paste chip's title.
+    enum PasteOffer { case text, link }
+
+    /// When set, the bar shows only a centred paste chip in place of the
+    /// candidates, like the system keyboard's clipboard suggestion. No
+    /// preview: reading the text would trigger iOS's paste prompt before the
+    /// user asked.
+    var pasteOffer: PasteOffer? {
+        didSet {
+            guard pasteOffer != oldValue, !showingSettings else { return }
+            let suggestions = displayedSuggestions ?? [], highlight = displayedHighlight
+            displayedSuggestions = nil   // defeat setSuggestions' no-change skip
+            setSuggestions(suggestions, highlighting: highlight)
+        }
+    }
 
     /// Replace the displayed candidates. Typing closes the settings strip
     /// (mirrors the Android smartbar's setTyping behaviour). `highlighted`
@@ -99,6 +117,13 @@ final class SuggestionBarView: UIView {
         displayedHighlight = highlighted
         clearStack()
 
+        // The candidates stay stored and come back once the chip is dismissed.
+        if let pasteOffer {
+            let chip = makePasteChip(pasteOffer)
+            stack.addArrangedSubview(chip)
+            chip.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor).isActive = true
+            return
+        }
         guard !suggestions.isEmpty else { return }
 
         for (index, suggestion) in suggestions.enumerated() {
@@ -183,6 +208,80 @@ final class SuggestionBarView: UIView {
         button.widthAnchor.constraint(greaterThanOrEqualToConstant: minButtonWidth).isActive = true
         button.addTarget(self, action: #selector(candidateTapped(_:)), for: .touchUpInside)
         return button
+    }
+
+    /// A capsule centred in the bar: gradient icon tile, bold "Text"/"Link"
+    /// title and a "Paste from clipboard" subtitle. Pops in with a spring.
+    private func makePasteChip(_ offer: PasteOffer) -> UIView {
+        let isLink = offer == .link
+        var config = UIButton.Configuration.filled()
+        config.image = Self.iconTile(symbol: isLink ? "link" : "doc.on.clipboard.fill",
+                                     colors: isLink ? [.systemTeal, .systemBlue] : [.systemOrange, .systemPink])
+        config.imagePadding = 10
+        config.titleAlignment = .leading
+        config.titlePadding = 0
+        config.attributedTitle = AttributedString(isLink ? "Link" : "Text", attributes: AttributeContainer([
+            .font: UIFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: theme.keyText]))
+        config.attributedSubtitle = AttributedString("Paste from clipboard", attributes: AttributeContainer([
+            .font: UIFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: theme.subLabelText]))
+        config.baseBackgroundColor = theme.keyBackground
+        // Concentric corners: the tile sits `tileInset` inside the pill, so
+        // its radius is the pill's minus that inset.
+        config.cornerStyle = .fixed
+        config.background.cornerRadius = Self.tileRadius + Self.tileInset
+        config.contentInsets = NSDirectionalEdgeInsets(top: Self.tileInset, leading: Self.tileInset,
+                                                       bottom: Self.tileInset, trailing: 16)
+        let button = UIButton(configuration: config, primaryAction: UIAction { [weak self] _ in
+            guard let self else { return }
+            self.delegate?.suggestionBarDidPasteClipboard(self)
+        })
+        // Press feedback: shrink slightly while held.
+        button.configurationUpdateHandler = { button in
+            UIView.animate(withDuration: 0.12) {
+                button.transform = button.isHighlighted ? CGAffineTransform(scaleX: 0.95, y: 0.95) : .identity
+            }
+        }
+        button.layer.shadowColor = UIColor.black.cgColor
+        button.layer.shadowOpacity = theme.isDark ? 0 : 0.12
+        button.layer.shadowRadius = 3
+        button.layer.shadowOffset = CGSize(width: 0, height: 1)
+        button.accessibilityLabel = "Paste"
+        button.translatesAutoresizingMaskIntoConstraints = false
+
+        let container = UIView()
+        container.addSubview(button)
+        NSLayoutConstraint.activate([
+            button.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            button.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+            button.heightAnchor.constraint(equalToConstant: Self.tileSize + 2 * Self.tileInset)
+        ])
+        button.alpha = 0
+        button.transform = CGAffineTransform(scaleX: 0.8, y: 0.8)
+        UIView.animate(withDuration: 0.45, delay: 0, usingSpringWithDamping: 0.65,
+                       initialSpringVelocity: 0.5) {
+            button.alpha = 1
+            button.transform = .identity
+        }
+        return container
+    }
+
+    private static let tileSize: CGFloat = 28
+    private static let tileInset: CGFloat = 4
+    private static let tileRadius: CGFloat = 8
+
+    /// A white SF Symbol on a rounded gradient square, like an app icon.
+    private static func iconTile(symbol: String, colors: [UIColor]) -> UIImage {
+        let size = CGSize(width: tileSize, height: tileSize)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            let rect = CGRect(origin: .zero, size: size)
+            UIBezierPath(roundedRect: rect, cornerRadius: tileRadius).addClip()
+            let gradient = CGGradient(colorsSpace: nil, colors: colors.map(\.cgColor) as CFArray, locations: nil)!
+            context.cgContext.drawLinearGradient(gradient, start: .zero,
+                                                 end: CGPoint(x: size.width, y: size.height), options: [])
+            let glyph = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .bold))!
+                .withTintColor(.white, renderingMode: .alwaysOriginal)
+            glyph.draw(at: CGPoint(x: (size.width - glyph.size.width) / 2, y: (size.height - glyph.size.height) / 2))
+        }.withRenderingMode(.alwaysOriginal)
     }
 
     private var minButtonWidth: CGFloat {

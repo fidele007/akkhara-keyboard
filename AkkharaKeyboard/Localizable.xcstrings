@@ -55,16 +55,6 @@
         }
       }
     },
-    "Akkhara does not request Full Access, so iOS never prompts you for it." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "អក្ខរមិនស្នើសុំ Full Access ទេ ដូច្នេះ iOS មិនដែលសួរអ្នកអំពីវាឡើយ។"
-          }
-        }
-      }
-    },
     "Akkhara is a fork of Khmerlang Keyboard and uses its on-device suggestion engine unmodified." : {
       "localizations" : {
         "km" : {
@@ -105,12 +95,12 @@
         }
       }
     },
-    "Akkhara Keyboard processes everything you type entirely on your device. It has no servers, makes no network requests, and requires no permissions." : {
+    "Akkhara Keyboard processes everything you type entirely on your device. It has no servers and makes no network requests." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ក្ដារចុចអក្ខរដំណើរការអ្វីគ្រប់យ៉ាងដែលអ្នកវាយទាំងស្រុងនៅលើឧបករណ៍របស់អ្នក។ វាគ្មានម៉ាស៊ីនមេ មិនធ្វើសំណើបណ្ដាញ និងមិនតម្រូវការអនុញ្ញាតណាមួយឡើយ។"
+            "value" : "ក្ដារចុចអក្ខរដំណើរការអ្វីគ្រប់យ៉ាងដែលអ្នកវាយទាំងស្រុងនៅលើឧបករណ៍របស់អ្នក។ វាគ្មានម៉ាស៊ីនមេ និងមិនធ្វើសំណើបណ្ដាញឡើយ។"
           }
         }
       }
@@ -345,6 +335,16 @@
         }
       }
     },
+    "Even with Full Access on, Akkhara makes no network requests and nothing you type leaves your device." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ទោះបីបើក Full Access ក៏ដោយ អក្ខរមិនធ្វើសំណើបណ្ដាញទេ ហើយអ្វីដែលអ្នកវាយមិនចាកចេញពីឧបករណ៍របស់អ្នកឡើយ។"
+          }
+        }
+      }
+    },
     "Export" : {
       "localizations" : {
         "km" : {
@@ -361,6 +361,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ពុម្ពអក្សរ"
+          }
+        }
+      }
+    },
+    "Full Access is optional. Akkhara uses it only to offer pasting what you copied, and reads the clipboard only when you tap Paste." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full Access ជាជម្រើស។ អក្ខរប្រើវាតែដើម្បីផ្ដល់ជម្រើសបិទភ្ជាប់អ្វីដែលអ្នកបានចម្លង ហើយអានក្ដារតម្បៀតខ្ទាស់តែនៅពេលអ្នកចុច Paste ប៉ុណ្ណោះ។"
           }
         }
       }
@@ -858,16 +868,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "អ្វីដែលយើងប្រមូល"
-          }
-        }
-      }
-    },
-    "Without Full Access, a keyboard extension cannot make network requests at all." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "បើគ្មាន Full Access ផ្នែកបន្ថែមក្ដារចុចមិនអាចធ្វើសំណើបណ្ដាញបានទាល់តែសោះ។"
           }
         }
       }

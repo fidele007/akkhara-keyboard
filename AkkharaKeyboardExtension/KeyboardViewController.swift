@@ -101,6 +101,32 @@ class KeyboardViewController: UIInputViewController {
             // Light/dark may have changed while the keyboard was off screen.
             rebuildIfAppearanceChanged()
         }
+        offerClipboardIfNew()
+    }
+
+    /// Pasteboard change already offered, so one copy is offered only once.
+    /// Static: the extension process outlives each presentation.
+    private static var offeredClipboardChange = -1
+
+    /// Offer a paste chip when new text was copied. Needs Full Access; without
+    /// it the keyboard can't see the pasteboard at all. `has…` and
+    /// `changeCount` don't trigger iOS's paste prompt — reading the value does,
+    /// so that waits for the user's tap.
+    private func offerClipboardIfNew() {
+        let pasteboard = UIPasteboard.general
+        guard hasFullAccess, pasteboard.changeCount != Self.offeredClipboardChange,
+              pasteboard.hasStrings || pasteboard.hasURLs else { return }
+        Self.offeredClipboardChange = pasteboard.changeCount
+        suggestionBar.pasteOffer = pasteboard.hasURLs ? .link : .text
+        // A link copied as plain text: detectPatterns (unlike detectValues,
+        // which prompts) only says what the content looks like.
+        guard !pasteboard.hasURLs else { return }
+        pasteboard.detectPatterns(for: [\UIPasteboard.DetectedValues.probableWebURL]) { [weak self] result in
+            guard case .success(let patterns) = result, !patterns.isEmpty else { return }
+            DispatchQueue.main.async {
+                if self?.suggestionBar.pasteOffer == .text { self?.suggestionBar.pasteOffer = .link }
+            }
+        }
     }
 
     override func textDidChange(_ textInput: UITextInput?) {
@@ -488,6 +514,7 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     /// A character picked from a key's hold-to-reveal popup.
     func keyButton(_ button: KeyButton, didSelect text: String) {
+        suggestionBar.pasteOffer = nil
         UIDevice.current.playInputClick()
         textDocumentProxy.insertText(text)
         revertShiftIfNeeded()
@@ -512,6 +539,7 @@ extension KeyboardViewController: KeyButtonDelegate {
               keyboardView.characterKeyCentres().count == lexicon.keyCount
         else { return }
 
+        suggestionBar.pasteOffer = nil
         UIDevice.current.playInputClick()
 
         // Everything touching the proxy or the view hierarchy is read here, on
@@ -546,6 +574,7 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     func keyButton(_ button: KeyButton, didLongPress key: Key) {
         guard let sub = key.subLabel else { return }
+        suggestionBar.pasteOffer = nil
         UIDevice.current.playInputClick()
         textDocumentProxy.insertText(sub)
         revertShiftIfNeeded()
@@ -554,6 +583,8 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     private func handle(action: KeyAction) {
         let proxy = textDocumentProxy
+        // Typing dismisses the clipboard chip, like the system keyboard.
+        suggestionBar.pasteOffer = nil
         // System key click (respects the user's "Keyboard Clicks" setting).
         UIDevice.current.playInputClick()
 
@@ -656,19 +687,12 @@ extension KeyboardViewController: KeyButtonDelegate {
     }
 
     private func openViaHostApplication(_ url: URL) {
-        let selector = sel_registerName("openURL:options:completionHandler:")
+        // Skip the keyboard's own UIWindowScene (it also answers openURL but
+        // silently does nothing from an extension) and go to UIApplication.
         var responder: UIResponder? = self
         while let current = responder {
-            if current.responds(to: selector) {
-                // The options argument differs by receiver: UIApplication takes
-                // an NSDictionary, but UIWindowScene (hit first in the chain)
-                // takes a UIScene.OpenExternalURLOptions object — handing the
-                // scene a dictionary crashes. Its options are nullable, so
-                // pass nil for anything that isn't the application.
-                typealias OpenURLMethod = @convention(c) (NSObject, Selector, NSURL, AnyObject?, Any?) -> Void
-                let open = unsafeBitCast(current.method(for: selector), to: OpenURLMethod.self)
-                let options: AnyObject? = (current is UIApplication) ? NSDictionary() : nil
-                open(current, selector, url as NSURL, options, nil)
+            if let application = current as? UIApplication {
+                application.open(url, options: [:], completionHandler: nil)
                 return
             }
             responder = current.next
@@ -693,6 +717,15 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             }
         }
         commit(suggestion: suggestion)
+    }
+
+    func suggestionBarDidPasteClipboard(_ bar: SuggestionBarView) {
+        bar.pasteOffer = nil
+        let pasteboard = UIPasteboard.general
+        guard let text = pasteboard.string ?? pasteboard.url?.absoluteString else { return }
+        UIDevice.current.playInputClick()
+        textDocumentProxy.insertText(text)
+        updateSuggestions()
     }
 
     /// Pinyin-style commit (the "Space → ខ្មែរ" option): pressing space while a
