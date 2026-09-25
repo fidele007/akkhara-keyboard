@@ -97,6 +97,12 @@ final class KeyboardView: UIView {
         swipeTrail.add(points)
     }
 
+    /// Whether a key other than `button` has a touch in progress — rollover
+    /// typing, where the next key goes down before the last finger lifts.
+    func hasTouch(besides button: KeyButton) -> Bool {
+        (buttonRows.joined() + retiredButtons).contains { $0 !== button && $0.isTracking }
+    }
+
     func clearSwipeTrail() {
         swipeTrail.clear()
     }

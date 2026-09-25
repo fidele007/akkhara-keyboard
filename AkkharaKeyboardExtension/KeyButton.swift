@@ -140,7 +140,7 @@ final class KeyButton: UIView {
         didCommitOnDown = false
         isSwiping = false
         isFlickPending = false
-        swipeEnabled = delegate?.isSwipeEnabled == true
+        swipeEnabled = delegate?.isSwipeEnabled == true && trailView?.hasTouch(besides: self) != true
         swipePath = []
         isTracking = true
         touchStart = touches.first?.location(in: self) ?? .zero
@@ -203,6 +203,12 @@ final class KeyButton: UIView {
         guard !key.isRepeatable else { return }
 
         let point = touch.location(in: self)
+        // Two fingers on the keys means fast typing, not a word gesture: the
+        // lifting finger's slide is not a swipe. Latched for the rest of the
+        // touch, so it can't turn into one once the other finger lifts.
+        if swipeEnabled, trailView?.hasTouch(besides: self) == true {
+            swipeEnabled = false
+        }
         if swipeEnabled,
            Key.shouldPromoteToSwipe(point: point, start: touchStart,
                                     bounds: bounds, hasSubLabel: key.subLabel != nil) {
