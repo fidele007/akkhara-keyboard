@@ -195,7 +195,7 @@ struct KeyboardLayoutsView: View {
 }
 
 /// The system share sheet (AirDrop, Messages, Save to Files, …).
-private struct ActivityView: UIViewControllerRepresentable {
+struct ActivityView: UIViewControllerRepresentable {
     let url: URL
     let onFinish: () -> Void
 
