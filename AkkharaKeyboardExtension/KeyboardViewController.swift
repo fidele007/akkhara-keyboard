@@ -86,6 +86,10 @@ class KeyboardViewController: UIInputViewController {
     /// keyboard is on screen needs an explicit rebuild.
     private var lastAppliedThemeIsDark: Bool?
 
+    override func loadView() {
+        inputView = ClickingInputView(frame: .zero, inputViewStyle: .keyboard)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         KeyboardFont.current = KeyboardFont(rawValue: SharedStore.keyboardFontRaw) ?? .system

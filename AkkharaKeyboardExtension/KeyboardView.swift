@@ -179,6 +179,8 @@ final class KeyboardView: UIView {
 
 // Opts the keyboard into the system key-click sound (played via
 // UIDevice.playInputClick(), honouring the user's "Keyboard Clicks" setting).
-extension KeyboardView: UIInputViewAudioFeedback {
+// UIKit only checks the controller's root input view, not its subviews, so this
+// must be installed as `inputView` (see KeyboardViewController.loadView).
+final class ClickingInputView: UIInputView, UIInputViewAudioFeedback {
     var enableInputClicksWhenVisible: Bool { true }
 }
