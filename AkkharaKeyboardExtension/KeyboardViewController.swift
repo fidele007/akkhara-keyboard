@@ -11,7 +11,7 @@ import UIKit
 
 class KeyboardViewController: UIInputViewController {
 
-    private var language: KeyboardLanguage = .khmer
+    private var language = KeyboardLanguage(rawValue: SharedStore.keyboardLanguageRaw) ?? .khmer
     private var page: KeyboardPage = .normal {
         didSet { if page != .shift { isCapsLocked = false } }
     }
@@ -723,12 +723,18 @@ extension KeyboardViewController: KeyButtonDelegate {
 
         case .modeChange:
             language = (language == .khmer) ? .english : .khmer
+            SharedStore.keyboardLanguageRaw = language.rawValue
             page = .normal
             reloadGrid()
             updateShift()
 
         case .nextKeyboard:
-            openContainingApp()
+            // Opening the app from a keyboard only works with Full Access.
+            if hasFullAccess {
+                openContainingApp()
+            } else {
+                suggestionBar.showMessage("Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › Akkhara to open settings.")
+            }
         }
     }
 

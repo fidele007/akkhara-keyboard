@@ -114,7 +114,7 @@ enum KeyboardPage {
 }
 
 /// The active input language.
-enum KeyboardLanguage {
+enum KeyboardLanguage: String {
     case khmer
     case english
 

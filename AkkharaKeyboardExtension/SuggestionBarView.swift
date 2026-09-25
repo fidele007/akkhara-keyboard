@@ -146,6 +146,22 @@ final class SuggestionBarView: UIView {
         scrollView.setContentOffset(.zero, animated: false)
     }
 
+    /// Show a short notice in place of the candidates until the next update.
+    func showMessage(_ text: String) {
+        showingSettings = false
+        displayedSuggestions = nil   // defeat setSuggestions' no-change skip
+        clearStack()
+        let label = UILabel()
+        label.text = text
+        label.textColor = theme.keyText
+        label.font = .systemFont(ofSize: 13)
+        label.numberOfLines = 2
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.8
+        stack.addArrangedSubview(label)
+        label.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor, constant: -8).isActive = true
+    }
+
     // MARK: - Quick settings strip
 
     @objc private func logoTapped() {
@@ -165,19 +181,19 @@ final class SuggestionBarView: UIView {
         displayedHighlight = nil
         displayedQuote = nil
         clearStack()
-        stack.addArrangedSubview(makeSettingChip("Roman → ខ្មែរ", isOn: SharedStore.romanCorrectionEnabled) {
+        stack.addArrangedSubview(makeSettingChip(SharedStore.localized("Roman → ខ្មែរ"), isOn: SharedStore.romanCorrectionEnabled) {
             SharedStore.romanCorrectionEnabled.toggle()
         })
         stack.addArrangedSubview(makeSeparator())
-        stack.addArrangedSubview(makeSettingChip("Space → ខ្មែរ", isOn: SharedStore.romanAutoCommitEnabled) {
+        stack.addArrangedSubview(makeSettingChip(SharedStore.localized("Space → ខ្មែរ"), isOn: SharedStore.romanAutoCommitEnabled) {
             SharedStore.romanAutoCommitEnabled.toggle()
         })
         stack.addArrangedSubview(makeSeparator())
-        stack.addArrangedSubview(makeSettingChip("English", isOn: SharedStore.englishCorrectionEnabled) {
+        stack.addArrangedSubview(makeSettingChip(SharedStore.localized("English"), isOn: SharedStore.englishCorrectionEnabled) {
             SharedStore.englishCorrectionEnabled.toggle()
         })
         stack.addArrangedSubview(makeSeparator())
-        stack.addArrangedSubview(makeSettingChip("Auto-Correct", isOn: SharedStore.autoCorrectionEnabled) {
+        stack.addArrangedSubview(makeSettingChip(SharedStore.localized("Auto-Correct"), isOn: SharedStore.autoCorrectionEnabled) {
             SharedStore.autoCorrectionEnabled.toggle()
         })
     }
@@ -237,7 +253,7 @@ final class SuggestionBarView: UIView {
         config.imagePadding = 10
         config.titleAlignment = .leading
         config.titlePadding = 0
-        config.attributedTitle = AttributedString(isLink ? "Link" : "Text", attributes: AttributeContainer([
+        config.attributedTitle = AttributedString(SharedStore.localized(isLink ? "Link" : "Text"), attributes: AttributeContainer([
             .font: UIFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: theme.keyText]))
         config.attributedSubtitle = AttributedString("Paste from clipboard", attributes: AttributeContainer([
             .font: UIFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: theme.subLabelText]))
@@ -262,7 +278,7 @@ final class SuggestionBarView: UIView {
         button.layer.shadowOpacity = theme.isDark ? 0 : 0.12
         button.layer.shadowRadius = 3
         button.layer.shadowOffset = CGSize(width: 0, height: 1)
-        button.accessibilityLabel = "Paste"
+        button.accessibilityLabel = SharedStore.localized("Paste")
         button.translatesAutoresizingMaskIntoConstraints = false
 
         let container = UIView()

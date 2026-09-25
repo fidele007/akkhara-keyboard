@@ -12,7 +12,8 @@ struct AkkharaKeyboardApp: App {
     /// "en" / "km" force the app UI language; defaults to Khmer. A stray
     /// "system" value left over from an older app version still falls back
     /// to the device locale rather than an invalid Locale identifier.
-    @AppStorage("appLanguage") private var appLanguage = "km"
+    @AppStorage("appLanguage", store: SharedStore.defaults)
+    private var appLanguage = UserDefaults.standard.string(forKey: "appLanguage") ?? "km"
 
     var body: some Scene {
         WindowGroup {

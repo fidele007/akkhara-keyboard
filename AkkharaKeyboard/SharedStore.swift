@@ -145,6 +145,26 @@ enum SharedStore {
         }
     }
     private static let keyboardFontKey = "key_keyboard_font"
+
+    /// The layout (Khmer or English) the keyboard last showed, restored the
+    /// next time it opens.
+    static var keyboardLanguageRaw: String {
+        get { defaults?.string(forKey: keyboardLanguageKey) ?? "khmer" }
+        set { defaults?.set(newValue, forKey: keyboardLanguageKey) }
+    }
+    private static let keyboardLanguageKey = "key_keyboard_language"
+
+    /// The app UI language ("en" / "km"), shared so the keyboard's own
+    /// labels follow it (iOS has no Khmer system language to follow).
+    static var appLanguage: String {
+        defaults?.string(forKey: "appLanguage") ?? "km"
+    }
+
+    /// `key` translated into `appLanguage` from this target's string catalog.
+    static func localized(_ key: String) -> String {
+        let bundle = Bundle.main.path(forResource: appLanguage, ofType: "lproj").flatMap(Bundle.init(path:)) ?? .main
+        return bundle.localizedString(forKey: key, value: key, table: nil)
+    }
     /// Layouts the user made or imported, in the order they were added.
     static var customLayouts: [KhmerLayout] {
         get {

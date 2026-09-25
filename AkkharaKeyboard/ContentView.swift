@@ -9,7 +9,8 @@
 import SwiftUI
 
 struct ContentView: View {
-    @AppStorage("appLanguage") private var appLanguage = "km"
+    @AppStorage("appLanguage", store: SharedStore.defaults)
+    private var appLanguage = UserDefaults.standard.string(forKey: "appLanguage") ?? "km"
     @State private var tryOutText: String = ""
     @State private var romanEnabled = SharedStore.romanCorrectionEnabled
     @State private var romanAutoCommit = SharedStore.romanAutoCommitEnabled
@@ -35,7 +36,17 @@ struct ContentView: View {
                 }
 
                 Section("Enable the keyboard") {
-                    stepRow(1, "Open Settings › General › Keyboard › Keyboards.")
+                    Button {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            UIApplication.shared.open(url)
+                        }
+                    } label: {
+                        HStack {
+                            stepRow(1, "Open Settings › General › Keyboard › Keyboards.")
+                            Spacer()
+                            Image(systemName: "arrow.up.forward.app")
+                        }
+                    }
                     stepRow(2, "Tap “Add New Keyboard…” and choose Akkhara.")
                     stepRow(3, "In any app, tap the 🌐 globe key to switch to Akkhara.")
                 }
