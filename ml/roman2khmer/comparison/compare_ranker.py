@@ -31,8 +31,17 @@ Results, 2026-09-23 (--n 2000; top-1/top-2 %, auto-commit coverage/precision %):
 The model behind the dictionary changes nothing measurable; "commit typo"
 is how often Space would silently commit a word for a mistyped input.
 
-Usage: python -m comparison.compare_ranker [--tune] [--n N]
-       (needs `pip install ai-edge-litert rapidfuzz`)
+Results, 2026-09-24, after adding the spelling model's generated spellings
+(spelling/g2p.py --eval, which never saw the `unseen` spellings) -- the
+keyboard now ships "dictionary + spellings" and no CoreML model:
+
+                          full       prefix     typo       unseen     commit full  commit typo
+  dictionary              99.0/99.5  83.6/91.5  92.0/96.9  62.9/69.6  97.5/99.9     0.8/ 0.0
+  dictionary + spellings  99.0/99.5  83.6/91.6  92.0/96.9  81.5/85.1  97.5/99.9     0.8/ 0.0
+
+Usage: python -m spelling.g2p --eval   (once, first)
+       python -m comparison.compare_ranker [--tune] [--n N] [--no-model]
+       (needs `pip install rapidfuzz`, plus ai-edge-litert unless --no-model)
 """
 
 import argparse
@@ -41,6 +50,8 @@ import random
 import sqlite3
 import sys
 from pathlib import Path
+
+from collections import defaultdict
 
 import numpy as np
 from rapidfuzz import process
@@ -53,6 +64,7 @@ from data.export_dataset import load_words, split_examples
 from data.typo import apply_typo
 
 DIST = config.ROOT / "dist"
+SPELLINGS_EVAL = config.ARTIFACTS_DIR / "spelling_variants_eval.json"   # python -m spelling.g2p --eval
 
 
 class Model:
@@ -105,11 +117,12 @@ class Model:
         return out, safe
 
 
-def fuzzy(d, typed):
+def fuzzy(d, typed, romans=None):
     tol = dr.tolerance(typed)
     # Plain Levenshtein never exceeds the keyboard-aware distance, so it's a
     # safe prefilter.
-    hits = process.extract(typed, d.romans, scorer=Levenshtein.distance,
+    hits = process.extract(typed, d.romans if romans is None else romans,
+                           scorer=Levenshtein.distance,
                            score_cutoff=tol, limit=None)
     out = []
     for roman, _, _ in hits:
@@ -119,8 +132,10 @@ def fuzzy(d, typed):
     return out
 
 
-def dictionary_system(d, typed, prev_one, prev_two, model=None):
-    ranked = dr.rank(d, typed, prev_one, prev_two, fuzzy(d, typed), limit=None)
+def dictionary_system(d, typed, prev_one, prev_two, model=None, spellings=False):
+    generated = fuzzy(d, typed, d.generated_romans) if spellings else ()
+    ranked = dr.rank(d, typed, prev_one, prev_two, fuzzy(d, typed), limit=None,
+                     generated_matches=generated)
     words = [w for w, _, _ in ranked[:6]]
     safe = dr.safe_auto_commit(ranked)
     if len(words) < 6 and model is not None:
@@ -216,33 +231,48 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--n", type=int, default=3000)
     parser.add_argument("--tune", action="store_true")
+    parser.add_argument("--no-model", action="store_true")
     args = parser.parse_args()
 
-    d = dr.Dictionary()
+    # The spelling model trained without the `unseen` spellings, so it can't
+    # have memorized them.
+    d = dr.Dictionary(spellings_path=SPELLINGS_EVAL)
     meta = words_metadata(d)
 
     if args.tune:
         samples = build_samples(d, args.n, seed=7, words_meta=meta)
+        # Fuzzy matches don't depend on the weights: search once per sample.
+        prepared = []
+        for p1, p2, word, roman, cond, typed in samples:
+            q = d.without(roman, word) if cond == "unseen" else d
+            prepared.append((q, typed, p1, p2, word, cond, fuzzy(q, typed), fuzzy(q, typed, q.generated_romans)))
         best = None
-        for fw in (0.005, 0.01, 0.02, 0.05, 0.1):
-            for pw in (0.05, 0.1, 0.15, 0.25, 0.4):
-                dr.FUZZY_WEIGHT_PER_EDIT, dr.PREFIX_WEIGHT = fw, pw
-                stats = evaluate(d, samples, {"dict": lambda *a: dictionary_system(*a)})
-                # Equal weight on the four conditions' top-2 (what the bar shows).
-                score = sum(stats[("dict", c)][2] / stats[("dict", c)][0]
-                            for c in ("full", "prefix", "typo", "unseen"))
-                print(f"fuzzy={fw:<6} prefix={pw:<5} score={score:.4f}")
-                if best is None or score > best[0]:
-                    best = (score, fw, pw)
+        for fw in (0.02, 0.05, 0.1):
+            for pw in (0.05, 0.1, 0.15):
+                for gw in (0.01, 0.03, 0.1, 0.3):
+                    dr.FUZZY_WEIGHT_PER_EDIT, dr.PREFIX_WEIGHT, dr.GENERATED_WEIGHT = fw, pw, gw
+                    hits = defaultdict(lambda: [0, 0])
+                    for q, typed, p1, p2, word, cond, fz, gz in prepared:
+                        ranked = dr.rank(q, typed, p1, p2, fz, limit=2, generated_matches=gz)
+                        hits[cond][0] += 1
+                        hits[cond][1] += word in [w for w, _, _ in ranked]
+                    # Equal weight on the four conditions' top-2 (what the bar shows).
+                    score = sum(t / n for n, t in hits.values())
+                    print(f"fuzzy={fw:<6} prefix={pw:<5} generated={gw:<5} score={score:.4f}  "
+                          + " ".join(f"{c}={100 * t / n:.1f}" for c, (n, t) in hits.items()), flush=True)
+                    if best is None or score > best[0]:
+                        best = (score, fw, pw, gw)
         print("best:", best)
         return
 
-    model = Model()
     systems = {
-        "shipped (model)": lambda d_, t, p1, p2: model.shipped(t, p2, t in d_.roman_to_words),
         "dictionary": lambda d_, t, p1, p2: dictionary_system(d_, t, p1, p2),
-        "dictionary + model": lambda d_, t, p1, p2: dictionary_system(d_, t, p1, p2, model),
+        "dictionary + spellings": lambda d_, t, p1, p2: dictionary_system(d_, t, p1, p2, spellings=True),
     }
+    if not args.no_model:
+        model = Model()
+        systems["shipped (model)"] = lambda d_, t, p1, p2: model.shipped(t, p2, t in d_.roman_to_words)
+        systems["dictionary + model"] = lambda d_, t, p1, p2: dictionary_system(d_, t, p1, p2, model)
     samples = build_samples(d, args.n, seed=2026, words_meta=meta)
     report(evaluate(d, samples, systems), systems)
 

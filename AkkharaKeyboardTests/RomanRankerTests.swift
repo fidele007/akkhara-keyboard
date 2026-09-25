@@ -68,10 +68,21 @@ final class RomanRankerTests: XCTestCase {
         XCTAssertEqual(ranked.map(\.word), ["ក៏", "ការ"])
     }
 
+    func testGeneratedSpellingReachesItsWordButNeverAutoCommits() {
+        let ranker = RomanRanker(entries: [(roman: "chea", word: "ជា")],
+                                 generated: [(roman: "jea", word: "ជា", probability: 0.05)],
+                                 counts: ["ជា": 131865])
+        let ranked = ranker.rank("jea", fuzzy: [("jea", 0)], prevOne: "<s>", prevTwo: "<s>",
+                                 counts: noCounts, limit: nil)
+        XCTAssertEqual(ranked.map(\.word), ["ជា"])
+        XCTAssertEqual(ranked.first?.match, .fuzzy)
+        XCTAssertFalse(RomanRanker.isSafeAutoCommit(ranked))
+    }
+
     // MARK: - Shipped dictionary
 
     /// Common words whose romanisation another (rare) word shares. The
-    /// Roman2Khmer model got every one of these wrong at a sentence start
+    /// retired Roman2Khmer model got every one of these wrong at a sentence start
     /// (e.g. "tov" → ត្រូវ, តួយ៉ាង), which is what prompted RomanRanker.
     func testCommonSharedSpellingsOverTheShippedDictionary() throws {
         let path = URL(fileURLWithPath: #filePath)

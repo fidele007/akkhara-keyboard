@@ -9,9 +9,9 @@
 //
 //  Roman→Khmer suggestions come from RomanRanker: exact, fuzzy (the roman
 //  BK-tree, Android's bkRM, built from the unigram `other` column) and prefix
-//  matches over every romanisation in the dictionary, ranked by n-gram
-//  context. The Roman2Khmer CoreML model only fills slots the dictionary
-//  leaves empty. Until the trees are ready, `correct` falls back to an exact
+//  matches over every romanisation in the dictionary, plus the likely
+//  unstored spellings in RomanSpellings.tsv, ranked by n-gram context.
+//  Until the trees are ready, `correct` falls back to an exact
 //  roman-prefix lookup so the bar is never silently empty.
 //
 
@@ -43,10 +43,6 @@ final class AkkharaCorrector {
     /// queue while finished builds are swapped in from the main thread.
     private let stateLock = NSLock()
     private var treeSet: TreeSet?
-    /// Roman→Khmer CoreML model; fills suggestion slots RomanRanker leaves
-    /// empty. Loaded once with the first tree build, nil if its resources
-    /// are missing.
-    private var roman2khmer: Roman2KhmerModel?
 
     /// Splits spaceless Khmer runs into words; built with the trees, nil until then.
     var segmenter: KhmerSegmenter? {
@@ -134,14 +130,25 @@ final class AkkharaCorrector {
                 english.add(word, other: "")
                 if !other.isEmpty { special[word] = other }
             }
-            let romanRanker = RomanRanker(entries: romanEntries, counts: khmerCounts)
+            // Likely spellings nobody stored (ml/roman2khmer/spelling/g2p.py):
+            // "roman<TAB>word<TAB>P(roman | word)" per line. They join the
+            // roman tree so typos of them are found too.
+            var generated: [(roman: String, word: String, probability: Double)] = []
+            if let url = Bundle.main.url(forResource: "RomanSpellings", withExtension: "tsv"),
+               let text = try? String(contentsOf: url, encoding: .utf8) {
+                for line in text.split(separator: "\n") {
+                    let fields = line.split(separator: "\t")
+                    guard fields.count == 3, let probability = Double(fields[2]) else { continue }
+                    let spelling = String(fields[0]), word = String(fields[1])
+                    roman.add(spelling, other: word)
+                    generated.append((spelling, word, probability))
+                }
+            }
+            let romanRanker = RomanRanker(entries: romanEntries, generated: generated,
+                                          counts: khmerCounts)
             let segmenter = KhmerSegmenter(counts: khmerCounts,
                                            maxWordScalars: maxWordScalars,
                                            ml: MLWordSegmenter())
-            self.stateLock.lock()
-            let needsRoman2Khmer = self.roman2khmer == nil
-            self.stateLock.unlock()
-            let roman2khmer = needsRoman2Khmer ? Roman2KhmerModel() : nil
             DispatchQueue.main.async {
                 let set = TreeSet(khmer: khmer, english: english, roman: roman,
                                   romanRanker: romanRanker,
@@ -149,7 +156,6 @@ final class AkkharaCorrector {
                                   customRoman: customRoman)
                 self.stateLock.lock()
                 self.treeSet = set
-                if let roman2khmer { self.roman2khmer = roman2khmer }
                 self.stateLock.unlock()
                 self.builtMappingsVersion = mappingsVersion
                 self.building = false
@@ -196,8 +202,7 @@ final class AkkharaCorrector {
             // (Android's KEY_RM_CORRECTION_MODE / KEY_EN_CORRECTION_MODE).
             //
             // Roman→Khmer: the user's custom mapping, then RomanRanker's
-            // dictionary ranking, then the Roman2Khmer model for any slots
-            // still empty.
+            // dictionary ranking.
             let lower = word.lowercased()
             var romanOut: [String] = []
             if SharedStore.romanCorrectionEnabled {
@@ -207,17 +212,6 @@ final class AkkharaCorrector {
                                            isStartSentence: isStartSentence)
                 where !romanOut.contains(candidate.word) {
                     romanOut.append(candidate.word)
-                }
-                stateLock.lock()
-                let roman2khmer = self.roman2khmer
-                stateLock.unlock()
-                if romanOut.count < Self.romanLimit, let roman2khmer {
-                    for candidate in roman2khmer.suggestions(for: lower, prevWord: prevTwo,
-                                                             isStartSentence: isStartSentence,
-                                                             limit: Self.romanLimit)
-                    where !romanOut.contains(candidate) && romanOut.count < Self.romanLimit {
-                        romanOut.append(candidate)
-                    }
                 }
             }
             if isCancelled() { return [] }

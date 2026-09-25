@@ -11,14 +11,17 @@ unigram table (every Khmer word with a romanization, not just the model's
                tolerance (same Levenshtein and tolerance as AkkharaCorrector)
   * prefix  -- a romanization that starts with the input (the word is still
                being typed)
+  * generated -- exact or fuzzy match on a likely spelling nobody stored,
+               from the spelling model (spelling/g2p.py), weighted by
+               GENERATED_WEIGHT * P(roman | word)
 
 and each is scored as  channel(match) * P(word | previous two words), the
 second factor a stupid-backoff estimate from the bundled bi-/tri-gram
-counts. The CoreML model plays no part in the ranking; the keyboard only
-consults it when this produces nothing (see RomanRanker.swift).
+counts.
 """
 
 import bisect
+import json
 import sqlite3
 import sys
 from collections import defaultdict
@@ -33,6 +36,8 @@ from data.typo import QWERTY_NEIGHBORS
 # mirror any change in RomanRanker.swift.
 FUZZY_WEIGHT_PER_EDIT = 0.05
 PREFIX_WEIGHT = 0.1
+# A generated spelling (spelling/g2p.py) scores GENERATED_WEIGHT * P(roman | word).
+GENERATED_WEIGHT = 0.3
 # Stupid-backoff discount per dropped context word.
 BACKOFF = 0.4
 # How many of the most frequent prefix completions are scored per keystroke
@@ -71,7 +76,7 @@ def tolerance(text):
 
 
 class Dictionary:
-    def __init__(self, sqlite_path=config.SQLITE_PATH):
+    def __init__(self, sqlite_path=config.SQLITE_PATH, spellings_path=None):
         conn = sqlite3.connect(str(sqlite_path))
         self.unigram = {}
         self.roman_to_words = defaultdict(set)
@@ -91,6 +96,14 @@ class Dictionary:
         conn.close()
         self.total = sum(self.unigram.values())
         self.romans = sorted(self.roman_to_words)
+        # Generated spellings (spelling/g2p.py): roman -> {word: P(roman | word)}.
+        # One that's also stored scores as stored (candidates keeps the max).
+        self.generated = defaultdict(dict)
+        if spellings_path:
+            for word, spellings in json.load(open(spellings_path)).items():
+                for roman, p in spellings:
+                    self.generated[roman][word] = p
+        self.generated_romans = sorted(self.generated)
 
     def without(self, roman, word):
         """A copy of the roman index with one (roman, word) pairing removed --
@@ -121,9 +134,10 @@ class Dictionary:
         return BACKOFF * BACKOFF * self.unigram.get(word, 0) / self.total
 
 
-def candidates(d, typed, fuzzy_matches):
+def candidates(d, typed, fuzzy_matches, generated_matches=()):
     """{word: channel weight} for `typed`. `fuzzy_matches` is
-    [(roman, distance)] within tolerance (distance 0 = exact)."""
+    [(roman, distance)] within tolerance (distance 0 = exact), over the
+    stored romanizations; `generated_matches` the same over d.generated."""
     out = {}
 
     def offer(word, weight):
@@ -134,6 +148,9 @@ def candidates(d, typed, fuzzy_matches):
         weight = 1.0 if dist == 0 else FUZZY_WEIGHT_PER_EDIT ** dist
         for word in d.roman_to_words.get(roman, ()):
             offer(word, weight)
+    for roman, dist in generated_matches:
+        for word, p in d.generated[roman].items():
+            offer(word, GENERATED_WEIGHT * p * FUZZY_WEIGHT_PER_EDIT ** dist)
 
     # Prefix completions, most frequent first.
     lo = bisect.bisect_left(d.romans, typed)
@@ -147,10 +164,10 @@ def candidates(d, typed, fuzzy_matches):
     return out
 
 
-def rank(d, typed, prev_one, prev_two, fuzzy_matches, limit=6):
+def rank(d, typed, prev_one, prev_two, fuzzy_matches, limit=6, generated_matches=()):
     """Returns [(word, score, channel)] best first."""
     scored = []
-    for word, channel in candidates(d, typed, fuzzy_matches).items():
+    for word, channel in candidates(d, typed, fuzzy_matches, generated_matches).items():
         scored.append((word, channel * d.lm(word, prev_one, prev_two), channel))
     scored.sort(key=lambda s: (-s[1], -d.unigram.get(s[0], 0), s[0]))
     return scored if limit is None else scored[:limit]

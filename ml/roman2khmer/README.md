@@ -1,5 +1,15 @@
 # roman2khmer
 
+> **What the keyboard ships today** is the dictionary-first ranker
+> (`comparison/dictionary_ranker.py`, mirrored by `AkkharaKit/RomanRanker.swift`)
+> plus the spelling model's generated spellings: `python -m spelling.g2p`
+> learns how Khmer letters get romanized (a joint-sequence n-gram) and writes
+> the likely spellings nobody stored to
+> `AkkharaKeyboardExtension/RomanSpellings.tsv`. Re-run it whenever
+> `akkhara.sqlite` changes. `comparison/compare_ranker.py` has the numbers.
+> The CoreML classifier below is retired: behind the dictionary it changed
+> nothing measurable.
+
 Trains a small on-device model that predicts a Khmer word from romanized
 (English-letter) input, as a machine-learned alternative/complement to the
 BK-tree fuzzy matcher in `AkkharaKeyboardExtension/AkkharaCorrector.swift`.
