@@ -17,6 +17,8 @@ struct CustomMappingsView: View {
     @State private var exportURL: URL?
     @State private var isImporting = false
     @State private var importError: String?
+    /// The mapping loaded into the form for editing (nil when adding).
+    @State private var editing: CustomMapping?
 
     /// Khmer field: Khmer block scalars only (plus ? ! and zero-width space),
     /// matching the Android RomanDialog validation.
@@ -36,7 +38,7 @@ struct CustomMappingsView: View {
 
     private var isDuplicate: Bool {
         let roman = romanText.lowercased()
-        return mappings.contains { $0.khmer == khmerText && $0.roman == roman }
+        return mappings.contains { $0 != editing && $0.khmer == khmerText && $0.roman == roman }
     }
 
     var body: some View {
@@ -47,13 +49,20 @@ struct CustomMappingsView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                 Button {
-                    addMapping()
+                    saveMapping()
                 } label: {
-                    Label("Add mapping", systemImage: "plus.circle.fill")
+                    if editing == nil {
+                        Label("Add mapping", systemImage: "plus.circle.fill")
+                    } else {
+                        Label("Save changes", systemImage: "checkmark.circle.fill")
+                    }
                 }
                 .disabled(!khmerValid || !romanValid || isDuplicate)
+                if editing != nil {
+                    Button("Cancel", role: .cancel, action: clearForm)
+                }
             } header: {
-                Text("New mapping")
+                Text(editing == nil ? "New mapping" : "Edit mapping")
             } footer: {
                 Text("Type the romanization on the English keyboard to get the Khmer word as a suggestion. Changes apply the next time the keyboard opens.")
             }
@@ -61,13 +70,21 @@ struct CustomMappingsView: View {
             if !mappings.isEmpty {
                 Section("My mappings") {
                     ForEach(mappings.reversed()) { mapping in
-                        HStack {
-                            Text(mapping.khmer)
-                            Spacer()
-                            Text(mapping.roman)
-                                .foregroundStyle(.secondary)
-                                .font(.callout.monospaced())
+                        Button {
+                            editing = mapping
+                            khmerText = mapping.khmer
+                            romanText = mapping.roman
+                        } label: {
+                            HStack {
+                                Text(mapping.khmer)
+                                Spacer()
+                                Text(mapping.roman)
+                                    .foregroundStyle(.secondary)
+                                    .font(.callout.monospaced())
+                            }
                         }
+                        .tint(.primary)
+                        .listRowBackground(mapping == editing ? Color.accentColor.opacity(0.15) : nil)
                     }
                     .onDelete(perform: deleteReversed)
                 }
@@ -103,9 +120,20 @@ struct CustomMappingsView: View {
         }
     }
 
-    private func addMapping() {
-        mappings.append(CustomMapping(khmer: khmerText, roman: romanText.lowercased()))
+    /// Adds a new mapping, or replaces the one being edited in place.
+    private func saveMapping() {
+        let mapping = CustomMapping(khmer: khmerText, roman: romanText.lowercased())
+        if let editing, let index = mappings.firstIndex(of: editing) {
+            mappings[index] = mapping
+        } else {
+            mappings.append(mapping)
+        }
         SharedStore.customMappings = mappings
+        clearForm()
+    }
+
+    private func clearForm() {
+        editing = nil
         khmerText = ""
         romanText = ""
     }
@@ -142,6 +170,7 @@ struct CustomMappingsView: View {
     private func deleteReversed(at offsets: IndexSet) {
         let count = mappings.count
         let original = IndexSet(offsets.map { count - 1 - $0 })
+        if let editing, original.contains(where: { mappings[$0] == editing }) { clearForm() }
         mappings.remove(atOffsets: original)
         SharedStore.customMappings = mappings
     }
