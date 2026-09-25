@@ -582,12 +582,15 @@ extension KeyboardViewController: KeyButtonDelegate {
     /// Decode a finished swipe and commit its best word, with the runners-up
     /// left in the suggestion bar so one tap corrects it.
     func keyButton(_ button: KeyButton, didSwipe path: [CGPoint]) {
+        // The swipe already retracted the key it started on; when no word
+        // comes out, type that key rather than silently losing it.
+        let typeStartKey = { [weak self] in self?.handle(action: button.key.action) }
         guard page == .normal,
               let lexicon = SwipeEngine.shared.lexicon(for: language),
               let keyboardView,
               // A lexicon built for another layout would index the wrong keys.
               keyboardView.characterKeyCentres().count == lexicon.keyCount
-        else { return }
+        else { typeStartKey(); return }
 
         suggestionBar.pasteOffer = nil
         UIDevice.current.playInputClick()
@@ -610,7 +613,7 @@ extension KeyboardViewController: KeyButtonDelegate {
                                           lang: langCode).values.first ?? 0
             }
             DispatchQueue.main.async {
-                guard let top = words.first else { return }
+                guard let top = words.first else { typeStartKey(); return }
                 // A swipe always produces a NEW word rather than replacing the
                 // one being composed, which is exactly what the next-word
                 // branch of commit(suggestion:) does — including the

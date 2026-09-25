@@ -45,6 +45,14 @@ final class SwipeGestureTests: XCTestCase {
         XCTAssertTrue(promote(dx: 2, dy: 40, hasSubLabel: false))
     }
 
+    func testTapRollingJustOffTheKeyEdgeIsNotASwipe() {
+        // Touched 2pt from the right edge, rolled 5pt: outside the key, but a
+        // tap on the system keyboard.
+        let nearEdge = CGPoint(x: 34, y: 24)
+        XCTAssertFalse(Key.shouldPromoteToSwipe(point: CGPoint(x: 39, y: 25), start: nearEdge,
+                                                bounds: bounds, hasSubLabel: false))
+    }
+
     func testFastFlickOvershootingTheKeyStaysAFlick() {
         // A quick flick often reports its first move a full key height away,
         // or leaves a key touched near its edge before the flick threshold.

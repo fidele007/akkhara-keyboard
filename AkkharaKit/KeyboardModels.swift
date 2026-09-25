@@ -92,11 +92,17 @@ extension Key {
     /// (and often reports its first move already past it), so one row was too
     /// little. A key with no sub-label has no flick to protect, so any exit
     /// swipes.
+    ///
+    /// Leaving the bounds alone is not enough: a tap near a key's edge that
+    /// rolls a few points over the gap is still a tap on the system keyboard,
+    /// and promoting it retracted the letter mid-typing. So the finger must
+    /// also have travelled at least a key's width.
     static func shouldPromoteToSwipe(point: CGPoint, start: CGPoint,
                                      bounds: CGRect, hasSubLabel: Bool) -> Bool {
-        guard !bounds.contains(point) else { return false }
-        guard hasSubLabel else { return true }
         let dx = point.x - start.x, dy = point.y - start.y
+        guard !bounds.contains(point),
+              hypot(dx, dy) >= min(bounds.width, bounds.height) else { return false }
+        guard hasSubLabel else { return true }
         return abs(dx) >= abs(dy) || abs(dy) > bounds.height * 2
     }
 }
