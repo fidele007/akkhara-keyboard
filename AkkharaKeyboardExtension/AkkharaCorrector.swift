@@ -280,8 +280,8 @@ final class AkkharaCorrector {
                             tolerance: tolerance, prevOne: prevOne, prevTwo: prevTwo,
                             isStartSentence: isStartSentence, specialCases: trees.specialCases)
                 : []
-            // English leads once the sentence reads as English.
-            return isEnglishContext(prevOne: prevOne, prevTwo: prevTwo)
+            // English leads once the sentence is being kept in Latin.
+            return TypingRules.isLatinContext(previous: [prevOne, prevTwo])
                 ? interleave(englishOut, romanOut) : interleave(romanOut, englishOut)
         }
     }

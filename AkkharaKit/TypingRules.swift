@@ -51,6 +51,18 @@ enum TypingRules {
     }
 
     /// Whether the words before the cursor (up to two, within the sentence)
+    /// are written in Latin letters, so the user is keeping this sentence in
+    /// Latin script: space then stops converting roman words to Khmer. Words
+    /// without letters (numbers) don't count either way; any Khmer script, or
+    /// no words at all, means no.
+    static func isLatinContext(previous words: [String]) -> Bool {
+        let words = words.filter { $0.contains(where: \.isLetter) }
+        return !words.isEmpty && !words.contains { word in
+            word.unicodeScalars.contains { (0x1780...0x17FF).contains($0.value) || (0x19E0...0x19FF).contains($0.value) }
+        }
+    }
+
+    /// Whether the words before the cursor (up to two, within the sentence)
     /// read as English rather than roman Khmer, so the Latin layout should
     /// put English ahead of roman→Khmer. Every word must be an English word
     /// the dictionary knows; one that is also a roman spelling (mean → មាន,

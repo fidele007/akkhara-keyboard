@@ -54,4 +54,13 @@ final class TypingRulesTests: XCTestCase {
         XCTAssertFalse(english(["you", "ខ្ញុំ"]))
     }
 
+    func testLatinContextNeedsLatinWordsOnly() {
+        XCTAssertTrue(TypingRules.isLatinContext(previous: ["knhom", "tov"]))
+        XCTAssertTrue(TypingRules.isLatinContext(previous: ["", "Hi,"]))
+        XCTAssertTrue(TypingRules.isLatinContext(previous: ["at", "5"]))
+        XCTAssertFalse(TypingRules.isLatinContext(previous: ["", ""]))
+        XCTAssertFalse(TypingRules.isLatinContext(previous: ["", "5"]))
+        XCTAssertFalse(TypingRules.isLatinContext(previous: ["ខ្ញុំ", "tov"]))
+        XCTAssertTrue(TypingRules.isLatinContext(previous: ["café", "ok"]))
+    }
 }
