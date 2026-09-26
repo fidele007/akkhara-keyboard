@@ -626,7 +626,7 @@ class KeyboardViewController: UIInputViewController {
 
     /// Whether `character` ends a word run: whitespace, punctuation, a
     /// symbol, or a zero-width space.
-    static func isBoundary(_ character: Character) -> Bool {
+    nonisolated static func isBoundary(_ character: Character) -> Bool {
         character.isWhitespace || character.isPunctuation || character.isSymbol
             || character == zeroWidthSpace
     }
