@@ -45,6 +45,16 @@
         }
       }
     },
+    "After you copy text, tap Paste in the suggestion bar. This needs Full Access." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បន្ទាប់ពីអ្នកចម្លងអត្ថបទ ចុច បិទភ្ជាប់ នៅលើរបារណែនាំ។ មុខងារនេះត្រូវការ Full Access។"
+          }
+        }
+      }
+    },
     "Akkhara" : {
       "localizations" : {
         "km" : {
@@ -185,12 +195,52 @@
         }
       }
     },
+    "Hold or slide the space bar to move the cursor." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចុចឱ្យជាប់ ឬអូសលើរបារដកឃ្លា ដើម្បីផ្លាស់ទីទស្សន៍ទ្រនិច។"
+          }
+        }
+      }
+    },
     "Learning" : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ការរៀន"
+          }
+        }
+      }
+    },
+    "On the English keyboard, type a Khmer word in Latin letters to get it in Khmer script." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "នៅលើក្ដារចុចអង់គ្លេស វាយពាក្យខ្មែរជាអក្សរឡាតាំង ដើម្បីទទួលបានវាជាអក្សរខ្មែរ។"
+          }
+        }
+      }
+    },
+    "Search emoji by their English names in the emoji panel." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ស្វែងរកអេម៉ូជិតាមឈ្មោះភាសាអង់គ្លេសរបស់វា នៅក្នុងផ្ទាំងអេម៉ូជិ។"
+          }
+        }
+      }
+    },
+    "Tap the Akkhara logo in the suggestion bar for quick settings." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចុចនិមិត្តសញ្ញាអក្ខរនៅលើរបារណែនាំ ដើម្បីបើកការកំណត់រហ័ស។"
           }
         }
       }

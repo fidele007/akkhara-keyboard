@@ -162,24 +162,17 @@ struct ContentView: View {
                     Text("“Learn from my typing” ranks the Khmer words you use higher in suggestions, and saves the roman spellings you pick for Khmer words to your custom dictionary. What it learns stays on this device. “Forget learned words” keeps saved spellings; delete those in the custom dictionary.")
                 }
 
-                Section {
-                    NavigationLink {
-                        PrivacyPolicyView()
-                    } label: {
-                        Label("Privacy policy", systemImage: "lock.doc")
-                    }
-                } header: {
-                    Text("Privacy")
-                } footer: {
-                    Text("Akkhara runs entirely on your device. Nothing you type is sent anywhere.")
-                }
-
                 Section("Tips") {
-                    Label("Long-press a key to insert its secondary symbol.", systemImage: "hand.tap")
-                    Label("Flick a Khmer consonant down to type its subscript, such as ្រ.", systemImage: "arrow.down")
-                    Label("Double-tap ⇧ on the English keyboard for Caps Lock.", systemImage: "capslock")
                     Label("Tap ⇄ to switch between Khmer and English.", systemImage: "arrow.left.arrow.right")
                     Label("Tap ១២៣ / ?123 for symbols and numbers.", systemImage: "number")
+                    Label("Long-press a key to insert its secondary symbol.", systemImage: "hand.tap")
+                    Label("Flick a Khmer consonant down to type its subscript, such as ្រ.", systemImage: "arrow.down")
+                    Label("On the English keyboard, type a Khmer word in Latin letters to get it in Khmer script.", systemImage: "character.bubble")
+                    Label("Hold or slide the space bar to move the cursor.", systemImage: "character.cursor.ibeam")
+                    Label("Double-tap ⇧ on the English keyboard for Caps Lock.", systemImage: "capslock")
+                    Label("Tap the Akkhara logo in the suggestion bar for quick settings.", systemImage: "switch.2")
+                    Label("Search emoji by their English names in the emoji panel.", systemImage: "magnifyingglass")
+                    Label("After you copy text, tap Paste in the suggestion bar. This needs Full Access.", systemImage: "doc.on.clipboard")
                 }
 
                 Section {
@@ -190,6 +183,18 @@ struct ContentView: View {
                     Text("Based on")
                 } footer: {
                     Text("Akkhara is a fork of Khmerlang Keyboard, licensed under GPL-3.0, and uses its suggestion engine unmodified.")
+                }
+
+                Section {
+                    NavigationLink {
+                        PrivacyPolicyView()
+                    } label: {
+                        Label("Privacy policy", systemImage: "lock.doc")
+                    }
+                } header: {
+                    Text("Privacy")
+                } footer: {
+                    Text("Akkhara runs entirely on your device. Nothing you type is sent anywhere.")
                 }
             }
             .navigationTitle("Akkhara")
