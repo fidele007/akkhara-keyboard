@@ -21,6 +21,10 @@ final class TypingBenchmarkTests: XCTestCase {
         var predictAtSentenceStart = false
         /// A consonant's subscript (្ + consonant) is one downward flick.
         var subscriptFlick = false
+        /// Learn each word as it's typed (PersonalNgrams), like the keyboard.
+        var learn = false
+        /// Learn the whole text once before measuring: a returning user.
+        var learnedBefore = false
     }
 
     struct Result {
@@ -45,6 +49,16 @@ final class TypingBenchmarkTests: XCTestCase {
         let subscripts = run(sentences, dictionary: dictionary,
                              options: Options(predictAtSentenceStart: true, subscriptFlick: true))
         report("+ subscript flick", subscripts)
+        let learning = run(sentences, dictionary: dictionary,
+                           options: Options(predictAtSentenceStart: true, subscriptFlick: true, learn: true))
+        report("+ learning as you type", learning)
+        let returning = run(sentences, dictionary: dictionary,
+                            options: Options(predictAtSentenceStart: true, subscriptFlick: true,
+                                             learn: true, learnedBefore: true))
+        report("returning user (text learned before)", returning)
+        let learningNoOpeners = run(sentences, dictionary: dictionary,
+                                    options: Options(subscriptFlick: true, learn: true))
+        report("learning, no sentence-start predictions", learningNoOpeners)
 
         // Regression floors: measured 2026-09-26, rounded down.
         XCTAssertGreaterThan(baseline.savings, 0.30)
@@ -53,10 +67,23 @@ final class TypingBenchmarkTests: XCTestCase {
         // they don't help everyday text; learned openers do (see below).
         XCTAssertLessThanOrEqual(sentenceStart.gestures, baseline.gestures)
         XCTAssertLessThan(subscripts.gestures, sentenceStart.gestures)
+        XCTAssertLessThan(learning.gestures, subscripts.gestures)
+        XCTAssertLessThan(returning.gestures, learning.gestures)
+        XCTAssertLessThan(learning.gestures, learningNoOpeners.gestures, "learned openers pay off")
     }
 
     func run(_ sentences: [[String]], dictionary: AkkharaDictionary, options: Options) -> Result {
         let costs = Self.gestureCosts(subscriptFlick: options.subscriptFlick)
+        let personal = PersonalNgrams()
+        dictionary.personal = options.learn ? personal : nil
+        defer { dictionary.personal = nil }
+        func learn(_ sentence: [String], _ index: Int) {
+            personal.learn(sentence[index], prevOne: index >= 2 ? sentence[index - 2] : "<s>",
+                           prevTwo: index >= 1 ? sentence[index - 1] : "<s>")
+        }
+        if options.learnedBefore {
+            for sentence in sentences { sentence.indices.forEach { learn(sentence, $0) } }
+        }
         var result = Result()
         for sentence in sentences {
             for (index, word) in sentence.enumerated() {
@@ -91,6 +118,7 @@ final class TypingBenchmarkTests: XCTestCase {
                     prefix += step.text
                 }
                 result.gestures += done ? spent : typed
+                if options.learn { learn(sentence, index) }
             }
         }
         return result

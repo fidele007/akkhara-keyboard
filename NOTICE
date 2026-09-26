@@ -46,6 +46,11 @@ Modifications made in this fork
   together with the character before it on backspace.
 - A downward flick on a Khmer consonant types its subscript (្ + consonant);
   an upward flick still types the key's SHIFT character.
+- The keyboard learns from typing (AkkharaKit/PersonalNgrams.swift): Khmer
+  words the user picks or types, and the words before them, are counted
+  on-device and blended into the n-gram ranking. Upstream's rankings are
+  fixed. Khmer sentence openers are also predicted at the start of a
+  sentence, where upstream showed nothing.
 
 The rest of the suggestion engine -- the n-gram database, word
 segmentation, BK-tree fuzzy correction, and the Roman2Khmer model -- is

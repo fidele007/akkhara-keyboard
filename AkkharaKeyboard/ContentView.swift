@@ -16,6 +16,8 @@ struct ContentView: View {
     @State private var romanAutoCommit = SharedStore.romanAutoCommitEnabled
     @State private var romanLearning = SharedStore.romanLearningEnabled
     @State private var swipeEnabled = SharedStore.swipeEnabled
+    @State private var wordLearning = SharedStore.wordLearningEnabled
+    @State private var confirmForget = false
     @State private var englishEnabled = SharedStore.englishCorrectionEnabled
     @State private var autoCorrection = SharedStore.autoCorrectionEnabled
     @State private var khmerAutoCorrection = SharedStore.khmerAutoCorrectionEnabled
@@ -116,6 +118,17 @@ struct ContentView: View {
                         .onChange(of: swipeEnabled) { value in
                             SharedStore.swipeEnabled = value
                         }
+                    Toggle("Learn from my typing", isOn: $wordLearning)
+                        .onChange(of: wordLearning) { value in
+                            SharedStore.wordLearningEnabled = value
+                        }
+                    Button("Forget learned words", role: .destructive) { confirmForget = true }
+                        .confirmationDialog("Forget learned words?", isPresented: $confirmForget,
+                                            titleVisibility: .visible) {
+                            Button("Forget", role: .destructive) { SharedStore.learnedWordsResetCount += 1 }
+                        } message: {
+                            Text("The keyboard clears them the next time it opens.")
+                        }
                     NavigationLink {
                         CustomMappingsView()
                     } label: {
@@ -124,7 +137,7 @@ struct ContentView: View {
                 } header: {
                     Text("Suggestions")
                 } footer: {
-                    Text("The first three toggles control what appears when typing with Latin letters. “Space converts to Khmer” works like a pinyin keyboard: pressing space replaces the roman word you typed with the first Khmer suggestion. “Swipe typing” works on both the Khmer and English layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens.")
+                    Text("The first three toggles control what appears when typing with Latin letters. “Space converts to Khmer” works like a pinyin keyboard: pressing space replaces the roman word you typed with the first Khmer suggestion. “Swipe typing” works on both the Khmer and English layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. “Learn from my typing” ranks the Khmer words you use higher in suggestions; what it learns stays on this device. Changes apply the next time the keyboard opens.")
                 }
 
                 Section {

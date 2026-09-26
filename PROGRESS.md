@@ -22,7 +22,7 @@ The test target compiles `AkkharaKit/` + `AkkharaKeyboardTests/` only, not
 | 4 | Keystroke benchmark: replay a Khmer text through completion + next-word prediction, report keystrokes per character | done |
 | 3 | Next-word predictions at the start of a sentence (dictionary `<s> X` bigrams, filtered to the keyboard's language) | done (pays off with #1) |
 | 2 | One-gesture subscript consonants (្ + consonant) | done |
-| 1 | Learn from the user's typing: personal word and word-pair counts merged into dictionary ranking | todo |
+| 1 | Learn from the user's typing: personal word and word-pair counts merged into dictionary ranking | done |
 | 5a | Suggestion bar: best candidates in the visible slots | todo |
 | 5b | Verify tapping a prediction chains into the next prediction (after ZWSP removal) | todo |
 
@@ -63,3 +63,22 @@ The test target compiles `AkkharaKit/` + `AkkharaKeyboardTests/` only, not
   method removed: flick and long-press both go through `didSelect`.
   Benchmark: **656 → 630 gestures** (without bar 954 → 882).
   Not yet tried on a device/simulator keyboard: only unit-tested.
+- Step #1 done: `AkkharaKit/PersonalNgrams.swift` (thread-safe counts keyed
+  like the dictionary, pruned to the top half past 20k entries, keeping the
+  keys just learned). `AkkharaDictionary.personal` blends it into
+  `completions` and `nextWords` (`blend`: one learned use = half the top
+  dictionary candidate in that list) and into `counts(for:)` (fixed
+  `learnedWeight` per order, Khmer only), so the corrector, roman ranker
+  and swipe see it too. Extension: `AkkharaCorrector` loads/saves
+  `learned-words.json` in the extension's own Application Support (no Full
+  Access needed), saves every 10 learns and on `viewWillDisappear`, clears
+  when `SharedStore.learnedWordsResetCount` changes. Controller learns
+  (a) Khmer picks in `commit(suggestion:)` via `learnPick`, and (b) when a
+  space/return/punctuation ends a Khmer run (`learnFinishedRun`: dictionary
+  segments of the run, minus words already learned as picks, skipping
+  unknown chunks). Fields with autocorrection off learn nothing. App:
+  "Learn from my typing" toggle + "Forget learned words" (confirmation);
+  privacy policy (md, html, in-app) updated; km translations added.
+  Benchmark: **630 → 619 as-you-type; returning user 309 (65% saved)**;
+  learned openers now help (619 vs 627 without #3).
+  Not yet tried in a live keyboard; only unit/benchmark-tested.

@@ -124,6 +124,23 @@ enum SharedStore {
     }
     private static let subscriptFlickKey = "key_subscript_flick"
 
+    /// Learn from typing: Khmer words the user types or picks rank higher in
+    /// suggestions next time (default on). Stays on the device.
+    static var wordLearningEnabled: Bool {
+        get { defaults?.object(forKey: wordLearningKey) as? Bool ?? true }
+        set { defaults?.set(newValue, forKey: wordLearningKey) }
+    }
+    private static let wordLearningKey = "key_word_learning"
+
+    /// Bumped by the container app's "Forget learned words". The keyboard
+    /// keeps its learned words in its own container, which the app can't
+    /// reach, so it clears them when it sees a new value.
+    static var learnedWordsResetCount: Int {
+        get { defaults?.integer(forKey: learnedWordsResetKey) ?? 0 }
+        set { defaults?.set(newValue, forKey: learnedWordsResetKey) }
+    }
+    private static let learnedWordsResetKey = "key_learned_words_reset"
+
     /// User-defined romanisation → Khmer pairs, oldest first.
     static var customMappings: [CustomMapping] {
         get {

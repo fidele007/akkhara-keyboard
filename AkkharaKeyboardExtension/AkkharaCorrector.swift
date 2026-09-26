@@ -25,6 +25,13 @@ final class AkkharaCorrector {
 
     let dictionary = AkkharaDictionary()
 
+    /// The user's learned Khmer counts, blended into every dictionary query.
+    /// Kept in the extension's own container: without Full Access the
+    /// keyboard can't count on writing to the App Group.
+    let personal: PersonalNgrams
+    private var unsavedLearns = 0
+    private let saveQueue = DispatchQueue(label: "akkhara.learned-words.save", qos: .utility)
+
     /// Everything a correction pass reads, bundled so it can be swapped in
     /// atomically. Immutable once built.
     private struct TreeSet {
@@ -82,7 +89,55 @@ final class AkkharaCorrector {
     }
 
     private init() {
+        personal = Self.loadPersonal()
+        dictionary?.personal = personal
         buildTreesInBackground()
+    }
+
+    // MARK: - Learning
+
+    private static var personalURL: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("learned-words.json")
+    }
+
+    private static func loadPersonal() -> PersonalNgrams {
+        guard let url = personalURL, let data = try? Data(contentsOf: url),
+              let store = PersonalNgrams(data: data) else { return PersonalNgrams() }
+        return store
+    }
+
+    /// Count one use of the Khmer `word` after `prevOne prevTwo`, unless the
+    /// user turned learning off. Saved every 10 uses and when the keyboard
+    /// goes away. Main thread only.
+    func learnWord(_ word: String, prevOne: String, prevTwo: String) {
+        guard SharedStore.wordLearningEnabled else { return }
+        personal.learn(word, prevOne: prevOne, prevTwo: prevTwo)
+        unsavedLearns += 1
+        if unsavedLearns >= 10 { savePersonal() }
+    }
+
+    /// Write learned counts to disk if anything changed. Main thread only.
+    func savePersonal() {
+        guard unsavedLearns > 0, let url = Self.personalURL, let data = personal.data() else { return }
+        unsavedLearns = 0
+        saveQueue.async {
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                                     withIntermediateDirectories: true)
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+
+    /// Forget everything learned when the container app's "Forget learned
+    /// words" bumped the reset counter since the keyboard last looked.
+    func resetPersonalIfRequested() {
+        let requested = SharedStore.learnedWordsResetCount
+        let appliedKey = "learnedWordsResetCount"
+        guard UserDefaults.standard.integer(forKey: appliedKey) != requested else { return }
+        UserDefaults.standard.set(requested, forKey: appliedKey)
+        personal.removeAll()
+        unsavedLearns = 1
+        savePersonal()
     }
 
     private func buildTreesInBackground() {

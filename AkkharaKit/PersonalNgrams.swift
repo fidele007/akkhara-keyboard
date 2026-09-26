@@ -1,0 +1,100 @@
+//
+//  PersonalNgrams.swift
+//  AkkharaKit
+//
+//  The user's own word, word-pair and word-triple counts, learned on-device
+//  from what they type. Keys use the dictionary's n-gram format ("word",
+//  "prev word", "prevprev prev word", with "<s>" marking a sentence start),
+//  so AkkharaDictionary can blend them into every query it answers.
+//
+//  Thread-safe: learned on the main thread, read from the suggestion queue.
+//
+
+import Foundation
+
+final class PersonalNgrams {
+
+    /// Entries kept before the least-used half is dropped.
+    static let maxEntries = 20_000
+
+    private let lock = NSLock()
+    private var counts: [String: Int]
+
+    init(counts: [String: Int] = [:]) {
+        self.counts = counts
+    }
+
+    /// Restores a store saved with `data()`; nil if the data is unreadable.
+    convenience init?(data: Data) {
+        guard let counts = try? JSONDecoder().decode([String: Int].self, from: data) else { return nil }
+        self.init(counts: counts)
+    }
+
+    func data() -> Data? {
+        lock.lock(); defer { lock.unlock() }
+        return try? JSONEncoder().encode(counts)
+    }
+
+    /// Count one use of `word` after the context words `prevOne prevTwo`
+    /// (older first, "<s>" at a sentence start, empty when unknown).
+    func learn(_ word: String, prevOne: String, prevTwo: String) {
+        guard !word.isEmpty, !word.contains(" ") else { return }
+        var keys = [word]
+        if !prevTwo.isEmpty {
+            keys.append("\(prevTwo) \(word)")
+            if !prevOne.isEmpty { keys.append("\(prevOne) \(prevTwo) \(word)") }
+        }
+        lock.lock(); defer { lock.unlock() }
+        for key in keys { counts[key, default: 0] += 1 }
+        if counts.count > Self.maxEntries { prune(keeping: keys) }
+    }
+
+    func removeAll() {
+        lock.lock(); defer { lock.unlock() }
+        counts = [:]
+    }
+
+    /// Counts for exact keys; keys never learned are absent.
+    func counts(for keys: [String]) -> [String: Int] {
+        lock.lock(); defer { lock.unlock() }
+        var out: [String: Int] = [:]
+        for key in keys {
+            if let count = counts[key] { out[key] = count }
+        }
+        return out
+    }
+
+    /// Learned words (unigrams) starting with `prefix`, other than `prefix`
+    /// itself.
+    /// ponytail: linear scan of up to `maxEntries` keys per keystroke; keep a
+    /// sorted unigram index if it ever shows up in a profile.
+    func completions(prefix: String) -> [(word: String, count: Int)] {
+        lock.lock(); defer { lock.unlock() }
+        return counts.compactMap { key, count in
+            key != prefix && key.hasPrefix(prefix) && !key.contains(" ") ? (key, count) : nil
+        }
+    }
+
+    /// Words learned right after `context` (one word for pairs, two
+    /// space-separated words for triples).
+    func continuations(of context: String) -> [(word: String, count: Int)] {
+        let prefix = context + " "
+        lock.lock(); defer { lock.unlock() }
+        return counts.compactMap { key, count in
+            guard key.hasPrefix(prefix) else { return nil }
+            let word = key.dropFirst(prefix.count)
+            return word.isEmpty || word.contains(" ") ? nil : (String(word), count)
+        }
+    }
+
+    /// Drops the least-used half, except `recent` (just learned, so still
+    /// at a low count). Caller holds the lock.
+    /// ponytail: no recency beyond that; add a last-used stamp if stale
+    /// habits linger.
+    private func prune(keeping recent: [String]) {
+        let kept = counts.sorted { $0.value > $1.value }.prefix(Self.maxEntries / 2)
+        var pruned = Dictionary(uniqueKeysWithValues: kept.map { ($0.key, $0.value) })
+        for key in recent { pruned[key] = counts[key] }
+        counts = pruned
+    }
+}

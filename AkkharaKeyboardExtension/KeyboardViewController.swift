@@ -62,6 +62,9 @@ class KeyboardViewController: UIInputViewController {
     /// True while the bar shows next-word predictions (nothing being composed):
     /// picking one must append, not replace the previous word.
     private var suggestionsAreNextWords = false
+    /// Khmer words picked from the bar since the last word boundary, so
+    /// learning the finished run doesn't count them twice.
+    private var pickedInRun: [String] = []
 
     /// The correction a space or punctuation press would apply to `word`
     /// (iOS-style auto-correction), shown highlighted in the bar with the
@@ -138,6 +141,7 @@ class KeyboardViewController: UIInputViewController {
         // The extension process survives across presentations; pick up custom
         // dictionary edits made in the container app since the trees were built.
         AkkharaCorrector.shared.refreshCustomMappingsIfNeeded()
+        AkkharaCorrector.shared.resetPersonalIfRequested()
 
         // Same for the font. The extension runs in a separate process, so the
         // App Group value must be refreshed before deciding whether to rebuild.
@@ -150,6 +154,11 @@ class KeyboardViewController: UIInputViewController {
         // An empty field gets sentence openers before the first keystroke.
         updateSuggestions()
         offerClipboardIfNew()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        AkkharaCorrector.shared.savePersonal()
     }
 
     /// Pasteboard change already offered, so one copy is offered only once.
@@ -612,13 +621,58 @@ class KeyboardViewController: UIInputViewController {
     /// The run of word characters immediately preceding the cursor (the word
     /// currently being composed), mirroring the Android composing-word buffer.
     static func trailingWord(in text: String) -> String {
-        var characters: [Character] = []
-        for character in text.reversed() {
-            if character.isWhitespace || character.isPunctuation || character.isSymbol
-                || character == zeroWidthSpace { break }
-            characters.append(character)
+        String(text.reversed().prefix { !isBoundary($0) }.reversed())
+    }
+
+    /// Whether `character` ends a word run: whitespace, punctuation, a
+    /// symbol, or a zero-width space.
+    static func isBoundary(_ character: Character) -> Bool {
+        character.isWhitespace || character.isPunctuation || character.isSymbol
+            || character == zeroWidthSpace
+    }
+
+    // MARK: - Learning
+
+    /// Fields that turn autocorrection off (codes, usernames, URLs) teach
+    /// nothing.
+    private var learnsFromTyping: Bool {
+        SharedStore.wordLearningEnabled && textDocumentProxy.autocorrectionType != .no
+    }
+
+    /// Count a Khmer word picked from the bar, in the context it goes into.
+    private func learnPick(_ word: String) {
+        guard learnsFromTyping else { return }
+        let ctx = composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "")
+        // A prediction follows the whole run; a completion replaces its end.
+        let (one, two) = suggestionsAreNextWords && !ctx.word.isEmpty
+            ? (ctx.prevTwo, ctx.word) : (ctx.prevOne, ctx.prevTwo)
+        AkkharaCorrector.shared.learnWord(word, prevOne: one, prevTwo: two)
+        pickedInRun.append(word)
+    }
+
+    /// Learn the Khmer run a space, return or punctuation mark just ended:
+    /// its dictionary words in context, less the ones already learned as
+    /// picks. Chunks no dictionary word covers (names, typos) are skipped.
+    private func learnFinishedRun() {
+        let picked = pickedInRun
+        pickedInRun = []
+        guard learnsFromTyping, let segmenter = AkkharaCorrector.shared.segmenter else { return }
+        var text = textDocumentProxy.documentContextBeforeInput ?? ""
+        while let last = text.last, Self.isBoundary(last) { text.removeLast() }
+        let run = Self.trailingWord(in: text)
+        guard !run.isEmpty, run.unicodeScalars.allSatisfy({ (0x1780...0x17FF).contains($0.value) })
+        else { return }
+        var (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: String(text.dropLast(run.count))))
+        if two.isEmpty { (one, two) = ("<s>", "<s>") } else if one.isEmpty { one = "<s>" }
+        var unlearnedPicks = picked
+        for segment in segmenter.dictionarySegments(of: run) {
+            if let index = unlearnedPicks.firstIndex(of: segment.text) {
+                unlearnedPicks.remove(at: index)
+            } else if !segment.isUnknown {
+                AkkharaCorrector.shared.learnWord(segment.text, prevOne: one, prevTwo: two)
+            }
+            (one, two) = (two, segment.text)
         }
-        return String(characters.reversed())
     }
 
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
@@ -763,6 +817,18 @@ extension KeyboardViewController: KeyButtonDelegate {
                 break
             }
         }
+
+        // A space, return or punctuation mark after Khmer text finishes a run
+        // of words; learn them once the key (and any correction) is applied.
+        let finishesRun: Bool
+        switch action {
+        case .space, .enter: finishesRun = true
+        case .character(let text): finishesRun = text.allSatisfy(Self.isBoundary)
+        default: finishesRun = false
+        }
+        let endsInKhmer = (proxy.documentContextBeforeInput ?? "").last
+            .map { !Self.isBoundary($0) && Self.containsKhmer(String($0)) } ?? false
+        defer { if finishesRun && endsInKhmer { learnFinishedRun() } }
 
         // Note: iOS does not reliably call textDidChange for edits the keyboard
         // itself makes via the proxy, so every mutating case below refreshes
@@ -1047,6 +1113,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // zero-width space before predicted words, but it cost an invisible
         // backspace and broke search; text engines segment Khmer themselves.
         let insertion = isKhmerPick ? suggestion : suggestion + " "
+        if isKhmerPick { learnPick(suggestion) }
         if suggestionsAreNextWords {
             // Next-word prediction: nothing to replace, just append.
             proxy.insertText(insertion)

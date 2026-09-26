@@ -24,6 +24,10 @@ final class AkkharaDictionary {
 
     private var db: OpaquePointer?
 
+    /// The user's learned Khmer counts, blended into every Khmer query. Set
+    /// once, before the first query.
+    var personal: PersonalNgrams?
+
     /// Opens the bundled database, or the one at `path` (tests pass the
     /// source tree's copy).
     init?(path: String? = Bundle.main.path(forResource: "akkhara", ofType: "sqlite")) {
@@ -42,15 +46,16 @@ final class AkkharaDictionary {
 
     // MARK: - Queries
 
-    /// Words that begin with `prefix` for the given language, ranked by frequency.
+    /// Words that begin with `prefix` for the given language, ranked by
+    /// frequency and the user's own use.
     func completions(prefix: String, lang: Int32, limit: Int32) -> [String] {
         guard !prefix.isEmpty, let upper = Self.upperBound(of: prefix) else { return [] }
         let sql = """
-            SELECT keyword FROM ngram
+            SELECT keyword, count FROM ngram
             WHERE gram = 1 AND lang = ? AND keyword >= ? AND keyword < ? AND keyword != '<s>'
             ORDER BY count DESC LIMIT ?
             """
-        var results: [String] = []
+        var rows: [(word: String, count: Int)] = []
         query(sql) { stmt in
             sqlite3_bind_int(stmt, 1, lang)
             sqlite3_bind_text(stmt, 2, prefix, -1, SQLITE_TRANSIENT)
@@ -58,10 +63,26 @@ final class AkkharaDictionary {
             sqlite3_bind_int(stmt, 4, limit)
         } row: { stmt in
             if let word = column(stmt, 0), word != prefix {
-                results.append(word)
+                rows.append((word, Int(sqlite3_column_int(stmt, 1))))
             }
         }
-        return results
+        let learned = lang == Self.langKhmer ? personal?.completions(prefix: prefix) ?? [] : []
+        return Self.blend(rows, learned: learned, limit: Int(limit))
+    }
+
+    /// Dictionary candidates re-ranked with the user's counts. Each learned
+    /// use is worth half the strongest dictionary candidate in the list, so a
+    /// word used twice draws level with it and a third use takes the lead,
+    /// whatever the context's scale.
+    static func blend(_ dictionary: [(word: String, count: Int)],
+                      learned: [(word: String, count: Int)], limit: Int) -> [String] {
+        guard !learned.isEmpty else { return dictionary.prefix(limit).map(\.word) }
+        let unit = max(dictionary.map(\.count).max() ?? 0, 2) / 2
+        var scores: [String: Int] = [:]
+        for (word, count) in dictionary { scores[word] = count }
+        for (word, count) in learned { scores[word, default: 0] += count * unit }
+        return scores.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+            .prefix(limit).map(\.key)
     }
 
     /// Likely next words given the previous one/two words (tri-gram then bi-gram),
@@ -72,12 +93,13 @@ final class AkkharaDictionary {
         var results: [String] = []
         var seen = Set<String>()
 
-        func collect(gram: Int32, contextPrefix: String) {
+        func collect(gram: Int32, context: String) {
+            let contextPrefix = context + " "
             guard results.count < limit,
-                  !contextPrefix.isEmpty,
                   let upper = Self.upperBound(of: contextPrefix) else { return }
+            var rows: [(word: String, count: Int)] = []
             let sql = """
-                SELECT keyword FROM ngram
+                SELECT keyword, count FROM ngram
                 WHERE gram = ? AND keyword >= ? AND keyword < ? AND (? OR lang = ?)
                 ORDER BY count DESC LIMIT ?
                 """
@@ -89,19 +111,21 @@ final class AkkharaDictionary {
                 sqlite3_bind_int(stmt, 5, lang ?? 0)
                 sqlite3_bind_int(stmt, 6, Int32(limit * 3))
             } row: { stmt in
-                guard results.count < limit, let keyword = column(stmt, 0) else { return }
-                let word = String(keyword.dropFirst(contextPrefix.count))
-                let key = word.lowercased()
-                if !word.isEmpty, word != "<s>", seen.insert(key).inserted {
-                    results.append(word)
-                }
+                guard let keyword = column(stmt, 0) else { return }
+                rows.append((String(keyword.dropFirst(contextPrefix.count)), Int(sqlite3_column_int(stmt, 1))))
+            }
+            let learned = lang == Self.langEnglish ? [] : personal?.continuations(of: context) ?? []
+            for word in Self.blend(rows, learned: learned, limit: limit * 3)
+            where results.count < limit && !word.isEmpty && word != "<s>" && seen.insert(word.lowercased()).inserted {
+                results.append(word)
             }
         }
 
-        if !prevOne.isEmpty && !prevTwo.isEmpty {
-            collect(gram: 3, contextPrefix: "\(prevOne) \(prevTwo) ")
+        guard !prevTwo.isEmpty else { return results }
+        if !prevOne.isEmpty {
+            collect(gram: 3, context: "\(prevOne) \(prevTwo)")
         }
-        collect(gram: 2, contextPrefix: "\(prevTwo) ")
+        collect(gram: 2, context: prevTwo)
         return results
     }
 
@@ -164,6 +188,7 @@ final class AkkharaDictionary {
                 out[keyword] = Int(sqlite3_column_int(stmt, 1))
             }
         }
+        addLearned(to: &out, keys: keys, gram: nil, lang: lang)
         return out
     }
 
@@ -186,7 +211,24 @@ final class AkkharaDictionary {
                 out[keyword] = Int(sqlite3_column_int(stmt, 1))
             }
         }
+        addLearned(to: &out, keys: keys, gram: Int(gram), lang: lang)
         return out
+    }
+
+    /// What one learned use adds to a raw count, per n-gram order: about ten
+    /// average Khmer entries of that order (averages 269 / 155 / 89).
+    /// ponytail: fixed weights; derive them from context totals if learned
+    /// words rank too high or too low in corrections.
+    static let learnedWeight = [1: 2500, 2: 1500, 3: 1000]
+
+    /// Adds the user's counts for `keys` (of order `gram`, or any) to `out`.
+    private func addLearned(to out: inout [String: Int], keys: [String], gram: Int?, lang: Int32) {
+        guard lang == Self.langKhmer, let personal else { return }
+        for (key, count) in personal.counts(for: keys) {
+            let order = key.split(separator: " ").count
+            guard gram == nil || gram == order, let weight = Self.learnedWeight[order] else { continue }
+            out[key, default: 0] += count * weight
+        }
     }
 
     // MARK: - Helpers

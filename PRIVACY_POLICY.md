@@ -9,6 +9,7 @@ Akkhara Keyboard processes everything you type entirely on your device. It has n
 - Nothing. Akkhara has no analytics, no telemetry, and no account.
 - Keyboard input, including swipe typing, is processed on-device for suggestions and corrections, and never leaves the device.
 - Words you add to the custom dictionary are stored on your device only.
+- Khmer words the keyboard learns from your typing, to rank suggestions, are stored on your device only. Turn this off or forget them in the app.
 
 ## Permissions
 
