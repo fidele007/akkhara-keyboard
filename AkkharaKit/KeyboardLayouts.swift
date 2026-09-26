@@ -97,7 +97,7 @@ enum KeyboardLayouts {
              c("៦", sub: "6"), c("៧", sub: "7"), c("៨", sub: "8"), c("៩", sub: "9"), c("០", sub: "0")],
             [c("+", sub: "~"), c("×", sub: "*"), c("÷", sub: "^"), c("=", sub: "("), c("៛", sub: ")"),
              c("ឪ", sub: "$"), c("ឱ", sub: "€"), c("ឧ", sub: "£"), c("ឩ", sub: "¥"), c("ឨ", sub: "៙")],
-            [fn(.symbolsShift, label: "1/2", w: 15), c("៚"), c("ៜ"), c("៝"), c("៎"),
+            [fn(.symbolsShift, label: "១/២", w: 15), c("៚"), c("ៜ"), c("៝"), c("៎"),
              c("ឝ"), c("ឞ"), c("ឳ"), deleteKey],
             [fn(.alphabet, label: "កខគ", w: 12.5, fontScale: 0.7), modeChangeKey, emojiKey,
              spaceKey(language), c("។", sub: "៕", alt: ["ៗ"], w: 10), returnKey]
@@ -110,7 +110,7 @@ enum KeyboardLayouts {
         [
             [c("៱"), c("៲"), c("៳"), c("៴"), c("៵"), c("៶"), c("៷"), c("៸"), c("៹"), c("៰")],
             [c("/"), c("\\"), c("`"), c("´"), c("<"), c(">"), c("{"), c("}"), c("["), c("]")],
-            [fn(.symbolsUnshift, label: "2/2", w: 15), c("_"), c("#"), c("&"), c("@"),
+            [fn(.symbolsUnshift, label: "២/២", w: 15), c("_"), c("#"), c("&"), c("@"),
              c("%"), c("'"), c("\""), deleteKey],
             [fn(.alphabet, label: "កខគ", w: 12.5, fontScale: 0.7), modeChangeKey, emojiKey,
              spaceKey(language), c(",", w: 10), returnKey]
