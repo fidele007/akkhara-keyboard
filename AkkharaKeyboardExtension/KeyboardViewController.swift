@@ -63,6 +63,12 @@ class KeyboardViewController: UIInputViewController {
     /// after puts the typed word back, like the system keyboard.
     private var lastAutocorrection: (original: String, inserted: String)?
 
+    /// The text around the cursor when a space-bar cursor drag began, and the
+    /// cursor's index into it. Read once: the proxy's context lags behind
+    /// `adjustTextPosition`, so re-reading it mid-drag would miscount steps.
+    private var cursorText: [Character] = []
+    private var cursorIndex = 0
+
     /// Last seen return-key type; the grid reloads when the host field changes it.
     private var lastReturnKeyType: UIReturnKeyType = .default
 
@@ -586,6 +592,30 @@ extension KeyboardViewController: KeyButtonDelegate {
         UIDevice.current.playInputClick()
         textDocumentProxy.insertText(text)
         noteSymbolTyped()
+        updateShift()
+        updateSuggestions()
+    }
+
+    func keyButtonDidBeginCursorMove(_ button: KeyButton) {
+        // ponytail: the drag can't leave the proxy's context window (a few
+        // hundred characters); lifting and dragging again extends it.
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        cursorText = Array(before + (textDocumentProxy.documentContextAfterInput ?? ""))
+        cursorIndex = before.count
+        // An undo or pending correction refers to the old cursor position.
+        lastAutocorrection = nil
+        pendingAutocorrection = nil
+        suggestionBar.pasteOffer = nil
+    }
+
+    func keyButton(_ button: KeyButton, didMoveCursorBy steps: Int) {
+        let move = TypingRules.cursorMove(in: cursorText, from: cursorIndex, steps: steps)
+        cursorIndex = move.index
+        if move.offset != 0 { textDocumentProxy.adjustTextPosition(byCharacterOffset: move.offset) }
+    }
+
+    func keyButtonDidEndCursorMove(_ button: KeyButton) {
+        cursorText = []
         updateShift()
         updateSuggestions()
     }

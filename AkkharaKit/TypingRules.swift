@@ -3,8 +3,9 @@
 //  AkkharaKit
 //
 //  The iOS keyboard's context rules for the English layout: when shift
-//  engages by itself, and when a double space becomes ". ". Pure functions of
-//  the text before the cursor, so they are testable without a host.
+//  engages by itself, and when a double space becomes ". ", plus how far a
+//  space-bar drag moves the cursor. Pure functions of the text around the
+//  cursor, so they are testable without a host.
 //
 
 import UIKit
@@ -36,5 +37,16 @@ enum TypingRules {
         guard before.last == " " else { return false }
         let previous = before.dropLast().last
         return previous?.isLetter == true || previous?.isNumber == true
+    }
+
+    /// Move the cursor `steps` whole characters from index `from` in `text`
+    /// (the context before and after the cursor, joined), clamped to `text`.
+    /// Returns the new index and the UTF-16 offset for
+    /// `adjustTextPosition(byCharacterOffset:)`, so a step never lands inside
+    /// a Khmer cluster or an emoji.
+    static func cursorMove(in text: [Character], from: Int, steps: Int) -> (index: Int, offset: Int) {
+        let to = min(max(from + steps, 0), text.count)
+        let units = text[min(from, to)..<max(from, to)].reduce(0) { $0 + $1.utf16.count }
+        return (to, to >= from ? units : -units)
     }
 }

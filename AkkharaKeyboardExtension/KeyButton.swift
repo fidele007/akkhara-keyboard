@@ -4,12 +4,15 @@
 //
 //  A single interactive key. Handles press highlighting, a preview popup for
 //  character keys, long-press insertion of the sub-label, and auto-repeat for
-//  repeatable keys (backspace).
+//  repeatable keys (backspace), and cursor movement by holding or dragging
+//  the space bar.
 //
 //  Keys without a long-press variant commit on touch-DOWN like the system
 //  keyboard: firing on touch-up added a full finger-contact of latency and
 //  silently dropped the key whenever the touch was cancelled (page reloads,
 //  system gestures) — the main cause of missed presses during fast typing.
+//  Space is the exception: it types on touch-up, because until then the touch
+//  may still turn into a cursor drag.
 //
 
 import UIKit
@@ -24,6 +27,11 @@ protocol KeyButtonDelegate: AnyObject {
     func keyButton(_ button: KeyButton, didRetract text: String)
     /// A character chosen from the hold-to-reveal popup.
     func keyButton(_ button: KeyButton, didSelect text: String)
+    /// Space-bar cursor control: begins on a hold or a sideways drag, then
+    /// reports whole-character steps (negative is left) until the touch ends.
+    func keyButtonDidBeginCursorMove(_ button: KeyButton)
+    func keyButton(_ button: KeyButton, didMoveCursorBy steps: Int)
+    func keyButtonDidEndCursorMove(_ button: KeyButton)
     /// Read once per touch rather than per move; the setting lives in the App
     /// Group and must not be hit on every touch event.
     var isSwipeEnabled: Bool { get }
@@ -53,6 +61,13 @@ final class KeyButton: UIView {
     /// than mid-drag, because until then it may still grow into a swipe.
     private var isFlickPending = false
     private var alternatesPopup: KeyAlternatesPopup?
+    /// Space bar only: the touch is moving the cursor, and types no space.
+    private var isMovingCursor = false
+    /// Finger x at the last cursor step, in this key's coordinates.
+    private var cursorAnchorX: CGFloat = 0
+    /// Finger travel per cursor step, and the sideways drag that starts one.
+    private static let cursorStepWidth: CGFloat = 9
+    private static let cursorDragThreshold: CGFloat = 12
 
     /// True while a touch is in progress on this key. KeyboardView keeps
     /// tracking buttons alive across page switches so the touch isn't cancelled.
@@ -140,7 +155,9 @@ final class KeyButton: UIView {
         didCommitOnDown = false
         isSwiping = false
         isFlickPending = false
-        swipeEnabled = delegate?.isSwipeEnabled == true && trailView?.hasTouch(besides: self) != true
+        isMovingCursor = false
+        swipeEnabled = key.action != .space && delegate?.isSwipeEnabled == true
+            && trailView?.hasTouch(besides: self) != true
         swipePath = []
         isTracking = true
         touchStart = touches.first?.location(in: self) ?? .zero
@@ -155,6 +172,11 @@ final class KeyButton: UIView {
                     guard let self else { return }
                     self.delegate?.keyButton(self, didTap: self.key)
                 }
+            }
+        } else if key.action == .space {
+            // Types on touch-up; holding still hands the touch to the cursor.
+            longPressTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
+                self?.beginCursorMove(atX: self?.touchStart.x ?? 0)
             }
         } else {
             showPreview()
@@ -203,6 +225,13 @@ final class KeyButton: UIView {
         guard !key.isRepeatable else { return }
 
         let point = touch.location(in: self)
+        if key.action == .space {
+            if !isMovingCursor, abs(point.x - touchStart.x) >= Self.cursorDragThreshold {
+                beginCursorMove(atX: point.x)
+            }
+            if isMovingCursor { moveCursor(toX: point.x) }
+            return
+        }
         // Two fingers on the keys means fast typing, not a word gesture: the
         // lifting finger's slide is not a swipe. Latched for the rest of the
         // touch, so it can't turn into one once the other finger lifts.
@@ -302,6 +331,23 @@ final class KeyButton: UIView {
 
     private var trailView: KeyboardView? { superview as? KeyboardView }
 
+    private func beginCursorMove(atX x: CGFloat) {
+        guard !isMovingCursor else { return }
+        isMovingCursor = true
+        cursorAnchorX = x
+        cancelTimers()
+        delegate?.keyButtonDidBeginCursorMove(self)
+    }
+
+    /// Step the cursor once per `cursorStepWidth` of travel, keeping the
+    /// remainder so a slow drag doesn't lose distance.
+    private func moveCursor(toX x: CGFloat) {
+        let steps = Int((x - cursorAnchorX) / Self.cursorStepWidth)
+        guard steps != 0 else { return }
+        cursorAnchorX += CGFloat(steps) * Self.cursorStepWidth
+        delegate?.keyButton(self, didMoveCursorBy: steps)
+    }
+
     /// Commit the sub-label (long-press timer or flick) and stop this touch
     /// from also delivering the main character on touch-up. The bubble swaps
     /// to the sub-label so the user sees which character went in.
@@ -334,6 +380,10 @@ final class KeyButton: UIView {
             delegate?.keyButton(self, didSwipe: path)
             return
         }
+        if isMovingCursor {
+            finishTouch(deliverTap: false)
+            return
+        }
         if isFlickPending { fireSubLabel() }
         finishTouch(deliverTap: !didFireLongPress && !didCommitOnDown && !key.isRepeatable)
     }
@@ -357,6 +407,10 @@ final class KeyButton: UIView {
         isFlickPending = false
         swipePath = []
         hideAlternates()
+        if isMovingCursor {
+            isMovingCursor = false
+            delegate?.keyButtonDidEndCursorMove(self)
+        }
         // If a page switch retired this button mid-touch, remove it now.
         (superview as? KeyboardView)?.keyButtonDidFinishTouch(self)
     }

@@ -26,4 +26,14 @@ final class TypingRulesTests: XCTestCase {
             XCTAssertFalse(TypingRules.isPeriodShortcut(before: text), text)
         }
     }
+
+    func testCursorMoveStepsByWholeCharactersAndClamps() {
+        let text = Array("កុំ😀a")  // one Khmer cluster (3 scalars), one emoji (2 units)
+        XCTAssertEqual(text.count, 3)
+        XCTAssertTrue(TypingRules.cursorMove(in: text, from: 0, steps: 1) == (1, 3))
+        XCTAssertTrue(TypingRules.cursorMove(in: text, from: 1, steps: 2) == (3, 3))
+        XCTAssertTrue(TypingRules.cursorMove(in: text, from: 3, steps: -2) == (1, -3))
+        XCTAssertTrue(TypingRules.cursorMove(in: text, from: 1, steps: -5) == (0, -3))
+        XCTAssertTrue(TypingRules.cursorMove(in: text, from: 3, steps: 4) == (3, 0))
+    }
 }
