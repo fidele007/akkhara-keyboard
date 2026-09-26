@@ -390,10 +390,9 @@ class KeyboardViewController: UIInputViewController {
         let language = self.language
         // The host can opt a field out (URLs, usernames, code), as it can for
         // the system keyboard.
-        // Khmer text follows its own toggle whichever layout is showing.
-        let fieldAllows = textDocumentProxy.autocorrectionType != .no
-        let autocorrects = (english: fieldAllows && language == .english && SharedStore.autoCorrectionEnabled,
-                            khmer: fieldAllows && SharedStore.khmerAutoCorrectionEnabled)
+        // Khmer text autocorrects whichever layout is showing.
+        let fieldAllows = textDocumentProxy.autocorrectionType != .no && SharedStore.autoCorrectionEnabled
+        let autocorrects = (english: fieldAllows && language == .english, khmer: fieldAllows)
         scheduleSuggestions { [weak self] isCancelled in
             guard let self else { return ([], false, nil) }
             return self.computeSuggestions(before: before, language: language,
@@ -703,8 +702,6 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     var isSwipeEnabled: Bool { SharedStore.swipeEnabled && !isSearchingEmoji }
 
-    var isSubscriptFlickEnabled: Bool { SharedStore.subscriptFlickEnabled }
-
     /// A character picked from a key's hold-to-reveal popup.
     func keyButton(_ button: KeyButton, didSelect text: String) {
         if let emojiView, emojiView.isSearching { emojiView.query += text; return }
@@ -913,7 +910,7 @@ extension KeyboardViewController: KeyButtonDelegate {
             if isCapsLocked {
                 page = .normal
                 lastShiftTap = 0
-            } else if SharedStore.capsLockEnabled, now - lastShiftTap < 0.35 {
+            } else if now - lastShiftTap < 0.35 {
                 page = .shift
                 isCapsLocked = true
                 lastShiftTap = 0

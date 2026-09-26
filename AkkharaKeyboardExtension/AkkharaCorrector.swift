@@ -387,7 +387,7 @@ final class AkkharaCorrector {
     /// container app. Off when the user disables learning. Main thread only.
     func learn(roman: String, khmer: String) {
         let lower = roman.lowercased()
-        guard SharedStore.romanLearningEnabled,
+        guard SharedStore.wordLearningEnabled,
               !lower.isEmpty, lower.allSatisfy({ $0.isASCII && $0.isLetter }) else { return }
         stateLock.lock()
         let trees = treeSet

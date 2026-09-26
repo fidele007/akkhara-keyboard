@@ -57,31 +57,17 @@ enum SharedStore {
     }
     private static let romanAutoCommitKey = "key_rm_auto_commit_mode"
 
-    /// Learn from picks: choosing a Khmer suggestion for a roman spelling the
-    /// dictionary doesn't know saves it as a custom mapping (default on).
-    static var romanLearningEnabled: Bool {
-        get { defaults?.object(forKey: romanLearningKey) as? Bool ?? true }
-        set { defaults?.set(newValue, forKey: romanLearningKey) }
-    }
-    private static let romanLearningKey = "key_rm_learning_mode"
-
-    /// iOS-style auto-correction on the English layout: space or punctuation
-    /// replaces a misspelled word with the highlighted correction (default on,
-    /// as on iOS).
+    /// iOS-style auto-correction: space or punctuation replaces a misspelled
+    /// English word with the highlighted correction, and space or ។ replaces
+    /// a Khmer word the dictionary can't read with the one clear correction
+    /// one typo away (KhmerAutocorrect). Default on, as on iOS.
     static var autoCorrectionEnabled: Bool {
-        get { defaults?.object(forKey: autoCorrectionKey) as? Bool ?? true }
-        set { defaults?.set(newValue, forKey: autoCorrectionKey) }
+        get { merged(autoCorrectionKey, legacy: legacyKhmerAutoCorrectionKey) }
+        set { setMerged(newValue, autoCorrectionKey, legacy: legacyKhmerAutoCorrectionKey) }
     }
     private static let autoCorrectionKey = "key_auto_correction"
-
-    /// Auto-correction of Khmer text: space or ។ replaces a Khmer word the
-    /// dictionary can't read with the one clear correction one typo away
-    /// (KhmerAutocorrect; default on).
-    static var khmerAutoCorrectionEnabled: Bool {
-        get { defaults?.object(forKey: khmerAutoCorrectionKey) as? Bool ?? true }
-        set { defaults?.set(newValue, forKey: khmerAutoCorrectionKey) }
-    }
-    private static let khmerAutoCorrectionKey = "key_khmer_auto_correction"
+    /// Khmer auto-correction once had its own toggle.
+    private static let legacyKhmerAutoCorrectionKey = "key_khmer_auto_correction"
 
     /// iOS's "." shortcut: a double space on the English layout types a
     /// period and a space (default on, as on iOS).
@@ -107,13 +93,6 @@ enum SharedStore {
     }
     private static let autoCapitalizationKey = "key_auto_capitalization"
 
-    /// iOS's Enable Caps Lock: double-tapping shift locks it on (default on).
-    static var capsLockEnabled: Bool {
-        get { defaults?.object(forKey: capsLockKey) as? Bool ?? true }
-        set { defaults?.set(newValue, forKey: capsLockKey) }
-    }
-    private static let capsLockKey = "key_caps_lock"
-
     /// Swipe typing: drag across the keys to type a whole word (default off).
     /// Off by default because promotion changes what every drag on the
     /// keyboard does, and it should not alter ordinary typing until its
@@ -124,21 +103,30 @@ enum SharedStore {
     }
     private static let swipeKey = "key_swipe_mode"
 
-    /// Flicking a Khmer consonant down types its subscript (្ + consonant) in
-    /// one gesture; flicking up still types the SHIFT character (default on).
-    static var subscriptFlickEnabled: Bool {
-        get { defaults?.object(forKey: subscriptFlickKey) as? Bool ?? true }
-        set { defaults?.set(newValue, forKey: subscriptFlickKey) }
-    }
-    private static let subscriptFlickKey = "key_subscript_flick"
-
     /// Learn from typing: Khmer words the user types or picks rank higher in
-    /// suggestions next time (default on). Stays on the device.
+    /// suggestions next time, and picking a Khmer suggestion for a roman
+    /// spelling the dictionary doesn't know saves it as a custom mapping
+    /// (default on). Stays on the device.
     static var wordLearningEnabled: Bool {
-        get { defaults?.object(forKey: wordLearningKey) as? Bool ?? true }
-        set { defaults?.set(newValue, forKey: wordLearningKey) }
+        get { merged(wordLearningKey, legacy: legacyRomanLearningKey) }
+        set { setMerged(newValue, wordLearningKey, legacy: legacyRomanLearningKey) }
     }
     private static let wordLearningKey = "key_word_learning"
+    /// Learning roman spellings once had its own toggle.
+    private static let legacyRomanLearningKey = "key_rm_learning_mode"
+
+    /// A default-on setting that absorbed an older toggle: off if the user
+    /// turned off either, so merging never re-enables something they disabled.
+    private static func merged(_ key: String, legacy: String) -> Bool {
+        (defaults?.object(forKey: key) as? Bool ?? true)
+            && (defaults?.object(forKey: legacy) as? Bool ?? true)
+    }
+
+    /// Saving the merged setting retires the older toggle's value.
+    private static func setMerged(_ value: Bool, _ key: String, legacy: String) {
+        defaults?.set(value, forKey: key)
+        defaults?.removeObject(forKey: legacy)
+    }
 
     /// Bumped by the container app's "Forget learned words". The keyboard
     /// keeps its learned words in its own container, which the app can't

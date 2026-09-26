@@ -155,12 +155,62 @@
         }
       }
     },
-    "Khmer keyboard" : {
+    "Auto-Correction fixes an obvious typo when you press space or punctuation, in English and in Khmer. A Khmer word the keyboard doesn't know, such as a name, is left as you typed it. Backspace right after a correction puts your word back. Auto-Capitalization and the “.” shortcut work on the English keyboard: double tapping the space bar inserts a period followed by a space. Smart Punctuation types curly quotes and turns -- into —." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ក្ដារចុចខ្មែរ"
+            "value" : "ការកែអក្ខរាវិរុទ្ធស្វ័យប្រវត្តិ នឹងកែពាក្យដែលវាយខុសច្បាស់ៗ ពេលអ្នកចុចដកឃ្លា ឬវណ្ណយុត្តិ ទាំងភាសាអង់គ្លេស និងខ្មែរ។ ពាក្យខ្មែរដែលក្ដារចុចមិនស្គាល់ ដូចជាឈ្មោះ នឹងទុកដដែលតាមដែលអ្នកបានវាយ។ ចុចលុបភ្លាមៗបន្ទាប់ពីការកែ ដើម្បីយកពាក្យរបស់អ្នកមកវិញ។ អក្សរធំស្វ័យប្រវត្តិ និងផ្លូវកាត់ “.” ដំណើរការលើក្ដារចុចអង់គ្លេស៖ ចុចរបារដកឃ្លាពីរដង ដើម្បីបញ្ចូលចំណុច និងដកឃ្លាមួយ។ វណ្ណយុត្តិឆ្លាតវៃ វាយសញ្ញាសម្រង់កោង ហើយប្ដូរ -- ទៅជា —។"
+          }
+        }
+      }
+    },
+    "Double-tap ⇧ on the English keyboard for Caps Lock." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចុច ⇧ ពីរដងលើក្ដារចុចអង់គ្លេស ដើម្បីបើក Caps Lock។"
+          }
+        }
+      }
+    },
+    "Flick a Khmer consonant down to type its subscript, such as ្រ." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អូសព្យញ្ជនៈខ្មែរចុះក្រោម ដើម្បីវាយជើងរបស់វា ដូចជា ្រ។"
+          }
+        }
+      }
+    },
+    "Learning" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការរៀន"
+          }
+        }
+      }
+    },
+    "The first three toggles control what appears when typing with Latin letters. “Space converts to Khmer” works like a pinyin keyboard: pressing space replaces the roman word you typed with the first Khmer suggestion. “Swipe typing” works on both the Khmer and English layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កុងតាក់បីដំបូងគ្រប់គ្រងអ្វីដែលបង្ហាញពេលវាយដោយអក្សរឡាតាំង។ «ដកឃ្លាប្ដូរទៅជាខ្មែរ» ដំណើរការដូចក្ដារចុចពិនយិន៖ ចុចដកឃ្លានឹងជំនួសពាក្យឡាតាំងដែលអ្នកបានវាយ ដោយការណែនាំខ្មែរទីមួយ។ «ការវាយដោយអូស» ដំណើរការលើប្លង់ខ្មែរ និងអង់គ្លេស៖ អូសលើគ្រាប់ចុច ដើម្បីវាយពាក្យទាំងមូល រួចចុចការណែនាំដើម្បីកែ។ ការផ្លាស់ប្ដូរនឹងមានប្រសិទ្ធភាពនៅពេលបើកក្ដារចុចលើកក្រោយ។"
+          }
+        }
+      }
+    },
+    "Typing" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការវាយ"
           }
         }
       }
@@ -381,36 +431,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ទោះបីបើក Full Access ក៏ដោយ អក្ខរមិនធ្វើសំណើបណ្ដាញទេ ហើយអ្វីដែលអ្នកវាយមិនចាកចេញពីឧបករណ៍របស់អ្នកឡើយ។"
-          }
-        }
-      }
-    },
-    "Enable Caps Lock" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "បើក Caps Lock"
-          }
-        }
-      }
-    },
-    "English keyboard" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ក្ដារចុចអង់គ្លេស"
-          }
-        }
-      }
-    },
-    "Double tapping the space bar will insert a period followed by a space. Smart Punctuation types curly quotes and turns -- into —." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ចុចរបារដកឃ្លាពីរដង ដើម្បីបញ្ចូលចំណុច និងដកឃ្លាមួយ។ វណ្ណយុត្តិឆ្លាតវៃ វាយសញ្ញាសម្រង់កោង ហើយប្ដូរ -- ទៅជា —។"
           }
         }
       }
@@ -709,17 +729,6 @@
         }
       }
     },
-    "Remember spellings I pick" : {
-      "comment" : "Toggle: picking a Khmer suggestion for an unknown roman spelling saves it to the custom dictionary.",
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ចងចាំអក្ខរាវិរុទ្ធដែលខ្ញុំជ្រើសរើស"
-          }
-        }
-      }
-    },
     "Roman → Khmer suggestions" : {
       "localizations" : {
         "km" : {
@@ -982,39 +991,19 @@
         }
       }
     },
+    "“Learn from my typing” ranks the Khmer words you use higher in suggestions, and saves the roman spellings you pick for Khmer words to your custom dictionary. What it learns stays on this device. “Forget learned words” keeps saved spellings; delete those in the custom dictionary." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«រៀនពីការវាយរបស់ខ្ញុំ» ដាក់ពាក្យខ្មែរដែលអ្នកប្រើញឹកញាប់ឲ្យនៅខាងមុខក្នុងការណែនាំ ហើយរក្សាទុកអក្ខរាវិរុទ្ធឡាតាំងដែលអ្នកជ្រើសរើសសម្រាប់ពាក្យខ្មែរ ទៅក្នុងវចនានុក្រមផ្ទាល់ខ្លួនរបស់អ្នក។ អ្វីដែលវារៀននៅតែលើឧបករណ៍នេះ។ «លុបពាក្យដែលបានរៀន» មិនលុបអក្ខរាវិរុទ្ធដែលបានរក្សាទុកទេ សូមលុបវានៅក្នុងវចនានុក្រមផ្ទាល់ខ្លួន។"
+          }
+        }
+      }
+    },
     "•" : {
       "comment" : "A bullet point.",
       "isCommentAutoGenerated" : true
-    },
-    "Flick down for subscripts" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "អូសចុះដើម្បីវាយជើងអក្សរ"
-          }
-        }
-      }
-    },
-    "Pressing space or ។ fixes a Khmer word with an obvious typo. Words the keyboard doesn't know, such as names, are left as you typed them. Backspace right after a correction puts your word back. Flicking a consonant down types its subscript, such as ្រ, in one gesture; flicking up still types the character shown in its corner." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ការចុចដកឃ្លា ឬ ។ នឹងកែពាក្យខ្មែរដែលវាយខុសច្បាស់ៗ។ ពាក្យដែលក្ដារចុចមិនស្គាល់ ដូចជាឈ្មោះ នឹងទុកដដែលតាមដែលអ្នកបានវាយ។ ចុចលុបភ្លាមៗបន្ទាប់ពីការកែ ដើម្បីយកពាក្យរបស់អ្នកមកវិញ។ អូសព្យញ្ជនៈចុះក្រោម ដើម្បីវាយជើងរបស់វា ដូចជា ្រ ក្នុងចលនាតែមួយ។ អូសឡើងលើ នៅតែវាយតួអក្សរដែលបង្ហាញនៅជ្រុងគ្រាប់ចុច។"
-          }
-        }
-      }
-    },
-    "The first three toggles control what appears when typing with Latin letters. “Space converts to Khmer” works like a pinyin keyboard: pressing space replaces the roman word you typed with the first Khmer suggestion. “Swipe typing” works on both the Khmer and English layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. “Learn from my typing” ranks the Khmer words you use higher in suggestions; what it learns stays on this device. Changes apply the next time the keyboard opens." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "កុងតាក់បីដំបូងគ្រប់គ្រងអ្វីដែលបង្ហាញពេលវាយដោយអក្សរឡាតាំង។ «ដកឃ្លាប្ដូរទៅជាខ្មែរ» ដំណើរការដូចក្ដារចុចពិនយិន៖ ចុចដកឃ្លានឹងជំនួសពាក្យឡាតាំងដែលអ្នកបានវាយ ដោយការណែនាំខ្មែរទីមួយ។ «ការវាយដោយអូស» ដំណើរការលើប្លង់ខ្មែរ និងអង់គ្លេស៖ អូសលើគ្រាប់ចុច ដើម្បីវាយពាក្យទាំងមូល រួចចុចការណែនាំដើម្បីកែ។ «រៀនពីការវាយរបស់ខ្ញុំ» ដាក់ពាក្យខ្មែរដែលអ្នកប្រើញឹកញាប់ឲ្យនៅខាងមុខក្នុងការណែនាំ ហើយអ្វីដែលវារៀននៅតែលើឧបករណ៍នេះ។ ការផ្លាស់ប្ដូរនឹងមានប្រសិទ្ធភាពនៅពេលបើកក្ដារចុចលើកក្រោយ។"
-          }
-        }
-      }
     },
     "Learn from my typing" : {
       "localizations" : {

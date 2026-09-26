@@ -57,9 +57,8 @@ The test target compiles `AkkharaKit/` + `AkkharaKeyboardTests/` only, not
   once #1 learns the user's own `<s> X` pairs; re-measure then.
 - Step #2 done: a downward flick on a consonant key types ្ + consonant
   (`Key.flickText(downward:subscripts:)` in `AkkharaKit/KeyboardModels.swift`);
-  upward keeps the SHIFT character. Setting `SharedStore.subscriptFlickEnabled`
-  (default on), toggle "Flick down for subscripts" in the container app's
-  Khmer keyboard section (km translation added). `didLongPress` delegate
+  upward keeps the SHIFT character. Always on (it once had a setting and a
+  toggle; now it's a tip in the container app). `didLongPress` delegate
   method removed: flick and long-press both go through `didSelect`.
   Benchmark: **656 → 630 gestures** (without bar 954 → 882).
   Not yet tried on a device/simulator keyboard: only unit-tested.

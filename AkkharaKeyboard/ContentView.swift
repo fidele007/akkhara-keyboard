@@ -14,18 +14,14 @@ struct ContentView: View {
     @State private var tryOutText: String = ""
     @State private var romanEnabled = SharedStore.romanCorrectionEnabled
     @State private var romanAutoCommit = SharedStore.romanAutoCommitEnabled
-    @State private var romanLearning = SharedStore.romanLearningEnabled
     @State private var swipeEnabled = SharedStore.swipeEnabled
     @State private var wordLearning = SharedStore.wordLearningEnabled
     @State private var confirmForget = false
     @State private var englishEnabled = SharedStore.englishCorrectionEnabled
     @State private var autoCorrection = SharedStore.autoCorrectionEnabled
-    @State private var khmerAutoCorrection = SharedStore.khmerAutoCorrectionEnabled
-    @State private var subscriptFlick = SharedStore.subscriptFlickEnabled
     @State private var periodShortcut = SharedStore.periodShortcutEnabled
     @State private var smartPunctuation = SharedStore.smartPunctuationEnabled
     @State private var autoCapitalization = SharedStore.autoCapitalizationEnabled
-    @State private var capsLock = SharedStore.capsLockEnabled
     @State private var keyboardFont =
         KeyboardFont(rawValue: SharedStore.keyboardFontRaw) ?? .system
 
@@ -106,11 +102,6 @@ struct ContentView: View {
                         .onChange(of: romanAutoCommit) { value in
                             SharedStore.romanAutoCommitEnabled = value
                         }
-                    Toggle("Remember spellings I pick", isOn: $romanLearning)
-                        .disabled(!romanEnabled)
-                        .onChange(of: romanLearning) { value in
-                            SharedStore.romanLearningEnabled = value
-                        }
                     Toggle("English suggestions", isOn: $englishEnabled)
                         .onChange(of: englishEnabled) { value in
                             SharedStore.englishCorrectionEnabled = value
@@ -119,6 +110,36 @@ struct ContentView: View {
                         .onChange(of: swipeEnabled) { value in
                             SharedStore.swipeEnabled = value
                         }
+                } header: {
+                    Text("Suggestions")
+                } footer: {
+                    Text("The first three toggles control what appears when typing with Latin letters. “Space converts to Khmer” works like a pinyin keyboard: pressing space replaces the roman word you typed with the first Khmer suggestion. “Swipe typing” works on both the Khmer and English layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens.")
+                }
+
+                Section {
+                    Toggle("Auto-Correction", isOn: $autoCorrection)
+                        .onChange(of: autoCorrection) { value in
+                            SharedStore.autoCorrectionEnabled = value
+                        }
+                    Toggle("Auto-Capitalization", isOn: $autoCapitalization)
+                        .onChange(of: autoCapitalization) { value in
+                            SharedStore.autoCapitalizationEnabled = value
+                        }
+                    Toggle("“.” Shortcut", isOn: $periodShortcut)
+                        .onChange(of: periodShortcut) { value in
+                            SharedStore.periodShortcutEnabled = value
+                        }
+                    Toggle("Smart Punctuation", isOn: $smartPunctuation)
+                        .onChange(of: smartPunctuation) { value in
+                            SharedStore.smartPunctuationEnabled = value
+                        }
+                } header: {
+                    Text("Typing")
+                } footer: {
+                    Text("Auto-Correction fixes an obvious typo when you press space or punctuation, in English and in Khmer. A Khmer word the keyboard doesn't know, such as a name, is left as you typed it. Backspace right after a correction puts your word back. Auto-Capitalization and the “.” shortcut work on the English keyboard: double tapping the space bar inserts a period followed by a space. Smart Punctuation types curly quotes and turns -- into —.")
+                }
+
+                Section {
                     Toggle("Learn from my typing", isOn: $wordLearning)
                         .onChange(of: wordLearning) { value in
                             SharedStore.wordLearningEnabled = value
@@ -136,51 +157,9 @@ struct ContentView: View {
                         Label("Custom dictionary", systemImage: "character.book.closed")
                     }
                 } header: {
-                    Text("Suggestions")
+                    Text("Learning")
                 } footer: {
-                    Text("The first three toggles control what appears when typing with Latin letters. “Space converts to Khmer” works like a pinyin keyboard: pressing space replaces the roman word you typed with the first Khmer suggestion. “Swipe typing” works on both the Khmer and English layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. “Learn from my typing” ranks the Khmer words you use higher in suggestions; what it learns stays on this device. Changes apply the next time the keyboard opens.")
-                }
-
-                Section {
-                    Toggle("Auto-Correction", isOn: $khmerAutoCorrection)
-                        .onChange(of: khmerAutoCorrection) { value in
-                            SharedStore.khmerAutoCorrectionEnabled = value
-                        }
-                    Toggle("Flick down for subscripts", isOn: $subscriptFlick)
-                        .onChange(of: subscriptFlick) { value in
-                            SharedStore.subscriptFlickEnabled = value
-                        }
-                } header: {
-                    Text("Khmer keyboard")
-                } footer: {
-                    Text("Pressing space or ។ fixes a Khmer word with an obvious typo. Words the keyboard doesn't know, such as names, are left as you typed them. Backspace right after a correction puts your word back. Flicking a consonant down types its subscript, such as ្រ, in one gesture; flicking up still types the character shown in its corner.")
-                }
-
-                Section {
-                    Toggle("Auto-Capitalization", isOn: $autoCapitalization)
-                        .onChange(of: autoCapitalization) { value in
-                            SharedStore.autoCapitalizationEnabled = value
-                        }
-                    Toggle("Auto-Correction", isOn: $autoCorrection)
-                        .onChange(of: autoCorrection) { value in
-                            SharedStore.autoCorrectionEnabled = value
-                        }
-                    Toggle("Enable Caps Lock", isOn: $capsLock)
-                        .onChange(of: capsLock) { value in
-                            SharedStore.capsLockEnabled = value
-                        }
-                    Toggle("“.” Shortcut", isOn: $periodShortcut)
-                        .onChange(of: periodShortcut) { value in
-                            SharedStore.periodShortcutEnabled = value
-                        }
-                    Toggle("Smart Punctuation", isOn: $smartPunctuation)
-                        .onChange(of: smartPunctuation) { value in
-                            SharedStore.smartPunctuationEnabled = value
-                        }
-                } header: {
-                    Text("English keyboard")
-                } footer: {
-                    Text("Double tapping the space bar will insert a period followed by a space. Smart Punctuation types curly quotes and turns -- into —.")
+                    Text("“Learn from my typing” ranks the Khmer words you use higher in suggestions, and saves the roman spellings you pick for Khmer words to your custom dictionary. What it learns stays on this device. “Forget learned words” keeps saved spellings; delete those in the custom dictionary.")
                 }
 
                 Section {
@@ -197,6 +176,8 @@ struct ContentView: View {
 
                 Section("Tips") {
                     Label("Long-press a key to insert its secondary symbol.", systemImage: "hand.tap")
+                    Label("Flick a Khmer consonant down to type its subscript, such as ្រ.", systemImage: "arrow.down")
+                    Label("Double-tap ⇧ on the English keyboard for Caps Lock.", systemImage: "capslock")
                     Label("Tap ⇄ to switch between Khmer and English.", systemImage: "arrow.left.arrow.right")
                     Label("Tap ១២៣ / ?123 for symbols and numbers.", systemImage: "number")
                 }

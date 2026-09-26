@@ -35,9 +35,6 @@ protocol KeyButtonDelegate: AnyObject {
     /// Read once per touch rather than per move; the setting lives in the App
     /// Group and must not be hit on every touch event.
     var isSwipeEnabled: Bool { get }
-    /// Whether a downward flick on a consonant types its subscript. Read once
-    /// per touch, like `isSwipeEnabled`.
-    var isSubscriptFlickEnabled: Bool { get }
 }
 
 final class KeyButton: UIView {
@@ -60,8 +57,6 @@ final class KeyButton: UIView {
     private var isSwiping = false
     /// Cached at touch-down; see `KeyButtonDelegate.isSwipeEnabled`.
     private var swipeEnabled = false
-    /// Cached at touch-down; see `KeyButtonDelegate.isSubscriptFlickEnabled`.
-    private var subscriptsEnabled = false
     /// A flick seen while swipe typing is on. It commits on touch-up rather
     /// than mid-drag, because until then it may still grow into a swipe.
     private var isFlickPending = false
@@ -181,7 +176,6 @@ final class KeyButton: UIView {
         isSwiping = false
         isFlickPending = false
         isMovingCursor = false
-        subscriptsEnabled = delegate?.isSubscriptFlickEnabled == true
         flickText = nil
         swipeEnabled = key.action != .space && delegate?.isSwipeEnabled == true
             && trailView?.hasTouch(besides: self) != true
@@ -275,7 +269,7 @@ final class KeyButton: UIView {
         guard !didFireLongPress, !isFlickPending,
               Key.isFlick(dx: point.x - touchStart.x, dy: point.y - touchStart.y,
                           keyHeight: bounds.height),
-              let text = key.flickText(downward: point.y > touchStart.y, subscripts: subscriptsEnabled)
+              let text = key.flickText(downward: point.y > touchStart.y, subscripts: true)
         else { return }
         flickText = text
         if swipeEnabled {
@@ -393,7 +387,7 @@ final class KeyButton: UIView {
 
     /// Whether this key has a flick at all: a sub-label, or a subscript.
     private var hasFlick: Bool {
-        key.subLabel != nil || key.flickText(downward: true, subscripts: subscriptsEnabled) != nil
+        key.subLabel != nil || key.flickText(downward: true, subscripts: true) != nil
     }
 
     private func showSubLabelPreview() {
