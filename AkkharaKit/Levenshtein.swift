@@ -1,6 +1,6 @@
 //
 //  Levenshtein.swift
-//  AkkharaKeyboardExtension
+//  AkkharaKit
 //
 //  Keyboard-aware edit distance, ported from the Android Levenshtein class.
 //  Substituting a character for a physically adjacent key costs 1; any other

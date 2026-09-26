@@ -1,0 +1,177 @@
+import XCTest
+import SQLite3
+
+final class KhmerAutocorrectTests: XCTestCase {
+
+    // MARK: - Synthetic dictionary
+
+    private let counts: [String: Int] = [
+        "មាន": 5000, "មាត": 500, "ទៅ": 5000, "សួស្ដី": 3000, "សួ": 10,
+        "ស្ដាប់": 800, "បរិមាណ": 400, "នៅ": 9000, "មា": 60, "ការ": 2000, "កាល": 2000,
+    ]
+
+    private func correction(_ segments: [(String, Bool)],
+                            prevOne: String = "<s>", prevTwo: String = "<s>") -> (span: String, correction: String)? {
+        KhmerAutocorrect.decide(analysis(segments, prevOne: prevOne, prevTwo: prevTwo))
+    }
+
+    private func analysis(_ segments: [(String, Bool)],
+                          prevOne: String = "<s>", prevTwo: String = "<s>") -> KhmerAutocorrect.Analysis? {
+        let tree = BKTree()
+        for word in counts.keys.sorted() { tree.add(word, other: "") }
+        let folded = Set(counts.keys.map(KhmerAutocorrect.fold))
+        var unigrams = counts
+        unigrams["<s>"] = 100_000
+        return KhmerAutocorrect.analyze(
+            run: segments.map(\.0).joined(),
+            segments: segments.map { KhmerAutocorrect.Segment(text: $0.0, isUnknown: $0.1) },
+            prevOne: prevOne, prevTwo: prevTwo, maxWordScalars: 24,
+            isVariantOfKnown: { folded.contains($0) },
+            search: { query in
+                tree.search(Array(query.unicodeScalars), tolerance: KhmerAutocorrect.searchTolerance)
+                    .map { ($0.word, $0.distance) }
+            },
+            ngramCounts: { keys, gram in
+                gram == 1 ? unigrams.filter { keys.contains($0.key) } : [:]
+            })
+    }
+
+    // MARK: - Left as typed
+
+    func testCorrectlyTypedWordIsLeftAlone() {
+        XCTAssertNil(analysis([("ទៅ", false), ("មាន", false)]))
+    }
+
+    func testValidSpellingVariantIsNeverCorrected() {
+        // The dictionary spells it with ្ដ; ្ត is correct too.
+        XCTAssertNil(analysis([("ស្តាប់", true)]))
+    }
+
+    func testEvenlySplitCorrectionIsLeftAlone() {
+        // កា + រ or កា + ល: equally likely, so nothing is safe to apply.
+        XCTAssertNil(correction([("កា", true)]))
+    }
+
+    func testOneScalarSpanIsTooShort() {
+        XCTAssertNil(correction([("ម", true)]))
+    }
+
+    func testUnknownCompoundIsNotTruncatedToAKnownWord() {
+        // អ|បរិមាណ is an unknown word ending in a known one, not a typo.
+        XCTAssertNil(correction([("អ", true), ("បរិមាណ", false)]))
+    }
+
+    // MARK: - Corrected
+
+    func testAdjacentKeyTypoIsFixed() {
+        // ម sits next to ន on the Khmer layout.
+        let result = correction([("មាម", true)])
+        XCTAssertEqual(result?.span, "មាម")
+        XCTAssertEqual(result?.correction, "មាន")
+    }
+
+    func testTypoSplitBySegmenterIsFixedAcrossTheWholeWord() {
+        // A dropped coeng: the segmenter peels off សួ, leaving សដី unknown.
+        let result = correction([("សួ", false), ("សដី", true)])
+        XCTAssertEqual(result?.span, "សួសដី")
+        XCTAssertEqual(result?.correction, "សួស្ដី")
+    }
+
+    func testVowelTypedAsTwoScalarsIsFixed() {
+        let result = correction([("ទេា", true)])
+        XCTAssertEqual(result?.span, "ទេា")
+        XCTAssertEqual(result?.correction, "ទៅ")
+    }
+
+    // MARK: - Text rules
+
+    func testWellFormedSyllables() {
+        XCTAssertTrue(KhmerAutocorrect.isWellFormed("សួស្ដី"))
+        XCTAssertTrue(KhmerAutocorrect.isWellFormed("ក្រុមៗ"))
+        XCTAssertFalse(KhmerAutocorrect.isWellFormed("ទេា"))
+        XCTAssertFalse(KhmerAutocorrect.isWellFormed("្ក"))
+    }
+
+    func testSpanMayNotCutAConsonantFromItsSubscript() {
+        let run = Array("ល្មុត".unicodeScalars)
+        XCTAssertTrue(KhmerAutocorrect.splitsSubscript(run, spanLength: 4))   // ្មុត
+        XCTAssertTrue(KhmerAutocorrect.splitsSubscript(run, spanLength: 3))   // មុត
+        XCTAssertFalse(KhmerAutocorrect.splitsSubscript(run, spanLength: 5))
+    }
+
+    // MARK: - Parity with the offline gate
+
+    /// The shipped decision must match compare_khmer_autocorrect.py on real
+    /// dictionary cases (KhmerAutocorrectParity.json, written by its
+    /// --export-parity), or the script's error rates don't describe the
+    /// keyboard. Segmentations come from the fixture; the rest runs for real.
+    func testMatchesTheOfflineGateOnTheShippedDictionary() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let fixture = root.appendingPathComponent("AkkharaKeyboardTests/KhmerAutocorrectParity.json")
+        let database = root.appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite")
+        var db: OpaquePointer?
+        try XCTSkipUnless(sqlite3_open_v2(database.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK,
+                          "akkhara.sqlite not readable at \(database.path)")
+        defer { sqlite3_close(db) }
+
+        var grams: [Int32: [String: Int]] = [1: [:], 2: [:], 3: [:]]
+        var stmt: OpaquePointer?
+        sqlite3_prepare_v2(db, "SELECT keyword, count, gram FROM ngram WHERE lang = 0", -1, &stmt, nil)
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            guard let keyword = sqlite3_column_text(stmt, 0).map({ String(cString: $0) }) else { continue }
+            grams[sqlite3_column_int(stmt, 2), default: [:]][keyword] = Int(sqlite3_column_int(stmt, 1))
+        }
+        sqlite3_finalize(stmt)
+        let words = grams[1, default: [:]].keys.filter { $0 != "<s>" }
+        let tree = BKTree()
+        for word in words { tree.add(word, other: "") }
+        let folded = Set(words.map(KhmerAutocorrect.fold))
+        let maxWordScalars = min(words.map { $0.unicodeScalars.count }.max() ?? 1, 24)
+
+        struct Case: Decodable {
+            let run, prevOne, prevTwo: String
+            let segments: [[Segment]]
+            let span, correction: String?
+            enum Segment: Decodable {
+                case text(String), unknown(Bool)
+                init(from decoder: Decoder) throws {
+                    let value = try decoder.singleValueContainer()
+                    if let flag = try? value.decode(Bool.self) { self = .unknown(flag) }
+                    else { self = .text(try value.decode(String.self)) }
+                }
+            }
+        }
+        let cases = try JSONDecoder().decode([Case].self, from: Data(contentsOf: fixture))
+        XCTAssertGreaterThan(cases.count, 100)
+        var mismatches = 0
+        for c in cases {
+            let segments = c.segments.map { pair -> KhmerAutocorrect.Segment in
+                guard case .text(let text) = pair[0], case .unknown(let unknown) = pair[1] else {
+                    fatalError("malformed fixture segment")
+                }
+                return KhmerAutocorrect.Segment(text: text, isUnknown: unknown)
+            }
+            let analysis = KhmerAutocorrect.analyze(
+                run: c.run, segments: segments, prevOne: c.prevOne, prevTwo: c.prevTwo,
+                maxWordScalars: maxWordScalars,
+                isVariantOfKnown: { folded.contains($0) },
+                search: { query in
+                    tree.search(Array(query.unicodeScalars), tolerance: KhmerAutocorrect.searchTolerance)
+                        .map { ($0.word, $0.distance) }
+                },
+                ngramCounts: { keys, gram in
+                    let table = grams[gram, default: [:]]
+                    return Dictionary(uniqueKeysWithValues: keys.compactMap { key in table[key].map { (key, $0) } })
+                })
+            let result = KhmerAutocorrect.decide(analysis)
+            if result?.span != c.span || result?.correction != c.correction {
+                mismatches += 1
+                if mismatches <= 10 {
+                    XCTFail("\(c.run): expected \(c.span ?? "-") → \(c.correction ?? "-"), "
+                            + "got \(result?.span ?? "-") → \(result?.correction ?? "-")")
+                }
+            }
+        }
+        XCTAssertEqual(mismatches, 0, "of \(cases.count) cases")
+    }
+}

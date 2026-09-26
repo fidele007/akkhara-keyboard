@@ -20,7 +20,7 @@ final class KhmerSegmenter {
 
     /// Khmer word → unigram frequency, built alongside the corrector's BK-trees.
     private let counts: [String: Int]
-    private let maxWordScalars: Int
+    let maxWordScalars: Int
     /// All dictionary words in scalar-lexicographic order, for prefix-existence
     /// checks by binary search. Replaces per-keystroke SQLite probes in the DP
     /// tail and the ML merge loop (up to ~24 queries per segmentation).
@@ -125,7 +125,21 @@ final class KhmerSegmenter {
         var isUnknown = false
     }
 
+    /// The dictionary segmentation of a finished run (no ML model, no
+    /// trailing prefix), flagging the chunks no dictionary word covers.
+    /// Auto-correction uses this rather than the ML split: it marks unknowns
+    /// and is mirrored exactly by compare_khmer_autocorrect.py.
+    func dictionarySegments(of run: String) -> [KhmerAutocorrect.Segment] {
+        segmentPieces(run, allowTrailingPrefix: false).map {
+            KhmerAutocorrect.Segment(text: $0.text, isUnknown: $0.unknown)
+        }
+    }
+
     private func segment(_ run: String, allowTrailingPrefix: Bool) -> [String] {
+        segmentPieces(run, allowTrailingPrefix: allowTrailingPrefix).map(\.text)
+    }
+
+    private func segmentPieces(_ run: String, allowTrailingPrefix: Bool) -> [(text: String, unknown: Bool)] {
         let all = Array(run.unicodeScalars)
         guard !all.isEmpty else { return [] }
         let scalars = Array(all.suffix(Self.windowScalars))
@@ -161,15 +175,13 @@ final class KhmerSegmenter {
         }
         pieces.reverse()
 
-        var segments: [String] = []
-        var lastWasUnknown = false
+        var segments: [(text: String, unknown: Bool)] = []
         for piece in pieces {
-            if piece.unknown && lastWasUnknown {
-                segments[segments.count - 1] += piece.text
+            if piece.unknown, segments.last?.unknown == true {
+                segments[segments.count - 1].text += piece.text
             } else {
-                segments.append(piece.text)
+                segments.append(piece)
             }
-            lastWasUnknown = piece.unknown
         }
         // A truncated window may start mid-word; drop the unreliable first
         // segment (it would only ever be used as distant context).

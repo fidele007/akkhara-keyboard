@@ -1,6 +1,6 @@
 //
 //  BKTree.swift
-//  AkkharaKeyboardExtension
+//  AkkharaKit
 //
 //  Burkhard-Keller tree over the keyboard-aware edit distance, ported from the
 //  Android Bktree. Enables retrieval of all dictionary words within a given edit

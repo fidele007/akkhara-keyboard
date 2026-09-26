@@ -155,6 +155,26 @@
         }
       }
     },
+    "Khmer keyboard" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ក្ដារចុចខ្មែរ"
+          }
+        }
+      }
+    },
+    "Pressing space or ។ fixes a Khmer word with an obvious typo. Words the keyboard doesn't know, such as names, are left as you typed them. Backspace right after a correction puts your word back." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការចុចដកឃ្លា ឬ ។ នឹងកែពាក្យខ្មែរដែលវាយខុសច្បាស់ៗ។ ពាក្យដែលក្ដារចុចមិនស្គាល់ ដូចជាឈ្មោះ នឹងទុកដដែលតាមដែលអ្នកបានវាយ។ ចុចលុបភ្លាមៗបន្ទាប់ពីការកែ ដើម្បីយកពាក្យរបស់អ្នកមកវិញ។"
+          }
+        }
+      }
+    },
     "“.” Shortcut" : {
       "localizations" : {
         "km" : {

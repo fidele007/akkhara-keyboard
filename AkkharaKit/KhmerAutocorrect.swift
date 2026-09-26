@@ -1,0 +1,217 @@
+//
+//  KhmerAutocorrect.swift
+//  AkkharaKit
+//
+//  Khmer auto-correction: which trailing span of a spaceless Khmer run to
+//  replace when space is pressed, and whether the correction is sure enough
+//  to apply without asking. Precision first. The typed text is left alone
+//  unless the run ends in something the dictionary can't read, one edit from
+//  a clearly most-likely word.
+//
+//  ml/roman2khmer/comparison/compare_khmer_autocorrect.py mirrors this
+//  step for step and holds it to the ship gate. On 6000 samples it changed
+//  no correctly typed dictionary word, 1.1% of unknown words (names, new
+//  words), and fixed 34% of one-typo words (0.6% to the wrong word). Change
+//  both files together and re-run the script.
+//
+
+import Foundation
+
+enum KhmerAutocorrect {
+
+    /// A piece of the dictionary segmentation (KhmerSegmenter.dictionarySegments).
+    struct Segment: Equatable {
+        let text: String
+        let isUnknown: Bool
+    }
+
+    struct Candidate {
+        /// The typed text the correction replaces (a suffix of the run).
+        let span: String
+        let word: String
+        let distance: Int
+        let count: Int
+        let contextProbability: Double
+    }
+
+    struct Analysis {
+        /// The tail isn't a sequence of well-formed syllables, so it can't be
+        /// a correct word the dictionary lacks.
+        let isIllFormed: Bool
+        let candidates: [Candidate]
+    }
+
+    /// Tuned by `compare_khmer_autocorrect.py --tune`, then made stricter
+    /// for headroom (see the results table in that script).
+    struct Thresholds {
+        var minScalars = 2
+        var minCount = 50
+        var margin = 20.0
+        /// Two-edit corrections of well-formed text need a span this long
+        /// (off: long unknown words are exactly the ones two edits from
+        /// something).
+        var twoEditMinScalars = 99
+        var editPenalty = 0.1
+        var illFormedMargin = 10.0
+
+        static let shipped = Thresholds()
+    }
+
+    /// A span joins at most this many trailing segments...
+    static let maxMerged = 3
+    /// ...and one of the last `unknownWithin` must be unknown. A typo inside
+    /// a word often leaves a known fragment after the unknown chunk
+    /// (ម|នា for មាន).
+    static let unknownWithin = 2
+    static let searchTolerance = 2
+
+    // MARK: - Text rules
+
+    private static let coeng: Unicode.Scalar = "\u{17D2}"
+
+    /// Vowels typed as two scalars (េ + ី for ើ): a common typo that renders
+    /// almost the same.
+    static func normalize(_ text: String) -> String {
+        text.replacingOccurrences(of: "េី", with: "ើ", options: .literal)
+            .replacingOccurrences(of: "េា", with: "ោ", options: .literal)
+    }
+
+    /// Folds spelling variants that are both correct (្ដ / ្ត), so neither
+    /// is ever "corrected" into the other.
+    static func fold(_ text: String) -> String {
+        normalize(text).replacingOccurrences(of: "្ដ", with: "្ត", options: .literal)
+    }
+
+    /// One orthographic syllable: a base (consonant or independent vowel), up
+    /// to two subscripts, a register shifter or robat, one dependent vowel,
+    /// then signs; ៗ may follow the word. 98% of dictionary words match, and
+    /// a third of typos don't.
+    private static let wellFormed: NSRegularExpression = {
+        let syllable = "[\\u1780-\\u17B3](?:\\u17D2[\\u1780-\\u17B3]){0,2}[\\u17C9\\u17CA\\u17CC]?"
+            + "[\\u17B6-\\u17C5]?[\\u17C6-\\u17D1\\u17DD]*"
+        // Force-try: a constant pattern, exercised by the unit tests.
+        return try! NSRegularExpression(pattern: "^(?:\(syllable))+\\u17D7*$")
+    }()
+
+    static func isWellFormed(_ text: String) -> Bool {
+        let range = NSRange(text.startIndex..., in: text)
+        return wellFormed.firstMatch(in: text, range: range) != nil
+    }
+
+    private static func isBase(_ scalar: Unicode.Scalar) -> Bool {
+        (0x1780...0x17B3).contains(scalar.value)
+    }
+
+    /// Whether replacing `spanLength` trailing scalars would cut a consonant
+    /// from its subscript (ល|្មុត must not become ល|មុត).
+    static func splitsSubscript(_ run: [Unicode.Scalar], spanLength: Int) -> Bool {
+        let start = run.count - spanLength
+        return run[start] == coeng || (start > 0 && run[start - 1] == coeng)
+    }
+
+    /// The start of the syllable containing `run[index]`: back to a base
+    /// character that isn't a subscript.
+    static func syllableStart(_ run: [Unicode.Scalar], _ index: Int) -> Int {
+        var index = index
+        while index > 0 && !(isBase(run[index]) && run[index - 1] != coeng) {
+            index -= 1
+        }
+        return index
+    }
+
+    // MARK: - Decision
+
+    /// The correction candidates for the end of `run`, or nil when the tail
+    /// reads fine (the common case: every correctly typed word exits here).
+    /// - Parameters:
+    ///   - segments: the dictionary segmentation of `run`'s tail.
+    ///   - prevOne, prevTwo: the n-gram context before the run ("<s>" at a
+    ///     sentence start).
+    ///   - isVariantOfKnown: whether a folded spelling is a dictionary word.
+    ///   - search: dictionary words within `searchTolerance` keyboard-aware edits.
+    ///   - ngramCounts: counts for keys of one n-gram order (1, 2 or 3).
+    static func analyze(run: String, segments: [Segment], prevOne: String, prevTwo: String,
+                        maxWordScalars: Int,
+                        isVariantOfKnown: (String) -> Bool,
+                        search: (String) -> [(word: String, distance: Int)],
+                        ngramCounts: (_ keys: [String], _ gram: Int32) -> [String: Int]) -> Analysis? {
+        let scalars = Array(run.unicodeScalars)
+        let tail = segments.suffix(unknownWithin)
+        guard let firstUnknown = tail.firstIndex(where: \.isUnknown) else { return nil }
+        let context = [prevOne, prevTwo] + segments.map(\.text)
+
+        var raw: [(span: String, word: String, distance: Int, prevOne: String, prevTwo: String)] = []
+        var span = ""
+        var spanLength = 0
+        for k in 1...min(maxMerged, segments.count) {
+            let segment = segments[segments.count - k]
+            span = segment.text + span
+            spanLength += segment.text.unicodeScalars.count
+            if spanLength > maxWordScalars + 1 { break }
+            if segments.count - k > firstUnknown { continue }   // must cover the unknown chunk
+            if isVariantOfKnown(fold(span)) { return nil }
+            if splitsSubscript(scalars, spanLength: spanLength) { continue }
+            let before = context.dropLast(k)
+            let (one, two) = (before[before.count - 2], before[before.count - 1])
+            for hit in search(normalize(span)) {
+                raw.append((span, hit.word, hit.distance, one, two))
+            }
+        }
+
+        let tailLength = segments.suffix(maxMerged).reduce(0) { $0 + $1.text.unicodeScalars.count }
+        let tailStart = syllableStart(scalars, max(scalars.count - tailLength, 0))
+        let tailText = String(String.UnicodeScalarView(scalars[tailStart...]))
+        let isIllFormed = !isWellFormed(tailText)
+
+        // Stupid-backoff P(word | context): trigram, then 0.4 × bigram, then
+        // 0.16 × unigram. Three batched lookups for all candidates.
+        let uni = ngramCounts(Array(Set(raw.map(\.word) + raw.map(\.prevTwo) + ["<s>"])), 1)
+        let bi = ngramCounts(Array(Set(raw.map { "\($0.prevOne) \($0.prevTwo)" }
+                                         + raw.map { "\($0.prevTwo) \($0.word)" })), 2)
+        let tri = ngramCounts(Array(Set(raw.map { "\($0.prevOne) \($0.prevTwo) \($0.word)" })), 3)
+        let total = Double(uni["<s>"] ?? 1)
+        let candidates = raw.map { c -> Candidate in
+            let probability: Double
+            if let t = tri["\(c.prevOne) \(c.prevTwo) \(c.word)"], let pair = bi["\(c.prevOne) \(c.prevTwo)"] {
+                probability = Double(t) / Double(pair)
+            } else if let b = bi["\(c.prevTwo) \(c.word)"], let single = uni[c.prevTwo] {
+                probability = 0.4 * Double(b) / Double(single)
+            } else {
+                probability = 0.16 * Double(uni[c.word] ?? 0) / total
+            }
+            return Candidate(span: c.span, word: c.word, distance: c.distance,
+                             count: uni[c.word] ?? 0, contextProbability: probability)
+        }
+        return Analysis(isIllFormed: isIllFormed, candidates: candidates)
+    }
+
+    /// The correction to apply, or nil to leave the text as typed. Candidates
+    /// score P(word | context) × editPenalty^distance (a noisy channel); the
+    /// best must beat every other word by `margin`.
+    static func decide(_ analysis: Analysis?,
+                       thresholds t: Thresholds = .shipped) -> (span: String, correction: String)? {
+        guard let analysis else { return nil }
+        var best: [String: (score: Double, candidate: Candidate)] = [:]
+        for c in analysis.candidates {
+            let score = c.contextProbability * pow(t.editPenalty, Double(c.distance))
+            if score > best[c.word]?.score ?? -1 { best[c.word] = (score, c) }
+        }
+        // Ties break by word so the pick is deterministic.
+        let ranked = best.values.sorted { ($0.score, $1.candidate.word) > ($1.score, $0.candidate.word) }
+        guard let top = ranked.first else { return nil }
+        let c = top.candidate
+        // Truncating the span is how an unknown compound (តិណ|ជាតិ), a
+        // reduplication (នៅៗ) or the next word's first letters look, not a typo.
+        // Compared by scalar: a word can end inside one of the span's clusters.
+        let span = Array(c.span.unicodeScalars), word = Array(c.word.unicodeScalars)
+        if span.starts(with: word) || span.reversed().starts(with: word.reversed()) { return nil }
+        let spanScalars = span.count
+        guard c.count >= t.minCount, spanScalars >= t.minScalars else { return nil }
+        if c.distance > 1 && !analysis.isIllFormed && spanScalars < t.twoEditMinScalars { return nil }
+        if ranked.count > 1,
+           top.score < (analysis.isIllFormed ? t.illFormedMargin : t.margin) * ranked[1].score {
+            return nil
+        }
+        return (c.span, c.word)
+    }
+}

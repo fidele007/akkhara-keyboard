@@ -74,6 +74,15 @@ enum SharedStore {
     }
     private static let autoCorrectionKey = "key_auto_correction"
 
+    /// Auto-correction of Khmer text: space or ។ replaces a Khmer word the
+    /// dictionary can't read with the one clear correction one typo away
+    /// (KhmerAutocorrect; default on).
+    static var khmerAutoCorrectionEnabled: Bool {
+        get { defaults?.object(forKey: khmerAutoCorrectionKey) as? Bool ?? true }
+        set { defaults?.set(newValue, forKey: khmerAutoCorrectionKey) }
+    }
+    private static let khmerAutoCorrectionKey = "key_khmer_auto_correction"
+
     /// iOS's "." shortcut: a double space on the English layout types a
     /// period and a space (default on, as on iOS).
     static var periodShortcutEnabled: Bool {

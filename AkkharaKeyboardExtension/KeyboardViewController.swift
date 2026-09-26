@@ -55,8 +55,11 @@ class KeyboardViewController: UIInputViewController {
 
     /// The correction a space or punctuation press would apply to `word`
     /// (iOS-style auto-correction), shown highlighted in the bar with the
-    /// typed word in quotes beside it. Main thread only.
-    private var pendingAutocorrection: (word: String, correction: String)?
+    /// typed word in quotes beside it. `word` is the typed text it replaces
+    /// (for Khmer, a span that may cover several segments) and `before` the
+    /// document context it was computed for. Main thread only.
+    private var pendingAutocorrection: Autocorrection?
+    private typealias Autocorrection = (word: String, correction: String, before: String)
 
     /// The last auto-correction applied and what it inserted (the correction
     /// plus the space or punctuation that triggered it). A backspace straight
@@ -353,8 +356,10 @@ class KeyboardViewController: UIInputViewController {
         let language = self.language
         // The host can opt a field out (URLs, usernames, code), as it can for
         // the system keyboard.
-        let autocorrects = language == .english && SharedStore.autoCorrectionEnabled
-            && textDocumentProxy.autocorrectionType != .no
+        // Khmer text follows its own toggle whichever layout is showing.
+        let fieldAllows = textDocumentProxy.autocorrectionType != .no
+        let autocorrects = (english: fieldAllows && language == .english && SharedStore.autoCorrectionEnabled,
+                            khmer: fieldAllows && SharedStore.khmerAutoCorrectionEnabled)
         scheduleSuggestions { [weak self] isCancelled in
             guard let self else { return ([], false, nil) }
             return self.computeSuggestions(before: before, language: language,
@@ -371,7 +376,7 @@ class KeyboardViewController: UIInputViewController {
     /// updated together, so a pick can never mix a fresh flag with stale
     /// candidates.
     private func scheduleSuggestions(
-        _ compute: @escaping (_ isCancelled: () -> Bool) -> ([String], Bool, (word: String, correction: String)?)
+        _ compute: @escaping (_ isCancelled: () -> Bool) -> ([String], Bool, Autocorrection?)
     ) {
         guard suggestionBar != nil else { return }
         generationLock.lock()
@@ -420,8 +425,9 @@ class KeyboardViewController: UIInputViewController {
     }
 
     /// The candidate lookup itself; runs on `suggestionQueue`.
-    private func computeSuggestions(before: String, language: KeyboardLanguage, autocorrects: Bool,
-                                    isCancelled: () -> Bool) -> ([String], Bool, (word: String, correction: String)?) {
+    private func computeSuggestions(before: String, language: KeyboardLanguage,
+                                    autocorrects: (english: Bool, khmer: Bool),
+                                    isCancelled: () -> Bool) -> ([String], Bool, Autocorrection?) {
         let (word, prevOne, prevTwo) = composingContext(before: before)
         if isCancelled() { return ([], word.isEmpty, nil) }
         if word.isEmpty {
@@ -436,8 +442,30 @@ class KeyboardViewController: UIInputViewController {
                                                          prevOne: prevOne, prevTwo: prevTwo,
                                                          isStartSentence: isStartSentence,
                                                          isCancelled: isCancelled)
-        let correction = autocorrects ? suggestionProvider.autocorrection(for: word) : nil
-        return (suggestions, false, correction.map { (word, $0) })
+        if isCancelled() { return (suggestions, false, nil) }
+        let correction: (word: String, correction: String)?
+        if Self.containsKhmer(word) {
+            correction = autocorrects.khmer ? khmerAutocorrection(before: before) : nil
+        } else {
+            correction = autocorrects.english
+                ? suggestionProvider.autocorrection(for: word).map { (word, $0) } : nil
+        }
+        return (suggestions, false, correction.map { ($0.word, $0.correction, before) })
+    }
+
+    /// The auto-correction for the end of the spaceless Khmer run before the
+    /// cursor, as (typed span, correction). Runs mixing in other scripts, and
+    /// spellings the user kept, are left alone.
+    private func khmerAutocorrection(before: String) -> (word: String, correction: String)? {
+        let run = Self.trailingWord(in: before)
+        guard !run.isEmpty, run.unicodeScalars.allSatisfy({ (0x1780...0x17FF).contains($0.value) })
+        else { return nil }
+        let (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: String(before.dropLast(run.count))))
+        guard let result = AkkharaCorrector.shared.khmerAutocorrection(
+                run: run, prevOne: one.isEmpty ? "<s>" : one, prevTwo: two.isEmpty ? "<s>" : two),
+              !UITextChecker.hasLearnedWord(result.word)
+        else { return nil }
+        return result
     }
 
     /// The word being composed plus its two preceding context words, for the
@@ -798,23 +826,22 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     /// Punctuation that ends a word and so, like space, applies iOS-style
     /// auto-correction.
-    private static let autocorrectTriggers: Set<String> = [".", ",", "?", "!", ";", ":"]
+    private static let autocorrectTriggers: Set<String> = [".", ",", "?", "!", ";", ":", "។", "៕"]
 
-    /// Insert `suffix` (space or punctuation), first replacing the composing
-    /// word with its pending auto-correction. The correction is skipped when
-    /// the bar is behind the document (fast typing outran the lookup), so
-    /// only one computed for exactly this word is ever applied.
+    /// Insert `suffix` (space or punctuation), first replacing the typed word
+    /// with its pending auto-correction. The correction is skipped when the
+    /// bar is behind the document (fast typing outran the lookup), so only
+    /// one computed for exactly this text is ever applied.
     private func applyAutocorrection(then suffix: String) {
         let pending = pendingAutocorrection
         pendingAutocorrection = nil
-        let word = composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "").word
-        guard let pending, word == pending.word else {
+        guard let pending, textDocumentProxy.documentContextBeforeInput ?? "" == pending.before else {
             textDocumentProxy.insertText(suffix)
             return
         }
         let inserted = pending.correction + suffix
-        replaceBeforeCursor(scalarCount: word.unicodeScalars.count, with: inserted)
-        lastAutocorrection = (word, inserted)
+        replaceBeforeCursor(scalarCount: pending.word.unicodeScalars.count, with: inserted)
+        lastAutocorrection = (pending.word, inserted)
     }
 
     /// Arms the return to letters when a character is typed on the English
@@ -901,7 +928,11 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
                 AkkharaCorrector.shared.learn(roman: word, khmer: suggestion)
             }
         }
-        commit(suggestion: suggestion)
+        // The quoted word and its correction stand for the auto-correction's
+        // span, which for Khmer can reach past the composing segment.
+        let pending = pendingAutocorrection
+        let replacing = suggestion == pending?.word || suggestion == pending?.correction ? pending?.word : nil
+        commit(suggestion: suggestion, replacing: replacing)
     }
 
     func suggestionBarDidPasteClipboard(_ bar: SuggestionBarView) {
@@ -952,8 +983,9 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
     }
 
     /// Apply a picked candidate to the document (shared by bar taps and the
-    /// space auto-commit).
-    private func commit(suggestion: String, followWithPredictions: Bool = true) {
+    /// space auto-commit). `replacing` overrides the text replaced, which is
+    /// otherwise the composing word.
+    private func commit(suggestion: String, replacing: String? = nil, followWithPredictions: Bool = true) {
         // Replace the word currently being composed (the trailing segment of a
         // spaceless Khmer run, or the whitespace-delimited word) with the
         // chosen candidate. Khmer is written without spaces, so only Latin
@@ -973,7 +1005,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             proxy.insertText(insertion)
         } else {
             // Replace the composing word (scalar-accurate for Khmer clusters).
-            let word = composingContext(before: proxy.documentContextBeforeInput ?? "").word
+            let word = replacing ?? composingContext(before: proxy.documentContextBeforeInput ?? "").word
             replaceBeforeCursor(scalarCount: word.unicodeScalars.count, with: insertion)
         }
         updateShift()

@@ -37,6 +37,9 @@ final class AkkharaCorrector {
         /// User-defined roman→Khmer mappings, always offered first: the
         /// user wrote them, so they outrank anything the dictionary scores.
         let customRoman: [String: String]
+        /// Every Khmer word, folded (KhmerAutocorrect.fold), so a correct
+        /// spelling variant is never auto-corrected.
+        let foldedKhmer: Set<String>
     }
 
     /// Guards `treeSet`: `correct`/`segmenter` run on the keyboard's suggestion
@@ -146,6 +149,7 @@ final class AkkharaCorrector {
             }
             let romanRanker = RomanRanker(entries: romanEntries, generated: generated,
                                           counts: khmerCounts)
+            let foldedKhmer = Set(khmerCounts.keys.map(KhmerAutocorrect.fold))
             let segmenter = KhmerSegmenter(counts: khmerCounts,
                                            maxWordScalars: maxWordScalars,
                                            ml: MLWordSegmenter())
@@ -153,7 +157,7 @@ final class AkkharaCorrector {
                 let set = TreeSet(khmer: khmer, english: english, roman: roman,
                                   romanRanker: romanRanker,
                                   segmenter: segmenter, specialCases: special,
-                                  customRoman: customRoman)
+                                  customRoman: customRoman, foldedKhmer: foldedKhmer)
                 self.stateLock.lock()
                 self.treeSet = set
                 self.stateLock.unlock()
@@ -192,7 +196,7 @@ final class AkkharaCorrector {
 
         if isKhmer(word.first!) {
             return correctBy(dictionary: dictionary, tree: trees.khmer,
-                             misspelling: normalizeKhmer(word), lang: AkkharaDictionary.langKhmer,
+                             misspelling: KhmerAutocorrect.normalize(word), lang: AkkharaDictionary.langKhmer,
                              tolerance: tolerance, prevOne: prevOne, prevTwo: prevTwo,
                              isStartSentence: isStartSentence, specialCases: trees.specialCases)
         } else {
@@ -223,6 +227,27 @@ final class AkkharaCorrector {
                 : []
             return interleave(romanOut, englishOut)
         }
+    }
+
+    /// The auto-correction for the end of the spaceless Khmer run `run`, as
+    /// (typed span, correction), or nil to leave it as typed. `prevOne` and
+    /// `prevTwo` are the words before the run. Nil until the trees are built.
+    func khmerAutocorrection(run: String, prevOne: String, prevTwo: String) -> (word: String, correction: String)? {
+        stateLock.lock()
+        let trees = treeSet
+        stateLock.unlock()
+        guard let trees, let dictionary else { return nil }
+        let analysis = KhmerAutocorrect.analyze(
+            run: run, segments: trees.segmenter.dictionarySegments(of: run),
+            prevOne: prevOne, prevTwo: prevTwo,
+            maxWordScalars: trees.segmenter.maxWordScalars,
+            isVariantOfKnown: { trees.foldedKhmer.contains($0) },
+            search: { query in
+                trees.khmer.search(Array(query.unicodeScalars), tolerance: KhmerAutocorrect.searchTolerance)
+                    .map { ($0.word, $0.distance) }
+            },
+            ngramCounts: { dictionary.counts(for: $0, gram: $1, lang: AkkharaDictionary.langKhmer) })
+        return KhmerAutocorrect.decide(analysis).map { ($0.span, $0.correction) }
     }
 
     /// Whether `candidate` is safe to silently auto-commit for the composing
@@ -281,7 +306,8 @@ final class AkkharaCorrector {
         customRoman[lower] = khmer
         let updated = TreeSet(khmer: trees.khmer, english: trees.english, roman: trees.roman,
                               romanRanker: trees.romanRanker, segmenter: trees.segmenter,
-                              specialCases: trees.specialCases, customRoman: customRoman)
+                              specialCases: trees.specialCases, customRoman: customRoman,
+                              foldedKhmer: trees.foldedKhmer)
         stateLock.lock()
         treeSet = updated
         stateLock.unlock()
@@ -419,9 +445,4 @@ final class AkkharaCorrector {
         return (0x1780...0x17B3).contains(scalar.value)
     }
 
-    /// Normalise common Khmer vowel-ordering typos before matching.
-    private func normalizeKhmer(_ text: String) -> String {
-        text.replacingOccurrences(of: "េី", with: "ើ")
-            .replacingOccurrences(of: "េា", with: "ោ")
-    }
 }
