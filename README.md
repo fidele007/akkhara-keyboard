@@ -29,7 +29,9 @@ flick on a consonant types its subscript (្ + consonant) in one gesture.
 Akkhara runs entirely on-device.
 
 - No cloud spell check. Upstream's `api.khmerlang.com` endpoint is removed.
-- No Full Access. `RequestsOpenAccess` is `false`, so iOS never prompts for it.
+- Full Access is optional. `RequestsOpenAccess` is `true` so the keyboard can
+  offer to paste what you copied; it reads the clipboard only when you tap
+  Paste. Even with Full Access on, the keyboard makes no network requests.
 - Nothing you type leaves the device.
 
 ## Build

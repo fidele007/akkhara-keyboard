@@ -61,7 +61,7 @@ Khmer subtitle (for the km-KH localization): `វាយអក្សរខ្ម�
 > PRIVACY FIRST
 > • Everything you type is processed on your device
 > • No account, no sign-in, no tracking
-> • No network requests at all — the keyboard never asks for Full Access
+> • No network requests at all, even with Full Access on (it's optional and only used for pasting)
 >
 > EASY SETUP
 > 1. Open Settings › General › Keyboard › Keyboards
@@ -95,7 +95,7 @@ Khmer subtitle (for the km-KH localization): `វាយអក្សរខ្ម�
 > ភាពឯកជនជាចម្បង
 > • អ្វីៗដែលអ្នកវាយ ដំណើរការនៅលើឧបករណ៍របស់អ្នក
 > • គ្មានគណនី គ្មានការតាមដាន
-> • គ្មានការភ្ជាប់អ៊ីនធឺណិតទាល់តែសោះ — មិនស្នើសុំ Full Access ឡើយ
+> • គ្មានការភ្ជាប់អ៊ីនធឺណិតទាល់តែសោះ ទោះបីបើក Full Access ក៏ដោយ (Full Access ជាជម្រើស ហើយប្រើតែសម្រាប់ការបិទភ្ជាប់)
 >
 > របៀបដំឡើង
 > 1. បើក Settings › General › Keyboard › Keyboards
@@ -124,7 +124,7 @@ khmer,keyboard,cambodia,ក្តារចុច,ខ្មែរ,typing,unicode,
 | Copyright | `© 2026 Akkhara Keyboard contributors` |
 
 ⚠️ **Before submitting:** App Review checks that the privacy policy URL is live and
-matches the in-app policy (effective date September 17, 2026). A hosted copy of
+matches the in-app policy (effective date September 26, 2026). A hosted copy of
 `docs/privacy-policy.html` (e.g. GitHub Pages) reads better than a repository file.
 
 ---
@@ -178,7 +178,9 @@ or QuickTime on device. Portrait, no hands/device frames, first 3 seconds must h
   > follow the in-app steps to add the keyboard (Settings › General › Keyboard ›
   > Keyboards › Add New Keyboard › Akkhara), then use the "Try it out" field.
   > All suggestions/corrections run on-device from a bundled database. The keyboard
-  > does NOT request Full Access and makes no network requests. No account or
+  > makes no network requests. Full Access is optional: it is used only to
+  > offer pasting copied text, and the clipboard is read only when the user taps
+  > Paste. Everything else works without it. No account or
   > sign-in exists. Try Roman-to-Khmer: type "somleng" and tap the Khmer suggestion.
 
 - **Sign-in required:** No

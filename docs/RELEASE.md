@@ -91,7 +91,9 @@ in `SharedStore.swift`.
   device families (`TARGETED_DEVICE_FAMILY = "1,2"`).
 - `ITSAppUsesNonExemptEncryption = false` is already in the app's `Info.plist`,
   so no export-compliance prompt on every upload.
-- `RequestsOpenAccess = false` — no Full Access, which materially simplifies review.
+- `RequestsOpenAccess = true` — Full Access is optional and used only to offer
+  pasting copied text; the keyboard still makes no network requests. Say so in
+  the review notes and the App Privacy answers.
 - No CocoaPods, no SPM dependencies; the `.sqlite` database and both `.mlmodelc`
   models are committed. CI needs no asset-download step (unlike Akkhara's
   `get_assets.sh` / `ci_post_clone.sh`).
@@ -529,7 +531,8 @@ that will report it as broken. Put this in "What to Test":
 4. Try: type "somleng" and tap the Khmer suggestion (សំឡេង).
 5. Try: the ⇄ key to switch between Khmer and English.
 
-Full Access is intentionally NOT requested — if iOS ever asks for it, that is a bug.
+Full Access is optional: turn it on to test the paste button in the suggestion bar.
+Everything else works without it.
 Nothing you type is sent anywhere; all suggestions come from a bundled on-device database.
 ```
 
@@ -630,7 +633,7 @@ Apple ID auth because `ASC_KEY_ID` was not set in that shell. Set the three
 | Risk | Status here |
 |---|---|
 | **4.2 Minimum functionality** — a container app that is only a settings screen | The app has a home screen, custom-dictionary editor, try-it-out field and privacy screen. Fine, but keep the container app substantive. |
-| **2.5.x** — extension doing something a keyboard may not | No Full Access, no network. Lowest-risk configuration there is. |
+| **2.5.x** — extension doing something a keyboard may not | Full Access is requested but optional, used only for pasting, and the keyboard works fully without it (guideline 4.4.1). No network. Keep the review notes and privacy policy saying exactly this. |
 | **Opening the containing app from the extension** | `openViaHostApplication` in `AkkharaKeyboardExtension/KeyboardViewController.swift` walks the responder chain, which reviewers have objected to in other apps. The README's checklist already says: if review objects, delete that fallback and keep `extensionContext.open`, then resubmit. |
 | **5.2.5** — "iOS" in the app name | Never paste a target name into the App Name field. It is `Akkhara Keyboard`. |
 | **App/extension version mismatch** | Prevented by shared `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` and agvtool (§3.2). |

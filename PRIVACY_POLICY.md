@@ -1,8 +1,8 @@
 # Akkhara Privacy Policy
 
-Effective date: September 17, 2026
+Effective date: September 26, 2026
 
-Akkhara Keyboard processes everything you type entirely on your device. It has no servers, makes no network requests, and requires no permissions.
+Akkhara Keyboard processes everything you type entirely on your device. It has no servers and makes no network requests.
 
 ## What we collect
 
@@ -13,8 +13,8 @@ Akkhara Keyboard processes everything you type entirely on your device. It has n
 
 ## Permissions
 
-- Akkhara does not request Full Access, so iOS never prompts you for it.
-- Without Full Access, a keyboard extension cannot make network requests at all.
+- Full Access is optional. Akkhara uses it only to offer pasting what you copied, and reads the clipboard only when you tap Paste.
+- Even with Full Access on, Akkhara makes no network requests and nothing you type leaves your device.
 
 ## Differences from Khmerlang
 
