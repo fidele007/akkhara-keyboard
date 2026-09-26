@@ -13,8 +13,14 @@ class KeyboardViewController: UIInputViewController {
 
     private var language = KeyboardLanguage(rawValue: SharedStore.keyboardLanguageRaw) ?? .khmer
     private var page: KeyboardPage = .normal {
-        didSet { if page != .shift { isCapsLocked = false } }
+        didSet {
+            if page != .shift { isCapsLocked = false }
+            if page != .symbol, page != .symbolShift { typedOnSymbolPage = false }
+        }
     }
+    /// A character was typed since the English symbol page came up, so the
+    /// next space returns to the letters, like the system keyboard.
+    private var typedOnSymbolPage = false
     /// Shift held on by a double tap; typing no longer reverts it.
     private var isCapsLocked = false
     /// When shift was last tapped, to spot the double tap that locks it.
@@ -567,6 +573,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         suggestionBar.pasteOffer = nil
         UIDevice.current.playInputClick()
         textDocumentProxy.insertText(text)
+        noteSymbolTyped()
         updateShift()
         updateSuggestions()
     }
@@ -630,6 +637,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         suggestionBar.pasteOffer = nil
         UIDevice.current.playInputClick()
         textDocumentProxy.insertText(sub)
+        noteSymbolTyped()
         updateShift()
         updateSuggestions()
     }
@@ -655,6 +663,7 @@ extension KeyboardViewController: KeyButtonDelegate {
             } else {
                 proxy.insertText(text)
             }
+            noteSymbolTyped()
             updateShift()
             updateSuggestions()
 
@@ -667,6 +676,10 @@ extension KeyboardViewController: KeyButtonDelegate {
             } else if !autoCommitRomanIfNeeded() {
                 applyAutocorrection(then: " ")
                 updateSuggestions()
+            }
+            if typedOnSymbolPage {
+                page = .normal
+                reloadGrid()
             }
             updateShift()
 
@@ -760,6 +773,14 @@ extension KeyboardViewController: KeyButtonDelegate {
         let inserted = pending.correction + suffix
         replaceBeforeCursor(scalarCount: word.unicodeScalars.count, with: inserted)
         lastAutocorrection = (word, inserted)
+    }
+
+    /// Arms the return to letters when a character is typed on the English
+    /// symbol pages.
+    private func noteSymbolTyped() {
+        if language == .english, page == .symbol || page == .symbolShift {
+            typedOnSymbolPage = true
+        }
     }
 
     /// SHIFT is one-shot: after typing a character it reverts to the normal
