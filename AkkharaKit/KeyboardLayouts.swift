@@ -84,7 +84,7 @@ enum KeyboardLayouts {
                    isSpecial: true, isRepeatable: true)]
         grid.append([fn(.symbols, label: "១២៣", w: 12.5, fontScale: 0.6), modeChangeKey, emojiKey,
                      spaceKey(.khmer),
-                     shifted ? c("?", w: 10) : c("។", sub: "៕", alt: ["ៗ"], w: 10),
+                     shifted ? c("?", w: 10) : c("។", sub: "?", alt: ["៕", "ៗ"], w: 10),
                      returnKey])
         return grid
     }

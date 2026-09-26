@@ -79,6 +79,19 @@ final class KeyboardLayoutTests: XCTestCase {
         }
     }
 
+    func testKhmerAlphabetPunctuationKeyMatchesShiftPage() {
+        let normal = KeyboardLayouts.grid(language: .khmer, page: .normal)
+        let shifted = KeyboardLayouts.grid(language: .khmer, page: .shift)
+        let row = normal.count - 1
+        let normalPunctuation = characterKeys(normal, row: row).last
+        let shiftedPunctuation = characterKeys(shifted, row: row).last
+
+        XCTAssertEqual(normalPunctuation?.label, "។")
+        XCTAssertEqual(normalPunctuation?.subLabel, "?")
+        XCTAssertEqual(normalPunctuation?.alternates, ["៕", "ៗ"])
+        XCTAssertEqual(shiftedPunctuation?.label, "?")
+    }
+
     // MARK: - Selectable layouts
 
     /// Every built-in layout validates, fills rows 1–3 to exactly 100, and
