@@ -1091,7 +1091,10 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // cursor (or digits/empty) gets an ordinary space.
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
         let (word, prevOne, prevTwo) = composingContext(before: before)
-        guard !word.isEmpty, !Self.containsKhmer(word), word.contains(where: \.isLetter) else { return nil }
+        guard !word.isEmpty, !Self.containsKhmer(word), word.contains(where: \.isLetter),
+              // Inside an English sentence a roman-looking word is English.
+              !AkkharaCorrector.shared.isEnglishContext(prevOne: prevOne, prevTwo: prevTwo)
+        else { return nil }
         // Silent auto-commit is only safe for a custom mapping or an exact
         // spelling match that clearly outranks every alternative; fuzzy,
         // prefix and model suggestions only ever fill the bar.

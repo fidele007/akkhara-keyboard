@@ -280,7 +280,9 @@ final class AkkharaCorrector {
                             tolerance: tolerance, prevOne: prevOne, prevTwo: prevTwo,
                             isStartSentence: isStartSentence, specialCases: trees.specialCases)
                 : []
-            return interleave(romanOut, englishOut)
+            // English leads once the sentence reads as English.
+            return isEnglishContext(prevOne: prevOne, prevTwo: prevTwo)
+                ? interleave(englishOut, romanOut) : interleave(romanOut, englishOut)
         }
     }
 
@@ -353,6 +355,16 @@ final class AkkharaCorrector {
         stateLock.unlock()
         guard let trees else { return true }
         return trees.customRoman[lower] != nil || !trees.romanRanker.words(spelledBy: lower).isEmpty
+    }
+
+    /// Whether the words before the composing one read as English, so the
+    /// Latin layout favours English over roman→Khmer (TypingRules.isEnglishContext).
+    func isEnglishContext(prevOne: String, prevTwo: String) -> Bool {
+        guard let dictionary else { return false }
+        let words = [prevOne, prevTwo].map { $0.lowercased() }
+        let counts = dictionary.counts(for: words, gram: 1, lang: AkkharaDictionary.langEnglish)
+        return TypingRules.isEnglishContext(previous: words, englishCount: { counts[$0] ?? 0 },
+                                            isRomanSpelling: mayBeRoman)
     }
 
     /// Remember that the user picked `khmer` for the roman spelling `roman`,

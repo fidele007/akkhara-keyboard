@@ -49,4 +49,21 @@ enum TypingRules {
         let units = text[min(from, to)..<max(from, to)].reduce(0) { $0 + $1.utf16.count }
         return (to, to >= from ? units : -units)
     }
+
+    /// Whether the words before the cursor (up to two, within the sentence)
+    /// read as English rather than roman Khmer, so the Latin layout should
+    /// put English ahead of roman→Khmer. Every word must be an English word
+    /// the dictionary knows; one that is also a roman spelling (mean → មាន,
+    /// ban → បាន) only counts when it is very common in English (you, do).
+    /// Khmer script or unknown words mean no. No context means no.
+    static func isEnglishContext(previous words: [String], englishCount: (String) -> Int,
+                                 isRomanSpelling: (String) -> Bool) -> Bool {
+        let words = words.map { $0.lowercased().trimmingCharacters(in: CharacterSet.letters.inverted) }
+            .filter { !$0.isEmpty }
+        return !words.isEmpty && words.allSatisfy { word in
+            guard word.allSatisfy({ $0.isASCII && ($0.isLetter || $0 == "'") }) else { return false }
+            let count = englishCount(word)
+            return count >= 100 && (count >= 2000 || !isRomanSpelling(word))
+        }
+    }
 }

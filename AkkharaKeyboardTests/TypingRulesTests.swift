@@ -36,4 +36,22 @@ final class TypingRulesTests: XCTestCase {
         XCTAssertTrue(TypingRules.cursorMove(in: text, from: 1, steps: -5) == (0, -3))
         XCTAssertTrue(TypingRules.cursorMove(in: text, from: 3, steps: 4) == (3, 0))
     }
+
+    func testEnglishContextNeedsCommonEnglishWords() {
+        let counts = ["you": 18168, "do": 6283, "mean": 799, "pizza": 150, "nh": 10]
+        let roman: Set = ["mean", "you", "knhom"]
+        func english(_ words: [String]) -> Bool {
+            TypingRules.isEnglishContext(previous: words, englishCount: { counts[$0] ?? 0 },
+                                         isRomanSpelling: roman.contains)
+        }
+        XCTAssertTrue(english(["do", "you"]))
+        XCTAssertTrue(english(["", "You,"]))
+        XCTAssertTrue(english(["you", "pizza"]))
+        XCTAssertFalse(english(["", ""]))
+        XCTAssertFalse(english(["knhom", "you"]))
+        XCTAssertFalse(english(["you", "mean"]))
+        XCTAssertFalse(english(["you", "nh"]))
+        XCTAssertFalse(english(["you", "ខ្ញុំ"]))
+    }
+
 }

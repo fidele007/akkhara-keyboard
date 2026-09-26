@@ -99,7 +99,9 @@ final class SuggestionProvider {
         if word == "i" { return "I" }
         // Letters only, and not an all-caps acronym.
         guard word.count > 1, word.allSatisfy({ $0.isLetter || $0 == "'" }),
-              word != word.uppercased(), !corrector.mayBeRoman(word) else { return nil }
+              word != word.uppercased(),
+              !corrector.mayBeRoman(word) || corrector.isEnglishContext(prevOne: prevOne, prevTwo: prevTwo)
+        else { return nil }
         let range = NSRange(location: 0, length: (word as NSString).length)
         let misspelled = checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0,
                                                        wrap: false, language: "en_US")
