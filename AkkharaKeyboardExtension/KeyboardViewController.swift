@@ -1086,6 +1086,8 @@ extension KeyboardViewController: EmojiViewDelegate {
                                            isSpecial: true, isRepeatable: true), theme: theme)
         alphabet.delegate = self
         backspace.delegate = self
+        alphabet.isPlain = true
+        backspace.isPlain = true
         let emoji = EmojiView(theme: theme, alphabetKey: alphabet, backspaceKey: backspace)
         emoji.delegate = self
         emoji.translatesAutoresizingMaskIntoConstraints = false

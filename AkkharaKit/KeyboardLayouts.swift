@@ -37,7 +37,7 @@ enum KeyboardLayouts {
     }
 
     private static var modeChangeKey: Key { fn(.modeChange, icon: "arrow.left.arrow.right", w: 10) }
-    private static var emojiKey: Key { fn(.emoji, icon: "face.smiling", w: 10) }
+    private static var emojiKey: Key { fn(.emoji, icon: Key.grinningFaceIcon, w: 10) }
     private static var returnKey: Key { fn(.enter, icon: "return", w: 15) }
 
     private static func spaceKey(_ language: KeyboardLanguage) -> Key {
@@ -121,9 +121,9 @@ enum KeyboardLayouts {
     //
     // Proportions measured off the iOS 26 iPhone keyboard: shift, delete and
     // the page keys are 1.25 letter keys wide with an extra gap before the
-    // letters; the bottom row is 123 · (emoji, here ⇄) · space · return at
+    // letters; the bottom row is 123 · emoji · space · return at
     // 1.25 / 1.25 / 5 / 2.5 letter keys, with a blank space bar and a return
-    // icon. Letters are drawn larger than the Khmer keys' default.
+    // icon. The language switch squeezes in after 123, taken from the space bar. Letters are drawn larger than the Khmer keys' default.
 
     /// A letter key at the iOS letter size.
     private static func l(_ label: String, w: CGFloat = 10, gap: CGFloat = 0) -> Key {
@@ -153,10 +153,11 @@ enum KeyboardLayouts {
         return key
     }
 
-    /// iOS's bottom row, with the language switch in the emoji key's place.
+    /// iOS's bottom row, plus the language switch.
     private static func englishBottomRow(page: Key) -> KeyRow {
         [page, fn(.modeChange, icon: "arrow.left.arrow.right", w: 12.5),
-         Key(label: KeyboardLanguage.english.spaceLabel, action: .space, width: 50, fontScale: 0.9),
+         fn(.emoji, icon: Key.grinningFaceIcon, w: 12.5),
+         Key(label: KeyboardLanguage.english.spaceLabel, action: .space, width: 37.5, fontScale: 0.9),
          fn(.enter, icon: "return", w: 25)]
     }
 

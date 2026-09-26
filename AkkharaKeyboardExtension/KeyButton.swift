@@ -94,7 +94,7 @@ final class KeyButton: UIView {
         // is not the system's.
 
         if let icon = key.icon {
-            iconView.image = UIImage(systemName: icon)
+            iconView.image = icon == Key.grinningFaceIcon ? Self.grinningFace : UIImage(systemName: icon)
             iconView.tintColor = theme.keyText
             iconView.contentMode = .scaleAspectFit
             addSubview(iconView)
@@ -120,6 +120,24 @@ final class KeyButton: UIView {
             }
         }
     }
+
+    /// The system keyboard's emoji-key glyph: an outlined face with filled
+    /// eyes and an open, filled grin. Template-rendered so it takes the tint.
+    private static let grinningFace: UIImage = {
+        let size: CGFloat = 24
+        return UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { _ in
+            UIColor.black.set()
+            let face = UIBezierPath(ovalIn: CGRect(x: 1, y: 1, width: 22, height: 22))
+            face.lineWidth = 1.8
+            face.stroke()
+            UIBezierPath(ovalIn: CGRect(x: 7.3, y: 6.5, width: 2.6, height: 4)).fill()
+            UIBezierPath(ovalIn: CGRect(x: 14.1, y: 6.5, width: 2.6, height: 4)).fill()
+            let mouth = UIBezierPath(arcCenter: CGPoint(x: 12, y: 13.2), radius: 6.2,
+                                     startAngle: 0, endAngle: .pi, clockwise: true)
+            mouth.close()
+            mouth.fill()
+        }.withRenderingMode(.alwaysTemplate)
+    }()
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -421,8 +439,14 @@ final class KeyButton: UIView {
         repeatTimer?.invalidate(); repeatTimer = nil
     }
 
+    /// Drawn without a key plate, like the emoji panel's ABC and delete.
+    var isPlain = false {
+        didSet { backgroundColor = restingBackground }
+    }
+
     private var restingBackground: UIColor {
-        key.isSpecial ? theme.specialKeyBackground : theme.keyBackground
+        if isPlain { return .clear }
+        return key.isSpecial ? theme.specialKeyBackground : theme.keyBackground
     }
 
     /// The system keyboard never tints a key that pops a preview bubble — the

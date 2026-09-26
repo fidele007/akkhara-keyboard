@@ -4,8 +4,9 @@
 //
 //  The emoji panel opened by the emoji key. A third-party keyboard can't
 //  switch to the system emoji keyboard (iOS only offers "next keyboard"), so
-//  this is our own: recently used emoji, then the system keyboard's
-//  categories, with a tab for each along the bottom. Like the system one,
+//  this is our own, laid out like the system one: recently used emoji, then
+//  its categories, in a grid that pages sideways, with a tab for each along
+//  the bottom between a plain ABC and delete. Like the system one,
 //  tapping the search field shrinks the panel to a field and one row of
 //  results above the letter keys; the controller routes key presses into
 //  `query` while `isSearching`.
@@ -28,7 +29,7 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         didSet {
             updateSearchField()
             reloadSections()
-            collection.setContentOffset(.zero, animated: false)
+            collection.setContentOffset(CGPoint(x: -collection.contentInset.left, y: 0), animated: false)
         }
     }
 
@@ -82,8 +83,10 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         searchRow.isLayoutMarginsRelativeArrangement = true
         searchRow.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 6, leading: 8, bottom: 2, trailing: 8)
 
+        layout.scrollDirection = .horizontal
         layout.minimumLineSpacing = 0
         layout.minimumInteritemSpacing = 0
+        collection.contentInset = UIEdgeInsets(top: 0, left: 6, bottom: 0, right: 6)
         collection.backgroundColor = .clear
         collection.showsVerticalScrollIndicator = false
         collection.showsHorizontalScrollIndicator = false
@@ -93,18 +96,25 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         let hold = UILongPressGestureRecognizer(target: self, action: #selector(holdChanged(_:)))
         hold.minimumPressDuration = 0.35
         collection.addGestureRecognizer(hold)
-        collection.register(Header.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader,
-                            withReuseIdentifier: "header")
 
         let icons = ["clock"] + EmojiCatalog.categories.map(\.icon)
         tabs = icons.enumerated().map { section, icon in
             let tab = UIButton(type: .system, primaryAction: UIAction { [weak self] _ in self?.scroll(toSection: section) })
-            tab.setImage(UIImage(systemName: icon, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15)), for: .normal)
+            var config = UIButton.Configuration.plain()
+            // dog is iOS 17+, newer than the deployment target.
+            config.image = (UIImage(systemName: icon) ?? UIImage(systemName: "pawprint"))?
+                .withConfiguration(UIImage.SymbolConfiguration(pointSize: 15))
+            config.contentInsets = .zero
+            config.cornerStyle = .capsule
+            tab.configuration = config
+            tab.widthAnchor.constraint(equalToConstant: 30).isActive = true
+            tab.heightAnchor.constraint(equalToConstant: 30).isActive = true
             tab.accessibilityLabel = SharedStore.localized(section == 0 ? "Frequently Used" : EmojiCatalog.categories[section - 1].name)
             return tab
         }
         let tabStack = UIStackView(arrangedSubviews: tabs)
-        tabStack.distribution = .fillEqually
+        tabStack.distribution = .equalSpacing
+        tabStack.alignment = .center
         bottomBar.addArrangedSubview(alphabetKey)
         bottomBar.addArrangedSubview(tabStack)
         bottomBar.addArrangedSubview(backspaceKey)
@@ -138,10 +148,9 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         delegate?.emojiViewDidChangeSearching(self)
     }
 
-    /// Browsing: a vertical grid over the whole keyboard. Searching: one
-    /// horizontal row of results under the field.
+    /// Browsing: a grid over the whole keyboard. Searching: one row of
+    /// results under the field.
     private func applyMode() {
-        layout.scrollDirection = isSearching ? .horizontal : .vertical
         bottomBar.isHidden = isSearching
         cancelButton.isHidden = !isSearching
         updateSearchField()
@@ -151,22 +160,25 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
     private func reloadSections() {
         sections = isSearching ? [EmojiCatalog.search(query)] : [recents] + EmojiCatalog.categories.map(\.emoji)
         collection.reloadData()
-        highlightTab(0)
+        // With no recents the grid opens on the smileys.
+        highlightTab(recents.isEmpty ? 1 : 0)
     }
 
     private func scroll(toSection section: Int) {
         UIDevice.current.playInputClick()
-        let header = IndexPath(item: 0, section: section)
-        let top = layout.layoutAttributesForSupplementaryView(ofKind: UICollectionView.elementKindSectionHeader,
-                                                              at: header)?.frame.minY ?? 0
-        let bottom = max(0, collection.contentSize.height - collection.bounds.height)
-        collection.setContentOffset(CGPoint(x: 0, y: min(top, bottom)), animated: false)
+        let left = sections[section].isEmpty ? 0
+            : layout.layoutAttributesForItem(at: IndexPath(item: 0, section: section))?.frame.minX ?? 0
+        let inset = collection.contentInset
+        let right = max(-inset.left, collection.contentSize.width + inset.right - collection.bounds.width)
+        collection.setContentOffset(CGPoint(x: min(left - inset.left, right), y: 0), animated: false)
         highlightTab(section)
     }
 
     private func highlightTab(_ section: Int) {
         for (index, tab) in tabs.enumerated() {
-            tab.tintColor = index == section ? theme.keyText : theme.subLabelText
+            let selected = index == section
+            tab.configuration?.baseForegroundColor = selected ? theme.keyText : theme.subLabelText
+            tab.configuration?.background.backgroundColor = selected ? theme.subLabelText.withAlphaComponent(0.2) : .clear
         }
     }
 
@@ -199,37 +211,31 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         sections[section].count
     }
 
-    func collectionView(_ collectionView: UICollectionView, viewForSupplementaryElementOfKind kind: String,
-                        at indexPath: IndexPath) -> UICollectionReusableView {
-        let header = collectionView.dequeueReusableSupplementaryView(ofKind: kind, withReuseIdentifier: "header",
-                                                                     for: indexPath) as! Header
-        let name = indexPath.section == 0 ? "Frequently Used" : EmojiCatalog.categories[indexPath.section - 1].name
-        header.label.text = SharedStore.localized(name).uppercased()
-        header.label.textColor = theme.subLabelText
-        return header
-    }
-
-    func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout,
-                        referenceSizeForHeaderInSection section: Int) -> CGSize {
-        isSearching || sections[section].isEmpty ? .zero : CGSize(width: collectionView.bounds.width, height: 26)
-    }
-
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "emoji", for: indexPath) as! Cell
         let emoji = sections[indexPath.section][indexPath.item]
         cell.label.text = skinTones[emoji.text] ?? emoji.text
-        cell.label.font = .systemFont(ofSize: isSearching ? 28 : 32)
+        cell.label.font = .systemFont(ofSize: rowHeight * 0.72)
         cell.accessibilityLabel = emoji.name
         return cell
     }
 
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout,
                         sizeForItemAt indexPath: IndexPath) -> CGSize {
-        let bounds = collectionView.bounds
-        if isSearching { return CGSize(width: bounds.height, height: bounds.height) }
-        // At least 8 per row, like the system panel on a phone in portrait.
-        let side = bounds.width / max(8, (bounds.width / 46).rounded(.down))
-        return CGSize(width: side, height: side)
+        CGSize(width: rowHeight, height: rowHeight)
+    }
+
+    /// Square cells in as many 40pt-or-taller rows as fit (four in portrait,
+    /// like the system panel), one row while searching.
+    private var rowHeight: CGFloat {
+        let height = collection.bounds.height
+        return isSearching ? height : height / max(1, (height / 40).rounded(.down))
+    }
+
+    func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout,
+                        insetForSectionAt section: Int) -> UIEdgeInsets {
+        // A gap between categories, as on the system panel.
+        UIEdgeInsets(top: 0, left: 0, bottom: 0, right: isSearching || sections[section].isEmpty ? 0 : 10)
     }
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
@@ -282,20 +288,6 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         recent.insert(emoji, at: 0)
         UserDefaults.standard.set(Array(recent.prefix(32)), forKey: Self.recentsKey)
         delegate?.emojiView(self, didPick: emoji)
-    }
-
-    private final class Header: UICollectionReusableView {
-        let label = UILabel()
-
-        override init(frame: CGRect) {
-            super.init(frame: frame)
-            label.font = .systemFont(ofSize: 12, weight: .semibold)
-            label.frame = bounds.insetBy(dx: 10, dy: 0)
-            label.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-            addSubview(label)
-        }
-
-        required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
     }
 
     private final class Cell: UICollectionViewCell {

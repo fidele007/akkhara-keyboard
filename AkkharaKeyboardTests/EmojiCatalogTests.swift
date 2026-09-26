@@ -21,7 +21,7 @@ final class EmojiCatalogTests: XCTestCase {
     func testCategoriesFollowTheSystemKeyboardTabs() {
         let categories = EmojiCatalog.categories
         XCTAssertEqual(categories.map(\.name), ["Smileys & Emotion", "Animals & Nature", "Food & Drink",
-                                               "Travel & Places", "Activities", "Objects", "Symbols", "Flags"])
+                                               "Activities", "Travel & Places", "Objects", "Symbols", "Flags"])
         XCTAssertEqual(categories.first?.emoji.first?.text, "😀")
         XCTAssertTrue(categories.last!.emoji.map(\.text).contains("🇰🇭"))
         XCTAssertTrue(EmojiCatalog.search("cambodia").map(\.text).contains("🇰🇭"))

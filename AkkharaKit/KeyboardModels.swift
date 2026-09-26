@@ -58,7 +58,7 @@ struct Key {
     let action: KeyAction
     /// Width as a percentage of the row (rows should sum to ~100).
     var width: CGFloat = 10
-    /// Optional SF Symbol name used instead of a text label.
+    /// Optional SF Symbol name (or `grinningFaceIcon`) used instead of a text label.
     var icon: String? = nil
     /// Whether this is a function key (rendered with the darker background).
     var isSpecial: Bool = false
@@ -72,6 +72,10 @@ struct Key {
 }
 
 extension Key {
+    /// The emoji key's open-mouthed grin, drawn by KeyButton: SF Symbols has
+    /// only the closed-mouth face.smiling, not the system keyboard's glyph.
+    static let grinningFaceIcon = "akkhara.grinning.face"
+
     /// Whether a drag from the touch-down point counts as a vertical flick —
     /// the gesture that inserts a key's sub-label (its SHIFT-page character)
     /// without waiting out the long-press delay or switching pages. Must be

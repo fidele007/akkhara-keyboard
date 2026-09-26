@@ -26,10 +26,12 @@ enum EmojiCatalog {
         let emoji: [Emoji]
     }
 
-    static let icons = [
-        "Smileys & Emotion": "face.smiling", "Animals & Nature": "pawprint", "Food & Drink": "fork.knife",
-        "Activities": "soccerball", "Travel & Places": "car", "Objects": "lightbulb",
-        "Symbols": "number", "Flags": "flag"
+    /// The system keyboard's tabs in its order (Activity before Travel,
+    /// unlike Unicode's), with the nearest SF Symbol to each of its icons.
+    static let tabs = [
+        ("Smileys & Emotion", "face.smiling"), ("Animals & Nature", "dog"), ("Food & Drink", "fork.knife"),
+        ("Activities", "soccerball"), ("Travel & Places", "car"), ("Objects", "lightbulb"),
+        ("Symbols", "heart"), ("Flags", "flag")
     ]
 
     static let categories: [Category] = {
@@ -52,13 +54,14 @@ enum EmojiCatalog {
         // font's version, which also drops new sequences of old characters.
         let assigned = { (text: String) in text.unicodeScalars.allSatisfy { $0.properties.age != nil } }
         let supported = groups.flatMap(\.emoji).filter { assigned($0.text) }.map(\.version).max() ?? 0
-        return groups.map { group in
-            Category(name: group.name, icon: icons[group.name] ?? "circle",
-                     emoji: group.emoji.filter { $0.version <= supported && assigned($0.text) }.map {
-                         Emoji(text: $0.text, name: $0.name,
-                               words: $0.name.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }),
-                               skinTones: $0.tonesVersion <= supported ? $0.tones : [])
-                     })
+        return tabs.compactMap { name, icon in
+            guard let group = groups.first(where: { $0.name == name }) else { return nil }
+            return Category(name: group.name, icon: icon,
+                            emoji: group.emoji.filter { $0.version <= supported && assigned($0.text) }.map {
+                                Emoji(text: $0.text, name: $0.name,
+                                      words: $0.name.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }),
+                                      skinTones: $0.tonesVersion <= supported ? $0.tones : [])
+                            })
         }
     }()
 

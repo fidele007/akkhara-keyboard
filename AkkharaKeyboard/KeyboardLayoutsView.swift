@@ -238,7 +238,8 @@ struct LayoutPreview: View {
     private func cap(_ key: Key, width: CGFloat) -> some View {
         Group {
             if let icon = key.icon {
-                Image(systemName: icon)
+                // The keyboard draws its own grin; at this size the SF face reads the same.
+                Image(systemName: icon == Key.grinningFaceIcon ? "face.smiling" : icon)
             } else {
                 Text(verbatim: key.label).minimumScaleFactor(0.5)
             }
