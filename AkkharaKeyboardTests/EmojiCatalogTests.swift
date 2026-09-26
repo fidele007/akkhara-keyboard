@@ -1,0 +1,37 @@
+import XCTest
+@testable import AkkharaKeyboard
+
+final class EmojiCatalogTests: XCTestCase {
+
+    func testSearchMatchesNameWordPrefixes() {
+        XCTAssertTrue(EmojiCatalog.search("grin").map(\.text).contains("😀"))
+        XCTAssertTrue(EmojiCatalog.search("smi fa").map(\.text).contains("😊"))
+        XCTAssertTrue(EmojiCatalog.search("HEART").map(\.text).contains("❤\u{FE0F}"))
+        XCTAssertTrue(EmojiCatalog.search("zzqx").isEmpty)
+        XCTAssertEqual(EmojiCatalog.search(" ").count, EmojiCatalog.all.count)
+    }
+
+    func testCatalogSkipsModifiersAndFlagHalves() {
+        let texts = Set(EmojiCatalog.all.map(\.text))
+        XCTAssertFalse(texts.contains("\u{1F3FB}"))
+        XCTAssertFalse(texts.contains("\u{1F1FA}"))
+        XCTAssertGreaterThan(texts.count, 1000)
+    }
+
+    func testCategoriesFollowTheSystemKeyboardTabs() {
+        let categories = EmojiCatalog.categories
+        XCTAssertEqual(categories.map(\.name), ["Smileys & Emotion", "Animals & Nature", "Food & Drink",
+                                               "Travel & Places", "Activities", "Objects", "Symbols", "Flags"])
+        XCTAssertEqual(categories.first?.emoji.first?.text, "😀")
+        XCTAssertTrue(categories.last!.emoji.map(\.text).contains("🇰🇭"))
+        XCTAssertTrue(EmojiCatalog.search("cambodia").map(\.text).contains("🇰🇭"))
+    }
+
+    func testSkinTonesApplyOneToneThroughout() {
+        let wave = EmojiCatalog.byText["👋"]
+        XCTAssertEqual(wave?.skinTones, ["👋🏻", "👋🏼", "👋🏽", "👋🏾", "👋🏿"])
+        XCTAssertEqual(EmojiCatalog.byText["👨‍💻"]?.skinTones.last, "👨🏿‍💻")
+        XCTAssertEqual(EmojiCatalog.byText["👋🏽"]?.name, "waving hand")   // a toned recent resolves
+        XCTAssertEqual(EmojiCatalog.byText["😀"]?.skinTones, [])
+    }
+}

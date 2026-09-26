@@ -30,12 +30,12 @@ enum KeyAction: Equatable {
     case alphabet
     /// Toggle between Khmer and English layouts (the swap key).
     case modeChange
-    /// Open the containing Akkhara Keyboard app (the globe key). Switching to the
-    /// next system keyboard is handled by iOS itself: it overlays its own
-    /// switcher on the keyboard whenever more than one keyboard is enabled
-    /// (`UIInputViewController.needsInputModeSwitchKey`), so this button is
-    /// free to do something else.
-    case nextKeyboard
+    /// Open the emoji panel. Switching to the next system keyboard is handled
+    /// by iOS itself: it overlays its own switcher on the keyboard whenever
+    /// more than one keyboard is enabled
+    /// (`UIInputViewController.needsInputModeSwitchKey`), so this key is free
+    /// to do something else.
+    case emoji
     /// Insert a space.
     case space
     /// Insert a newline / perform the return action.

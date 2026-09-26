@@ -29,6 +29,16 @@ class KeyboardViewController: UIInputViewController {
     private var keyboardView: KeyboardView!
     private var suggestionBar: SuggestionBarView!
     private var heightConstraint: NSLayoutConstraint!
+    private var barHeightConstraint: NSLayoutConstraint!
+
+    /// The emoji panel, while open, and its bottom edge: the keyboard's while
+    /// browsing, the keys' top while searching.
+    private var emojiView: EmojiView?
+    private var emojiBottom: NSLayoutConstraint?
+    /// Emoji are searched by their English names, so a search swaps the keys
+    /// to English and restores this after.
+    private var languageBeforeEmojiSearch: KeyboardLanguage?
+    private var isSearchingEmoji: Bool { emojiView?.isSearching == true }
 
     /// Candidate sources; only ever touched on `suggestionQueue` so the
     /// UITextChecker and lexicon inside need no locking.
@@ -242,12 +252,18 @@ class KeyboardViewController: UIInputViewController {
         return CGFloat(gridRowCount) * row
     }
 
+    /// The bar's height; an emoji search's field and results row take two.
+    private var barHeight: CGFloat {
+        SuggestionBarView.preferredHeight * (isSearchingEmoji ? 2 : 1)
+    }
+
     /// Total input-view height (suggestion bar + keys).
     private var preferredKeyboardHeight: CGFloat {
-        SuggestionBarView.preferredHeight + preferredKeysHeight
+        barHeight + preferredKeysHeight
     }
 
     private func buildKeyboard() {
+        closeEmoji()
         keyboardView?.removeFromSuperview()
         suggestionBar?.removeFromSuperview()
 
@@ -268,11 +284,12 @@ class KeyboardViewController: UIInputViewController {
         self.view.addSubview(view)
         self.keyboardView = view
 
+        barHeightConstraint = bar.heightAnchor.constraint(equalToConstant: barHeight)
         NSLayoutConstraint.activate([
+            barHeightConstraint,
             bar.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: self.view.trailingAnchor),
             bar.topAnchor.constraint(equalTo: self.view.topAnchor),
-            bar.heightAnchor.constraint(equalToConstant: SuggestionBarView.preferredHeight),
 
             view.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
             view.trailingAnchor.constraint(equalTo: self.view.trailingAnchor),
@@ -612,10 +629,11 @@ extension KeyboardViewController: KeyButtonDelegate {
         handle(action: key.action)
     }
 
-    var isSwipeEnabled: Bool { SharedStore.swipeEnabled }
+    var isSwipeEnabled: Bool { SharedStore.swipeEnabled && !isSearchingEmoji }
 
     /// A character picked from a key's hold-to-reveal popup.
     func keyButton(_ button: KeyButton, didSelect text: String) {
+        if let emojiView, emojiView.isSearching { emojiView.query += text; return }
         suggestionBar.pasteOffer = nil
         UIDevice.current.playInputClick()
         textDocumentProxy.insertText(text)
@@ -704,6 +722,7 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     func keyButton(_ button: KeyButton, didLongPress key: Key) {
         guard let sub = key.subLabel else { return }
+        if let emojiView, emojiView.isSearching { emojiView.query += sub; return }
         suggestionBar.pasteOffer = nil
         UIDevice.current.playInputClick()
         textDocumentProxy.insertText(sub)
@@ -722,6 +741,29 @@ extension KeyboardViewController: KeyButtonDelegate {
         // Only the very next key may undo an auto-correction.
         let undo = lastAutocorrection
         lastAutocorrection = nil
+
+        // An emoji search takes the typing; page keys still work.
+        if let emojiView, emojiView.isSearching {
+            switch action {
+            case .character(let text):
+                emojiView.query += text
+                if page == .shift, !isCapsLocked {
+                    page = .normal
+                    reloadGrid()
+                }
+                return
+            case .space:
+                emojiView.query += " "
+                return
+            case .backspace:
+                emojiView.query = String(emojiView.query.dropLast())
+                return
+            case .enter, .modeChange, .emoji:
+                return
+            default:
+                break
+            }
+        }
 
         // Note: iOS does not reliably call textDidChange for edits the keyboard
         // itself makes via the proxy, so every mutating case below refreshes
@@ -803,6 +845,7 @@ extension KeyboardViewController: KeyButtonDelegate {
             reloadGrid()
 
         case .alphabet:
+            if !isSearchingEmoji { closeEmoji() }
             page = .normal
             reloadGrid()
             updateShift()
@@ -814,13 +857,8 @@ extension KeyboardViewController: KeyButtonDelegate {
             reloadGrid()
             updateShift()
 
-        case .nextKeyboard:
-            // Opening the app from a keyboard only works with Full Access.
-            if hasFullAccess {
-                openContainingApp()
-            } else {
-                suggestionBar.showMessage("Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › Akkhara to open settings.")
-            }
+        case .emoji:
+            showEmoji()
         }
     }
 
@@ -857,7 +895,7 @@ extension KeyboardViewController: KeyButtonDelegate {
     /// capitalise (sentence start, per the host field's setting). Caps lock
     /// holds it on.
     private func updateShift() {
-        guard !isCapsLocked, page == .normal || page == .shift else { return }
+        guard !isCapsLocked, !isSearchingEmoji, page == .normal || page == .shift else { return }
         let proxy = textDocumentProxy
         let wanted = language == .english && SharedStore.autoCapitalizationEnabled
             && TypingRules.autoCapitalizes(before: proxy.documentContextBeforeInput ?? "",
@@ -914,6 +952,15 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
 
     func suggestionBarDidChangeSettings(_ bar: SuggestionBarView) {
         updateSuggestions()
+    }
+
+    func suggestionBarDidRequestSettings(_ bar: SuggestionBarView) {
+        // Opening the app from a keyboard only works with Full Access.
+        if hasFullAccess {
+            openContainingApp()
+        } else {
+            bar.showMessage("Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › Akkhara to open settings.")
+        }
     }
 
     func suggestionBar(_ bar: SuggestionBarView, didSelect suggestion: String) {
@@ -1023,5 +1070,75 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         } else {
             updateSuggestions()
         }
+    }
+}
+
+// MARK: - Emoji
+
+extension KeyboardViewController: EmojiViewDelegate {
+
+    private func showEmoji() {
+        guard emojiView == nil else { return }
+        let theme = self.theme
+        let alphabet = KeyButton(key: Key(label: language == .khmer ? "កខគ" : "ABC", action: .alphabet,
+                                          isSpecial: true, fontScale: 0.7), theme: theme)
+        let backspace = KeyButton(key: Key(label: "", action: .backspace, icon: "delete.left",
+                                           isSpecial: true, isRepeatable: true), theme: theme)
+        alphabet.delegate = self
+        backspace.delegate = self
+        let emoji = EmojiView(theme: theme, alphabetKey: alphabet, backspaceKey: backspace)
+        emoji.delegate = self
+        emoji.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(emoji)
+        let bottom = emoji.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        NSLayoutConstraint.activate([
+            emoji.topAnchor.constraint(equalTo: view.topAnchor),
+            emoji.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            emoji.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            bottom
+        ])
+        emojiView = emoji
+        emojiBottom = bottom
+    }
+
+    private func closeEmoji() {
+        guard let emoji = emojiView else { return }
+        emojiView = nil
+        emojiBottom = nil
+        emoji.removeFromSuperview()
+        if emoji.isSearching { applyEmojiSearchState() }
+    }
+
+    func emojiView(_ view: EmojiView, didPick emoji: String) {
+        UIDevice.current.playInputClick()
+        lastAutocorrection = nil
+        textDocumentProxy.insertText(emoji)
+        updateSuggestions()
+    }
+
+    func emojiViewDidChangeSearching(_ view: EmojiView) {
+        applyEmojiSearchState()
+    }
+
+    /// Show the keys under the search row (in English) while searching, or
+    /// cover them with the panel again.
+    private func applyEmojiSearchState() {
+        let searching = isSearchingEmoji
+        if searching {
+            languageBeforeEmojiSearch = language
+            language = .english
+        } else if let previous = languageBeforeEmojiSearch {
+            language = previous
+            languageBeforeEmojiSearch = nil
+        }
+        page = .normal
+        if let emojiView {
+            emojiBottom?.isActive = false
+            emojiBottom = emojiView.bottomAnchor.constraint(equalTo: searching ? keyboardView.topAnchor : view.bottomAnchor)
+            emojiBottom?.isActive = true
+        }
+        barHeightConstraint.constant = barHeight
+        reloadGrid()
+        updateShift()
     }
 }

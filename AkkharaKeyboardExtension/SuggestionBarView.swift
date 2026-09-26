@@ -15,6 +15,8 @@ protocol SuggestionBarViewDelegate: AnyObject {
     func suggestionBarDidChangeSettings(_ bar: SuggestionBarView)
     /// The clipboard chip was tapped.
     func suggestionBarDidPasteClipboard(_ bar: SuggestionBarView)
+    /// The settings button in the quick-settings strip was tapped.
+    func suggestionBarDidRequestSettings(_ bar: SuggestionBarView)
 }
 
 final class SuggestionBarView: UIView {
@@ -181,6 +183,16 @@ final class SuggestionBarView: UIView {
         displayedHighlight = nil
         displayedQuote = nil
         clearStack()
+        let settings = UIButton(type: .system, primaryAction: UIAction { [weak self] _ in
+            guard let self else { return }
+            self.delegate?.suggestionBarDidRequestSettings(self)
+        })
+        settings.setImage(UIImage(systemName: "gearshape"), for: .normal)
+        settings.tintColor = theme.keyText
+        settings.contentEdgeInsets = UIEdgeInsets(top: 4, left: 12, bottom: 4, right: 12)
+        settings.accessibilityLabel = SharedStore.localized("Settings")
+        stack.addArrangedSubview(settings)
+        stack.addArrangedSubview(makeSeparator())
         stack.addArrangedSubview(makeSettingChip(SharedStore.localized("Roman → ខ្មែរ"), isOn: SharedStore.romanCorrectionEnabled) {
             SharedStore.romanCorrectionEnabled.toggle()
         })

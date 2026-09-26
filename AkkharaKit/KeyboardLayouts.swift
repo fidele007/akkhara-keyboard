@@ -37,7 +37,7 @@ enum KeyboardLayouts {
     }
 
     private static var modeChangeKey: Key { fn(.modeChange, icon: "arrow.left.arrow.right", w: 10) }
-    private static var globeKey: Key { fn(.nextKeyboard, icon: "gearshape", w: 10) }
+    private static var emojiKey: Key { fn(.emoji, icon: "face.smiling", w: 10) }
     private static var returnKey: Key { fn(.enter, icon: "return", w: 15) }
 
     private static func spaceKey(_ language: KeyboardLanguage) -> Key {
@@ -82,7 +82,7 @@ enum KeyboardLayouts {
             + grid[last]
             + [Key(label: "", action: .backspace, width: side, icon: "delete.left",
                    isSpecial: true, isRepeatable: true)]
-        grid.append([fn(.symbols, label: "១២៣", w: 15, fontScale: 0.6), modeChangeKey, globeKey,
+        grid.append([fn(.symbols, label: "១២៣", w: 15, fontScale: 0.6), modeChangeKey, emojiKey,
                      spaceKey(.khmer),
                      shifted ? c("?", w: 10) : c("។", sub: "៕", alt: ["ៗ"], w: 10),
                      returnKey])
@@ -99,7 +99,7 @@ enum KeyboardLayouts {
              c("ឪ", sub: "$"), c("ឱ", sub: "€"), c("ឧ", sub: "£"), c("ឩ", sub: "¥"), c("ឨ", sub: "៙")],
             [fn(.symbolsShift, label: "1/2", w: 15), c("៚"), c("ៜ"), c("៝"), c("៎"),
              c("ឝ"), c("ឞ"), c("ឳ"), deleteKey],
-            [fn(.alphabet, label: "កខគ", w: 15, fontScale: 0.7), modeChangeKey, globeKey,
+            [fn(.alphabet, label: "កខគ", w: 15, fontScale: 0.7), modeChangeKey, emojiKey,
              spaceKey(language), c("។", sub: "៕", alt: ["ៗ"], w: 10), returnKey]
         ]
     }
@@ -112,7 +112,7 @@ enum KeyboardLayouts {
             [c("/"), c("\\"), c("`"), c("´"), c("<"), c(">"), c("{"), c("}"), c("["), c("]")],
             [fn(.symbolsUnshift, label: "2/2", w: 15), c("_"), c("#"), c("&"), c("@"),
              c("%"), c("'"), c("\""), deleteKey],
-            [fn(.alphabet, label: "កខគ", w: 15, fontScale: 0.7), modeChangeKey, globeKey,
+            [fn(.alphabet, label: "កខគ", w: 15, fontScale: 0.7), modeChangeKey, emojiKey,
              spaceKey(language), c(",", w: 10), returnKey]
         ]
     }
