@@ -248,7 +248,7 @@ class KeyboardViewController: UIInputViewController {
         // portrait). Sized per row of the page on screen, so a digit row adds
         // height and a page without one is not stretched to fill it.
         let portrait = UIScreen.main.bounds.height > UIScreen.main.bounds.width
-        let row: CGFloat = language == .english ? (portrait ? 54 : 40) : (portrait ? 61 : 47.5)
+        let row: CGFloat = language == .english ? (portrait ? 54 : 40) : (portrait ? 57 : 44.5)
         return CGFloat(gridRowCount) * row
     }
 
