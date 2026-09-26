@@ -13,7 +13,7 @@ Akkhara Keyboard processes everything you type entirely on your device. It has n
 
 ## Permissions
 
-- Full Access is optional. Akkhara uses it only to offer pasting what you copied, and reads the clipboard only when you tap Paste.
+- Full Access is optional. Akkhara uses it only to offer pasting what you copied and to open the Akkhara app from the keyboard's settings button. It reads the clipboard only when you tap Paste.
 - Even with Full Access on, Akkhara makes no network requests and nothing you type leaves your device.
 
 ## Differences from Khmerlang

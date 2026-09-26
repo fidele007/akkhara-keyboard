@@ -61,7 +61,7 @@ Khmer subtitle (for the km-KH localization): `វាយអក្សរខ្ម�
 > PRIVACY FIRST
 > • Everything you type is processed on your device
 > • No account, no sign-in, no tracking
-> • No network requests at all, even with Full Access on (it's optional and only used for pasting)
+> • No network requests at all, even with Full Access on (it's optional, and only used for pasting and for opening the app from the keyboard)
 >
 > EASY SETUP
 > 1. Open Settings › General › Keyboard › Keyboards
@@ -95,7 +95,7 @@ Khmer subtitle (for the km-KH localization): `វាយអក្សរខ្ម�
 > ភាពឯកជនជាចម្បង
 > • អ្វីៗដែលអ្នកវាយ ដំណើរការនៅលើឧបករណ៍របស់អ្នក
 > • គ្មានគណនី គ្មានការតាមដាន
-> • គ្មានការភ្ជាប់អ៊ីនធឺណិតទាល់តែសោះ ទោះបីបើក Full Access ក៏ដោយ (Full Access ជាជម្រើស ហើយប្រើតែសម្រាប់ការបិទភ្ជាប់)
+> • គ្មានការភ្ជាប់អ៊ីនធឺណិតទាល់តែសោះ ទោះបីបើក Full Access ក៏ដោយ (Full Access ជាជម្រើស ហើយប្រើតែសម្រាប់ការបិទភ្ជាប់ និងការបើកកម្មវិធីពីក្ដារចុច)
 >
 > របៀបដំឡើង
 > 1. បើក Settings › General › Keyboard › Keyboards
@@ -179,8 +179,9 @@ or QuickTime on device. Portrait, no hands/device frames, first 3 seconds must h
   > Keyboards › Add New Keyboard › Akkhara), then use the "Try it out" field.
   > All suggestions/corrections run on-device from a bundled database. The keyboard
   > makes no network requests. Full Access is optional: it is used only to
-  > offer pasting copied text, and the clipboard is read only when the user taps
-  > Paste. Everything else works without it. No account or
+  > offer pasting copied text and to open the app from the keyboard's settings
+  > button, and the clipboard is read only when the user taps Paste. Everything
+  > else works without it. No account or
   > sign-in exists. Try Roman-to-Khmer: type "somleng" and tap the Khmer suggestion.
 
 - **Sign-in required:** No

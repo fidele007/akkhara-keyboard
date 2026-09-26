@@ -605,12 +605,12 @@
         }
       }
     },
-    "Full Access is optional. Akkhara uses it only to offer pasting what you copied, and reads the clipboard only when you tap Paste." : {
+    "Full Access is optional. Akkhara uses it only to offer pasting what you copied and to open the Akkhara app from the keyboard's settings button. It reads the clipboard only when you tap Paste." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Full Access ជាជម្រើស។ អក្ខរប្រើវាតែដើម្បីផ្ដល់ជម្រើសបិទភ្ជាប់អ្វីដែលអ្នកបានចម្លង ហើយអានក្ដារតម្បៀតខ្ទាស់តែនៅពេលអ្នកចុច Paste ប៉ុណ្ណោះ។"
+            "value" : "Full Access ជាជម្រើស។ អក្ខរប្រើវាតែដើម្បីផ្ដល់ជម្រើសបិទភ្ជាប់អ្វីដែលអ្នកបានចម្លង និងដើម្បីបើកកម្មវិធីអក្ខរពីប៊ូតុងការកំណត់របស់ក្ដារចុចប៉ុណ្ណោះ។ វាអានក្ដារតម្បៀតខ្ទាស់តែនៅពេលអ្នកចុច Paste ប៉ុណ្ណោះ។"
           }
         }
       }

@@ -17,7 +17,7 @@ struct PrivacyPolicyView: View {
             }
 
             Section("Permissions") {
-                bullet("Full Access is optional. Akkhara uses it only to offer pasting what you copied, and reads the clipboard only when you tap Paste.")
+                bullet("Full Access is optional. Akkhara uses it only to offer pasting what you copied and to open the Akkhara app from the keyboard's settings button. It reads the clipboard only when you tap Paste.")
                 bullet("Even with Full Access on, Akkhara makes no network requests and nothing you type leaves your device.")
             }
 
