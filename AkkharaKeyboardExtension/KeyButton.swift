@@ -19,13 +19,13 @@ import UIKit
 
 protocol KeyButtonDelegate: AnyObject {
     func keyButton(_ button: KeyButton, didTap key: Key)
-    func keyButton(_ button: KeyButton, didLongPress key: Key)
     /// A completed swipe, as points in the KEYBOARD's coordinate space.
     func keyButton(_ button: KeyButton, didSwipe path: [CGPoint])
     /// Undo `text`, which this key already inserted on touch-down or as a
     /// long-press sub-label, because the gesture turned out to be a swipe.
     func keyButton(_ button: KeyButton, didRetract text: String)
-    /// A character chosen from the hold-to-reveal popup.
+    /// A character typed by a flick or a long-press, or chosen from the
+    /// hold-to-reveal popup.
     func keyButton(_ button: KeyButton, didSelect text: String)
     /// Space-bar cursor control: begins on a hold or a sideways drag, then
     /// reports whole-character steps (negative is left) until the touch ends.
@@ -35,6 +35,9 @@ protocol KeyButtonDelegate: AnyObject {
     /// Read once per touch rather than per move; the setting lives in the App
     /// Group and must not be hit on every touch event.
     var isSwipeEnabled: Bool { get }
+    /// Whether a downward flick on a consonant types its subscript. Read once
+    /// per touch, like `isSwipeEnabled`.
+    var isSubscriptFlickEnabled: Bool { get }
 }
 
 final class KeyButton: UIView {
@@ -57,9 +60,13 @@ final class KeyButton: UIView {
     private var isSwiping = false
     /// Cached at touch-down; see `KeyButtonDelegate.isSwipeEnabled`.
     private var swipeEnabled = false
+    /// Cached at touch-down; see `KeyButtonDelegate.isSubscriptFlickEnabled`.
+    private var subscriptsEnabled = false
     /// A flick seen while swipe typing is on. It commits on touch-up rather
     /// than mid-drag, because until then it may still grow into a swipe.
     private var isFlickPending = false
+    /// What the flick or long-press of this touch types (or typed).
+    private var flickText: String?
     private var alternatesPopup: KeyAlternatesPopup?
     /// Space bar only: the touch is moving the cursor, and types no space.
     private var isMovingCursor = false
@@ -174,6 +181,8 @@ final class KeyButton: UIView {
         isSwiping = false
         isFlickPending = false
         isMovingCursor = false
+        subscriptsEnabled = delegate?.isSubscriptFlickEnabled == true
+        flickText = nil
         swipeEnabled = key.action != .space && delegate?.isSwipeEnabled == true
             && trailView?.hasTouch(besides: self) != true
         swipePath = []
@@ -198,11 +207,12 @@ final class KeyButton: UIView {
             }
         } else {
             showPreview()
-            if key.subLabel != nil {
+            if hasFlick {
                 // Long-press keys must wait for touch-up to know which of the
                 // two characters the user meant.
                 longPressTimer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: false) { [weak self] _ in
                     guard let self else { return }
+                    guard self.key.subLabel != nil else { return }
                     if self.key.alternates.isEmpty {
                         self.fireSubLabel()
                     } else {
@@ -258,14 +268,16 @@ final class KeyButton: UIView {
         }
         if swipeEnabled,
            Key.shouldPromoteToSwipe(point: point, start: touchStart,
-                                    bounds: bounds, hasSubLabel: key.subLabel != nil) {
+                                    bounds: bounds, hasSubLabel: hasFlick) {
             beginSwipe(at: touch, in: container)
             return
         }
-        guard !didFireLongPress, !isFlickPending, key.subLabel != nil,
+        guard !didFireLongPress, !isFlickPending,
               Key.isFlick(dx: point.x - touchStart.x, dy: point.y - touchStart.y,
-                          keyHeight: bounds.height)
+                          keyHeight: bounds.height),
+              let text = key.flickText(downward: point.y > touchStart.y, subscripts: subscriptsEnabled)
         else { return }
+        flickText = text
         if swipeEnabled {
             isFlickPending = true
             cancelTimers()
@@ -278,7 +290,7 @@ final class KeyButton: UIView {
     /// What this key has already put in the document during this touch, if
     /// anything — so a swipe can take it back out again.
     private var pendingInsertion: String? {
-        if didFireLongPress { return key.subLabel }
+        if didFireLongPress { return flickText ?? key.subLabel }
         if didCommitOnDown, case .character(let text) = key.action { return text }
         return nil
     }
@@ -370,15 +382,22 @@ final class KeyButton: UIView {
     /// from also delivering the main character on touch-up. The bubble swaps
     /// to the sub-label so the user sees which character went in.
     private func fireSubLabel() {
+        guard let text = flickText ?? key.subLabel else { return }
+        flickText = text
         didFireLongPress = true
         cancelTimers()
         showSubLabelPreview()
-        delegate?.keyButton(self, didLongPress: key)
+        delegate?.keyButton(self, didSelect: text)
         setHighlighted(false)
     }
 
+    /// Whether this key has a flick at all: a sub-label, or a subscript.
+    private var hasFlick: Bool {
+        key.subLabel != nil || key.flickText(downward: true, subscripts: subscriptsEnabled) != nil
+    }
+
     private func showSubLabelPreview() {
-        guard let sub = key.subLabel else { return }
+        guard let sub = flickText ?? key.subLabel else { return }
         previewLabel?.text = sub
         previewLabel?.font = KeyboardFont.current.font(for: sub, size: 30)
     }

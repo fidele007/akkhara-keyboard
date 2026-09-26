@@ -14,8 +14,9 @@ the commands below. For upstream's shipped builds, see the
 ## Layout
 
 Akkhara uses the standard NiDA Khmer layout rather than upstream's own
-arrangement. Shift gives each key its second character; long-press inserts the
-same character without switching pages.
+arrangement. Shift gives each key its second character; long-press or an
+upward flick inserts the same character without switching pages. A downward
+flick on a consonant types its subscript (្ + consonant) in one gesture.
 
 |       | Unshifted             | Shifted               |
 | ----- | --------------------- | --------------------- |

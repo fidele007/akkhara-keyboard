@@ -116,6 +116,14 @@ enum SharedStore {
     }
     private static let swipeKey = "key_swipe_mode"
 
+    /// Flicking a Khmer consonant down types its subscript (្ + consonant) in
+    /// one gesture; flicking up still types the SHIFT character (default on).
+    static var subscriptFlickEnabled: Bool {
+        get { defaults?.object(forKey: subscriptFlickKey) as? Bool ?? true }
+        set { defaults?.set(newValue, forKey: subscriptFlickKey) }
+    }
+    private static let subscriptFlickKey = "key_subscript_flick"
+
     /// User-defined romanisation → Khmer pairs, oldest first.
     static var customMappings: [CustomMapping] {
         get {

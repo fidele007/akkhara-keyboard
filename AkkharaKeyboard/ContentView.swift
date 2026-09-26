@@ -19,6 +19,7 @@ struct ContentView: View {
     @State private var englishEnabled = SharedStore.englishCorrectionEnabled
     @State private var autoCorrection = SharedStore.autoCorrectionEnabled
     @State private var khmerAutoCorrection = SharedStore.khmerAutoCorrectionEnabled
+    @State private var subscriptFlick = SharedStore.subscriptFlickEnabled
     @State private var periodShortcut = SharedStore.periodShortcutEnabled
     @State private var autoCapitalization = SharedStore.autoCapitalizationEnabled
     @State private var capsLock = SharedStore.capsLockEnabled
@@ -131,10 +132,14 @@ struct ContentView: View {
                         .onChange(of: khmerAutoCorrection) { value in
                             SharedStore.khmerAutoCorrectionEnabled = value
                         }
+                    Toggle("Flick down for subscripts", isOn: $subscriptFlick)
+                        .onChange(of: subscriptFlick) { value in
+                            SharedStore.subscriptFlickEnabled = value
+                        }
                 } header: {
                     Text("Khmer keyboard")
                 } footer: {
-                    Text("Pressing space or ។ fixes a Khmer word with an obvious typo. Words the keyboard doesn't know, such as names, are left as you typed them. Backspace right after a correction puts your word back.")
+                    Text("Pressing space or ។ fixes a Khmer word with an obvious typo. Words the keyboard doesn't know, such as names, are left as you typed them. Backspace right after a correction puts your word back. Flicking a consonant down types its subscript, such as ្រ, in one gesture; flicking up still types the character shown in its corner.")
                 }
 
                 Section {

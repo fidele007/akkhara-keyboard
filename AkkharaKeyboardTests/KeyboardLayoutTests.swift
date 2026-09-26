@@ -182,4 +182,19 @@ final class KeyboardLayoutTests: XCTestCase {
         // Short keys still need a real gesture, not a few pixels.
         XCTAssertFalse(Key.isFlick(dx: 0, dy: 10, keyHeight: 20), "tiny key, tiny drag")
     }
+
+    func testFlickDownTypesAConsonantsSubscript() {
+        let ka = Key(label: "ក", subLabel: "គ", action: .character("ក"))
+        XCTAssertEqual(ka.flickText(downward: true, subscripts: true), "\u{17D2}ក")
+        XCTAssertEqual(ka.flickText(downward: false, subscripts: true), "គ", "up keeps the SHIFT character")
+        XCTAssertEqual(ka.flickText(downward: true, subscripts: false), "គ", "setting off")
+
+        // Vowels and signs have no subscript; both directions type the sub-label.
+        let aa = Key(label: "ា", subLabel: "ាំ", action: .character("ា"))
+        XCTAssertEqual(aa.flickText(downward: true, subscripts: true), "ាំ")
+        // A consonant without a sub-label still flicks down to its subscript.
+        let bare = Key(label: "ល", action: .character("ល"))
+        XCTAssertEqual(bare.flickText(downward: true, subscripts: true), "\u{17D2}ល")
+        XCTAssertNil(bare.flickText(downward: false, subscripts: true))
+    }
 }

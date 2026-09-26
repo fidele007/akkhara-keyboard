@@ -21,7 +21,7 @@ The test target compiles `AkkharaKit/` + `AkkharaKeyboardTests/` only, not
 | 0 | Stop inserting ZWSP between Khmer words; backspace removes a stray ZWSP together with the character before it | done |
 | 4 | Keystroke benchmark: replay a Khmer text through completion + next-word prediction, report keystrokes per character | done |
 | 3 | Next-word predictions at the start of a sentence (dictionary `<s> X` bigrams, filtered to the keyboard's language) | done (pays off with #1) |
-| 2 | One-gesture subscript consonants (្ + consonant) | todo |
+| 2 | One-gesture subscript consonants (្ + consonant) | done |
 | 1 | Learn from the user's typing: personal word and word-pair counts merged into dictionary ranking | todo |
 | 5a | Suggestion bar: best candidates in the visible slots | todo |
 | 5b | Verify tapping a prediction chains into the next prediction (after ZWSP removal) | todo |
@@ -55,3 +55,11 @@ The test target compiles `AkkharaKit/` + `AkkharaKeyboardTests/` only, not
   (656 → 656)**: the dictionary's `<s>` openers are news clause starters
   (និង, ដែល, ដោយ), not chat openers (ខ្ញុំ, សូម, តើ). Expected to pay off
   once #1 learns the user's own `<s> X` pairs; re-measure then.
+- Step #2 done: a downward flick on a consonant key types ្ + consonant
+  (`Key.flickText(downward:subscripts:)` in `AkkharaKit/KeyboardModels.swift`);
+  upward keeps the SHIFT character. Setting `SharedStore.subscriptFlickEnabled`
+  (default on), toggle "Flick down for subscripts" in the container app's
+  Khmer keyboard section (km translation added). `didLongPress` delegate
+  method removed: flick and long-press both go through `didSelect`.
+  Benchmark: **656 → 630 gestures** (without bar 954 → 882).
+  Not yet tried on a device/simulator keyboard: only unit-tested.

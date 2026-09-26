@@ -639,6 +639,8 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     var isSwipeEnabled: Bool { SharedStore.swipeEnabled && !isSearchingEmoji }
 
+    var isSubscriptFlickEnabled: Bool { SharedStore.subscriptFlickEnabled }
+
     /// A character picked from a key's hold-to-reveal popup.
     func keyButton(_ button: KeyButton, didSelect text: String) {
         if let emojiView, emojiView.isSearching { emojiView.query += text; return }
@@ -726,17 +728,6 @@ extension KeyboardViewController: KeyButtonDelegate {
                 self.suggestionBar.setSuggestions(Array(words.dropFirst()), highlighting: nil)
             }
         }
-    }
-
-    func keyButton(_ button: KeyButton, didLongPress key: Key) {
-        guard let sub = key.subLabel else { return }
-        if let emojiView, emojiView.isSearching { emojiView.query += sub; return }
-        suggestionBar.pasteOffer = nil
-        UIDevice.current.playInputClick()
-        textDocumentProxy.insertText(sub)
-        noteSymbolTyped()
-        updateShift()
-        updateSuggestions()
     }
 
     private func handle(action: KeyAction) {

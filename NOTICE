@@ -44,6 +44,8 @@ Modifications made in this fork
   inserted one before each predicted word; Akkhara inserts nothing, still
   treats an existing zero-width space as a word boundary, and deletes it
   together with the character before it on backspace.
+- A downward flick on a Khmer consonant types its subscript (្ + consonant);
+  an upward flick still types the key's SHIFT character.
 
 The rest of the suggestion engine -- the n-gram database, word
 segmentation, BK-tree fuzzy correction, and the Roman2Khmer model -- is

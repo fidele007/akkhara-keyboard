@@ -76,6 +76,26 @@ extension Key {
     /// only the closed-mouth face.smiling, not the system keyboard's glyph.
     static let grinningFaceIcon = "akkhara.grinning.face"
 
+    /// The subscript form (្ + consonant) of a Khmer consonant, or nil for
+    /// anything else.
+    static func subscriptForm(of text: String) -> String? {
+        guard text.unicodeScalars.count == 1, let value = text.unicodeScalars.first?.value,
+              (0x1780...0x17A2).contains(value) else { return nil }
+        return "\u{17D2}" + text
+    }
+
+    /// What a flick on this key types. Downward on a consonant, with
+    /// subscript flicks on, it is the consonant's subscript: one gesture
+    /// instead of ្ then the consonant, and subscripts sit below the letter.
+    /// Any other flick types the sub-label.
+    func flickText(downward: Bool, subscripts: Bool) -> String? {
+        if downward, subscripts, case .character(let text) = action,
+           let coeng = Self.subscriptForm(of: text) {
+            return coeng
+        }
+        return subLabel
+    }
+
     /// Whether a drag from the touch-down point counts as a vertical flick —
     /// the gesture that inserts a key's sub-label (its SHIFT-page character)
     /// without waiting out the long-press delay or switching pages. Must be

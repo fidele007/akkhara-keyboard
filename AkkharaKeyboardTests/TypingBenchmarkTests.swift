@@ -19,6 +19,8 @@ final class TypingBenchmarkTests: XCTestCase {
         var visibleSlots = 3
         /// Offer next-word predictions at the start of a sentence too.
         var predictAtSentenceStart = false
+        /// A consonant's subscript (្ + consonant) is one downward flick.
+        var subscriptFlick = false
     }
 
     struct Result {
@@ -40,6 +42,9 @@ final class TypingBenchmarkTests: XCTestCase {
         let sentenceStart = run(sentences, dictionary: dictionary,
                                 options: Options(predictAtSentenceStart: true))
         report("+ sentence-start predictions", sentenceStart)
+        let subscripts = run(sentences, dictionary: dictionary,
+                             options: Options(predictAtSentenceStart: true, subscriptFlick: true))
+        report("+ subscript flick", subscripts)
 
         // Regression floors: measured 2026-09-26, rounded down.
         XCTAssertGreaterThan(baseline.savings, 0.30)
@@ -47,10 +52,11 @@ final class TypingBenchmarkTests: XCTestCase {
         // "sentences" start at clause breaks (និង, ដែល, ដោយ), so on their own
         // they don't help everyday text; learned openers do (see below).
         XCTAssertLessThanOrEqual(sentenceStart.gestures, baseline.gestures)
+        XCTAssertLessThan(subscripts.gestures, sentenceStart.gestures)
     }
 
     func run(_ sentences: [[String]], dictionary: AkkharaDictionary, options: Options) -> Result {
-        let costs = Self.gestureCosts()
+        let costs = Self.gestureCosts(subscriptFlick: options.subscriptFlick)
         var result = Result()
         for sentence in sentences {
             for (index, word) in sentence.enumerated() {
@@ -92,9 +98,10 @@ final class TypingBenchmarkTests: XCTestCase {
 
     // MARK: - Gesture model
 
-    /// Gestures per typable string on NiDA: tap = 1, flick (SHIFT char) = 1,
-    /// hold-popup alternate = 2.
-    static func gestureCosts() -> [String: Int] {
+    /// Gestures per typable string on NiDA: tap = 1, flick (SHIFT char or,
+    /// with `subscriptFlick`, a consonant's subscript) = 1, hold-popup
+    /// alternate = 2.
+    static func gestureCosts(subscriptFlick: Bool = false) -> [String: Int] {
         var costs: [String: Int] = [:]
         func add(_ text: String, _ cost: Int) { costs[text] = min(costs[text] ?? .max, cost) }
         for row in KhmerLayout.nida.rows {
@@ -102,6 +109,9 @@ final class TypingBenchmarkTests: XCTestCase {
                 add(key.label, 1)
                 if let shift = key.shift { add(shift, 1) }
                 for alternate in key.alternates ?? [] { add(alternate, 2) }
+                if subscriptFlick, let coeng = Key.subscriptForm(of: key.label) {
+                    add(coeng, 1)
+                }
             }
         }
         return costs
@@ -139,6 +149,8 @@ final class TypingBenchmarkTests: XCTestCase {
         XCTAssertEqual(Self.gestures(for: "ក្រុង", costs: plain).map(\.cost), [1, 1, 1, 1, 1])
         // ាំ is ា's SHIFT character: one flick, not two taps.
         XCTAssertEqual(Self.gestures(for: "ាំ", costs: plain).map(\.text), ["ាំ"])
+        let flick = Self.gestureCosts(subscriptFlick: true)
+        XCTAssertEqual(Self.gestures(for: "ក្រុង", costs: flick).map(\.text), ["ក", "្រ", "ុ", "ង"])
     }
 
     // MARK: - Fixtures
