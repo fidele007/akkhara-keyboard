@@ -20,7 +20,7 @@ The test target compiles `AkkharaKit/` + `AkkharaKeyboardTests/` only, not
 |---|---------|--------|
 | 0 | Stop inserting ZWSP between Khmer words; backspace removes a stray ZWSP together with the character before it | done |
 | 4 | Keystroke benchmark: replay a Khmer text through completion + next-word prediction, report keystrokes per character | done |
-| 3 | Next-word predictions at the start of a sentence (dictionary `<s> X` bigrams, filtered to the keyboard's language) | todo |
+| 3 | Next-word predictions at the start of a sentence (dictionary `<s> X` bigrams, filtered to the keyboard's language) | done (pays off with #1) |
 | 2 | One-gesture subscript consonants (្ + consonant) | todo |
 | 1 | Learn from the user's typing: personal word and word-pair counts merged into dictionary ranking | todo |
 | 5a | Suggestion bar: best candidates in the visible slots | todo |
@@ -48,3 +48,10 @@ The test target compiles `AkkharaKit/` + `AkkharaKeyboardTests/` only, not
   **Baseline: 656 gestures vs 954 without the bar, 31.2% saved.**
   The model's bar is ideal (top-3 prefix completions + next-word
   predictions); the real bar interleaves corrections into those slots.
+- Step #3 done: `AkkharaDictionary.nextWords` takes an optional `lang`;
+  `computeSuggestions` shows Khmer sentence openers on the Khmer keyboard
+  (English left out: openers would need capitalising). `viewWillAppear`
+  now refreshes the bar so an empty field shows them. Benchmark: **no gain
+  (656 → 656)**: the dictionary's `<s>` openers are news clause starters
+  (និង, ដែល, ដោយ), not chat openers (ខ្ញុំ, សូម, តើ). Expected to pay off
+  once #1 learns the user's own `<s> X` pairs; re-measure then.

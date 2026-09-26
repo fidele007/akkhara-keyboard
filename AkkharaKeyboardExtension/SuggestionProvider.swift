@@ -112,8 +112,8 @@ final class SuggestionProvider {
 
     /// Next-word predictions given the preceding context (used when no word is
     /// currently being typed, e.g. right after a space).
-    func nextWords(prevOne: String, prevTwo: String) -> [String] {
-        let words = dictionary?.nextWords(prevOne: prevOne, prevTwo: prevTwo, limit: 6) ?? []
+    func nextWords(prevOne: String, prevTwo: String, lang: Int32? = nil) -> [String] {
+        let words = dictionary?.nextWords(prevOne: prevOne, prevTwo: prevTwo, lang: lang, limit: 6) ?? []
         return dedupe(words, excluding: nil, limit: 6)
     }
 

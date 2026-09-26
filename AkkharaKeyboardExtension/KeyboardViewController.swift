@@ -147,6 +147,8 @@ class KeyboardViewController: UIInputViewController {
             rebuildIfAppearanceChanged()
         }
         updateShift()
+        // An empty field gets sentence openers before the first keystroke.
+        updateSuggestions()
         offerClipboardIfNew()
     }
 
@@ -448,10 +450,15 @@ class KeyboardViewController: UIInputViewController {
         let (word, prevOne, prevTwo) = composingContext(before: before)
         if isCancelled() { return ([], word.isEmpty, nil) }
         if word.isEmpty {
-            // No predictions at the start of a sentence (matches Android's
-            // isStartSen guard) — "<s>" alone isn't usable context.
-            let suggestions = (prevTwo.isEmpty || prevTwo == "<s>")
-                ? [] : suggestionProvider.nextWords(prevOne: prevOne, prevTwo: prevTwo)
+            // At the start of a sentence, the dictionary's common Khmer
+            // sentence openers (Android offered nothing here). English is
+            // left out: its openers would need capitalising.
+            let atStart = prevTwo.isEmpty || prevTwo == "<s>"
+            let suggestions = !atStart
+                ? suggestionProvider.nextWords(prevOne: prevOne, prevTwo: prevTwo)
+                : language == .khmer
+                ? suggestionProvider.nextWords(prevOne: "<s>", prevTwo: "<s>", lang: AkkharaDictionary.langKhmer)
+                : []
             return (suggestions, true, nil)
         }
         let isStartSentence = Self.isSentenceStart(String(before.dropLast(word.count)))

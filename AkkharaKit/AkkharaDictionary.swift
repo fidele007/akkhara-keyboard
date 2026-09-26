@@ -65,8 +65,10 @@ final class AkkharaDictionary {
     }
 
     /// Likely next words given the previous one/two words (tri-gram then bi-gram),
-    /// ranked by frequency and de-duplicated.
-    func nextWords(prevOne: String, prevTwo: String, limit: Int) -> [String] {
+    /// ranked by frequency and de-duplicated. `lang` restricts them to one
+    /// language, which matters for the "<s>" sentence-start context that
+    /// both languages share.
+    func nextWords(prevOne: String, prevTwo: String, lang: Int32? = nil, limit: Int) -> [String] {
         var results: [String] = []
         var seen = Set<String>()
 
@@ -76,14 +78,16 @@ final class AkkharaDictionary {
                   let upper = Self.upperBound(of: contextPrefix) else { return }
             let sql = """
                 SELECT keyword FROM ngram
-                WHERE gram = ? AND keyword >= ? AND keyword < ?
+                WHERE gram = ? AND keyword >= ? AND keyword < ? AND (? OR lang = ?)
                 ORDER BY count DESC LIMIT ?
                 """
             query(sql) { stmt in
                 sqlite3_bind_int(stmt, 1, gram)
                 sqlite3_bind_text(stmt, 2, contextPrefix, -1, SQLITE_TRANSIENT)
                 sqlite3_bind_text(stmt, 3, upper, -1, SQLITE_TRANSIENT)
-                sqlite3_bind_int(stmt, 4, Int32(limit * 3))
+                sqlite3_bind_int(stmt, 4, lang == nil ? 1 : 0)
+                sqlite3_bind_int(stmt, 5, lang ?? 0)
+                sqlite3_bind_int(stmt, 6, Int32(limit * 3))
             } row: { stmt in
                 guard results.count < limit, let keyword = column(stmt, 0) else { return }
                 let word = String(keyword.dropFirst(contextPrefix.count))

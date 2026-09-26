@@ -37,9 +37,16 @@ final class TypingBenchmarkTests: XCTestCase {
 
         let baseline = run(sentences, dictionary: dictionary, options: Options())
         report("baseline", baseline)
+        let sentenceStart = run(sentences, dictionary: dictionary,
+                                options: Options(predictAtSentenceStart: true))
+        report("+ sentence-start predictions", sentenceStart)
 
-        // Regression floor: measured 2026-09-26, rounded down.
+        // Regression floors: measured 2026-09-26, rounded down.
         XCTAssertGreaterThan(baseline.savings, 0.30)
+        // The dictionary's sentence openers come from news text, whose
+        // "sentences" start at clause breaks (និង, ដែល, ដោយ), so on their own
+        // they don't help everyday text; learned openers do (see below).
+        XCTAssertLessThanOrEqual(sentenceStart.gestures, baseline.gestures)
     }
 
     func run(_ sentences: [[String]], dictionary: AkkharaDictionary, options: Options) -> Result {
@@ -63,6 +70,7 @@ final class TypingBenchmarkTests: XCTestCase {
                         let atStart = prevTwo == "<s>"
                         shown = atStart && !options.predictAtSentenceStart ? []
                             : dictionary.nextWords(prevOne: prevOne, prevTwo: prevTwo,
+                                                   lang: AkkharaDictionary.langKhmer,
                                                    limit: options.visibleSlots)
                     } else {
                         shown = dictionary.completions(prefix: prefix, lang: AkkharaDictionary.langKhmer,
