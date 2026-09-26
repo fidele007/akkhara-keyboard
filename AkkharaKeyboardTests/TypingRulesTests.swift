@@ -27,6 +27,21 @@ final class TypingRulesTests: XCTestCase {
         }
     }
 
+    func testSmartPunctuation() {
+        func typed(_ key: String, after before: String) -> String? {
+            TypingRules.smartPunctuation(key, before: before, quotes: true, dashes: true)
+                .map { String(before.dropLast($0.replacing)) + $0.with }
+        }
+        XCTAssertEqual(typed("\"", after: ""), "“")
+        XCTAssertEqual(typed("\"", after: "said “hi"), "said “hi”")
+        XCTAssertEqual(typed("'", after: "don"), "don’")
+        XCTAssertEqual(typed("'", after: "(“"), "(“‘")
+        XCTAssertEqual(typed("-", after: "wait-"), "wait—")
+        XCTAssertNil(typed("-", after: "wait"))
+        XCTAssertNil(typed("a", after: ""))
+        XCTAssertNil(TypingRules.smartPunctuation("'", before: "", quotes: false, dashes: true))
+    }
+
     func testCursorMoveStepsByWholeCharactersAndClamps() {
         let text = Array("កុំ😀a")  // one Khmer cluster (3 scalars), one emoji (2 units)
         XCTAssertEqual(text.count, 3)

@@ -91,6 +91,14 @@ enum SharedStore {
     }
     private static let periodShortcutKey = "key_period_shortcut"
 
+    /// iOS's Smart Punctuation: curly quotes and "--" → "—" as you type
+    /// (default on, as on iOS).
+    static var smartPunctuationEnabled: Bool {
+        get { defaults?.object(forKey: smartPunctuationKey) as? Bool ?? true }
+        set { defaults?.set(newValue, forKey: smartPunctuationKey) }
+    }
+    private static let smartPunctuationKey = "key_smart_punctuation"
+
     /// iOS's Auto-Capitalization: shift turns itself on at the start of a
     /// sentence on the English layout (default on, as on iOS).
     static var autoCapitalizationEnabled: Bool {

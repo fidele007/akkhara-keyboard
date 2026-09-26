@@ -405,12 +405,22 @@
         }
       }
     },
-    "Double tapping the space bar will insert a period followed by a space." : {
+    "Double tapping the space bar will insert a period followed by a space. Smart Punctuation types curly quotes and turns -- into —." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ចុចរបារដកឃ្លាពីរដង ដើម្បីបញ្ចូលចំណុច និងដកឃ្លាមួយ។"
+            "value" : "ចុចរបារដកឃ្លាពីរដង ដើម្បីបញ្ចូលចំណុច និងដកឃ្លាមួយ។ វណ្ណយុត្តិឆ្លាតវៃ វាយសញ្ញាសម្រង់កោង ហើយប្ដូរ -- ទៅជា —។"
+          }
+        }
+      }
+    },
+    "Smart Punctuation" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "វណ្ណយុត្តិឆ្លាតវៃ"
           }
         }
       }

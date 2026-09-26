@@ -79,6 +79,12 @@ class KeyboardViewController: UIInputViewController {
     /// after puts the typed word back, like the system keyboard.
     private var lastAutocorrection: (original: String, inserted: String)?
 
+    /// Whether the text ends in the space a picked or swiped English word
+    /// brought with it. Punctuation typed straight after takes its place
+    /// ("word ." → "word."), like the system keyboard, while Auto-Correction
+    /// is on; a space the user typed is never removed.
+    private var endsInPickSpace = false
+
     /// The text around the cursor when a space-bar cursor drag began, and the
     /// cursor's index into it. Read once: the proxy's context lags behind
     /// `adjustTextPosition`, so re-reading it mid-drag would miscount steps.
@@ -725,7 +731,10 @@ extension KeyboardViewController: KeyButtonDelegate {
     func keyButton(_ button: KeyButton, didMoveCursorBy steps: Int) {
         let move = TypingRules.cursorMove(in: cursorText, from: cursorIndex, steps: steps)
         cursorIndex = move.index
-        if move.offset != 0 { textDocumentProxy.adjustTextPosition(byCharacterOffset: move.offset) }
+        if move.offset != 0 {
+            textDocumentProxy.adjustTextPosition(byCharacterOffset: move.offset)
+            endsInPickSpace = false
+        }
     }
 
     func keyButtonDidEndCursorMove(_ button: KeyButton) {
@@ -798,6 +807,12 @@ extension KeyboardViewController: KeyButtonDelegate {
         // Only the very next key may undo an auto-correction.
         let undo = lastAutocorrection
         lastAutocorrection = nil
+        // Page keys (123 to reach "!") keep the pick's space removable.
+        let pickSpace = endsInPickSpace
+        switch action {
+        case .character, .space, .enter, .backspace: endsInPickSpace = false
+        default: break
+        }
 
         // An emoji search takes the typing; page keys still work.
         if let emojiView, emojiView.isSearching {
@@ -839,8 +854,14 @@ extension KeyboardViewController: KeyButtonDelegate {
         // the suggestion bar explicitly.
         switch action {
         case .character(let text):
+            if pickSpace, SharedStore.autoCorrectionEnabled, Self.autocorrectTriggers.contains(text),
+               proxy.documentContextBeforeInput?.last == " " {
+                proxy.deleteBackward()
+            }
             if Self.autocorrectTriggers.contains(text) {
                 applyAutocorrection(then: text)
+            } else if let smart = smartPunctuation(for: text) {
+                replaceBeforeCursor(scalarCount: smart.replacing, with: smart.with)
             } else {
                 proxy.insertText(text)
             }
@@ -954,6 +975,17 @@ extension KeyboardViewController: KeyButtonDelegate {
         let inserted = pending.correction + suffix
         replaceBeforeCursor(scalarCount: pending.word.unicodeScalars.count, with: inserted)
         lastAutocorrection = (pending.word, inserted)
+    }
+
+    /// Smart quotes and dashes for `text`, when the setting is on and the
+    /// host field allows them (never in URL, email or password fields).
+    private func smartPunctuation(for text: String) -> (replacing: Int, with: String)? {
+        let proxy = textDocumentProxy
+        guard SharedStore.smartPunctuationEnabled, proxy.isSecureTextEntry != true,
+              ![.URL, .emailAddress].contains(proxy.keyboardType ?? .default) else { return nil }
+        return TypingRules.smartPunctuation(text, before: proxy.documentContextBeforeInput ?? "",
+                                            quotes: proxy.smartQuotesType != .no,
+                                            dashes: proxy.smartDashesType != .no)
     }
 
     /// Arms the return to letters when a character is typed on the English
@@ -1133,6 +1165,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             let word = replacing ?? composingContext(before: proxy.documentContextBeforeInput ?? "").word
             replaceBeforeCursor(scalarCount: word.unicodeScalars.count, with: insertion)
         }
+        endsInPickSpace = !isKhmerPick
         updateShift()
         guard followWithPredictions else { return }
         if isKhmerPick {

@@ -23,6 +23,7 @@ struct ContentView: View {
     @State private var khmerAutoCorrection = SharedStore.khmerAutoCorrectionEnabled
     @State private var subscriptFlick = SharedStore.subscriptFlickEnabled
     @State private var periodShortcut = SharedStore.periodShortcutEnabled
+    @State private var smartPunctuation = SharedStore.smartPunctuationEnabled
     @State private var autoCapitalization = SharedStore.autoCapitalizationEnabled
     @State private var capsLock = SharedStore.capsLockEnabled
     @State private var keyboardFont =
@@ -172,10 +173,14 @@ struct ContentView: View {
                         .onChange(of: periodShortcut) { value in
                             SharedStore.periodShortcutEnabled = value
                         }
+                    Toggle("Smart Punctuation", isOn: $smartPunctuation)
+                        .onChange(of: smartPunctuation) { value in
+                            SharedStore.smartPunctuationEnabled = value
+                        }
                 } header: {
                     Text("English keyboard")
                 } footer: {
-                    Text("Double tapping the space bar will insert a period followed by a space.")
+                    Text("Double tapping the space bar will insert a period followed by a space. Smart Punctuation types curly quotes and turns -- into —.")
                 }
 
                 Section {

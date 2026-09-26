@@ -39,6 +39,23 @@ enum TypingRules {
         return previous?.isLetter == true || previous?.isNumber == true
     }
 
+    /// iOS's Smart Punctuation for a key about to be typed: straight quotes
+    /// become curly (opening at the start or after a space, bracket, dash or
+    /// another opening quote, closing otherwise, so "don't" gets ’) and a
+    /// second hyphen turns "--" into an em dash. Returns how many characters
+    /// before the cursor to replace and the text to put there, or nil to type
+    /// `key` as is.
+    static func smartPunctuation(_ key: String, before: String, quotes: Bool, dashes: Bool)
+        -> (replacing: Int, with: String)? {
+        if dashes, key == "-", before.last == "-" { return (1, "—") }
+        guard quotes, key == "\"" || key == "'" else { return nil }
+        let opens = before.last.map { $0.isWhitespace || "([{<“‘\"'—–-".contains($0) } ?? true
+        switch key {
+        case "\"": return (0, opens ? "“" : "”")
+        default: return (0, opens ? "‘" : "’")
+        }
+    }
+
     /// Move the cursor `steps` whole characters from index `from` in `text`
     /// (the context before and after the cursor, joined), clamped to `text`.
     /// Returns the new index and the UTF-16 offset for
