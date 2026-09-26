@@ -1,6 +1,6 @@
 //
 //  AkkharaDictionary.swift
-//  AkkharaKeyboardExtension
+//  AkkharaKit
 //
 //  Read-only access to the bundled n-gram database (akkhara.sqlite,
 //  converted from Khmerlang's Android mobile-keyboard-data.bin). Provides the two
@@ -24,10 +24,10 @@ final class AkkharaDictionary {
 
     private var db: OpaquePointer?
 
-    init?() {
-        guard let path = Bundle.main.path(forResource: "akkhara", ofType: "sqlite") else {
-            return nil
-        }
+    /// Opens the bundled database, or the one at `path` (tests pass the
+    /// source tree's copy).
+    init?(path: String? = Bundle.main.path(forResource: "akkhara", ofType: "sqlite")) {
+        guard let path else { return nil }
         // FULLMUTEX: the same connection is used from the main thread (completions)
         // and the background tree-build thread (corrector).
         if sqlite3_open_v2(path, &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX, nil) != SQLITE_OK {

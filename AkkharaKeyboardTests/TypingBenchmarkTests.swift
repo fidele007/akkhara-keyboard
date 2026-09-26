@@ -1,0 +1,160 @@
+import XCTest
+
+/// How many gestures typing real Khmer takes, with and without the
+/// suggestion bar — the number every typing-speed change is judged by.
+///
+/// The text (TypingBenchmarkText.txt) is replayed word by word on the NiDA
+/// layout. Before each gesture the simulated user looks at the bar and taps
+/// the word as soon as it appears in the first `visibleSlots` candidates.
+/// The bar is modelled as an ideal one: next-word predictions at the start of
+/// a word, the dictionary's prefix completions after that. The real bar
+/// interleaves fuzzy corrections into those slots, so this is the ceiling the
+/// real bar is working toward rather than a measurement of it.
+///
+/// Gesture costs: a tap or a flick is 1 (flick reaches the SHIFT character),
+/// a hold-popup alternate is 2 (the hold is about as slow as a second tap).
+final class TypingBenchmarkTests: XCTestCase {
+
+    struct Options {
+        var visibleSlots = 3
+        /// Offer next-word predictions at the start of a sentence too.
+        var predictAtSentenceStart = false
+    }
+
+    struct Result {
+        var gestures = 0
+        var gesturesWithoutBar = 0
+        var scalars = 0
+        var savings: Double { 1 - Double(gestures) / Double(gesturesWithoutBar) }
+        var gesturesPerScalar: Double { Double(gestures) / Double(scalars) }
+    }
+
+    // MARK: - Benchmark
+
+    func testKeystrokeSavings() throws {
+        let dictionary = try openDictionary()
+        let sentences = try benchmarkSentences()
+
+        let baseline = run(sentences, dictionary: dictionary, options: Options())
+        report("baseline", baseline)
+
+        // Regression floor: measured 2026-09-26, rounded down.
+        XCTAssertGreaterThan(baseline.savings, 0.30)
+    }
+
+    func run(_ sentences: [[String]], dictionary: AkkharaDictionary, options: Options) -> Result {
+        let costs = Self.gestureCosts()
+        var result = Result()
+        for sentence in sentences {
+            for (index, word) in sentence.enumerated() {
+                let prevTwo = index >= 1 ? sentence[index - 1] : "<s>"
+                let prevOne = index >= 2 ? sentence[index - 2] : "<s>"
+                let steps = Self.gestures(for: word, costs: costs)
+                let typed = steps.reduce(0) { $0 + $1.cost }
+                result.gesturesWithoutBar += typed
+                result.scalars += word.unicodeScalars.count
+
+                var spent = 0
+                var prefix = ""
+                var done = false
+                for step in steps {
+                    let shown: [String]
+                    if prefix.isEmpty {
+                        let atStart = prevTwo == "<s>"
+                        shown = atStart && !options.predictAtSentenceStart ? []
+                            : dictionary.nextWords(prevOne: prevOne, prevTwo: prevTwo,
+                                                   limit: options.visibleSlots)
+                    } else {
+                        shown = dictionary.completions(prefix: prefix, lang: AkkharaDictionary.langKhmer,
+                                                       limit: Int32(options.visibleSlots))
+                    }
+                    if shown.prefix(options.visibleSlots).contains(word) {
+                        spent += 1
+                        done = true
+                        break
+                    }
+                    spent += step.cost
+                    prefix += step.text
+                }
+                result.gestures += done ? spent : typed
+            }
+        }
+        return result
+    }
+
+    // MARK: - Gesture model
+
+    /// Gestures per typable string on NiDA: tap = 1, flick (SHIFT char) = 1,
+    /// hold-popup alternate = 2.
+    static func gestureCosts() -> [String: Int] {
+        var costs: [String: Int] = [:]
+        func add(_ text: String, _ cost: Int) { costs[text] = min(costs[text] ?? .max, cost) }
+        for row in KhmerLayout.nida.rows {
+            for key in row {
+                add(key.label, 1)
+                if let shift = key.shift { add(shift, 1) }
+                for alternate in key.alternates ?? [] { add(alternate, 2) }
+            }
+        }
+        return costs
+    }
+
+    /// Greedy longest-match split of `word` into typable strings.
+    static func gestures(for word: String, costs: [String: Int]) -> [(text: String, cost: Int)] {
+        let scalars = Array(word.unicodeScalars)
+        let longest = costs.keys.map(\.unicodeScalars.count).max() ?? 1
+        var steps: [(String, Int)] = []
+        var i = 0
+        while i < scalars.count {
+            var matched = false
+            for length in stride(from: min(longest, scalars.count - i), through: 1, by: -1) {
+                let text = String(String.UnicodeScalarView(scalars[i..<i + length]))
+                if let cost = costs[text] {
+                    steps.append((text, cost))
+                    i += length
+                    matched = true
+                    break
+                }
+            }
+            if !matched {
+                XCTFail("No key types \(scalars[i]) in \(word)")
+                steps.append((String(scalars[i]), 1))
+                i += 1
+            }
+        }
+        return steps
+    }
+
+    func testGestureModel() {
+        let plain = Self.gestureCosts()
+        // ក ្ រ ុ ង: five taps; ុ is a tap, ង a tap.
+        XCTAssertEqual(Self.gestures(for: "ក្រុង", costs: plain).map(\.cost), [1, 1, 1, 1, 1])
+        // ាំ is ា's SHIFT character: one flick, not two taps.
+        XCTAssertEqual(Self.gestures(for: "ាំ", costs: plain).map(\.text), ["ាំ"])
+    }
+
+    // MARK: - Fixtures
+
+    private func report(_ name: String, _ result: Result) {
+        print(String(format: "TypingBenchmark %@: %d gestures (%d without bar) for %d scalars — %.1f%% saved, %.3f gestures/scalar",
+                     name, result.gestures, result.gesturesWithoutBar, result.scalars,
+                     result.savings * 100, result.gesturesPerScalar))
+    }
+
+    private var sourceRoot: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    func openDictionary() throws -> AkkharaDictionary {
+        let path = sourceRoot.appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path
+        return try XCTUnwrap(AkkharaDictionary(path: path), "akkhara.sqlite not readable at \(path)")
+    }
+
+    func benchmarkSentences() throws -> [[String]] {
+        let url = sourceRoot.appendingPathComponent("AkkharaKeyboardTests/TypingBenchmarkText.txt")
+        return try String(contentsOf: url, encoding: .utf8)
+            .split(separator: "\n")
+            .filter { !$0.hasPrefix("#") }
+            .map { $0.split(separator: " ").map(String.init) }
+    }
+}
