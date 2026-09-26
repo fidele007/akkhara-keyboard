@@ -368,13 +368,20 @@ class KeyboardViewController: UIInputViewController {
             DispatchQueue.main.async {
                 guard self.isCurrent(generation) else { return }
                 self.suggestionsAreNextWords = areNextWords
+                // The Latin word as typed leads the bar, like iOS, so it can
+                // always be kept over whatever space would turn it into.
+                let typed = areNextWords ? ""
+                    : self.composingContext(before: self.textDocumentProxy.documentContextBeforeInput ?? "").word
+                let offersTyped = !Self.containsKhmer(typed) && typed.contains(where: \.isLetter)
                 // Mark the candidate a space press would auto-commit, so the
                 // user can see what they'd get before committing. Converting
                 // a roman word to Khmer, when that's on, beats English
                 // auto-correction.
                 if let target = self.autoCommitTarget(in: suggestions) {
                     self.pendingAutocorrection = nil
-                    self.suggestionBar.setSuggestions(suggestions, highlighting: target)
+                    // autoCommitTarget only fires for a roman word, so `typed` is offered.
+                    self.suggestionBar.setSuggestions([typed] + suggestions.filter { $0 != typed },
+                                                      highlighting: target, quoting: typed)
                 } else if let autocorrection {
                     // iOS's bar: the typed word in quotes, then the correction.
                     self.pendingAutocorrection = autocorrection
@@ -384,7 +391,8 @@ class KeyboardViewController: UIInputViewController {
                                                       quoting: autocorrection.word)
                 } else {
                     self.pendingAutocorrection = nil
-                    self.suggestionBar.setSuggestions(suggestions)
+                    self.suggestionBar.setSuggestions(
+                        offersTyped ? [typed] + suggestions.filter { $0 != typed } : suggestions)
                 }
             }
         }
