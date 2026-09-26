@@ -153,6 +153,25 @@ final class AkkharaDictionary {
         return results
     }
 
+    /// Whether `roman` is exactly one of the stored romanisations of a Khmer
+    /// word. The check behind mayBeRoman while the roman trees are building.
+    func hasRomanSpelling(_ roman: String) -> Bool {
+        guard !roman.isEmpty else { return false }
+        let sql = """
+            SELECT 1 FROM ngram
+            WHERE gram = 1 AND lang = 0
+              AND (other = ?1 OR other LIKE ?1 || ',%' OR other LIKE '%,' || ?1 OR other LIKE '%,' || ?1 || ',%')
+            LIMIT 1
+            """
+        var found = false
+        query(sql) { stmt in
+            sqlite3_bind_text(stmt, 1, roman, -1, SQLITE_TRANSIENT)
+        } row: { _ in
+            found = true
+        }
+        return found
+    }
+
     /// Iterate all unigrams for a language (word, other, count), most frequent
     /// first. Used to build the fuzzy-correction BK-trees and the segmenter.
     func forEachUnigram(lang: Int32, _ body: (String, String, Int) -> Void) {

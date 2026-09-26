@@ -53,6 +53,10 @@ final class AkkharaCorrector {
     /// queue while finished builds are swapped in from the main thread.
     private let stateLock = NSLock()
     private var treeSet: TreeSet?
+    /// The English tree and its special cases, published as soon as they are
+    /// built (a fraction of the whole build), so English auto-correction works
+    /// from the first word after a launch. Guarded by `stateLock`.
+    private var english: (tree: BKTree, specialCases: [String: String])?
 
     /// Splits spaceless Khmer runs into words; built with the trees, nil until then.
     var segmenter: KhmerSegmenter? {
@@ -146,6 +150,16 @@ final class AkkharaCorrector {
         let mappingsVersion = SharedStore.customMappingsVersion
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self else { return }
+            // English first, and usable at once: auto-correction needs only it.
+            let english = BKTree()
+            var special: [String: String] = [:]
+            dictionary.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, other, _ in
+                english.add(word, other: "")
+                if !other.isEmpty { special[word] = other }
+            }
+            self.stateLock.lock()
+            self.english = (english, special)
+            self.stateLock.unlock()
             // Khmer words feed the Khmer tree; their romanisations (the `other`
             // column) feed the roman→Khmer tree, mapping each romanisation back
             // to its Khmer word.
@@ -181,12 +195,6 @@ final class AkkharaCorrector {
                     romanEntries.append((romanized, mapping.khmer))
                     customRoman[romanized] = mapping.khmer
                 }
-            }
-            let english = BKTree()
-            var special: [String: String] = [:]
-            dictionary.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, other, _ in
-                english.add(word, other: "")
-                if !other.isEmpty { special[word] = other }
             }
             // Likely spellings nobody stored (ml/roman2khmer/spelling/g2p.py):
             // "roman<TAB>word<TAB>P(roman | word)" per line. They join the
@@ -293,13 +301,13 @@ final class AkkharaCorrector {
                             isStartSentence: Bool) -> [String] {
         guard let dictionary else { return [] }
         stateLock.lock()
-        let trees = treeSet
+        let english = english
         stateLock.unlock()
-        guard let trees else { return [] }
-        return correctBy(dictionary: dictionary, tree: trees.english,
+        guard let english else { return [] }
+        return correctBy(dictionary: dictionary, tree: english.tree,
                          misspelling: word.lowercased(), lang: AkkharaDictionary.langEnglish,
                          tolerance: min(Self.tolerance(for: word), 2), prevOne: prevOne, prevTwo: prevTwo,
-                         isStartSentence: isStartSentence, specialCases: trees.specialCases)
+                         isStartSentence: isStartSentence, specialCases: english.specialCases)
     }
 
     /// The auto-correction for the end of the spaceless Khmer run `run`, as
@@ -345,15 +353,19 @@ final class AkkharaCorrector {
 
     /// Whether `word` could be roman Khmer rather than English: a spelling the
     /// dictionary or the user's mappings know. While the trees are still
-    /// building nobody can tell, so it answers yes. Always no when roman
-    /// suggestions are off.
+    /// building, only the stored spellings and the user's mappings are
+    /// checked (not the generated ones). Always no when roman suggestions
+    /// are off.
     func mayBeRoman(_ word: String) -> Bool {
         guard SharedStore.romanCorrectionEnabled else { return false }
         let lower = word.lowercased()
         stateLock.lock()
         let trees = treeSet
         stateLock.unlock()
-        guard let trees else { return true }
+        guard let trees else {
+            return SharedStore.customMappings.contains { $0.roman.lowercased() == lower }
+                || dictionary?.hasRomanSpelling(lower) ?? true
+        }
         return trees.customRoman[lower] != nil || !trees.romanRanker.words(spelledBy: lower).isEmpty
     }
 

@@ -73,4 +73,16 @@ final class PersonalNgramsTests: XCTestCase {
         XCTAssertNil(dictionary.counts(for: ["ខ្ញុំ"], lang: AkkharaDictionary.langEnglish)["ខ្ញុំ"],
                      "English lookups are untouched")
     }
+
+    func testExactRomanSpellingLookup() throws {
+        let path = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path
+        let dictionary = try XCTUnwrap(AkkharaDictionary(path: path))
+        for roman in ["kak", "kok", "kokomok"] {
+            XCTAssertTrue(dictionary.hasRomanSpelling(roman), roman)
+        }
+        for word in ["kokom", "kakx", "tbjnk", ""] {
+            XCTAssertFalse(dictionary.hasRomanSpelling(word), word)
+        }
+    }
 }
