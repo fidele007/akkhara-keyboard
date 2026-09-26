@@ -25,6 +25,16 @@
         }
       }
     },
+    "About" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អំពី"
+          }
+        }
+      }
+    },
     "Add key" : {
       "localizations" : {
         "km" : {
@@ -45,12 +55,12 @@
         }
       }
     },
-    "After you copy text, tap Paste in the suggestion bar. This needs Full Access." : {
+    "After you copy text, tap Paste. This needs Full Access." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "បន្ទាប់ពីអ្នកចម្លងអត្ថបទ ចុច បិទភ្ជាប់ នៅលើរបារណែនាំ។ មុខងារនេះត្រូវការ Full Access។"
+            "value" : "បន្ទាប់ពីអ្នកចម្លងអត្ថបទ ចុច បិទភ្ជាប់។ មុខងារនេះត្រូវការ Full Access។"
           }
         }
       }
@@ -175,22 +185,42 @@
         }
       }
     },
-    "Double-tap ⇧ on the English keyboard for Caps Lock." : {
+    "Both keyboards" : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ចុច ⇧ ពីរដងលើក្ដារចុចអង់គ្លេស ដើម្បីបើក Caps Lock។"
+            "value" : "ក្ដារចុចទាំងពីរ"
           }
         }
       }
     },
-    "Flick a Khmer consonant down to type its subscript, such as ្រ." : {
+    "Double-tap ⇧ for Caps Lock." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "អូសព្យញ្ជនៈខ្មែរចុះក្រោម ដើម្បីវាយជើងរបស់វា ដូចជា ្រ។"
+            "value" : "ចុច ⇧ ពីរដង ដើម្បីបើក Caps Lock។"
+          }
+        }
+      }
+    },
+    "English keyboard" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ក្ដារចុចអង់គ្លេស"
+          }
+        }
+      }
+    },
+    "Flick a consonant down to type its subscript, such as ្រ." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អូសព្យញ្ជនៈចុះក្រោម ដើម្បីវាយជើងរបស់វា ដូចជា ្រ។"
           }
         }
       }
@@ -205,6 +235,36 @@
         }
       }
     },
+    "Khmer keyboard" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ក្ដារចុចខ្មែរ"
+          }
+        }
+      }
+    },
+    "Layout & font" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ប្លង់ និងពុម្ពអក្សរ"
+          }
+        }
+      }
+    },
+    "Layout & Font" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ប្លង់ និងពុម្ពអក្សរ"
+          }
+        }
+      }
+    },
     "Learning" : {
       "localizations" : {
         "km" : {
@@ -215,12 +275,22 @@
         }
       }
     },
-    "On the English keyboard, type a Khmer word in Latin letters to get it in Khmer script." : {
+    "Learning & dictionary" : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "នៅលើក្ដារចុចអង់គ្លេស វាយពាក្យខ្មែរជាអក្សរឡាតាំង ដើម្បីទទួលបានវាជាអក្សរខ្មែរ។"
+            "value" : "ការរៀន និងវចនានុក្រម"
+          }
+        }
+      }
+    },
+    "Learning & Dictionary" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការរៀន និងវចនានុក្រម"
           }
         }
       }
@@ -235,12 +305,32 @@
         }
       }
     },
-    "Tap the Akkhara logo in the suggestion bar for quick settings." : {
+    "Settings" : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ចុចនិមិត្តសញ្ញាអក្ខរនៅលើរបារណែនាំ ដើម្បីបើកការកំណត់រហ័ស។"
+            "value" : "ការកំណត់"
+          }
+        }
+      }
+    },
+    "Suggestion bar" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "របារណែនាំ"
+          }
+        }
+      }
+    },
+    "Tap the Akkhara logo for quick settings." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចុចនិមិត្តសញ្ញាអក្ខរ ដើម្បីបើកការកំណត់រហ័ស។"
           }
         }
       }
@@ -251,6 +341,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "កុងតាក់បីដំបូងគ្រប់គ្រងអ្វីដែលបង្ហាញពេលវាយដោយអក្សរឡាតាំង។ «ដកឃ្លាប្ដូរទៅជាខ្មែរ» ដំណើរការដូចក្ដារចុចពិនយិន៖ ចុចដកឃ្លានឹងជំនួសពាក្យឡាតាំងដែលអ្នកបានវាយ ដោយការណែនាំខ្មែរទីមួយ។ «ការវាយដោយអូស» ដំណើរការលើប្លង់ខ្មែរ និងអង់គ្លេស៖ អូសលើគ្រាប់ចុច ដើម្បីវាយពាក្យទាំងមូល រួចចុចការណែនាំដើម្បីកែ។ ការផ្លាស់ប្ដូរនឹងមានប្រសិទ្ធភាពនៅពេលបើកក្ដារចុចលើកក្រោយ។"
+          }
+        }
+      }
+    },
+    "Type a Khmer word in Latin letters to get it in Khmer script." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "វាយពាក្យខ្មែរជាអក្សរឡាតាំង ដើម្បីទទួលបានវាជាអក្សរខ្មែរ។"
           }
         }
       }
@@ -291,16 +391,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "កែអក្ខរាវិរុទ្ធស្វ័យប្រវត្តិ"
-          }
-        }
-      }
-    },
-    "Based on" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ផ្អែកលើ"
           }
         }
       }
@@ -745,16 +835,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "មើលជាមុន"
-          }
-        }
-      }
-    },
-    "Privacy" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ឯកជនភាព"
           }
         }
       }
