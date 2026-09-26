@@ -481,7 +481,7 @@ class KeyboardViewController: UIInputViewController {
             correction = autocorrects.khmer ? khmerAutocorrection(before: before) : nil
         } else {
             correction = autocorrects.english
-                ? suggestionProvider.autocorrection(for: word).map { (word, $0) } : nil
+                ? suggestionProvider.autocorrection(for: word, prevOne: prevOne, prevTwo: prevTwo).map { (word, $0) } : nil
         }
         return (suggestions, false, correction.map { ($0.word, $0.correction, before) })
     }

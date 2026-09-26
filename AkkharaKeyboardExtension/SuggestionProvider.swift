@@ -83,12 +83,14 @@ final class SuggestionProvider {
 
     /// iOS-style auto-correction for the English word `word`, or nil to leave
     /// it as typed: the user's text replacements first (omw → On my way!),
-    /// then UITextChecker's top guess for a word it flags as misspelled.
+    /// then, for a word UITextChecker flags as misspelled, the dictionary's
+    /// best correction in context (prevOne, prevTwo — "you tbjnk" → think,
+    /// which the checker has no guess for), else the checker's top guess.
     /// Words that may be roman Khmer are left alone, since the Latin layout
     /// types those too.
-    /// ponytail: trusts the checker's first guess; add a confidence margin
+    /// ponytail: trusts the top candidate; add a confidence margin
     /// (e.g. n-gram counts) if it corrects too eagerly.
-    func autocorrection(for word: String) -> String? {
+    func autocorrection(for word: String, prevOne: String, prevTwo: String) -> String? {
         if let replacement = lexicon?.entries.first(where: {
             $0.userInput.caseInsensitiveCompare(word) == .orderedSame
         })?.documentText, replacement != word {
@@ -102,7 +104,9 @@ final class SuggestionProvider {
         let misspelled = checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0,
                                                        wrap: false, language: "en_US")
         guard misspelled.location != NSNotFound,
-              let guess = checker.guesses(forWordRange: range, in: word, language: "en_US")?.first
+              let guess = corrector.englishCorrections(word: word, prevOne: prevOne, prevTwo: prevTwo,
+                                                       isStartSentence: false).first
+                ?? checker.guesses(forWordRange: range, in: word, language: "en_US")?.first
         else { return nil }
         // Keep a capitalised first letter (sentence start, names).
         if word.first?.isUppercase == true, guess.first?.isLowercase == true {

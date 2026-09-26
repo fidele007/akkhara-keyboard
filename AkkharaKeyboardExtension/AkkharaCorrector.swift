@@ -284,6 +284,22 @@ final class AkkharaCorrector {
         }
     }
 
+    /// English corrections of the Latin `word`, best first by the preceding
+    /// words — the pool English auto-correction picks from. At most two edits
+    /// away, so a silent correction never strays far from what was typed.
+    func englishCorrections(word: String, prevOne: String, prevTwo: String,
+                            isStartSentence: Bool) -> [String] {
+        guard let dictionary else { return [] }
+        stateLock.lock()
+        let trees = treeSet
+        stateLock.unlock()
+        guard let trees else { return [] }
+        return correctBy(dictionary: dictionary, tree: trees.english,
+                         misspelling: word.lowercased(), lang: AkkharaDictionary.langEnglish,
+                         tolerance: min(Self.tolerance(for: word), 2), prevOne: prevOne, prevTwo: prevTwo,
+                         isStartSentence: isStartSentence, specialCases: trees.specialCases)
+    }
+
     /// The auto-correction for the end of the spaceless Khmer run `run`, as
     /// (typed span, correction), or nil to leave it as typed. `prevOne` and
     /// `prevTwo` are the words before the run. Nil until the trees are built.
