@@ -579,9 +579,10 @@ class KeyboardViewController: UIInputViewController {
                                          insert: { proxy.insertText($0) })
     }
 
-    /// Zero-width space: the conventional invisible separator between Khmer
-    /// words (inserted by the Android Khmerlang keyboard and others). Not
-    /// Unicode whitespace, so it needs explicit handling.
+    /// Zero-width space: an invisible separator between Khmer words that
+    /// other keyboards (Android Khmerlang among them) insert. Akkhara no
+    /// longer types it but still reads it as a word boundary. Not Unicode
+    /// whitespace, so it needs explicit handling.
     static let zeroWidthSpace: Character = "\u{200B}"
 
     /// The two whitespace-delimited words immediately preceding the cursor,
@@ -711,8 +712,8 @@ extension KeyboardViewController: KeyButtonDelegate {
                 guard let top = words.first else { typeStartKey(); return }
                 // A swipe always produces a NEW word rather than replacing the
                 // one being composed, which is exactly what the next-word
-                // branch of commit(suggestion:) does — including the
-                // zero-width space before Khmer and the space after English.
+                // branch of commit(suggestion:) does — including the space
+                // after English.
                 self.suggestionsAreNextWords = true
                 self.commit(suggestion: top, followWithPredictions: false)
                 self.suggestionBar.setSuggestions(Array(words.dropFirst()), highlighting: nil)
@@ -806,6 +807,11 @@ extension KeyboardViewController: KeyButtonDelegate {
                 // Rejecting a correction keeps it from coming back, as on iOS.
                 UITextChecker.learnWord(undo.original)
             } else {
+                // A zero-width space (from other keyboards or pasted text) is
+                // invisible, so deleting it alone would look like a dead press.
+                if (proxy.documentContextBeforeInput ?? "").last == Self.zeroWidthSpace {
+                    proxy.deleteBackward()
+                }
                 proxy.deleteBackward()
             }
             updateShift()
@@ -1039,14 +1045,10 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // candidates get the Android-style trailing space.
         let proxy = textDocumentProxy
         let isKhmerPick = Self.containsKhmer(suggestion)
-        // Khmer words are separated by a zero-width space, matching the
-        // Android keyboard and Khmer typing convention; English gets a space.
-        let insertion: String
-        if isKhmerPick {
-            insertion = (suggestionsAreNextWords ? "\u{200B}" : "") + suggestion
-        } else {
-            insertion = suggestion + " "
-        }
+        // Khmer words are joined with nothing between them. Upstream put a
+        // zero-width space before predicted words, but it cost an invisible
+        // backspace and broke search; text engines segment Khmer themselves.
+        let insertion = isKhmerPick ? suggestion : suggestion + " "
         if suggestionsAreNextWords {
             // Next-word prediction: nothing to replace, just append.
             proxy.insertText(insertion)
