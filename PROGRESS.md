@@ -24,7 +24,7 @@ The test target compiles `AkkharaKit/` + `AkkharaKeyboardTests/` only, not
 | 2 | One-gesture subscript consonants (្ + consonant) | done |
 | 1 | Learn from the user's typing: personal word and word-pair counts merged into dictionary ranking | done |
 | 5a | Suggestion bar: best candidates in the visible slots (context-ranked completions) | done |
-| 5b | Verify tapping a prediction chains into the next prediction (after ZWSP removal) | todo |
+| 5b | Verify tapping a prediction chains into the next prediction (after ZWSP removal) | done in code; live check pending |
 
 ## Notes and decisions
 
@@ -94,3 +94,30 @@ The test target compiles `AkkharaKit/` + `AkkharaKeyboardTests/` only, not
   inside the SQL limit. Benchmark with everything: **613 → 572 gestures
   (35.1% saved)**; returning user 289 (67.2%); with 2 completion slots
   (≈ the real bar) 646 → 604.
+- Step #5b: traced the chain. After a Khmer pick, `commit(suggestion:)`
+  schedules next-word predictions (so taps do chain), but it found the
+  just-committed word by re-segmenting the joined run, a guess once ZWSP
+  was gone. Now `pickContext()` reads the two preceding words before the
+  text changes and the follow-up predictions use `nextWords(prevOne:
+  context.two, prevTwo: pick)` exactly; the same context feeds
+  `learnPick`. **Live check still pending:** the iPhone 17e simulator only
+  has the EN/FR system keyboards; enabling Akkhara means changing
+  Settings › General › Keyboard, which the user must do. Then in the app's
+  try-out field: tap a prediction and confirm the bar refills with
+  predictions; flick a consonant down (expect ្ + consonant) and up (SHIFT
+  char); an empty field on the Khmer layout should show openers; after
+  typing a word 3× it should lead the bar.
+- Another session committed `d7d4b32` (។ key's SHIFT alternate) in
+  parallel with this work; unrelated to it.
+
+## Possible follow-ups
+
+- Model the real bar in the benchmark (corrections interleaved), which
+  needs the Khmer correction ranking (`AkkharaCorrector.correctBy`) moved
+  into `AkkharaKit`.
+- Learned words aren't added to the segmenter or BK-tree; only dictionary
+  and custom-mapping words can be segmented, so a learned word outside
+  both can't be split out of a run (rare: learning skips unknown chunks).
+- `PersonalNgrams` has no recency decay; prune keeps the most-used half.
+- `AkkharaDictionary.learnedWeight` (fixed per n-gram order) is a guess;
+  tune if learned words over- or under-rank in corrections.

@@ -639,14 +639,18 @@ class KeyboardViewController: UIInputViewController {
         SharedStore.wordLearningEnabled && textDocumentProxy.autocorrectionType != .no
     }
 
-    /// Count a Khmer word picked from the bar, in the context it goes into.
-    private func learnPick(_ word: String) {
-        guard learnsFromTyping else { return }
+    /// The two words a pick from the bar follows (older first). A
+    /// prediction follows the whole run; a completion replaces its end.
+    private func pickContext() -> (one: String, two: String) {
         let ctx = composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "")
-        // A prediction follows the whole run; a completion replaces its end.
-        let (one, two) = suggestionsAreNextWords && !ctx.word.isEmpty
+        return suggestionsAreNextWords && !ctx.word.isEmpty
             ? (ctx.prevTwo, ctx.word) : (ctx.prevOne, ctx.prevTwo)
-        AkkharaCorrector.shared.learnWord(word, prevOne: one, prevTwo: two)
+    }
+
+    /// Count a Khmer word picked from the bar, in the context it goes into.
+    private func learnPick(_ word: String, after context: (one: String, two: String)) {
+        guard learnsFromTyping else { return }
+        AkkharaCorrector.shared.learnWord(word, prevOne: context.one, prevTwo: context.two)
         pickedInRun.append(word)
     }
 
@@ -1113,7 +1117,11 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // zero-width space before predicted words, but it cost an invisible
         // backspace and broke search; text engines segment Khmer themselves.
         let insertion = isKhmerPick ? suggestion : suggestion + " "
-        if isKhmerPick { learnPick(suggestion) }
+        // The words the pick follows, read before the text changes: they
+        // teach the keyboard, and with the pick they seed the predictions
+        // that follow — exactly, rather than re-segmenting the joined run.
+        let context = pickContext()
+        if isKhmerPick { learnPick(suggestion, after: context) }
         if suggestionsAreNextWords {
             // Next-word prediction: nothing to replace, just append.
             proxy.insertText(insertion)
@@ -1126,13 +1134,9 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         guard followWithPredictions else { return }
         if isKhmerPick {
             // Follow the committed word with next-word predictions.
-            let before = proxy.documentContextBeforeInput ?? ""
             scheduleSuggestions { [weak self] _ in
                 guard let self else { return ([], true, nil) }
-                let ctx = self.composingContext(before: before)
-                let committed = ctx.word.isEmpty ? ctx.prevTwo : ctx.word
-                let older = ctx.word.isEmpty ? ctx.prevOne : ctx.prevTwo
-                return (self.suggestionProvider.nextWords(prevOne: older, prevTwo: committed), true, nil)
+                return (self.suggestionProvider.nextWords(prevOne: context.two, prevTwo: suggestion), true, nil)
             }
         } else {
             updateSuggestions()
