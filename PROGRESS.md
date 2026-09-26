@@ -23,7 +23,7 @@ The test target compiles `AkkharaKit/` + `AkkharaKeyboardTests/` only, not
 | 3 | Next-word predictions at the start of a sentence (dictionary `<s> X` bigrams, filtered to the keyboard's language) | done (pays off with #1) |
 | 2 | One-gesture subscript consonants (្ + consonant) | done |
 | 1 | Learn from the user's typing: personal word and word-pair counts merged into dictionary ranking | done |
-| 5a | Suggestion bar: best candidates in the visible slots | todo |
+| 5a | Suggestion bar: best candidates in the visible slots (context-ranked completions) | done |
 | 5b | Verify tapping a prediction chains into the next prediction (after ZWSP removal) | todo |
 
 ## Notes and decisions
@@ -82,3 +82,15 @@ The test target compiles `AkkharaKit/` + `AkkharaKeyboardTests/` only, not
   Benchmark: **630 → 619 as-you-type; returning user 309 (65% saved)**;
   learned openers now help (619 vs 627 without #3).
   Not yet tried in a live keyboard; only unit/benchmark-tested.
+- Step #5a done: prefix completions were ranked by global frequency and
+  ignored the preceding words, while the bar's visible slots while typing
+  are completion, correction, completion. Reordering wouldn't change how
+  many completions are visible, so instead `AkkharaDictionary.completions`
+  now takes `prevOne`/`prevTwo` and ranks in tiers (after both words, after
+  the last word, then frequency), each blended with learned counts;
+  `nextWords` is the same query without a prefix (`ranked(...)`).
+  `SuggestionProvider` passes the context. Baseline moved 656 → 649: the
+  shared query drops the typed word itself after fetching instead of
+  inside the SQL limit. Benchmark with everything: **613 → 572 gestures
+  (35.1% saved)**; returning user 289 (67.2%); with 2 completion slots
+  (≈ the real bar) 646 → 604.

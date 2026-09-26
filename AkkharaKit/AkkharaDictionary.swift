@@ -46,28 +46,73 @@ final class AkkharaDictionary {
 
     // MARK: - Queries
 
-    /// Words that begin with `prefix` for the given language, ranked by
-    /// frequency and the user's own use.
-    func completions(prefix: String, lang: Int32, limit: Int32) -> [String] {
-        guard !prefix.isEmpty, let upper = Self.upperBound(of: prefix) else { return [] }
-        let sql = """
-            SELECT keyword, count FROM ngram
-            WHERE gram = 1 AND lang = ? AND keyword >= ? AND keyword < ? AND keyword != '<s>'
-            ORDER BY count DESC LIMIT ?
-            """
-        var rows: [(word: String, count: Int)] = []
-        query(sql) { stmt in
-            sqlite3_bind_int(stmt, 1, lang)
-            sqlite3_bind_text(stmt, 2, prefix, -1, SQLITE_TRANSIENT)
-            sqlite3_bind_text(stmt, 3, upper, -1, SQLITE_TRANSIENT)
-            sqlite3_bind_int(stmt, 4, limit)
-        } row: { stmt in
-            if let word = column(stmt, 0), word != prefix {
-                rows.append((word, Int(sqlite3_column_int(stmt, 1))))
+    /// Words that begin with `prefix` for the given language: those seen after
+    /// the context words `prevOne prevTwo` first (tri-gram, then bi-gram),
+    /// then the rest by frequency, each blended with the user's own use.
+    /// Without context this is plain frequency order.
+    func completions(prefix: String, prevOne: String = "", prevTwo: String = "",
+                     lang: Int32, limit: Int32) -> [String] {
+        guard !prefix.isEmpty else { return [] }
+        return ranked(prefix: prefix, prevOne: prevOne, prevTwo: prevTwo, lang: lang,
+                      limit: Int(limit), unigrams: true)
+    }
+
+    /// Likely next words given the previous one/two words (tri-gram then bi-gram),
+    /// ranked by frequency and de-duplicated. `lang` restricts them to one
+    /// language, which matters for the "<s>" sentence-start context that
+    /// both languages share.
+    func nextWords(prevOne: String, prevTwo: String, lang: Int32? = nil, limit: Int) -> [String] {
+        ranked(prefix: "", prevOne: prevOne, prevTwo: prevTwo, lang: lang, limit: limit, unigrams: false)
+    }
+
+    /// Candidates starting with `prefix` (any word when empty), in tiers:
+    /// after `prevOne prevTwo`, after `prevTwo`, then (with `unigrams`)
+    /// alone. Each tier is ranked by count blended with the user's use;
+    /// later tiers only fill what earlier ones leave.
+    private func ranked(prefix: String, prevOne: String, prevTwo: String, lang: Int32?,
+                        limit: Int, unigrams: Bool) -> [String] {
+        var results: [String] = []
+        var seen = Set<String>()
+
+        func collect(gram: Int32, context: String) {
+            let contextPrefix = context.isEmpty ? "" : context + " "
+            let keyPrefix = contextPrefix + prefix
+            guard results.count < limit, let upper = Self.upperBound(of: keyPrefix) else { return }
+            var rows: [(word: String, count: Int)] = []
+            let sql = """
+                SELECT keyword, count FROM ngram
+                WHERE gram = ? AND keyword >= ? AND keyword < ? AND (? OR lang = ?)
+                ORDER BY count DESC LIMIT ?
+                """
+            query(sql) { stmt in
+                sqlite3_bind_int(stmt, 1, gram)
+                sqlite3_bind_text(stmt, 2, keyPrefix, -1, SQLITE_TRANSIENT)
+                sqlite3_bind_text(stmt, 3, upper, -1, SQLITE_TRANSIENT)
+                sqlite3_bind_int(stmt, 4, lang == nil ? 1 : 0)
+                sqlite3_bind_int(stmt, 5, lang ?? 0)
+                sqlite3_bind_int(stmt, 6, Int32(limit * 3))
+            } row: { stmt in
+                guard let keyword = column(stmt, 0) else { return }
+                rows.append((String(keyword.dropFirst(contextPrefix.count)), Int(sqlite3_column_int(stmt, 1))))
+            }
+            var learned: [(word: String, count: Int)] = []
+            if lang != Self.langEnglish, let personal {
+                learned = context.isEmpty ? personal.completions(prefix: prefix)
+                    : personal.continuations(of: context).filter { $0.word.hasPrefix(prefix) }
+            }
+            for word in Self.blend(rows, learned: learned, limit: limit * 3)
+            where results.count < limit && !word.isEmpty && word != "<s>" && word != prefix
+                && !word.contains(" ") && seen.insert(word.lowercased()).inserted {
+                results.append(word)
             }
         }
-        let learned = lang == Self.langKhmer ? personal?.completions(prefix: prefix) ?? [] : []
-        return Self.blend(rows, learned: learned, limit: Int(limit))
+
+        if !prevTwo.isEmpty {
+            if !prevOne.isEmpty { collect(gram: 3, context: "\(prevOne) \(prevTwo)") }
+            collect(gram: 2, context: prevTwo)
+        }
+        if unigrams { collect(gram: 1, context: "") }
+        return results
     }
 
     /// Dictionary candidates re-ranked with the user's counts. Each learned
@@ -83,50 +128,6 @@ final class AkkharaDictionary {
         for (word, count) in learned { scores[word, default: 0] += count * unit }
         return scores.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
             .prefix(limit).map(\.key)
-    }
-
-    /// Likely next words given the previous one/two words (tri-gram then bi-gram),
-    /// ranked by frequency and de-duplicated. `lang` restricts them to one
-    /// language, which matters for the "<s>" sentence-start context that
-    /// both languages share.
-    func nextWords(prevOne: String, prevTwo: String, lang: Int32? = nil, limit: Int) -> [String] {
-        var results: [String] = []
-        var seen = Set<String>()
-
-        func collect(gram: Int32, context: String) {
-            let contextPrefix = context + " "
-            guard results.count < limit,
-                  let upper = Self.upperBound(of: contextPrefix) else { return }
-            var rows: [(word: String, count: Int)] = []
-            let sql = """
-                SELECT keyword, count FROM ngram
-                WHERE gram = ? AND keyword >= ? AND keyword < ? AND (? OR lang = ?)
-                ORDER BY count DESC LIMIT ?
-                """
-            query(sql) { stmt in
-                sqlite3_bind_int(stmt, 1, gram)
-                sqlite3_bind_text(stmt, 2, contextPrefix, -1, SQLITE_TRANSIENT)
-                sqlite3_bind_text(stmt, 3, upper, -1, SQLITE_TRANSIENT)
-                sqlite3_bind_int(stmt, 4, lang == nil ? 1 : 0)
-                sqlite3_bind_int(stmt, 5, lang ?? 0)
-                sqlite3_bind_int(stmt, 6, Int32(limit * 3))
-            } row: { stmt in
-                guard let keyword = column(stmt, 0) else { return }
-                rows.append((String(keyword.dropFirst(contextPrefix.count)), Int(sqlite3_column_int(stmt, 1))))
-            }
-            let learned = lang == Self.langEnglish ? [] : personal?.continuations(of: context) ?? []
-            for word in Self.blend(rows, learned: learned, limit: limit * 3)
-            where results.count < limit && !word.isEmpty && word != "<s>" && seen.insert(word.lowercased()).inserted {
-                results.append(word)
-            }
-        }
-
-        guard !prevTwo.isEmpty else { return results }
-        if !prevOne.isEmpty {
-            collect(gram: 3, context: "\(prevOne) \(prevTwo)")
-        }
-        collect(gram: 2, context: prevTwo)
-        return results
     }
 
     /// Khmer words whose romanisation (a comma-separated list in `other`) begins

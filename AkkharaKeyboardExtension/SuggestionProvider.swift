@@ -54,7 +54,8 @@ final class SuggestionProvider {
         let langCode = (language == .khmer) ? AkkharaDictionary.langKhmer : AkkharaDictionary.langEnglish
         var prefixCompletions: [String] = []
         if langCode == AkkharaDictionary.langKhmer || SharedStore.englishCorrectionEnabled {
-            prefixCompletions = dictionary?.completions(prefix: word, lang: langCode, limit: 8) ?? []
+            prefixCompletions = dictionary?.completions(prefix: word, prevOne: prevOne, prevTwo: prevTwo,
+                                                        lang: langCode, limit: 8) ?? []
         }
         results.append(contentsOf: interleave(prefixCompletions, corrections))
 

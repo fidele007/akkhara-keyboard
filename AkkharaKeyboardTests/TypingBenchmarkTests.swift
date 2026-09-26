@@ -25,6 +25,8 @@ final class TypingBenchmarkTests: XCTestCase {
         var learn = false
         /// Learn the whole text once before measuring: a returning user.
         var learnedBefore = false
+        /// Rank prefix completions by the preceding words, not frequency alone.
+        var contextCompletions = false
     }
 
     struct Result {
@@ -59,6 +61,23 @@ final class TypingBenchmarkTests: XCTestCase {
         let learningNoOpeners = run(sentences, dictionary: dictionary,
                                     options: Options(subscriptFlick: true, learn: true))
         report("learning, no sentence-start predictions", learningNoOpeners)
+        let all = Options(predictAtSentenceStart: true, subscriptFlick: true, learn: true,
+                          contextCompletions: true)
+        let context = run(sentences, dictionary: dictionary, options: all)
+        report("+ context-ranked completions", context)
+        var returningAll = all
+        returningAll.learnedBefore = true
+        report("returning user, everything", run(sentences, dictionary: dictionary, options: returningAll))
+
+        // The real bar gives completions about two of its three visible slots
+        // while a word is being typed (the third is a correction).
+        var twoSlots = Options(predictAtSentenceStart: true, subscriptFlick: true, learn: true)
+        twoSlots.visibleSlots = 2
+        let twoBefore = run(sentences, dictionary: dictionary, options: twoSlots)
+        report("2 slots, frequency-ranked completions", twoBefore)
+        twoSlots.contextCompletions = true
+        let twoAfter = run(sentences, dictionary: dictionary, options: twoSlots)
+        report("2 slots, context-ranked completions", twoAfter)
 
         // Regression floors: measured 2026-09-26, rounded down.
         XCTAssertGreaterThan(baseline.savings, 0.30)
@@ -70,6 +89,8 @@ final class TypingBenchmarkTests: XCTestCase {
         XCTAssertLessThan(learning.gestures, subscripts.gestures)
         XCTAssertLessThan(returning.gestures, learning.gestures)
         XCTAssertLessThan(learning.gestures, learningNoOpeners.gestures, "learned openers pay off")
+        XCTAssertLessThan(context.gestures, learning.gestures)
+        XCTAssertLessThan(twoAfter.gestures, twoBefore.gestures)
     }
 
     func run(_ sentences: [[String]], dictionary: AkkharaDictionary, options: Options) -> Result {
@@ -106,8 +127,12 @@ final class TypingBenchmarkTests: XCTestCase {
                                                    lang: AkkharaDictionary.langKhmer,
                                                    limit: options.visibleSlots)
                     } else {
-                        shown = dictionary.completions(prefix: prefix, lang: AkkharaDictionary.langKhmer,
-                                                       limit: Int32(options.visibleSlots))
+                        shown = options.contextCompletions
+                            ? dictionary.completions(prefix: prefix, prevOne: prevOne, prevTwo: prevTwo,
+                                                     lang: AkkharaDictionary.langKhmer,
+                                                     limit: Int32(options.visibleSlots))
+                            : dictionary.completions(prefix: prefix, lang: AkkharaDictionary.langKhmer,
+                                                     limit: Int32(options.visibleSlots))
                     }
                     if shown.prefix(options.visibleSlots).contains(word) {
                         spent += 1
