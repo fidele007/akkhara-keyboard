@@ -1,0 +1,37 @@
+import unittest
+
+from text_tokens import sentences
+
+
+class TokenizeTests(unittest.TestCase):
+
+    def test_keeps_apostrophes_and_hyphens_inside_words(self):
+        self.assertEqual(list(sentences("I don't want a long-term plan")),
+                         [["I", "don't", "want", "a", "long-term", "plan"]])
+
+    def test_folds_curly_apostrophes(self):
+        self.assertEqual(list(sentences("It’s fine")), [["It's", "fine"]])
+
+    def test_numbers_become_one_token_with_their_suffix(self):
+        # The old corpus split "5th" into "5" + "th", and "th" then beat "the".
+        self.assertEqual(list(sentences("On the 5th, 1,000 people paid 3.5")),
+                         [["On", "the", "<num>", "<num>", "people", "paid", "<num>"]])
+
+    def test_splits_sentences_on_terminal_punctuation(self):
+        self.assertEqual(list(sentences("Hello there. How are you? Fine!")),
+                         [["Hello", "there"], ["How", "are", "you"], ["Fine"]])
+
+    def test_drops_markup_dashes_and_quotes(self):
+        self.assertEqual(list(sentences('- <i>"Hey," she said.</i> {\\an8}')),
+                         [["Hey", "she", "said"]])
+
+    def test_leading_and_trailing_apostrophes_are_not_part_of_words(self):
+        self.assertEqual(list(sentences("'Cause we're rockin'")),
+                         [["Cause", "we're", "rockin"]])
+
+    def test_blank_lines_yield_nothing(self):
+        self.assertEqual(list(sentences("  ... ")), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
