@@ -20,7 +20,8 @@ _MARKUP = re.compile(r"<[^>]*>|\{[^}]*\}")
 _CURLY = str.maketrans({"’": "'", "‘": "'"})
 
 # What's left of a contraction whose apostrophe was lost at the source
-# ("don t", "he s", "I m"): such a sentence is skipped, not guessed at.
+# ("don t", "he s", "I m"), or of a line cut mid-word ("'t laugh"): such a
+# sentence is skipped, not guessed at. Lone initials ("S.") go with them.
 _CONTRACTION_TAILS = {"t", "s", "m", "d", "ll", "ve", "re"}
 
 
@@ -29,5 +30,5 @@ def sentences(line):
     line = _MARKUP.sub(" ", line).translate(_CURLY)
     for part in _SENTENCE_END.split(line):
         tokens = [NUM if t[0].isdigit() else t for t in _TOKEN.findall(part)]
-        if tokens and not any(t.lower() in _CONTRACTION_TAILS for t in tokens[1:]):
+        if tokens and not any(t.lower() in _CONTRACTION_TAILS for t in tokens):
             yield tokens

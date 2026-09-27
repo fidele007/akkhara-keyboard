@@ -34,6 +34,9 @@ class TokenizeTests(unittest.TestCase):
         # "t" and "s" words and "don" → "t" a prediction.
         self.assertEqual(list(sentences("I don t want any. Fine. He s here! I m sure. We ll see.")),
                          [["Fine"]])
+        # Lines cut mid-word ("'t laugh") and lone initials ("S. Birman") too.
+        self.assertEqual(list(sentences("'t laugh, Lucienne.")), [])
+        self.assertEqual(list(sentences("S. Birman")), [["Birman"]])
         # A tail joined by its apostrophe, or inside a hyphenated word, is fine.
         self.assertEqual(list(sentences("I don't want a t-shirt")),
                          [["I", "don't", "want", "a", "t-shirt"]])
