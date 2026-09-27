@@ -90,6 +90,31 @@ enum CorrectionRanker {
         return output
     }
 
+    /// Trigram count a one-slip alternative needs before it replaces a real
+    /// word the context has never seen ("do you wang" → want, 1464).
+    static let realWordMinCount = 50
+
+    /// The English word one slip from the real word `word` that the words
+    /// before strongly predict, when `word` never follows them — or nil to
+    /// keep it. For words the spell checker accepts (wang, yo).
+    static func realWordCorrection(dictionary: AkkharaDictionary, tree: BKTree, word: String,
+                                   prevOne: String, prevTwo: String,
+                                   specialCases: [String: String]) -> String? {
+        let lang = AkkharaDictionary.langEnglish
+        let lower = word.lowercased()
+        let one = tokenize(prevOne, lang: lang), two = tokenize(prevTwo, lang: lang)
+        let alternatives = Set(tree.search(Array(lower.unicodeScalars), tolerance: 1).map { $0.word.lowercased() })
+            .union(adjacentSwaps(of: lower)).subtracting([lower])
+        let keys = ["\(two) \(lower)", "\(one) \(two) \(lower)"] + alternatives.map { "\(one) \(two) \($0)" }
+        let counts = dictionary.counts(for: keys, lang: lang)
+        guard counts["\(two) \(lower)"] == nil, counts["\(one) \(two) \(lower)"] == nil,
+              let best = alternatives.compactMap({ w in counts["\(one) \(two) \(w)"].map { (w, $0) } })
+                .max(by: { $0.1 < $1.1 }),
+              best.1 >= realWordMinCount
+        else { return nil }
+        return specialCases[best.0].flatMap { $0.isEmpty ? nil : $0 } ?? best.0
+    }
+
     /// `word` with each pair of neighbouring letters swapped, minus `word` itself.
     static func adjacentSwaps(of word: String) -> Set<String> {
         let letters = Array(word)

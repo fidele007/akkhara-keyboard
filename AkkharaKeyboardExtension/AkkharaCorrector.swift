@@ -312,6 +312,20 @@ final class AkkharaCorrector {
                                      isStartSentence: isStartSentence, specialCases: english.specialCases)
     }
 
+    /// The English word to replace the real word `word` with, when the words
+    /// before rule it out (CorrectionRanker.realWordCorrection). Nil until the
+    /// trees are built.
+    func englishRealWordCorrection(word: String, prevOne: String, prevTwo: String) -> String? {
+        guard let dictionary else { return nil }
+        stateLock.lock()
+        let english = english
+        stateLock.unlock()
+        guard let english else { return nil }
+        return CorrectionRanker.realWordCorrection(dictionary: dictionary, tree: english.tree, word: word,
+                                                   prevOne: prevOne, prevTwo: prevTwo,
+                                                   specialCases: english.specialCases)
+    }
+
     /// The auto-correction for the end of the spaceless Khmer run `run`, as
     /// (typed span, correction), or nil to leave it as typed. `prevOne` and
     /// `prevTwo` are the words before the run. Nil until the trees are built.

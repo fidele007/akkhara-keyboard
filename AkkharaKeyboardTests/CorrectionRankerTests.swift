@@ -6,15 +6,7 @@ final class CorrectionRankerTests: XCTestCase {
     /// English auto-correction's top pick on the shipped dictionary, with the
     /// same tolerance as `AkkharaCorrector.englishCorrections`.
     func testEnglishCorrectionsUseTheWordsBefore() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        let path = root.appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path
-        let dictionary = try XCTUnwrap(AkkharaDictionary(path: path), "akkhara.sqlite not readable at \(path)")
-        let tree = BKTree()
-        var special: [String: String] = [:]
-        dictionary.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, other, _ in
-            tree.add(word, other: "")
-            if !other.isEmpty { special[word] = other }
-        }
+        let (dictionary, tree, special) = try shippedEnglish()
 
         let cases: [(prevOne: String, prevTwo: String, typed: String, expected: String)] = [
             ("<s>", "do", "yui", "you"),       // "Do you", not the commoner "I"
@@ -42,5 +34,36 @@ final class CorrectionRankerTests: XCTestCase {
                 .first { $0.caseInsensitiveCompare(c.typed) != .orderedSame }
             XCTAssertEqual(top, c.expected, "\(c.prevOne) \(c.prevTwo) \(c.typed)")
         }
+    }
+
+    /// Real words the context rules out, on the shipped dictionary.
+    func testRealWordCorrectionOnlyWhenTheContextRulesTheWordOut() throws {
+        let (dictionary, tree, special) = try shippedEnglish()
+        let cases: [(prevOne: String, prevTwo: String, typed: String, expected: String?)] = [
+            ("do", "you", "wang", "want"),
+            ("want", "me", "yo", "to"),
+            ("<s>", "<s>", "yo", nil),       // "Yo, what's up" is seen text
+            ("do", "you", "want", nil),      // right already
+            ("i", "met", "wang", nil),       // nothing strongly predicted
+        ]
+        for c in cases {
+            let fix = CorrectionRanker.realWordCorrection(dictionary: dictionary, tree: tree, word: c.typed,
+                                                          prevOne: c.prevOne, prevTwo: c.prevTwo,
+                                                          specialCases: special)
+            XCTAssertEqual(fix, c.expected, "\(c.prevOne) \(c.prevTwo) \(c.typed)")
+        }
+    }
+
+    private func shippedEnglish() throws -> (AkkharaDictionary, BKTree, [String: String]) {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let path = root.appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path
+        let dictionary = try XCTUnwrap(AkkharaDictionary(path: path), "akkhara.sqlite not readable at \(path)")
+        let tree = BKTree()
+        var special: [String: String] = [:]
+        dictionary.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, other, _ in
+            tree.add(word, other: "")
+            if !other.isEmpty { special[word] = other }
+        }
+        return (dictionary, tree, special)
     }
 }

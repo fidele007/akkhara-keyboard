@@ -85,7 +85,8 @@ final class SuggestionProvider {
     /// it as typed: the user's text replacements first (omw → On my way!),
     /// then, for a word UITextChecker flags as misspelled, the dictionary's
     /// best correction in context (prevOne, prevTwo — "you tbjnk" → think,
-    /// which the checker has no guess for), else the checker's top guess.
+    /// which the checker has no guess for), else the checker's top guess;
+    /// for a real word, a one-slip word the context strongly predicts instead.
     /// Words that may be roman Khmer are left alone, since the Latin layout
     /// types those too.
     /// ponytail: trusts the top candidate; add a confidence margin
@@ -111,12 +112,14 @@ final class SuggestionProvider {
               !corrector.mayBeRoman(word) || corrector.isEnglishContext(prevOne: prevOne, prevTwo: prevTwo)
         else { return nil }
         // The dictionary may hold the misspelling itself (dont, cant, im) as
-        // its exact match, so skip it to reach don't / can't / I'm.
-        guard isMisspelled(),
-              let guess = corrector.englishCorrections(word: word, prevOne: prevOne, prevTwo: prevTwo,
-                                                       isStartSentence: false)
-                .first(where: { $0.caseInsensitiveCompare(word) != .orderedSame })
-                ?? checker.guesses(forWordRange: range, in: word, language: "en_US")?.first
+        // its exact match, so skip it to reach don't / can't / I'm. A real
+        // word is only replaced when the words before rule it out (do you wang).
+        guard let guess = isMisspelled()
+                ? corrector.englishCorrections(word: word, prevOne: prevOne, prevTwo: prevTwo,
+                                               isStartSentence: false)
+                    .first(where: { $0.caseInsensitiveCompare(word) != .orderedSame })
+                    ?? checker.guesses(forWordRange: range, in: word, language: "en_US")?.first
+                : corrector.englishRealWordCorrection(word: word, prevOne: prevOne, prevTwo: prevTwo)
         else { return nil }
         // Keep a capitalised first letter (sentence start, names).
         if word.first?.isUppercase == true, guess.first?.isLowercase == true {
