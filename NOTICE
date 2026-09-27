@@ -51,7 +51,15 @@ Modifications made in this fork
   on-device and blended into the n-gram ranking. Upstream's rankings are
   fixed. Khmer sentence openers are also predicted at the start of a
   sentence, where upstream showed nothing.
+- The English n-gram counts were rebuilt from conversational text with
+  tools/english_ngrams/build.py, replacing upstream's news-based counts:
+  - OpenSubtitles2018 English (OPUS, https://opus.nlpl.eu/OpenSubtitles):
+    P. Lison and J. Tiedemann, "OpenSubtitles2016: Extracting Large
+    Parallel Corpora from Movie and TV Subtitles", LREC 2016.
+  - Tatoeba English sentences (https://tatoeba.org), CC BY 2.0 FR.
+  Words on the LDNOOBW English list (CC BY 4.0) are never predicted as
+  the next word; they can still be typed and corrected.
 
-The rest of the suggestion engine -- the n-gram database, word
+The rest of the suggestion engine -- the Khmer n-gram database, word
 segmentation, BK-tree fuzzy correction, and the Roman2Khmer model -- is
 upstream's work.
