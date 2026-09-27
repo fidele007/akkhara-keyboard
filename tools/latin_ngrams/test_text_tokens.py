@@ -41,6 +41,23 @@ class TokenizeTests(unittest.TestCase):
         self.assertEqual(list(sentences("I don't want a t-shirt")),
                          [["I", "don't", "want", "a", "t-shirt"]])
 
+    def test_french_elisions_split_after_the_apostrophe(self):
+        self.assertEqual(list(sentences("J'ai vu l'homme qu'il aime jusqu'à aujourd'hui.", "fr")),
+                         [["J'", "ai", "vu", "l'", "homme", "qu'", "il", "aime", "jusqu'", "à", "aujourd'hui"]])
+        self.assertEqual(list(sentences("C’est-à-dire d'accord", "fr")),
+                         [["C'", "est-à-dire", "d'", "accord"]])
+
+    def test_accents_are_composed(self):
+        self.assertEqual(list(sentences("e\u0301te\u0301", "fr")), [["\u00e9t\u00e9"]])
+
+    def test_english_keeps_elision_like_words_whole(self):
+        self.assertEqual(list(sentences("d'you know", "en")), [["d'you", "know"]])
+
+    def test_french_sentences_that_lost_their_apostrophes_are_skipped(self):
+        self.assertEqual(list(sentences("Je vois l homme. C est bon. Oui.", "fr")), [["Oui"]])
+        # English tails are fine in French: "a-t-il" is one word, "s" isn't a tail alone.
+        self.assertEqual(list(sentences("Où va-t-il ?", "fr")), [["Où", "va-t-il"]])
+
     def test_blank_lines_yield_nothing(self):
         self.assertEqual(list(sentences("  ... ")), [])
 

@@ -106,10 +106,28 @@ class BuildTests(unittest.TestCase):
                            [("ខ្ញុំ", 5, 1, 0, ""), ("old", 9, 1, 1, "")])
             db.commit()
             db.close()
-            build.write_english(path, [("new", 3, 1, "New")])
+            build.write_language(path, [("new", 3, 1, "New")])
             db = sqlite3.connect(path)
             self.assertEqual(sorted(db.execute("SELECT keyword, count, gram, lang, other FROM ngram")),
                              [("new", 3, 1, 1, "New"), ("ខ្ញុំ", 5, 1, 0, "")])
+            db.close()
+
+    def test_rare_accent_variants_are_dropped(self):
+        words = Counter({"était": 1000, "ètait": 5, "etait": 19, "la": 800, "là": 100, "des": 1000, "dès": 25})
+        build.drop_rare_accent_variants(words)
+        self.assertEqual(set(words), {"était", "la", "là", "des", "dès"})
+
+    def test_write_french_keeps_english(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "test.sqlite")
+            db = sqlite3.connect(path)
+            db.execute("CREATE TABLE ngram (keyword TEXT, count INTEGER, gram INTEGER, lang INTEGER, other TEXT)")
+            db.executemany("INSERT INTO ngram VALUES (?, ?, ?, ?, ?)", [("old", 9, 1, 1, ""), ("vieux", 4, 1, 2, "")])
+            db.commit()
+            db.close()
+            build.write_language(path, [("neuf", 3, 1, "")], build.LANGS["fr"])
+            db = sqlite3.connect(path)
+            self.assertEqual(sorted(db.execute("SELECT keyword, lang FROM ngram")), [("neuf", 2), ("old", 1)])
             db.close()
 
     def test_main_builds_from_a_file(self):

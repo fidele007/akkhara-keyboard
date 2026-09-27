@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Rebuild the English (lang = 1) n-grams of akkhara.sqlite from plain text.
+"""Rebuild one Latin language's n-grams of akkhara.sqlite from plain text.
 
-    python3 tools/english_ngrams/build.py --db AkkharaKeyboardExtension/akkhara.sqlite \
-        build/corpus/*.txt.gz
+    python3 tools/latin_ngrams/build.py --db AkkharaKeyboardExtension/akkhara.sqlite \
+        [--lang fr] build/corpus/*.txt.gz
 
-Input files hold raw English text (.txt, .txt.gz or .txt.bz2), any number of
-sentences per line. Two passes: the first counts words and picks the
+Input files hold raw text in that language (.txt, .txt.gz or .txt.bz2), any
+number of sentences per line. Two passes: the first counts words and picks the
 vocabulary, the second counts bigrams and trigrams made only of vocabulary
-words. Khmer rows (lang = 0) are never touched.
+words. Only that language's rows are replaced (English lang = 1, French
+lang = 2); Khmer (lang = 0) and the other languages are never touched.
 
 Row conventions the keyboard relies on (AkkharaKit/CorrectionRanker.swift):
   - keywords are lowercase, words joined by one space, "<num>" for numbers;
@@ -16,21 +17,23 @@ Row conventions the keyboard relies on (AkkharaKit/CorrectionRanker.swift):
   - "<s> <s>" (gram 2) and "<s> <s> <s>" (gram 3) are the sentence count, the
     denominator for "<s> w" and "<s> <s> w" (a word at a sentence start);
   - counts are scaled so the total is TARGET_TOTAL, because
-    TypingRules.isEnglishContext compares raw counts with 100 and 2000.
+    TypingRules.contextLanguage compares raw counts with 100 and 2000, the
+    same thresholds for every language.
 """
 import argparse
 import bz2
 import gzip
 import sqlite3
 import sys
+import unicodedata
 from collections import Counter
 from itertools import islice
 
 from text_tokens import NUM, sentences
 
-ENGLISH = 1
+LANGS = {"en": 1, "fr": 2}
 START = "<s>"
-# The old news corpus's total; keeps isEnglishContext's thresholds meaning the same.
+# The old news corpus's total; keeps contextLanguage's thresholds meaning the same.
 TARGET_TOTAL = 5_600_000
 
 
@@ -41,7 +44,7 @@ def read_lines(paths):
             yield from f
 
 
-def corpus_sentences(paths, max_sentences=None, sample_every=1):
+def corpus_sentences(paths, max_sentences=None, sample_every=1, lang="en"):
     """The sentences of every `sample_every`-th line of `paths`, up to `max_sentences`.
 
     Sampling lines across the whole corpus, rather than stopping at its head,
@@ -51,7 +54,7 @@ def corpus_sentences(paths, max_sentences=None, sample_every=1):
     for index, line in enumerate(read_lines(paths)):
         if index % sample_every:
             continue
-        for tokens in sentences(line):
+        for tokens in sentences(line, lang):
             yield tokens
             n += 1
             if max_sentences is not None and n >= max_sentences:
@@ -77,6 +80,27 @@ def count_words(sentence_iter):
             if i > 0 and token != NUM:
                 forms.setdefault(lower, Counter())[token] += 1
     return words, forms, total, sentence_count
+
+
+def fold(word):
+    """LatinText.fold: without accents."""
+    return "".join(c for c in unicodedata.normalize("NFD", word) if not unicodedata.combining(c))
+
+
+# Subtitles misplace accents (ètait, dejà, desolé). A spelling under this share
+# of its commonest accent variant is taken for a typo and left out; real pairs
+# sit well above it (là 13% of la, dû 10% of du, dès 2.3% of des).
+ACCENT_VARIANT_MIN_SHARE = 0.02
+
+
+def drop_rare_accent_variants(words):
+    """Remove from `words` each spelling far rarer than an accent variant of it."""
+    top = {}
+    for word, count in words.items():
+        key = fold(word)
+        top[key] = max(top.get(key, 0), count)
+    for word in [w for w, c in words.items() if c < ACCENT_VARIANT_MIN_SHARE * top[fold(w)]]:
+        del words[word]
 
 
 def usual_form(lower, form_counts):
@@ -147,12 +171,12 @@ def build_rows(words, forms, total, sentence_count, bigrams, trigrams, max_rows)
     return [r for r in rows if r[1] >= 1]
 
 
-def write_english(db_path, rows):
-    """Replace every English row of `db_path` with `rows`; Khmer rows stay."""
+def write_language(db_path, rows, lang=LANGS["en"]):
+    """Replace every `lang` row of `db_path` with `rows`; other languages stay."""
     db = sqlite3.connect(db_path)
-    db.execute("DELETE FROM ngram WHERE lang = ?", (ENGLISH,))
+    db.execute("DELETE FROM ngram WHERE lang = ?", (lang,))
     db.executemany("INSERT INTO ngram (keyword, count, gram, lang, other) VALUES (?, ?, ?, ?, ?)",
-                   [(k, c, g, ENGLISH, o) for k, c, g, o in rows])
+                   [(k, c, g, lang, o) for k, c, g, o in rows])
     db.commit()
     db.execute("VACUUM")
     db.close()
@@ -169,6 +193,7 @@ def read_word_list(path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--db", required=True, help="akkhara.sqlite to update in place")
+    parser.add_argument("--lang", choices=sorted(LANGS), default="en", help="language of the corpus")
     parser.add_argument("--max-rows", type=int, default=30_000,
                         help="rows kept per n-gram order; the keyboard's memory is sized for 30000")
     parser.add_argument("--max-sentences", type=int, default=None,
@@ -182,15 +207,18 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     print("pass 1: words", file=sys.stderr)
-    words, forms, total, sentence_count = count_words(corpus_sentences(args.corpus, args.max_sentences, args.sample_every))
+    read = lambda: corpus_sentences(args.corpus, args.max_sentences, args.sample_every, args.lang)
+    words, forms, total, sentence_count = count_words(read())
     if total == 0:
         sys.exit("no words found in the corpus")
+    if args.lang == "fr":
+        drop_rare_accent_variants(words)
     vocab = set(islice((w for w, _ in words.most_common() if w != NUM), args.max_rows))
     print("pass 2: bigrams and trigrams", file=sys.stderr)
-    bigrams, trigrams = count_ngrams(corpus_sentences(args.corpus, args.max_sentences, args.sample_every), vocab,
+    bigrams, trigrams = count_ngrams(read(), vocab,
                                      read_word_list(args.never_predict))
     rows = build_rows(words, forms, total, sentence_count, bigrams, trigrams, args.max_rows)
-    write_english(args.db, rows)
+    write_language(args.db, rows, LANGS[args.lang])
     per_gram = Counter(g for _, _, g, _ in rows)
     print(f"{sentence_count:,} sentences, {total:,} words -> "
           f"{per_gram[1]:,} unigrams, {per_gram[2]:,} bigrams, {per_gram[3]:,} trigrams")

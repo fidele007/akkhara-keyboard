@@ -41,6 +41,11 @@ class EvaluateTests(unittest.TestCase):
             # Without a known context the commoner "I" wins.
             self.assertEqual(ev.top_correction(model, "x", "y", "yui"), "I")
 
+    def test_an_accent_only_difference_beats_a_commoner_slip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            model = ev.Model(make_db(tmp, [("<s>", 1000, 1, ""), ("très", 10, 1, ""), ("tes", 400, 1, "")]))
+            self.assertEqual(ev.top_correction(model, "<s>", "<s>", "tres"), "très")
+
     def test_next_words_take_trigrams_then_bigrams(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = make_db(tmp, [
@@ -61,8 +66,12 @@ class EvaluateTests(unittest.TestCase):
             self.assertEqual((passed, failures), (1, [(("how", "are", "you"), [])]))
 
     def test_the_shipped_case_files_parse(self):
-        typos = ev.load_cases(ev.TYPO_CASES)
-        nexts = ev.load_cases(ev.NEXT_WORD_CASES)
+        for lang in ev.LANGS:
+            self.check_case_files(*ev.case_files(lang))
+
+    def check_case_files(self, typo_path, next_path):
+        typos = ev.load_cases(typo_path)
+        nexts = ev.load_cases(next_path)
         self.assertGreaterEqual(len(typos), 30)
         self.assertTrue(all(len(c) == 4 for c in typos))
         self.assertGreaterEqual(len(nexts), 20)

@@ -1,0 +1,26 @@
+# prevOne	prevTwo	expected (any of the |-separated words among the bar's first 3 predictions)
+<s>	je	suis|vais|ne|veux|sais
+je	ne	sais|suis|peux|veux
+comment	ça	va
+<s>	merci	beaucoup
+qu'	est-ce	que|qui
+s'	il	te|vous
+il	y	a
+je	t'	aime
+<s>	bonne	nuit|chance|journée
+tout	à	fait|l'|coup
+ça	va	bien|aller|pas
+il	faut	que|qu'|le
+tu	es	où|sûr|là
+je	ne	peux|sais|suis|veux
+on	y	va
+<s>	d'	accord
+<s>	à	demain|plus|toi
+je	suis	désolé|là|pas|sûr
+<s>	bien	sûr
+tout	le	monde
+en	train	de|d'
+n'	importe	quoi|qui|où
+<s>	quelle	heure
+je	vous	en|remercie|ai
+<s>	s'	il
