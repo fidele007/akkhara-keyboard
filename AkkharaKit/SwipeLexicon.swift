@@ -21,7 +21,9 @@ struct SwipeLexicon {
 
     struct Entry {
         let word: String
-        let keys: [Int]
+        /// Key indices; UInt8 because no page has 256 character keys, and a
+        /// Latin language's 30k words hold a quarter-million of them.
+        let keys: [UInt8]
         let count: Int
     }
 
@@ -135,7 +137,7 @@ struct SwipeLexicon {
     mutating func insert(word: String, count: Int) {
         guard let keys = keySequence(of: word), let first = keys.first, let last = keys.last else { return }
         let bucket = Bucket(first: first, last: last, length: keys.count)
-        buckets[bucket, default: []].append(Entry(word: word, keys: keys, count: count))
+        buckets[bucket, default: []].append(Entry(word: word, keys: keys.map { UInt8($0) }, count: count))
     }
 
     // MARK: - Retrieval

@@ -118,7 +118,7 @@ struct SwipeDecoder {
                                             lengths: 1 ... 24)
 
         let scored = candidates.map { entry -> (word: String, score: CGFloat) in
-            let template = template(for: entry.keys)
+            let template = template(for: entry.keys.map(Int.init))
             let location = SwipePath.locationDistance(resampled, template) / keyPitch
             let shape = SwipePath.locationDistance(normalised, SwipePath.normalized(template))
             // log(1 + n) on both counts: raw frequencies span several orders

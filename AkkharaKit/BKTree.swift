@@ -6,23 +6,14 @@
 //  Android Bktree. Enables retrieval of all dictionary words within a given edit
 //  distance of a query word (used for fuzzy spelling correction and roman→Khmer).
 //
-//  Nodes store only the word string (Swift's small-string optimisation keeps
-//  short words inline); characters are derived on demand to keep three trees
-//  comfortably within the keyboard extension's memory budget.
+//  Stored as flat arrays indexed by node (children as a first-child /
+//  next-sibling list) rather than one object and one dictionary per node:
+//  ~40 bytes a word instead of ~220, which is what lets the keyboard
+//  extension hold a tree per Latin language within its memory budget.
+//  Characters are derived on demand for the same reason.
 //
 
 import Foundation
-
-final class BKTreeNode {
-    let word: String
-    var other: String
-    var children: [Int: BKTreeNode] = [:]
-
-    init(word: String, other: String) {
-        self.word = word
-        self.other = other
-    }
-}
 
 struct BKResult {
     let word: String
@@ -31,53 +22,79 @@ struct BKResult {
 }
 
 final class BKTree {
-    private(set) var root: BKTreeNode?
+    private var words: [String] = []
+    private var others: [String] = []
+    private var firstChild: [Int32] = []
+    private var nextSibling: [Int32] = []
+    /// Each node's distance from its parent: the edge label.
+    private var edge: [UInt8] = []
+
+    var count: Int { words.count }
 
     func add(_ word: String, other: String) {
-        guard let root else {
-            self.root = BKTreeNode(word: word, other: other)
+        guard !words.isEmpty else {
+            append(word, other: other, edge: 0)
             return
         }
-        add(node: root, chars: Array(word.unicodeScalars), word: word, other: other)
-    }
-
-    private func add(node: BKTreeNode, chars: [Unicode.Scalar], word: String, other: String) {
-        let distance = Levenshtein.distance(Array(node.word.unicodeScalars), chars)
-        if distance == 0 {
-            // Same word already present: accumulate the alternate payload.
-            node.other = node.other + "_" + other
+        let chars = Array(word.unicodeScalars)
+        var node = 0
+        while true {
+            let distance = Levenshtein.distance(Array(words[node].unicodeScalars), chars)
+            if distance == 0 {
+                // Same word already present: accumulate the alternate payload.
+                others[node] = others[node] + "_" + other
+                return
+            }
+            if let child = child(of: node, at: distance) {
+                node = child
+                continue
+            }
+            let new = append(word, other: other, edge: UInt8(min(distance, 255)))
+            nextSibling[new] = firstChild[node]
+            firstChild[node] = Int32(new)
             return
-        }
-        if let child = node.children[distance] {
-            add(node: child, chars: chars, word: word, other: other)
-        } else {
-            node.children[distance] = BKTreeNode(word: word, other: other)
         }
     }
 
     /// All words within `tolerance` edit distance of `query`.
     func search(_ query: [Unicode.Scalar], tolerance: Int) -> [BKResult] {
-        guard let root else { return [] }
+        guard !words.isEmpty else { return [] }
         var results: [BKResult] = []
-        search(node: root, query: query, tolerance: tolerance, into: &results)
+        var stack = [0]
+        while let node = stack.popLast() {
+            // Same argument order as add — the tree's pruning is only valid
+            // when insertion and lookup measure distance identically.
+            let distance = Levenshtein.distance(Array(words[node].unicodeScalars), query)
+            if distance <= tolerance {
+                results.append(BKResult(word: words[node], distance: distance, other: others[node]))
+            }
+            let low = max(1, distance - tolerance), high = distance + tolerance
+            var child = firstChild[node]
+            while child >= 0 {
+                let d = Int(edge[Int(child)])
+                if d >= low && d <= high { stack.append(Int(child)) }
+                child = nextSibling[Int(child)]
+            }
+        }
         return results
     }
 
-    private func search(node: BKTreeNode, query: [Unicode.Scalar], tolerance: Int, into results: inout [BKResult]) {
-        // Same argument order as add(node:chars:) — the tree's pruning is only
-        // valid when insertion and lookup measure distance identically.
-        let distance = Levenshtein.distance(Array(node.word.unicodeScalars), query)
-        if distance <= tolerance {
-            results.append(BKResult(word: node.word, distance: distance, other: node.other))
+    private func child(of node: Int, at distance: Int) -> Int? {
+        var child = firstChild[node]
+        while child >= 0 {
+            if Int(edge[Int(child)]) == distance { return Int(child) }
+            child = nextSibling[Int(child)]
         }
-        let start = max(1, distance - tolerance)
-        let end = distance + tolerance
-        if start <= end {
-            for dist in start...end {
-                if let child = node.children[dist] {
-                    search(node: child, query: query, tolerance: tolerance, into: &results)
-                }
-            }
-        }
+        return nil
+    }
+
+    @discardableResult
+    private func append(_ word: String, other: String, edge distance: UInt8) -> Int {
+        words.append(word)
+        others.append(other)
+        firstChild.append(-1)
+        nextSibling.append(-1)
+        edge.append(distance)
+        return words.count - 1
     }
 }
