@@ -29,6 +29,15 @@ class TokenizeTests(unittest.TestCase):
         self.assertEqual(list(sentences("'Cause we're rockin'")),
                          [["Cause", "we're", "rockin"]])
 
+    def test_sentences_that_lost_their_apostrophes_are_skipped(self):
+        # ~2% of OpenSubtitles lines read "don t" / "he s"; kept, they make
+        # "t" and "s" words and "don" → "t" a prediction.
+        self.assertEqual(list(sentences("I don t want any. Fine. He s here! I m sure. We ll see.")),
+                         [["Fine"]])
+        # A tail joined by its apostrophe, or inside a hyphenated word, is fine.
+        self.assertEqual(list(sentences("I don't want a t-shirt")),
+                         [["I", "don't", "want", "a", "t-shirt"]])
+
     def test_blank_lines_yield_nothing(self):
         self.assertEqual(list(sentences("  ... ")), [])
 

@@ -4,7 +4,8 @@ Tokens follow the keyboard's n-gram conventions (AkkharaKit/CorrectionRanker.swi
 `tokenize`): words keep their case here (build.py lowercases them and records
 the usual capitalisation), internal apostrophes and hyphens are kept (don't,
 long-term), curly apostrophes fold to ', and any token starting with a digit
-(5th, 1990s, 3.5) collapses to "<num>". Everything else is dropped.
+(5th, 1990s, 3.5) collapses to "<num>". Everything else is dropped, as are
+sentences whose contractions lost their apostrophe ("don t").
 """
 import re
 
@@ -18,11 +19,15 @@ _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 _MARKUP = re.compile(r"<[^>]*>|\{[^}]*\}")
 _CURLY = str.maketrans({"’": "'", "‘": "'"})
 
+# What's left of a contraction whose apostrophe was lost at the source
+# ("don t", "he s", "I m"): such a sentence is skipped, not guessed at.
+_CONTRACTION_TAILS = {"t", "s", "m", "d", "ll", "ve", "re"}
+
 
 def sentences(line):
     """Yield each sentence of `line` as a list of surface tokens (case kept)."""
     line = _MARKUP.sub(" ", line).translate(_CURLY)
     for part in _SENTENCE_END.split(line):
         tokens = [NUM if t[0].isdigit() else t for t in _TOKEN.findall(part)]
-        if tokens:
+        if tokens and not any(t.lower() in _CONTRACTION_TAILS for t in tokens[1:]):
             yield tokens
