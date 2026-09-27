@@ -26,6 +26,12 @@ final class CorrectionRankerTests: XCTestCase {
             ("<s>", "you", "tbjnk", "think"),
             ("want", "me", "tp", "to"),
             ("<s>", "i", "hve", "have"),
+            ("<s>", "<s>", "thsi", "this"),    // swapped letters
+            ("i", "want", "ot", "to"),
+            ("<s>", "<s>", "waht", "what"),
+            ("<s>", "i", "thnik", "think"),
+            ("<s>", "we", "shoudl", "should"),
+            ("can", "you", "hlep", "help"),
         ]
         for c in cases {
             let top = CorrectionRanker.rank(dictionary: dictionary, tree: tree, misspelling: c.typed,

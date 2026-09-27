@@ -24,16 +24,25 @@ enum CorrectionRanker {
         // Gather fuzzy candidates and every key we need counts for.
         var candidates: [(word: String, distance: Int)] = []
         var keys: Set<String> = ["<s>", triContextKey, tokenTwo]
-        for result in tree.search(Array(misspelling.unicodeScalars), tolerance: tolerance) {
-            let word = result.word.lowercased()
-            candidates.append((word, result.distance))
-            keys.insert(word)
-            keys.insert("\(tokenTwo) \(word)")
-            keys.insert("\(tokenOne) \(tokenTwo) \(word)")
+        var found = tree.search(Array(misspelling.unicodeScalars), tolerance: tolerance)
+            .map { (word: $0.word.lowercased(), distance: $0.distance) }
+        // English swapped letters (thsi → this, ot → to) are one slip, not the
+        // two edits the tree counts. Added here rather than in Levenshtein,
+        // which the Khmer trees share and whose BK-tree needs a true metric.
+        let swaps = lang == AkkharaDictionary.langEnglish ? adjacentSwaps(of: misspelling) : []
+        found.removeAll { swaps.contains($0.word) }
+        found += swaps.map { ($0, 1) }
+        for candidate in found {
+            candidates.append(candidate)
+            keys.insert(candidate.word)
+            keys.insert("\(tokenTwo) \(candidate.word)")
+            keys.insert("\(tokenOne) \(tokenTwo) \(candidate.word)")
         }
         guard !candidates.isEmpty else { return [] }
 
         let counts = dictionary.counts(for: Array(keys), lang: lang)
+        // Swaps aren't checked against the dictionary until now.
+        candidates.removeAll { swaps.contains($0.word) && counts[$0.word] == nil }
         let triContext = counts[triContextKey] ?? 0
         let biContext = counts[tokenTwo] ?? 0
         let uniContext = counts["<s>"] ?? 0
@@ -42,7 +51,12 @@ enum CorrectionRanker {
         for candidate in candidates {
             let word = candidate.word
             let distance = candidate.distance
-            let weight: Double = distance < 1 ? 1.0 : (distance <= 2 ? 0.95 : (distance <= 3 ? 0.6 : 0.5))
+            // English: each edit is ~10× less likely, so "thsi" is "this" (one
+            // swap) though "the" (two edits) is 6× commoner. Khmer keeps a flat
+            // weight: a subscript consonant alone is two scalar edits.
+            let weight: Double = lang == AkkharaDictionary.langEnglish
+                ? [1.0, 0.95, 0.1, 0.01][min(distance, 3)]
+                : (distance < 1 ? 1.0 : (distance <= 2 ? 0.95 : (distance <= 3 ? 0.6 : 0.5)))
 
             var score = 0.0
             // A dropped apostrophe (dont, im) is as good as an exact match.
@@ -74,6 +88,19 @@ enum CorrectionRanker {
             if output.count >= 10 { break }
         }
         return output
+    }
+
+    /// `word` with each pair of neighbouring letters swapped, minus `word` itself.
+    static func adjacentSwaps(of word: String) -> Set<String> {
+        let letters = Array(word)
+        guard letters.count > 1 else { return [] }
+        var swaps = Set<String>()
+        for i in 0..<letters.count - 1 where letters[i] != letters[i + 1] {
+            var swapped = letters
+            swapped.swapAt(i, i + 1)
+            swaps.insert(String(swapped))
+        }
+        return swaps
     }
 
     /// Matches the Android sentence-context tokens used to build n-gram keys.
