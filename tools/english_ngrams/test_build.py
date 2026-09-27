@@ -1,0 +1,153 @@
+import os
+import sqlite3
+import tempfile
+import unittest
+from collections import Counter
+
+import build
+from text_tokens import sentences
+
+CORPUS = [
+    "I don't know. Do you want me to go?",
+    "Do you want tea? I do.",
+    "We watched TV in London. Then I went home at 5.",
+]
+
+NUMBERS = "zero one two three four five six seven eight nine".split()
+
+
+def corpus():
+    return (tokens for line in CORPUS for tokens in sentences(line))
+
+
+class BuildTests(unittest.TestCase):
+
+    def rows(self, max_rows=100):
+        words, forms, total, sentence_count = build.count_words(corpus())
+        vocab = {w for w in words if w != "<num>"}
+        bigrams, trigrams = build.count_ngrams(corpus(), vocab)
+        rows = build.build_rows(words, forms, total, sentence_count, bigrams, trigrams, max_rows)
+        return {(k, g): (c, o) for k, c, g, o in rows}, total
+
+    def test_sentence_start_rows_hold_the_totals(self):
+        rows, total = self.rows()
+        scale = build.TARGET_TOTAL / total
+        self.assertEqual(rows[("<s>", 1)][0], build.TARGET_TOTAL)
+        self.assertEqual(rows[("<s> <s>", 2)][0], round(6 * scale))  # six sentences
+        self.assertEqual(rows[("<s> <s> <s>", 3)][0], round(6 * scale))
+
+    def test_counts_are_scaled_to_the_target_total(self):
+        rows, total = self.rows()
+        scale = build.TARGET_TOTAL / total
+        self.assertEqual(rows[("you", 1)][0], round(2 * scale))
+        self.assertEqual(rows[("do you", 2)][0], round(2 * scale))
+        self.assertEqual(rows[("<s> do you", 3)][0], round(2 * scale))
+        self.assertEqual(rows[("<s> <s> do", 3)][0], round(2 * scale))
+
+    def test_keywords_are_lowercase_with_the_usual_form_in_other(self):
+        rows, _ = self.rows()
+        self.assertEqual(rows[("i", 1)][1], "I")
+        self.assertEqual(rows[("tv", 1)][1], "TV")
+        self.assertEqual(rows[("london", 1)][1], "London")
+        self.assertEqual(rows[("want", 1)][1], "")
+        # Only ever seen first in a sentence: no evidence it's capitalised.
+        self.assertEqual(rows[("then", 1)][1], "")
+
+    def test_numbers_are_context_but_never_predicted(self):
+        rows, _ = self.rows()
+        self.assertNotIn(("<num>", 1), rows)
+        self.assertNotIn(("at <num>", 2), rows)
+
+    def test_ngrams_outside_the_vocabulary_are_skipped(self):
+        words, forms, total, sentence_count = build.count_words(corpus())
+        bigrams, trigrams = build.count_ngrams(corpus(), {"do", "you", "want"})
+        self.assertEqual(set(bigrams), {"<s> do", "do you", "you want"})
+        self.assertEqual(set(trigrams), {"<s> <s> do", "<s> do you", "do you want"})
+
+    def test_max_rows_keeps_the_most_frequent(self):
+        rows, _ = self.rows(max_rows=2)
+        unigrams = {k for k, g in rows if g == 1 and k != "<s>"}
+        self.assertEqual(unigrams, {"i", "do"})  # 3× each; every other word ≤ 2×
+
+    def test_prune_halves_the_tables_dropping_the_rarest(self):
+        # Entries seen twice fill the cap: dropping only singletons would leave
+        # it full and re-scan all of it after every sentence.
+        bigrams = Counter({f"b{i}": 2 for i in range(30)} | {"do you": 9})
+        trigrams = Counter({f"t{i}": 1 for i in range(30)} | {"<s> do you": 7})
+        build.prune([bigrams, trigrams], max_entries=40)
+        self.assertLessEqual(len(bigrams) + len(trigrams), 20)
+        self.assertEqual(bigrams["do you"], 9)
+        self.assertEqual(trigrams["<s> do you"], 7)
+
+    def test_memory_bound_keeps_the_frequent_and_stays_under_the_cap(self):
+        sents = [["do", "you", "want"]] * 50 + [[f"a{i}", f"b{i}"] for i in range(200)]
+        vocab = {w for s in sents for w in s}
+        bigrams, trigrams = build.count_ngrams(iter(sents), vocab, max_entries=40)
+        self.assertLessEqual(len(bigrams) + len(trigrams), 40)
+        self.assertEqual(bigrams["do you"], 50)
+        self.assertEqual(trigrams["<s> do you"], 50)
+
+    def test_every_nth_line_samples_the_whole_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = os.path.join(tmp, "corpus.txt")
+            with open(text, "w") as f:
+                f.write("\n".join(f"{w} here" for w in NUMBERS))
+            got = [s[0] for s in build.corpus_sentences([text], sample_every=3)]
+            self.assertEqual(got, ["zero", "three", "six", "nine"])
+            got = [s[0] for s in build.corpus_sentences([text], max_sentences=2, sample_every=3)]
+            self.assertEqual(got, ["zero", "three"])
+
+    def test_write_replaces_english_and_keeps_khmer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "test.sqlite")
+            db = sqlite3.connect(path)
+            db.execute("CREATE TABLE ngram (keyword TEXT, count INTEGER, gram INTEGER, lang INTEGER, other TEXT)")
+            db.executemany("INSERT INTO ngram VALUES (?, ?, ?, ?, ?)",
+                           [("ខ្ញុំ", 5, 1, 0, ""), ("old", 9, 1, 1, "")])
+            db.commit()
+            db.close()
+            build.write_english(path, [("new", 3, 1, "New")])
+            db = sqlite3.connect(path)
+            self.assertEqual(sorted(db.execute("SELECT keyword, count, gram, lang, other FROM ngram")),
+                             [("new", 3, 1, 1, "New"), ("ខ្ញុំ", 5, 1, 0, "")])
+            db.close()
+
+    def test_main_builds_from_a_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = os.path.join(tmp, "corpus.txt")
+            with open(text, "w") as f:
+                f.write("\n".join(CORPUS))
+            path = os.path.join(tmp, "test.sqlite")
+            db = sqlite3.connect(path)
+            db.execute("CREATE TABLE ngram (keyword TEXT, count INTEGER, gram INTEGER, lang INTEGER, other TEXT)")
+            db.close()
+            build.main(["--db", path, text])
+            db = sqlite3.connect(path)
+            self.assertEqual(db.execute("SELECT count FROM ngram WHERE keyword = '<s>'").fetchone(),
+                             (build.TARGET_TOTAL,))
+            db.close()
+
+    def test_never_predict_keeps_the_word_but_drops_ngrams_that_predict_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = os.path.join(tmp, "corpus.txt")
+            with open(text, "w") as f:
+                f.write("\n".join(CORPUS + ["Tea is good."]))
+            excluded = os.path.join(tmp, "exclude.txt")
+            with open(excluded, "w") as f:
+                f.write("Tea\n\nlong phrase\n")
+            path = os.path.join(tmp, "test.sqlite")
+            db = sqlite3.connect(path)
+            db.execute("CREATE TABLE ngram (keyword TEXT, count INTEGER, gram INTEGER, lang INTEGER, other TEXT)")
+            db.close()
+            build.main(["--db", path, "--never-predict", excluded, text])
+            db = sqlite3.connect(path)
+            # Still a word: typing it isn't "corrected", and its typos are fixed.
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ngram WHERE keyword = 'tea'").fetchone(), (1,))
+            # Never offered after other words ("want tea", "you want tea")…
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ngram WHERE keyword LIKE '% tea'").fetchone(), (0,))
+            # …but still usable as context for the words after it.
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ngram WHERE keyword = 'tea is'").fetchone(), (1,))
+            db.close()
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Rebuild the English (lang = 1) n-grams of akkhara.sqlite from plain text.
+
+    python3 tools/english_ngrams/build.py --db AkkharaKeyboardExtension/akkhara.sqlite \
+        build/corpus/*.txt.gz
+
+Input files hold raw English text (.txt, .txt.gz or .txt.bz2), any number of
+sentences per line. Two passes: the first counts words and picks the
+vocabulary, the second counts bigrams and trigrams made only of vocabulary
+words. Khmer rows (lang = 0) are never touched.
+
+Row conventions the keyboard relies on (AkkharaKit/CorrectionRanker.swift):
+  - keywords are lowercase, words joined by one space, "<num>" for numbers;
+  - `other` holds a word's usual capitalisation when it isn't lowercase (I, TV);
+  - "<s>" (gram 1) is the total word count, the unigram denominator;
+  - "<s> <s>" (gram 2) and "<s> <s> <s>" (gram 3) are the sentence count, the
+    denominator for "<s> w" and "<s> <s> w" (a word at a sentence start);
+  - counts are scaled so the total is TARGET_TOTAL, because
+    TypingRules.isEnglishContext compares raw counts with 100 and 2000.
+"""
+import argparse
+import bz2
+import gzip
+import sqlite3
+import sys
+from collections import Counter
+from itertools import islice
+
+from text_tokens import NUM, sentences
+
+ENGLISH = 1
+START = "<s>"
+# The old news corpus's total; keeps isEnglishContext's thresholds meaning the same.
+TARGET_TOTAL = 5_600_000
+
+
+def read_lines(paths):
+    for path in paths:
+        opener = gzip.open if path.endswith(".gz") else bz2.open if path.endswith(".bz2") else open
+        with opener(path, "rt", encoding="utf-8", errors="replace") as f:
+            yield from f
+
+
+def corpus_sentences(paths, max_sentences=None, sample_every=1):
+    """The sentences of every `sample_every`-th line of `paths`, up to `max_sentences`.
+
+    Sampling lines across the whole corpus, rather than stopping at its head,
+    keeps a capped build representative: subtitle dumps are ordered by film.
+    """
+    n = 0
+    for index, line in enumerate(read_lines(paths)):
+        if index % sample_every:
+            continue
+        for tokens in sentences(line):
+            yield tokens
+            n += 1
+            if max_sentences is not None and n >= max_sentences:
+                return
+            if n % 1_000_000 == 0:
+                print(f"  {n:,} sentences", file=sys.stderr)
+
+
+def count_words(sentence_iter):
+    """Pass 1: (word counts, capitalisation counts, total words, sentences).
+
+    Capitalisation is only counted away from a sentence's first word, where
+    every word is capitalised whatever it usually looks like.
+    """
+    words, forms = Counter(), {}
+    total = sentence_count = 0
+    for tokens in sentence_iter:
+        sentence_count += 1
+        for i, token in enumerate(tokens):
+            lower = token if token == NUM else token.lower()
+            words[lower] += 1
+            total += 1
+            if i > 0 and token != NUM:
+                forms.setdefault(lower, Counter())[token] += 1
+    return words, forms, total, sentence_count
+
+
+def usual_form(lower, form_counts):
+    """The capitalisation to store in `other`, or "" when lowercase is usual."""
+    if lower == "i":
+        return "I"
+    if not form_counts:
+        return ""
+    form, n = form_counts.most_common(1)[0]
+    return form if form != lower and n * 2 >= sum(form_counts.values()) else ""
+
+
+def count_ngrams(sentence_iter, vocab, never_predict=frozenset(), max_entries=20_000_000):
+    """Pass 2: bigram and trigram counts over `vocab`, padded with "<s>".
+
+    An n-gram with a word outside the vocabulary is skipped, as is one that
+    predicts a number or a `never_predict` word (it may still be context). When the tables pass `max_entries`, `prune` drops the
+    rarest to bound memory.
+    """
+    known = vocab | {START, NUM}
+    bigrams, trigrams = Counter(), Counter()
+    for tokens in sentence_iter:
+        padded = [START, START] + [t if t == NUM else t.lower() for t in tokens]
+        for i in range(2, len(padded)):
+            w = padded[i]
+            if w == NUM or w not in known or w in never_predict:
+                continue
+            a, b = padded[i - 2], padded[i - 1]
+            if b in known:
+                bigrams[f"{b} {w}"] += 1
+                if a in known:
+                    trigrams[f"{a} {b} {w}"] += 1
+        if len(bigrams) + len(trigrams) > max_entries:
+            prune([bigrams, trigrams], max_entries)
+    return bigrams, trigrams
+
+
+def prune(tables, max_entries):
+    """Drop the rarest entries until `tables` hold at most half of `max_entries`.
+
+    Seen-once entries go first, then seen-twice, and so on. Halving (not just
+    getting under the cap) keeps prunes rare: each one scans every entry.
+    Kept counts are slight undercounts of n-grams that were dropped and seen
+    again, which only matters far below the top rows the build keeps.
+    """
+    floor = 1
+    while sum(len(t) for t in tables) > max_entries // 2:
+        for table in tables:
+            for key in [k for k, c in table.items() if c <= floor]:
+                del table[key]
+        floor += 1
+
+
+def build_rows(words, forms, total, sentence_count, bigrams, trigrams, max_rows):
+    """(keyword, count, gram, other) rows, counts scaled to TARGET_TOTAL."""
+    scale = TARGET_TOTAL / total
+
+    def scaled(c):
+        return round(c * scale)
+
+    rows = [(START, scaled(total), 1, ""),
+            (f"{START} {START}", scaled(sentence_count), 2, ""),
+            (f"{START} {START} {START}", scaled(sentence_count), 3, "")]
+    top_words = [(w, c) for w, c in words.most_common() if w != NUM][:max_rows]
+    rows += [(w, scaled(c), 1, usual_form(w, forms.get(w))) for w, c in top_words]
+    rows += [(k, scaled(c), 2, "") for k, c in bigrams.most_common(max_rows)]
+    rows += [(k, scaled(c), 3, "") for k, c in trigrams.most_common(max_rows)]
+    return [r for r in rows if r[1] >= 1]
+
+
+def write_english(db_path, rows):
+    """Replace every English row of `db_path` with `rows`; Khmer rows stay."""
+    db = sqlite3.connect(db_path)
+    db.execute("DELETE FROM ngram WHERE lang = ?", (ENGLISH,))
+    db.executemany("INSERT INTO ngram (keyword, count, gram, lang, other) VALUES (?, ?, ?, ?, ?)",
+                   [(k, c, g, ENGLISH, o) for k, c, g, o in rows])
+    db.commit()
+    db.execute("VACUUM")
+    db.close()
+
+
+def read_word_list(path):
+    """Lowercase single words from `path`, ignoring blank lines and phrases."""
+    if path is None:
+        return set()
+    with open(path, encoding="utf-8") as f:
+        return {w for w in (line.strip().lower() for line in f) if w and " " not in w}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--db", required=True, help="akkhara.sqlite to update in place")
+    parser.add_argument("--max-rows", type=int, default=30_000,
+                        help="rows kept per n-gram order; the keyboard's memory is sized for 30000")
+    parser.add_argument("--max-sentences", type=int, default=None,
+                        help="stop after this many sentences (per pass)")
+    parser.add_argument("--sample-every", type=int, default=1,
+                        help="read only every Nth line, to spread --max-sentences over the whole corpus")
+    parser.add_argument("--never-predict",
+                        help="file of words (one per line), e.g. profanity, that stay in the dictionary "
+                             "but are never offered as the next word")
+    parser.add_argument("corpus", nargs="+")
+    args = parser.parse_args(argv)
+
+    print("pass 1: words", file=sys.stderr)
+    words, forms, total, sentence_count = count_words(corpus_sentences(args.corpus, args.max_sentences, args.sample_every))
+    if total == 0:
+        sys.exit("no words found in the corpus")
+    vocab = set(islice((w for w, _ in words.most_common() if w != NUM), args.max_rows))
+    print("pass 2: bigrams and trigrams", file=sys.stderr)
+    bigrams, trigrams = count_ngrams(corpus_sentences(args.corpus, args.max_sentences, args.sample_every), vocab,
+                                     read_word_list(args.never_predict))
+    rows = build_rows(words, forms, total, sentence_count, bigrams, trigrams, args.max_rows)
+    write_english(args.db, rows)
+    per_gram = Counter(g for _, _, g, _ in rows)
+    print(f"{sentence_count:,} sentences, {total:,} words -> "
+          f"{per_gram[1]:,} unigrams, {per_gram[2]:,} bigrams, {per_gram[3]:,} trigrams")
+
+
+if __name__ == "__main__":
+    main()
