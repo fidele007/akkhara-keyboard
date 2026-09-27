@@ -91,9 +91,17 @@ final class SuggestionProvider {
     /// ponytail: trusts the top candidate; add a confidence margin
     /// (e.g. n-gram counts) if it corrects too eagerly.
     func autocorrection(for word: String, prevOne: String, prevTwo: String) -> String? {
+        let range = NSRange(location: 0, length: (word as NSString).length)
+        let isMisspelled = {
+            self.checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0,
+                                               wrap: false, language: "en_US").location != NSNotFound
+        }
+        // A lexicon entry that only recases the word (a contact named "To")
+        // must not capitalise a real English word; shortcuts (omw) still apply.
         if let replacement = lexicon?.entries.first(where: {
             $0.userInput.caseInsensitiveCompare(word) == .orderedSame
-        })?.documentText, replacement != word {
+        })?.documentText, replacement != word,
+           replacement.caseInsensitiveCompare(word) != .orderedSame || isMisspelled() {
             return replacement
         }
         if word == "i" { return "I" }
@@ -102,12 +110,12 @@ final class SuggestionProvider {
               word != word.uppercased(),
               !corrector.mayBeRoman(word) || corrector.isEnglishContext(prevOne: prevOne, prevTwo: prevTwo)
         else { return nil }
-        let range = NSRange(location: 0, length: (word as NSString).length)
-        let misspelled = checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0,
-                                                       wrap: false, language: "en_US")
-        guard misspelled.location != NSNotFound,
+        // The dictionary may hold the misspelling itself (dont, cant, im) as
+        // its exact match, so skip it to reach don't / can't / I'm.
+        guard isMisspelled(),
               let guess = corrector.englishCorrections(word: word, prevOne: prevOne, prevTwo: prevTwo,
-                                                       isStartSentence: false).first
+                                                       isStartSentence: false)
+                .first(where: { $0.caseInsensitiveCompare(word) != .orderedSame })
                 ?? checker.guesses(forWordRange: range, in: word, language: "en_US")?.first
         else { return nil }
         // Keep a capitalised first letter (sentence start, names).

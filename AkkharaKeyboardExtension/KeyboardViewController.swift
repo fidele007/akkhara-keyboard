@@ -554,6 +554,8 @@ class KeyboardViewController: UIInputViewController {
 
         // Missing leading context means start of sentence; the n-gram database
         // marks that with "<s>" (matches the Android setComposingTextBasedOnInput).
+        // Its keys are lowercase, so "Do yui" must look up "do you", not "Do you".
+        (one, two) = (one.lowercased(), two.lowercased())
         if two.isEmpty { return (word, "<s>", "<s>") }
         if one.isEmpty { return (word, "<s>", two) }
         return (word, one, two)
@@ -863,6 +865,11 @@ extension KeyboardViewController: KeyButtonDelegate {
                 proxy.insertText(text)
             }
             noteSymbolTyped()
+            // An apostrophe goes straight back to the letters (don't), like iOS.
+            if typedOnSymbolPage, text == "'" {
+                page = .normal
+                reloadGrid()
+            }
             updateShift()
             updateSuggestions()
 

@@ -249,7 +249,7 @@ final class AkkharaCorrector {
         let trees = treeSet
         stateLock.unlock()
         guard let trees else {
-            if let first = word.first, !isKhmer(first), SharedStore.romanCorrectionEnabled {
+            if let first = word.first, !CorrectionRanker.isKhmer(first), SharedStore.romanCorrectionEnabled {
                 return dictionary.romanCompletions(prefix: word.lowercased(), limit: 6)
             }
             return []
@@ -257,11 +257,12 @@ final class AkkharaCorrector {
 
         let tolerance = Self.tolerance(for: word)
 
-        if isKhmer(word.first!) {
-            return correctBy(dictionary: dictionary, tree: trees.khmer,
-                             misspelling: KhmerAutocorrect.normalize(word), lang: AkkharaDictionary.langKhmer,
-                             tolerance: tolerance, prevOne: prevOne, prevTwo: prevTwo,
-                             isStartSentence: isStartSentence, specialCases: trees.specialCases)
+        if CorrectionRanker.isKhmer(word.first!) {
+            return CorrectionRanker.rank(dictionary: dictionary, tree: trees.khmer,
+                                         misspelling: KhmerAutocorrect.normalize(word),
+                                         lang: AkkharaDictionary.langKhmer,
+                                         tolerance: tolerance, prevOne: prevOne, prevTwo: prevTwo,
+                                         isStartSentence: isStartSentence, specialCases: trees.specialCases)
         } else {
             // Latin input: interleave roman→Khmer transliterations with
             // English corrections, 2 roman then 2 English — matching the
@@ -283,10 +284,10 @@ final class AkkharaCorrector {
             }
             if isCancelled() { return [] }
             let englishOut = SharedStore.englishCorrectionEnabled
-                ? correctBy(dictionary: dictionary, tree: trees.english,
-                            misspelling: lower, lang: AkkharaDictionary.langEnglish,
-                            tolerance: tolerance, prevOne: prevOne, prevTwo: prevTwo,
-                            isStartSentence: isStartSentence, specialCases: trees.specialCases)
+                ? CorrectionRanker.rank(dictionary: dictionary, tree: trees.english,
+                                        misspelling: lower, lang: AkkharaDictionary.langEnglish,
+                                        tolerance: tolerance, prevOne: prevOne, prevTwo: prevTwo,
+                                        isStartSentence: isStartSentence, specialCases: trees.specialCases)
                 : []
             // English leads once the sentence is being kept in Latin.
             return TypingRules.isLatinContext(previous: [prevOne, prevTwo])
@@ -304,10 +305,11 @@ final class AkkharaCorrector {
         let english = english
         stateLock.unlock()
         guard let english else { return [] }
-        return correctBy(dictionary: dictionary, tree: english.tree,
-                         misspelling: word.lowercased(), lang: AkkharaDictionary.langEnglish,
-                         tolerance: min(Self.tolerance(for: word), 2), prevOne: prevOne, prevTwo: prevTwo,
-                         isStartSentence: isStartSentence, specialCases: english.specialCases)
+        return CorrectionRanker.rank(dictionary: dictionary, tree: english.tree,
+                                     misspelling: word.lowercased(), lang: AkkharaDictionary.langEnglish,
+                                     tolerance: min(Self.tolerance(for: word), 2),
+                                     prevOne: prevOne, prevTwo: prevTwo,
+                                     isStartSentence: isStartSentence, specialCases: english.specialCases)
     }
 
     /// The auto-correction for the end of the spaceless Khmer run `run`, as
@@ -435,8 +437,8 @@ final class AkkharaCorrector {
         if isStartSentence || prevTwo.isEmpty {
             (one, two) = (RomanRanker.sentenceStart, RomanRanker.sentenceStart)
         } else {
-            two = tokenize(prevTwo, lang: lang)
-            one = prevOne.isEmpty ? RomanRanker.sentenceStart : tokenize(prevOne, lang: lang)
+            two = CorrectionRanker.tokenize(prevTwo, lang: lang)
+            one = prevOne.isEmpty ? RomanRanker.sentenceStart : CorrectionRanker.tokenize(prevOne, lang: lang)
         }
         let fuzzy = trees.roman.search(Array(lower.unicodeScalars),
                                        tolerance: Self.tolerance(for: lower))
@@ -458,86 +460,4 @@ final class AkkharaCorrector {
         }
         return output
     }
-
-    private func correctBy(dictionary: AkkharaDictionary, tree: BKTree,
-                           misspelling: String, lang: Int32, tolerance: Int,
-                           prevOne: String, prevTwo: String, isStartSentence: Bool,
-                           specialCases: [String: String]) -> [String] {
-        let tokenOne = tokenize(prevOne, lang: lang)
-        let tokenTwo = tokenize(prevTwo, lang: lang)
-
-        // Gather fuzzy candidates and every context key we need counts for.
-        var candidates: [(word: String, distance: Int)] = []
-        var keys: Set<String> = ["<s>", "<s> <s>", "<s> <s> <s>"]
-        for result in tree.search(Array(misspelling.unicodeScalars), tolerance: tolerance) {
-            let word = result.word.lowercased()
-            candidates.append((word, result.distance))
-            keys.insert(word)
-            keys.insert("\(tokenTwo) \(word)")
-            keys.insert("\(tokenOne) \(tokenTwo) \(word)")
-        }
-        guard !candidates.isEmpty else { return [] }
-
-        let counts = dictionary.counts(for: Array(keys), lang: lang)
-        let triContext = counts["<s> <s> <s>"] ?? 0
-        let biContext = counts["<s> <s>"] ?? 0
-        let uniContext = counts["<s>"] ?? 0
-
-        var scored: [(keyword: String, score: Double)] = []
-        for candidate in candidates {
-            let word = candidate.word
-            let distance = candidate.distance
-            let weight: Double = distance < 1 ? 1.0 : (distance <= 2 ? 0.95 : (distance <= 3 ? 0.6 : 0.5))
-
-            var score = 0.0
-            if distance == 0 {
-                score = 1.0
-            } else if let c = counts["\(tokenOne) \(tokenTwo) \(word)"], triContext > 0 {
-                score = weight * Double(c) / Double(triContext)
-            } else if let c = counts["\(tokenTwo) \(word)"], biContext > 0 {
-                score = 0.4 * weight * Double(c) / Double(biContext)
-            } else if let c = counts[word], uniContext > 0 {
-                score = 0.4 * 0.4 * weight * Double(c) / Double(uniContext)
-            }
-
-            var keyword = word
-            if let special = specialCases[word], !special.isEmpty {
-                keyword = special
-            } else if lang == AkkharaDictionary.langEnglish && isStartSentence {
-                keyword = word.prefix(1).uppercased() + word.dropFirst()
-            }
-            scored.append((keyword, score))
-        }
-
-        scored.sort { $0.score > $1.score }
-
-        var seen = Set<String>()
-        var output: [String] = []
-        for item in scored where seen.insert(item.keyword.lowercased()).inserted {
-            output.append(item.keyword)
-            if output.count >= 10 { break }
-        }
-        return output
-    }
-
-    // MARK: - Helpers
-
-    /// Matches the Android sentence-context tokens used to build n-gram keys.
-    private func tokenize(_ word: String, lang: Int32) -> String {
-        if word.isEmpty { return "<oth>" }
-        if word == "<s>" || word == "<s> <s>" { return word }
-        guard let first = word.first else { return "<oth>" }
-        if first.isNumber || ("០"..."៩").contains(first) { return "<num>" }
-        if isKhmer(first) && lang == AkkharaDictionary.langKhmer { return word }
-        if ("a"..."z").contains(first) || ("A"..."Z").contains(first),
-           lang == AkkharaDictionary.langEnglish { return word }
-        return "<oth>"
-    }
-
-    /// First Khmer consonant/independent-vowel range (ក…ឳ), as in the Android check.
-    private func isKhmer(_ character: Character) -> Bool {
-        guard let scalar = character.unicodeScalars.first else { return false }
-        return (0x1780...0x17B3).contains(scalar.value)
-    }
-
 }
