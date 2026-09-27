@@ -1,0 +1,26 @@
+# prevOne	prevTwo	expected (any of the |-separated words among the bar's first 3 predictions)
+<s>	thank	you
+how	are	you
+see	you	later|soon|tomorrow|there
+i	don't	know
+what	are	you
+<s>	good	morning|night|luck
+let	me	know
+i	love	you
+talk	to	you
+on	my	way
+<s>	happy	birthday
+i'm	so	sorry
+nice	to	meet|see
+i	miss	you
+<s>	no	problem|way
+are	you	okay|sure|ok|going
+where	are	you
+i	don't	think|want|have
+<s>	what's	up|going|wrong|the
+can	you	help|please|tell|come
+<s>	see	you
+<s>	sounds	good|great
+i'll	be	there|back|fine
+have	a	good|nice|great
+call	me	back|when|later
