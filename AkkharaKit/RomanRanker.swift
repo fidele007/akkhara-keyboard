@@ -3,7 +3,7 @@
 //  AkkharaKit
 //
 //  Dictionary-first roman→Khmer ranking for the suggestion bar and the
-//  "Space → ខ្មែរ" auto-commit. Swift twin of
+//  roman→Khmer auto-correction on space. Swift twin of
 //  ml/roman2khmer/comparison/dictionary_ranker.py; keep the two in lockstep
 //  (weights included) so comparison/compare_ranker.py measures what ships.
 //

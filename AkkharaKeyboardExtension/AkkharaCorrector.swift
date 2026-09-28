@@ -392,12 +392,13 @@ final class AkkharaCorrector {
         return KhmerAutocorrect.decide(analysis).map { ($0.span, $0.correction) }
     }
 
-    /// Whether `candidate` is safe to silently auto-commit for the composing
-    /// roman word `word` (the "Space → ខ្មែរ" mode): true for a user-defined
-    /// custom mapping (the user wrote it themselves), or RomanRanker's top
-    /// candidate when it's an exact spelling match that clearly beats every
-    /// alternative (RomanRanker.isSafeAutoCommit). Fuzzy, prefix and model
-    /// suggestions are never committed silently.
+    /// Whether `candidate` is safe to silently auto-correct the composing
+    /// roman word `word` to: true for a user-defined custom mapping (the user
+    /// wrote it themselves), or RomanRanker's top candidate when it's an
+    /// exact spelling match that clearly beats every alternative
+    /// (RomanRanker.isSafeAutoCommit). Fuzzy, prefix and model suggestions
+    /// are never committed silently, and neither is a very common English
+    /// word (ban, mean) unless the words before it are Khmer.
     func isSafeToAutoCommit(candidate: String, word: String, prevOne: String, prevTwo: String,
                             isStartSentence: Bool) -> Bool {
         let lower = word.lowercased()
@@ -406,6 +407,12 @@ final class AkkharaCorrector {
         stateLock.unlock()
         guard let trees, let dictionary else { return false }
         if let custom = trees.customRoman[lower] { return custom == candidate }
+        let khmerContext = [prevOne, prevTwo].contains { $0.first.map(isKhmer) ?? false }
+        if !khmerContext,
+           (dictionary.counts(for: [lower], gram: 1, lang: AkkharaDictionary.langEnglish)[lower] ?? 0)
+            >= TypingRules.commonEnglishCount {
+            return false
+        }
         let ranked = rankRoman(lower, trees: trees, dictionary: dictionary,
                                prevOne: prevOne, prevTwo: prevTwo,
                                isStartSentence: isStartSentence, limit: nil)

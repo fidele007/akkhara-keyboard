@@ -390,9 +390,11 @@ class KeyboardViewController: UIInputViewController {
         let language = self.language
         // The host can opt a field out (URLs, usernames, code), as it can for
         // the system keyboard.
-        // Khmer text autocorrects whichever layout is showing.
+        // Khmer text autocorrects whichever layout is showing, and so does a
+        // roman word to Khmer while Roman → Khmer is on.
         let fieldAllows = textDocumentProxy.autocorrectionType != .no && SharedStore.autoCorrectionEnabled
-        let autocorrects = (english: fieldAllows && language == .english, khmer: fieldAllows)
+        let autocorrects = (english: fieldAllows && language == .english, khmer: fieldAllows,
+                            roman: fieldAllows && SharedStore.romanCorrectionEnabled)
         scheduleSuggestions { [weak self] isCancelled in
             guard let self else { return ([], false, nil) }
             return self.computeSuggestions(before: before, language: language,
@@ -427,16 +429,7 @@ class KeyboardViewController: UIInputViewController {
                 let typed = areNextWords ? ""
                     : self.composingContext(before: self.textDocumentProxy.documentContextBeforeInput ?? "").word
                 let offersTyped = !Self.containsKhmer(typed) && typed.contains(where: \.isLetter)
-                // Mark the candidate a space press would auto-commit, so the
-                // user can see what they'd get before committing. Converting
-                // a roman word to Khmer, when that's on, beats English
-                // auto-correction.
-                if let target = self.autoCommitTarget(in: suggestions) {
-                    self.pendingAutocorrection = nil
-                    // autoCommitTarget only fires for a roman word, so `typed` is offered.
-                    self.suggestionBar.setSuggestions([typed] + suggestions.filter { $0 != typed },
-                                                      highlighting: target, quoting: typed)
-                } else if let autocorrection {
+                if let autocorrection {
                     // iOS's bar: the typed word in quotes, then the correction.
                     self.pendingAutocorrection = autocorrection
                     let rest = suggestions.filter { $0 != autocorrection.correction }
@@ -459,7 +452,7 @@ class KeyboardViewController: UIInputViewController {
 
     /// The candidate lookup itself; runs on `suggestionQueue`.
     private func computeSuggestions(before: String, language: KeyboardLanguage,
-                                    autocorrects: (english: Bool, khmer: Bool),
+                                    autocorrects: (english: Bool, khmer: Bool, roman: Bool),
                                     isCancelled: () -> Bool) -> ([String], Bool, Autocorrection?) {
         let (word, prevOne, prevTwo) = composingContext(before: before)
         if isCancelled() { return ([], word.isEmpty, nil) }
@@ -484,11 +477,34 @@ class KeyboardViewController: UIInputViewController {
         let correction: (word: String, correction: String)?
         if Self.containsKhmer(word) {
             correction = autocorrects.khmer ? khmerAutocorrection(before: before) : nil
+        } else if autocorrects.roman,
+                  let khmer = romanAutocorrection(word: word, suggestions: suggestions, prevOne: prevOne,
+                                                  prevTwo: prevTwo, isStartSentence: isStartSentence) {
+            // Converting a roman word to Khmer beats English auto-correction.
+            correction = (word, khmer)
         } else {
             correction = autocorrects.english
                 ? suggestionProvider.autocorrection(for: word, prevOne: prevOne, prevTwo: prevTwo).map { (word, $0) } : nil
         }
         return (suggestions, false, correction.map { ($0.word, $0.correction, before) })
+    }
+
+    /// The Khmer word the roman `word` auto-corrects to: the bar's first
+    /// Khmer candidate, when it is safe to commit silently (a custom mapping
+    /// or a clearly dominant exact spelling, not a common English word —
+    /// AkkharaCorrector.isSafeToAutoCommit). Latin words before it mean the
+    /// sentence is being kept in Latin, and a word the user kept stays roman.
+    private func romanAutocorrection(word: String, suggestions: [String], prevOne: String, prevTwo: String,
+                                     isStartSentence: Bool) -> String? {
+        guard word.contains(where: \.isLetter),
+              !TypingRules.isLatinContext(previous: [prevOne, prevTwo]),
+              !AkkharaCorrector.shared.isKept(word), !UITextChecker.hasLearnedWord(word),
+              let candidate = suggestions.first(where: Self.containsKhmer),
+              AkkharaCorrector.shared.isSafeToAutoCommit(candidate: candidate, word: word,
+                                                          prevOne: prevOne, prevTwo: prevTwo,
+                                                          isStartSentence: isStartSentence)
+        else { return nil }
+        return candidate
     }
 
     /// The auto-correction for the end of the spaceless Khmer run before the
@@ -872,8 +888,7 @@ extension KeyboardViewController: KeyButtonDelegate {
                TypingRules.isPeriodShortcut(before: before) {
                 replaceBeforeCursor(scalarCount: 1, with: ". ")
                 updateSuggestions()
-            } else if !autoCommitRomanIfNeeded() {
-                applyAutocorrection(then: " ")
+            } else if !applyAutocorrection(then: " ") {
                 updateSuggestions()
             }
             if typedOnSymbolPage {
@@ -962,17 +977,32 @@ extension KeyboardViewController: KeyButtonDelegate {
     /// Insert `suffix` (space or punctuation), first replacing the typed word
     /// with its pending auto-correction. The correction is skipped when the
     /// bar is behind the document (fast typing outran the lookup), so only
-    /// one computed for exactly this text is ever applied.
-    private func applyAutocorrection(then suffix: String) {
+    /// one computed for exactly this text is ever applied. Returns true when
+    /// it has already refreshed the bar.
+    @discardableResult
+    private func applyAutocorrection(then suffix: String) -> Bool {
         let pending = pendingAutocorrection
         pendingAutocorrection = nil
         guard let pending, textDocumentProxy.documentContextBeforeInput ?? "" == pending.before else {
             textDocumentProxy.insertText(suffix)
-            return
+            return false
         }
-        let inserted = pending.correction + suffix
+        // Khmer is written without spaces, so the space that converts a roman
+        // word to Khmer only commits it, as on a pinyin keyboard.
+        let isRoman = !Self.containsKhmer(pending.word) && Self.containsKhmer(pending.correction)
+        let inserted = pending.correction + (isRoman && suffix == " " ? "" : suffix)
+        let context = pickContext()
         replaceBeforeCursor(scalarCount: pending.word.unicodeScalars.count, with: inserted)
         lastAutocorrection = (pending.word, inserted)
+        guard isRoman else { return false }
+        learnPick(pending.correction, after: context)
+        guard inserted == pending.correction else { return false }
+        // Follow the converted word with next-word predictions, as a pick does.
+        scheduleSuggestions { [weak self] _ in
+            guard let self else { return ([], true, nil) }
+            return (self.suggestionProvider.nextWords(prevOne: context.two, prevTwo: pending.correction), true, nil)
+        }
+        return true
     }
 
     /// Smart quotes and dashes for `text`, when the setting is on and the
@@ -1121,49 +1151,9 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         updateSuggestions()
     }
 
-    /// Pinyin-style commit (the "Space → ខ្មែរ" option): pressing space while a
-    /// roman word is being composed replaces it with the first Khmer candidate
-    /// shown in the bar, and the space is consumed — like committing a pinyin
-    /// candidate on a Chinese keyboard. Returns false when the mode is off or
-    /// nothing qualifies, in which case the caller inserts a normal space.
-    private func autoCommitRomanIfNeeded() -> Bool {
-        guard let candidate = autoCommitTarget(in: suggestionBar?.currentSuggestions ?? []) else {
-            return false
-        }
-        commit(suggestion: candidate)
-        return true
-    }
-
-    /// The candidate a space press would auto-commit, or nil when the mode is
-    /// off or nothing qualifies. Shared by the commit itself and the bar's
-    /// highlight, so the marked word is always the one space inserts.
-    private func autoCommitTarget(in suggestions: [String]) -> String? {
-        guard SharedStore.romanAutoCommitEnabled && SharedStore.romanCorrectionEnabled,
-              !suggestionsAreNextWords,
-              let candidate = suggestions.first(where: { Self.containsKhmer($0) })
-        else { return nil }
-        // Only convert a purely roman composing word; Khmer text under the
-        // cursor (or digits/empty) gets an ordinary space.
-        let before = textDocumentProxy.documentContextBeforeInput ?? ""
-        let (word, prevOne, prevTwo) = composingContext(before: before)
-        guard !word.isEmpty, !Self.containsKhmer(word), word.contains(where: \.isLetter),
-              // Latin words before it mean the sentence is being kept in Latin.
-              !TypingRules.isLatinContext(previous: [prevOne, prevTwo])
-        else { return nil }
-        // Silent auto-commit is only safe for a custom mapping or an exact
-        // spelling match that clearly outranks every alternative; fuzzy,
-        // prefix and model suggestions only ever fill the bar.
-        let isStartSentence = Self.isSentenceStart(String(before.dropLast(word.count)))
-        guard AkkharaCorrector.shared.isSafeToAutoCommit(candidate: candidate, word: word,
-                                                            prevOne: prevOne, prevTwo: prevTwo,
-                                                            isStartSentence: isStartSentence)
-        else { return nil }
-        return candidate
-    }
-
-    /// Apply a picked candidate to the document (shared by bar taps and the
-    /// space auto-commit). `replacing` overrides the text replaced, which is
-    /// otherwise the composing word.
+    /// Apply a picked candidate to the document (bar taps and swipes).
+    /// `replacing` overrides the text replaced, which is otherwise the
+    /// composing word.
     private func commit(suggestion: String, replacing: String? = nil, followWithPredictions: Bool = true) {
         // Replace the word currently being composed (the trailing segment of a
         // spaceless Khmer run, or the whitespace-delimited word) with the

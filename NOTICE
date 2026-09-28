@@ -37,8 +37,11 @@ Modifications made in this fork
   (AkkharaKit/RomanRanker.swift): exact, fuzzy and prefix matches over
   every romanisation in the database, scored by n-gram context. Upstream
   ranks them with its Roman2Khmer CoreML model, which Akkhara keeps only
-  to fill slots the dictionary leaves empty; "Space converts to Khmer"
-  commits only a clearly dominant exact match (or a custom mapping). The
+  to fill slots the dictionary leaves empty. Auto-Correction converts a
+  roman word to Khmer on space only for a clearly dominant exact match
+  (or a custom mapping), never for a very common English word outside a
+  Khmer sentence; upstream's separate "space converts to Khmer" toggle is
+  gone. The
   head-to-head is ml/roman2khmer/comparison/compare_ranker.py.
 - Khmer words are no longer separated by a zero-width space. Upstream
   inserted one before each predicted word; Akkhara inserts nothing, still

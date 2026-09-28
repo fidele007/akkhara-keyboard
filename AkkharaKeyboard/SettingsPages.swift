@@ -55,7 +55,6 @@ struct LayoutAndFontView: View {
 
 struct SuggestionsSettingsView: View {
     @State private var romanEnabled = SharedStore.romanCorrectionEnabled
-    @State private var romanAutoCommit = SharedStore.romanAutoCommitEnabled
     @State private var englishEnabled = SharedStore.englishCorrectionEnabled
     @State private var swipeEnabled = SharedStore.swipeEnabled
 
@@ -66,11 +65,6 @@ struct SuggestionsSettingsView: View {
                     .onChange(of: romanEnabled) { value in
                         SharedStore.romanCorrectionEnabled = value
                     }
-                Toggle("Space converts to Khmer", isOn: $romanAutoCommit)
-                    .disabled(!romanEnabled)
-                    .onChange(of: romanAutoCommit) { value in
-                        SharedStore.romanAutoCommitEnabled = value
-                    }
                 Toggle("English suggestions", isOn: $englishEnabled)
                     .onChange(of: englishEnabled) { value in
                         SharedStore.englishCorrectionEnabled = value
@@ -80,7 +74,7 @@ struct SuggestionsSettingsView: View {
                         SharedStore.swipeEnabled = value
                     }
             } footer: {
-                Text("The first three toggles control what appears when typing with Latin letters. “Space converts to Khmer” works like a pinyin keyboard: pressing space replaces the roman word you typed with the first Khmer suggestion. “Swipe typing” works on both the Khmer and English layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens.")
+                Text("The first two toggles control what appears when typing with Latin letters. With Auto-Correction on, space converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. “Swipe typing” works on both the Khmer and English layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens.")
             }
         }
         .navigationTitle("Suggestions")
@@ -113,7 +107,7 @@ struct TypingSettingsView: View {
                         SharedStore.smartPunctuationEnabled = value
                     }
             } footer: {
-                Text("Auto-Correction fixes an obvious typo when you press space or punctuation, in English and in Khmer. A Khmer word the keyboard doesn't know, such as a name, is left as you typed it. Backspace right after a correction puts your word back, and the keyboard won't correct that word again. Auto-Capitalization and the “.” shortcut work on the English keyboard: double tapping the space bar inserts a period followed by a space. Smart Punctuation types curly quotes and turns -- into —.")
+                Text("Auto-Correction fixes an obvious typo when you press space or punctuation, in English and in Khmer. With Roman → Khmer on, it also converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. A Khmer word the keyboard doesn't know, such as a name, is left as you typed it. Backspace right after a correction puts your word back, and the keyboard won't correct that word again. Auto-Capitalization and the “.” shortcut work on the English keyboard: double tapping the space bar inserts a period followed by a space. Smart Punctuation types curly quotes and turns -- into —.")
             }
         }
         .navigationTitle("Typing")
