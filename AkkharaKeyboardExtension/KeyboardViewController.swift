@@ -1090,9 +1090,33 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
     func suggestionBarDidPasteClipboard(_ bar: SuggestionBarView) {
         bar.pasteOffer = nil
         let pasteboard = UIPasteboard.general
-        guard let text = pasteboard.string ?? pasteboard.url?.absoluteString else { return }
+        guard let text = pasteboard.string ?? pasteboard.url?.absoluteString, !text.isEmpty else { return }
         UIDevice.current.playInputClick()
+        insertPasted(text)
+    }
+
+    /// Reading the pasteboard shows iOS's "Allow Paste" alert, and while it is
+    /// up the host field loses its input session: text inserted as the read
+    /// returns is silently dropped. So check the text before the cursor and
+    /// retry for a moment until the field takes it. The check also runs before
+    /// each retry, so a host that reports the change late doesn't get it twice;
+    /// one that reports no context counts as landed once it has text.
+    private func insertPasted(_ text: String, attempt: Int = 0) {
+        let tail = String(text.suffix(16))
+        func landed() -> Bool {
+            let proxy = textDocumentProxy
+            guard proxy.hasText else { return false }
+            return proxy.documentContextBeforeInput.map { $0.hasSuffix(tail) } ?? true
+        }
+        if attempt > 0 && landed() { return finishPaste() }
         textDocumentProxy.insertText(text)
+        if landed() || attempt >= 10 { return finishPaste() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.insertPasted(text, attempt: attempt + 1)
+        }
+    }
+
+    private func finishPaste() {
         updateShift()
         updateSuggestions()
     }
