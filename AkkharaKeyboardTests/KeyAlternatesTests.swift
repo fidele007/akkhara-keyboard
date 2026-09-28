@@ -58,3 +58,27 @@ extension KeyAlternatesTests {
         XCTAssertEqual(KeyAlternates.index(forX: 50, width: 120, count: 3, reversed: true), 1)
     }
 }
+
+extension KeyAlternatesTests {
+
+    private func englishKey(_ label: String, page: KeyboardPage = .normal) -> Key {
+        KeyboardLayouts.grid(language: .english, page: page).joined().first { $0.label == label }!
+    }
+
+    func testHoldingALetterOffersItsAccentsAfterTheLetterItself() {
+        XCTAssertEqual(KeyAlternates.items(for: englishKey("e")),
+                       ["e", "é", "è", "ê", "ë", "ę", "ė", "ē"])
+        XCTAssertEqual(KeyAlternates.items(for: englishKey("c")), ["c", "ç", "ć", "č"])
+    }
+
+    func testShiftedLettersOfferCapitalAccents() {
+        XCTAssertEqual(KeyAlternates.items(for: englishKey("E", page: .shift)).prefix(3),
+                       ["E", "É", "È"])
+        // ß has no everyday capital; it must not turn into "SS".
+        XCTAssertEqual(KeyAlternates.items(for: englishKey("S", page: .shift)), ["S", "Ś", "Š"])
+    }
+
+    func testLettersWithoutAccentsHaveNoPopup() {
+        XCTAssertEqual(KeyAlternates.items(for: englishKey("q")), [])
+    }
+}

@@ -17,9 +17,12 @@ enum KeyAlternates {
     /// What holding `key` offers, in display order.
     ///
     /// The sub-label comes first so that holding and releasing without moving
-    /// still types what it always did; the alternates follow.
+    /// still types what it always did; the alternates follow. A key with no
+    /// sub-label (the English letters) leads with its own character instead,
+    /// as the system keyboard's accent popup does.
     static func items(for key: Key) -> [String] {
-        (key.subLabel.map { [$0] } ?? []) + key.alternates
+        guard !key.alternates.isEmpty else { return key.subLabel.map { [$0] } ?? [] }
+        return [key.subLabel ?? key.label] + key.alternates
     }
 
     /// Index of the item under `x` in a popup `width` wide holding `count`
