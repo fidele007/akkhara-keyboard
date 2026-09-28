@@ -87,6 +87,11 @@ struct RomanRanker {
         romanToWords[roman] ?? []
     }
 
+    /// Whether `roman` spells a word, stored or generated.
+    func isSpelling(_ roman: String) -> Bool {
+        romanToWords[roman] != nil || generatedToWords[roman] != nil
+    }
+
     /// Ranked Khmer candidates for the (lowercased) roman input `typed`.
     /// `fuzzy` holds the romanisations within edit tolerance of `typed` and
     /// their keyboard-aware distances (0 = exact). `prevOne`/`prevTwo` are

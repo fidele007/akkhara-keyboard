@@ -79,6 +79,18 @@ final class RomanRankerTests: XCTestCase {
         XCTAssertFalse(RomanRanker.isSafeAutoCommit(ranked))
     }
 
+    /// A generated spelling counts as roman Khmer, so English auto-correction
+    /// leaves "jea" alone for ជា.
+    func testGeneratedSpellingIsASpelling() {
+        let ranker = RomanRanker(entries: [(roman: "chea", word: "ជា")],
+                                 generated: [(roman: "jea", word: "ជា", probability: 0.05)],
+                                 counts: ["ជា": 131865])
+        XCTAssertTrue(ranker.isSpelling("chea"))
+        XCTAssertTrue(ranker.isSpelling("jea"))
+        XCTAssertFalse(ranker.isSpelling("think"))
+        XCTAssertTrue(ranker.words(spelledBy: "jea").isEmpty)
+    }
+
     // MARK: - Shipped dictionary
 
     /// Common words whose romanisation another (rare) word shares. The

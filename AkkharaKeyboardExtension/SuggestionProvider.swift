@@ -66,7 +66,18 @@ final class SuggestionProvider {
             prefixCompletions = dictionary?.completions(prefix: word, prevOne: prevOne, prevTwo: prevTwo,
                                                         lang: langCode, limit: 8) ?? []
         }
-        results.append(contentsOf: interleave(prefixCompletions, corrections))
+        // Roman→Khmer, when on, leads the Latin bar: its candidates come two
+        // at a time ahead of the English completions and corrections, rather
+        // than behind an English completion. A sentence already kept in Latin
+        // leaves English leading (AkkharaCorrector.correct).
+        if SharedStore.romanCorrectionEnabled, !KeyboardViewController.containsKhmer(word),
+           !TypingRules.isLatinContext(previous: [prevOne, prevTwo]) {
+            let roman = corrections.filter { KeyboardViewController.containsKhmer($0) }
+            let english = corrections.filter { !KeyboardViewController.containsKhmer($0) }
+            results.append(contentsOf: interleave(roman, interleave(prefixCompletions, english), taking: 2))
+        } else {
+            results.append(contentsOf: interleave(prefixCompletions, corrections))
+        }
 
         // 4. For English, augment with system dictionary completions + guesses.
         let checkerEnabled = (language == .english)
@@ -142,13 +153,14 @@ final class SuggestionProvider {
 
     // MARK: - Helpers
 
-    /// Alternate items from both lists (a first), preserving each list's order.
-    private func interleave(_ a: [String], _ b: [String]) -> [String] {
+    /// Alternate runs of `count` items from both lists (a first), preserving
+    /// each list's order.
+    private func interleave(_ a: [String], _ b: [String], taking count: Int = 1) -> [String] {
         var output: [String] = []
         var i = 0, j = 0
         while i < a.count || j < b.count {
-            if i < a.count { output.append(a[i]); i += 1 }
-            if j < b.count { output.append(b[j]); j += 1 }
+            output.append(contentsOf: a[i..<min(i + count, a.count)]); i = min(i + count, a.count)
+            output.append(contentsOf: b[j..<min(j + count, b.count)]); j = min(j + count, b.count)
         }
         return output
     }

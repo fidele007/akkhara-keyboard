@@ -413,10 +413,10 @@ final class AkkharaCorrector {
     }
 
     /// Whether `word` could be roman Khmer rather than English: a spelling the
-    /// dictionary or the user's mappings know. While the trees are still
-    /// building, only the stored spellings and the user's mappings are
-    /// checked (not the generated ones). Always no when roman suggestions
-    /// are off.
+    /// dictionary, the spelling model or the user's mappings know. While the
+    /// trees are still building, only the stored spellings and the user's
+    /// mappings are checked (not the generated ones). Always no when roman
+    /// suggestions are off.
     func mayBeRoman(_ word: String) -> Bool {
         guard SharedStore.romanCorrectionEnabled else { return false }
         let lower = word.lowercased()
@@ -427,7 +427,7 @@ final class AkkharaCorrector {
             return SharedStore.customMappings.contains { $0.roman.lowercased() == lower }
                 || dictionary?.hasRomanSpelling(lower) ?? true
         }
-        return trees.customRoman[lower] != nil || !trees.romanRanker.words(spelledBy: lower).isEmpty
+        return trees.customRoman[lower] != nil || trees.romanRanker.isSpelling(lower)
     }
 
     /// Whether the words before the composing one read as English, so the
