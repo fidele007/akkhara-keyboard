@@ -113,7 +113,7 @@ struct TypingSettingsView: View {
                         SharedStore.smartPunctuationEnabled = value
                     }
             } footer: {
-                Text("Auto-Correction fixes an obvious typo when you press space or punctuation, in English and in Khmer. A Khmer word the keyboard doesn't know, such as a name, is left as you typed it. Backspace right after a correction puts your word back. Auto-Capitalization and the “.” shortcut work on the English keyboard: double tapping the space bar inserts a period followed by a space. Smart Punctuation types curly quotes and turns -- into —.")
+                Text("Auto-Correction fixes an obvious typo when you press space or punctuation, in English and in Khmer. A Khmer word the keyboard doesn't know, such as a name, is left as you typed it. Backspace right after a correction puts your word back, and the keyboard won't correct that word again. Auto-Capitalization and the “.” shortcut work on the English keyboard: double tapping the space bar inserts a period followed by a space. Smart Punctuation types curly quotes and turns -- into —.")
             }
         }
         .navigationTitle("Typing")
@@ -139,7 +139,7 @@ struct LearningSettingsView: View {
                         Text("The keyboard clears them the next time it opens.")
                     }
             } footer: {
-                Text("“Learn from my typing” ranks the Khmer words you use higher in suggestions, and saves the roman spellings you pick for Khmer words to your custom dictionary. What it learns stays on this device. “Forget learned words” keeps saved spellings; delete those in the custom dictionary.")
+                Text("“Learn from my typing” ranks the Khmer words you use higher in suggestions, remembers the words you keep over an auto-correction so they aren't corrected again, and saves the roman spellings you pick for Khmer words to your custom dictionary. What it learns stays on this device. “Forget learned words” keeps saved spellings; delete those in the custom dictionary.")
             }
 
             Section {

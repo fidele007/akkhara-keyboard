@@ -1,6 +1,6 @@
 # Akkhara Privacy Policy
 
-Effective date: September 26, 2026
+Effective date: September 28, 2026
 
 Akkhara Keyboard processes everything you type entirely on your device. It has no servers and makes no network requests.
 
@@ -9,7 +9,7 @@ Akkhara Keyboard processes everything you type entirely on your device. It has n
 - Nothing. Akkhara has no analytics, no telemetry, and no account.
 - Keyboard input, including swipe typing, is processed on-device for suggestions and corrections, and never leaves the device.
 - Words you add to the custom dictionary are stored on your device only.
-- Khmer words the keyboard learns from your typing, to rank suggestions, are stored on your device only. Turn this off or forget them in the app.
+- Words the keyboard learns from your typing (Khmer words, to rank suggestions, and words you keep over an auto-correction) are stored on your device only. Turn this off or forget them in the app.
 
 ## Permissions
 

@@ -175,12 +175,12 @@
         }
       }
     },
-    "Auto-Correction fixes an obvious typo when you press space or punctuation, in English and in Khmer. A Khmer word the keyboard doesn't know, such as a name, is left as you typed it. Backspace right after a correction puts your word back. Auto-Capitalization and the “.” shortcut work on the English keyboard: double tapping the space bar inserts a period followed by a space. Smart Punctuation types curly quotes and turns -- into —." : {
+    "Auto-Correction fixes an obvious typo when you press space or punctuation, in English and in Khmer. A Khmer word the keyboard doesn't know, such as a name, is left as you typed it. Backspace right after a correction puts your word back, and the keyboard won't correct that word again. Auto-Capitalization and the “.” shortcut work on the English keyboard: double tapping the space bar inserts a period followed by a space. Smart Punctuation types curly quotes and turns -- into —." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ការកែអក្ខរាវិរុទ្ធស្វ័យប្រវត្តិ នឹងកែពាក្យដែលវាយខុសច្បាស់ៗ ពេលអ្នកចុចដកឃ្លា ឬវណ្ណយុត្តិ ទាំងភាសាអង់គ្លេស និងខ្មែរ។ ពាក្យខ្មែរដែលក្ដារចុចមិនស្គាល់ ដូចជាឈ្មោះ នឹងទុកដដែលតាមដែលអ្នកបានវាយ។ ចុចលុបភ្លាមៗបន្ទាប់ពីការកែ ដើម្បីយកពាក្យរបស់អ្នកមកវិញ។ អក្សរធំស្វ័យប្រវត្តិ និងផ្លូវកាត់ “.” ដំណើរការលើក្ដារចុចអង់គ្លេស៖ ចុចរបារដកឃ្លាពីរដង ដើម្បីបញ្ចូលចំណុច និងដកឃ្លាមួយ។ វណ្ណយុត្តិឆ្លាតវៃ វាយសញ្ញាសម្រង់កោង ហើយប្ដូរ -- ទៅជា —។"
+            "value" : "ការកែអក្ខរាវិរុទ្ធស្វ័យប្រវត្តិ នឹងកែពាក្យដែលវាយខុសច្បាស់ៗ ពេលអ្នកចុចដកឃ្លា ឬវណ្ណយុត្តិ ទាំងភាសាអង់គ្លេស និងខ្មែរ។ ពាក្យខ្មែរដែលក្ដារចុចមិនស្គាល់ ដូចជាឈ្មោះ នឹងទុកដដែលតាមដែលអ្នកបានវាយ។ ចុចលុបភ្លាមៗបន្ទាប់ពីការកែ ដើម្បីយកពាក្យរបស់អ្នកមកវិញ ហើយក្ដារចុចនឹងមិនកែពាក្យនោះទៀតទេ។ អក្សរធំស្វ័យប្រវត្តិ និងផ្លូវកាត់ “.” ដំណើរការលើក្ដារចុចអង់គ្លេស៖ ចុចរបារដកឃ្លាពីរដង ដើម្បីបញ្ចូលចំណុច និងដកឃ្លាមួយ។ វណ្ណយុត្តិឆ្លាតវៃ វាយសញ្ញាសម្រង់កោង ហើយប្ដូរ -- ទៅជា —។"
           }
         }
       }
@@ -1121,12 +1121,12 @@
         }
       }
     },
-    "“Learn from my typing” ranks the Khmer words you use higher in suggestions, and saves the roman spellings you pick for Khmer words to your custom dictionary. What it learns stays on this device. “Forget learned words” keeps saved spellings; delete those in the custom dictionary." : {
+    "“Learn from my typing” ranks the Khmer words you use higher in suggestions, remembers the words you keep over an auto-correction so they aren't corrected again, and saves the roman spellings you pick for Khmer words to your custom dictionary. What it learns stays on this device. “Forget learned words” keeps saved spellings; delete those in the custom dictionary." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«រៀនពីការវាយរបស់ខ្ញុំ» ដាក់ពាក្យខ្មែរដែលអ្នកប្រើញឹកញាប់ឲ្យនៅខាងមុខក្នុងការណែនាំ ហើយរក្សាទុកអក្ខរាវិរុទ្ធឡាតាំងដែលអ្នកជ្រើសរើសសម្រាប់ពាក្យខ្មែរ ទៅក្នុងវចនានុក្រមផ្ទាល់ខ្លួនរបស់អ្នក។ អ្វីដែលវារៀននៅតែលើឧបករណ៍នេះ។ «លុបពាក្យដែលបានរៀន» មិនលុបអក្ខរាវិរុទ្ធដែលបានរក្សាទុកទេ សូមលុបវានៅក្នុងវចនានុក្រមផ្ទាល់ខ្លួន។"
+            "value" : "«រៀនពីការវាយរបស់ខ្ញុំ» ដាក់ពាក្យខ្មែរដែលអ្នកប្រើញឹកញាប់ឲ្យនៅខាងមុខក្នុងការណែនាំ ចងចាំពាក្យដែលអ្នករក្សាទុកជំនួសការកែស្វ័យប្រវត្តិ ដើម្បីកុំឲ្យកែវាទៀត ហើយរក្សាទុកអក្ខរាវិរុទ្ធឡាតាំងដែលអ្នកជ្រើសរើសសម្រាប់ពាក្យខ្មែរ ទៅក្នុងវចនានុក្រមផ្ទាល់ខ្លួនរបស់អ្នក។ អ្វីដែលវារៀននៅតែលើឧបករណ៍នេះ។ «លុបពាក្យដែលបានរៀន» មិនលុបអក្ខរាវិរុទ្ធដែលបានរក្សាទុកទេ សូមលុបវានៅក្នុងវចនានុក្រមផ្ទាល់ខ្លួន។"
           }
         }
       }
@@ -1185,12 +1185,12 @@
         }
       }
     },
-    "Khmer words the keyboard learns from your typing, to rank suggestions, are stored on your device only. Turn this off or forget them in the app." : {
+    "Words the keyboard learns from your typing (Khmer words, to rank suggestions, and words you keep over an auto-correction) are stored on your device only. Turn this off or forget them in the app." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ពាក្យខ្មែរដែលក្ដារចុចរៀនពីការវាយរបស់អ្នក ដើម្បីរៀបលំដាប់ការណែនាំ ត្រូវបានរក្សាទុកតែនៅលើឧបករណ៍របស់អ្នកប៉ុណ្ណោះ។ អ្នកអាចបិទមុខងារនេះ ឬលុបវាក្នុងកម្មវិធី។"
+            "value" : "ពាក្យដែលក្ដារចុចរៀនពីការវាយរបស់អ្នក (ពាក្យខ្មែរ ដើម្បីរៀបលំដាប់ការណែនាំ និងពាក្យដែលអ្នករក្សាទុកជំនួសការកែស្វ័យប្រវត្តិ) ត្រូវបានរក្សាទុកតែនៅលើឧបករណ៍របស់អ្នកប៉ុណ្ណោះ។ អ្នកអាចបិទមុខងារនេះ ឬលុបវាក្នុងកម្មវិធី។"
           }
         }
       }

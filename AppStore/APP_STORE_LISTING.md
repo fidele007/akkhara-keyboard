@@ -124,7 +124,7 @@ khmer,keyboard,cambodia,ក្តារចុច,ខ្មែរ,typing,unicode,
 | Copyright | `© 2026 Akkhara Keyboard contributors` |
 
 ⚠️ **Before submitting:** App Review checks that the privacy policy URL is live and
-matches the in-app policy (effective date September 26, 2026). A hosted copy of
+matches the in-app policy (effective date September 28, 2026). A hosted copy of
 `docs/privacy-policy.html` (e.g. GitHub Pages) reads better than a repository file.
 
 ---
