@@ -433,16 +433,29 @@ class KeyboardViewController: UIInputViewController {
                     // iOS's bar: the typed word in quotes, then the correction.
                     self.pendingAutocorrection = autocorrection
                     let rest = suggestions.filter { $0 != autocorrection.correction }
-                    self.suggestionBar.setSuggestions([autocorrection.word, autocorrection.correction] + rest,
-                                                      highlighting: autocorrection.correction,
-                                                      quoting: autocorrection.word)
+                    self.suggestionBar.setSuggestions(
+                        self.addingEmoji(for: typed, to: [autocorrection.word, autocorrection.correction] + rest),
+                        highlighting: autocorrection.correction, quoting: autocorrection.word)
                 } else {
                     self.pendingAutocorrection = nil
-                    self.suggestionBar.setSuggestions(
-                        offersTyped ? [typed] + suggestions.filter { $0 != typed } : suggestions)
+                    self.suggestionBar.setSuggestions(self.addingEmoji(
+                        for: typed, to: offersTyped ? [typed] + suggestions.filter { $0 != typed } : suggestions))
                 }
             }
         }
+    }
+
+    /// `candidates` with the emoji for the typed `word` ("cat" → 🐈) in the
+    /// bar's third slot, the last one on screen, as iOS offers it. Not in
+    /// URL, email or password fields.
+    private func addingEmoji(for word: String, to candidates: [String]) -> [String] {
+        let proxy = textDocumentProxy
+        guard !word.isEmpty, proxy.isSecureTextEntry != true,
+              ![.URL, .emailAddress].contains(proxy.keyboardType ?? .default),
+              let emoji = EmojiCatalog.suggestions(for: word).first else { return candidates }
+        var output = candidates.filter { $0 != emoji }
+        output.insert(emoji, at: min(2, output.count))
+        return output
     }
 
     private func isCurrent(_ generation: Int) -> Bool {
@@ -1161,24 +1174,28 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // candidates get the Android-style trailing space.
         let proxy = textDocumentProxy
         let isKhmerPick = Self.containsKhmer(suggestion)
+        // Next-word predictions replace nothing; other picks replace the
+        // composing word.
+        let word = suggestionsAreNextWords ? nil
+            : replacing ?? composingContext(before: proxy.documentContextBeforeInput ?? "").word
         // Khmer words are joined with nothing between them. Upstream put a
         // zero-width space before predicted words, but it cost an invisible
         // backspace and broke search; text engines segment Khmer themselves.
-        let insertion = isKhmerPick ? suggestion : suggestion + " "
+        // An emoji stands in for the word it was offered for, spaced like it.
+        let spaced = EmojiCatalog.byText[suggestion] != nil ? !Self.containsKhmer(word ?? "") : !isKhmerPick
+        let insertion = spaced ? suggestion + " " : suggestion
         // The words the pick follows, read before the text changes: they
         // teach the keyboard, and with the pick they seed the predictions
         // that follow — exactly, rather than re-segmenting the joined run.
         let context = pickContext()
         if isKhmerPick { learnPick(suggestion, after: context) }
-        if suggestionsAreNextWords {
-            // Next-word prediction: nothing to replace, just append.
-            proxy.insertText(insertion)
-        } else {
+        if let word {
             // Replace the composing word (scalar-accurate for Khmer clusters).
-            let word = replacing ?? composingContext(before: proxy.documentContextBeforeInput ?? "").word
             replaceBeforeCursor(scalarCount: word.unicodeScalars.count, with: insertion)
+        } else {
+            proxy.insertText(insertion)
         }
-        endsInPickSpace = !isKhmerPick
+        endsInPickSpace = spaced
         updateShift()
         guard followWithPredictions else { return }
         if isKhmerPick {

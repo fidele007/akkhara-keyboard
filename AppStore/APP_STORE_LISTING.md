@@ -57,6 +57,7 @@ Khmer subtitle (for the km-KH localization): `វាយអក្សរខ្ម�
 > • Khmer word segmentation that understands text written without spaces
 > • English suggestions and corrections when typing in English
 > • Custom dictionary: add your own words and Roman-to-Khmer mappings
+> • Emoji suggestions: type "cat" or ឆ្មា and 🐈 appears in the bar
 >
 > PRIVACY FIRST
 > • Everything you type is processed on your device

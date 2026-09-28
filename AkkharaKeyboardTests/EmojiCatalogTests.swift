@@ -34,4 +34,15 @@ final class EmojiCatalogTests: XCTestCase {
         XCTAssertEqual(EmojiCatalog.byText["👋🏽"]?.name, "waving hand")   // a toned recent resolves
         XCTAssertEqual(EmojiCatalog.byText["😀"]?.skinTones, [])
     }
+
+    func testSuggestionsForTypedWords() {
+        XCTAssertEqual(EmojiCatalog.suggestions(for: "cat").first, "🐈")
+        XCTAssertEqual(EmojiCatalog.suggestions(for: "Love").first, "❤\u{FE0F}")
+        XCTAssertEqual(EmojiCatalog.suggestions(for: "ឆ្មា").first, "🐈")
+        XCTAssertEqual(EmojiCatalog.suggestions(for: "cambodia"), ["🇰🇭"])
+        // Everyday words aren't offered an emoji.
+        for word in ["the", "not", "one", "a", "មិន", "zzqx", ""] {
+            XCTAssertEqual(EmojiCatalog.suggestions(for: word), [], word)
+        }
+    }
 }

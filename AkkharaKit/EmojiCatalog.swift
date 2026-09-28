@@ -4,7 +4,9 @@
 //
 //  The emoji offered by the keyboard's emoji panel, grouped into the system
 //  keyboard's tabs and searchable by their CLDR names. Read from emoji.tsv,
-//  generated from Unicode's emoji-test.txt by tools/make_emoji_list.py.
+//  generated from Unicode's emoji-test.txt by tools/make_emoji_list.py, and
+//  offered for typed words from emoji-keywords.tsv, generated from CLDR's
+//  English and Khmer annotations by tools/make_emoji_keywords.py.
 //
 
 import Foundation
@@ -78,4 +80,23 @@ enum EmojiCatalog {
         guard !terms.isEmpty else { return all }
         return all.filter { emoji in terms.allSatisfy { term in emoji.words.contains { $0.hasPrefix(term) } } }
     }
+
+    /// The emoji the suggestion bar offers for the typed `word`, best first:
+    /// "cat" → 🐈, ឆ្មា → 🐈, "love" → ❤️. Empty for most words; emoji the
+    /// OS can't draw are left out.
+    static func suggestions(for word: String) -> [String] {
+        keywords[word.lowercased()]?.filter { byText[$0] != nil } ?? []
+    }
+
+    private static let keywords: [String: [String]] = {
+        guard let url = Bundle.main.url(forResource: "emoji-keywords", withExtension: "tsv"),
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return [:] }
+        var keywords: [String: [String]] = [:]
+        for line in text.split(separator: "\n") {
+            let fields = line.split(separator: "\t")
+            guard fields.count == 2 else { continue }
+            keywords[String(fields[0])] = fields[1].split(separator: " ").map(String.init)
+        }
+        return keywords
+    }()
 }

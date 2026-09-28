@@ -65,3 +65,11 @@ Modifications made in this fork
 The rest of the suggestion engine -- the n-gram database, word
 segmentation, BK-tree fuzzy correction, and the Roman2Khmer model -- is
 upstream's work.
+
+Third-party data
+----------------
+
+AkkharaKit/emoji.tsv and AkkharaKit/emoji-keywords.tsv are generated from
+Unicode's emoji-test.txt and the Unicode CLDR English and Khmer emoji
+annotations. Copyright (C) Unicode, Inc. Used under the Unicode License v3
+(https://www.unicode.org/license.txt).
