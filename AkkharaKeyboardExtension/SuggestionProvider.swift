@@ -22,6 +22,13 @@ final class SuggestionProvider {
     private static let khmerCheckerSupported: Bool =
         UITextChecker.availableLanguages.contains { $0.hasPrefix("km") }
 
+    /// UITextChecker's English: US when installed, else any English the
+    /// device has (en_GB, en_AU…), nil when it has none.
+    private static let englishChecker: String? = {
+        let languages = UITextChecker.availableLanguages
+        return languages.contains("en_US") ? "en_US" : languages.first { $0.hasPrefix("en") }
+    }()
+
     /// Candidates for the word currently being composed: fuzzy corrections of the
     /// (possibly misspelled) word first, then prefix completions to fill in.
     /// `isCancelled` is polled between the expensive stages so a request
@@ -40,6 +47,8 @@ final class SuggestionProvider {
                 results.append(entry.documentText)
             }
         }
+        // Words the user kept over an auto-correction.
+        results.append(contentsOf: corrector.keptCompletions(prefix: word))
 
         // 2+3. Prefix completions interleaved with fuzzy corrections. The typed
         // word is often an exact prefix of the intended word (សួស្ដ → សួស្ដី),
@@ -63,8 +72,7 @@ final class SuggestionProvider {
         let checkerEnabled = (language == .english)
             ? SharedStore.englishCorrectionEnabled
             : Self.khmerCheckerSupported
-        if checkerEnabled && !isCancelled() {
-            let langId = (language == .english) ? "en_US" : "km"
+        if checkerEnabled && !isCancelled(), let langId = (language == .english) ? Self.englishChecker : "km" {
             let ns = word as NSString
             let fullRange = NSRange(location: 0, length: ns.length)
             if let completions = checker.completions(forPartialWordRange: fullRange, in: word, language: langId) {
@@ -87,7 +95,9 @@ final class SuggestionProvider {
     /// best correction in context (prevOne, prevTwo — "you tbjnk" → think,
     /// which the checker has no guess for), else the checker's top guess.
     /// Words that may be roman Khmer are left alone, since the Latin layout
-    /// types those too.
+    /// types those too, and so are words the user kept over an earlier
+    /// correction. Without a system English checker, a word counts as
+    /// misspelled when the bundled dictionary doesn't know it.
     /// ponytail: trusts the top candidate; add a confidence margin
     /// (e.g. n-gram counts) if it corrects too eagerly.
     func autocorrection(for word: String, prevOne: String, prevTwo: String) -> String? {
@@ -100,21 +110,27 @@ final class SuggestionProvider {
         // Letters only, and not an all-caps acronym.
         guard word.count > 1, word.allSatisfy({ $0.isLetter || $0 == "'" }),
               word != word.uppercased(),
+              !corrector.isKept(word), !UITextChecker.hasLearnedWord(word),
               !corrector.mayBeRoman(word) || corrector.isEnglishContext(prevOne: prevOne, prevTwo: prevTwo)
         else { return nil }
         let range = NSRange(location: 0, length: (word as NSString).length)
-        let misspelled = checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0,
-                                                       wrap: false, language: "en_US")
-        guard misspelled.location != NSNotFound,
-              let guess = corrector.englishCorrections(word: word, prevOne: prevOne, prevTwo: prevTwo,
-                                                       isStartSentence: false).first
-                ?? checker.guesses(forWordRange: range, in: word, language: "en_US")?.first
+        let flagged = Self.englishChecker.map {
+            checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0,
+                                          wrap: false, language: $0).location != NSNotFound
+        }
+        guard flagged != false else { return nil }
+        let corrections = corrector.englishCorrections(word: word, prevOne: prevOne, prevTwo: prevTwo,
+                                                       isStartSentence: false)
+        // A word the dictionary knows leads its own corrections, so it's
+        // left alone, bar its capitalisation (aaron → Aaron).
+        guard var guess = corrections.first
+                ?? Self.englishChecker.flatMap({ checker.guesses(forWordRange: range, in: word, language: $0)?.first })
         else { return nil }
         // Keep a capitalised first letter (sentence start, names).
         if word.first?.isUppercase == true, guess.first?.isLowercase == true {
-            return guess.prefix(1).uppercased() + guess.dropFirst()
+            guess = guess.prefix(1).uppercased() + guess.dropFirst()
         }
-        return guess
+        return guess == word ? nil : guess
     }
 
     /// Next-word predictions given the preceding context (used when no word is

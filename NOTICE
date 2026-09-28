@@ -51,6 +51,12 @@ Modifications made in this fork
   on-device and blended into the n-gram ranking. Upstream's rankings are
   fixed. Khmer sentence openers are also predicted at the start of a
   sentence, where upstream showed nothing.
+- English corrections are ranked as a noisy channel
+  (AkkharaKit/EnglishRanker.swift): each typo makes a word 50x less
+  likely, swapped neighbouring letters count as one typo, and n-gram
+  context is normalised by its own count. Upstream weighted one and two
+  edits almost alike. Words the user keeps over an auto-correction are
+  remembered on-device and not corrected again.
 
 The rest of the suggestion engine -- the n-gram database, word
 segmentation, BK-tree fuzzy correction, and the Roman2Khmer model -- is

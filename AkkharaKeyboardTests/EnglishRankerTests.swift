@@ -1,0 +1,77 @@
+import XCTest
+
+final class EnglishRankerTests: XCTestCase {
+
+    private func typos(_ typed: String, _ word: String) -> Int {
+        Levenshtein.typoDistance(Array(typed.unicodeScalars), Array(word.unicodeScalars))
+    }
+
+    func testSwappedNeighboursAreOneTypo() {
+        XCTAssertEqual(typos("teh", "the"), 1)
+        XCTAssertEqual(typos("becuase", "because"), 1)
+        XCTAssertEqual(typos("sfill", "still"), 1, "f and t are neighbouring keys")
+        XCTAssertEqual(typos("sfill", "will"), 2)
+        XCTAssertEqual(typos("still", "still"), 0)
+    }
+
+    func testOneTypoBeatsACommonerWordTwoTyposAway() {
+        let counts = ["<s>": 1_000_000, "will": 20_000, "still": 4_000]
+        let ranked = EnglishRanker.rank("sfill", words: ["will", "still"], prevOne: "<s>", prevTwo: "<s>",
+                                        counts: counts)
+        XCTAssertEqual(ranked.map(\.word), ["still", "will"])
+    }
+
+    func testContextIsNormalisedByItsOwnCount() {
+        // "still" follows "am" a tenth of the time, which beats "fill"'s
+        // higher overall frequency; both are one typo from "sfill".
+        let counts = ["<s>": 1_000_000, "am": 1_000, "am still": 100, "still": 4_000, "fill": 50_000]
+        let ranked = EnglishRanker.rank("sfill", words: ["fill", "still"], prevOne: "i", prevTwo: "am",
+                                        counts: counts)
+        XCTAssertEqual(ranked.map(\.word), ["still", "fill"])
+    }
+
+    func testTheTypedWordLeadsWhenItIsAWord() {
+        let counts = ["<s>": 1_000_000, "for": 50_000, "form": 1_000]
+        let ranked = EnglishRanker.rank("form", words: ["for", "form"], prevOne: "<s>", prevTwo: "<s>",
+                                        counts: counts)
+        XCTAssertEqual(ranked.first?.word, "form")
+    }
+
+    // MARK: - Shipped dictionary
+
+    private static let dictionary: AkkharaDictionary? = {
+        let path = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path
+        return AkkharaDictionary(path: path)
+    }()
+
+    private static let tree: BKTree = {
+        let tree = BKTree()
+        dictionary?.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, _, _ in tree.add(word, other: "") }
+        return tree
+    }()
+
+    /// The best correction of `typed` after `prevOne prevTwo`, searched and
+    /// ranked as AkkharaCorrector.englishCorrections does.
+    private func correct(_ typed: String, _ prevOne: String = "<s>", _ prevTwo: String = "<s>") throws -> String? {
+        let dictionary = try XCTUnwrap(Self.dictionary)
+        let maxTypos = typed.unicodeScalars.count <= 4 ? 1 : 2
+        let words = Array(Set(Self.tree.search(Array(typed.unicodeScalars), tolerance: 2).map(\.word)))
+        let counts = dictionary.counts(for: EnglishRanker.keys(for: words, prevOne: prevOne, prevTwo: prevTwo),
+                                       lang: AkkharaDictionary.langEnglish)
+        return EnglishRanker.rank(typed, words: words, prevOne: prevOne, prevTwo: prevTwo, counts: counts)
+            .first { $0.typos <= maxTypos }?.word
+    }
+
+    func testCommonTyposOverTheShippedDictionary() throws {
+        XCTAssertEqual(try correct("sfill"), "still")
+        XCTAssertEqual(try correct("sfill", "<s>", "i"), "still")
+        XCTAssertEqual(try correct("sfill", "i", "am"), "still")
+        XCTAssertEqual(try correct("corrext", "<s>", "auto-"), "correct")
+        XCTAssertEqual(try correct("teh"), "the")
+        XCTAssertEqual(try correct("thsi"), "this")
+        XCTAssertEqual(try correct("becuase"), "because")
+        XCTAssertEqual(try correct("tbjnk", "<s>", "you"), "think")
+        XCTAssertEqual(try correct("wirk", "to", "go"), "work")
+    }
+}

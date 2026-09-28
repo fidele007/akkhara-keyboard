@@ -93,4 +93,31 @@ enum Levenshtein {
         }
         return cost[lhsLength - 1]
     }
+
+    /// How many typos turn `word` into `typed`: `distance`, except that two
+    /// neighbouring letters typed in swapped order ("teh" for "the") count
+    /// as one typo, not two. Not a metric (the triangle inequality can
+    /// fail), so it ranks candidates a BK-tree search found but never
+    /// drives the search itself.
+    static func typoDistance(_ typed: [Unicode.Scalar], _ word: [Unicode.Scalar]) -> Int {
+        if typed == word { return 0 }
+        if typed.isEmpty { return word.count }
+        if word.isEmpty { return typed.count }
+        let columns = word.count + 1
+        var table = Array(repeating: Array(repeating: 0, count: columns), count: typed.count + 1)
+        for i in 0...typed.count { table[i][0] = i }
+        for j in 0...word.count { table[0][j] = j }
+        for i in 1...typed.count {
+            for j in 1...word.count {
+                var best = min(table[i - 1][j] + 1, table[i][j - 1] + 1,
+                               table[i - 1][j - 1] + costOfSubstitution(typed[i - 1], word[j - 1]))
+                if i > 1, j > 1, typed[i - 1] == word[j - 2], typed[i - 2] == word[j - 1],
+                   typed[i - 1] != typed[i - 2] {
+                    best = min(best, table[i - 2][j - 2] + 1)
+                }
+                table[i][j] = best
+            }
+        }
+        return table[typed.count][word.count]
+    }
 }

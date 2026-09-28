@@ -30,6 +30,11 @@ final class AkkharaCorrector {
     /// keyboard can't count on writing to the App Group.
     let personal: PersonalNgrams
     private var unsavedLearns = 0
+    /// Words the user kept over an auto-correction, by lowercased form.
+    /// Guarded by `keptLock`: kept on the main thread, read from the
+    /// suggestion queue.
+    private var keptWords: [String: String]
+    private let keptLock = NSLock()
     private let saveQueue = DispatchQueue(label: "akkhara.learned-words.save", qos: .utility)
 
     /// Everything a correction pass reads, bundled so it can be swapped in
@@ -94,6 +99,7 @@ final class AkkharaCorrector {
 
     private init() {
         personal = Self.loadPersonal()
+        keptWords = Self.loadKept()
         dictionary?.personal = personal
         buildTreesInBackground()
     }
@@ -142,6 +148,60 @@ final class AkkharaCorrector {
         personal.removeAll()
         unsavedLearns = 1
         savePersonal()
+        keptLock.lock()
+        keptWords = [:]
+        keptLock.unlock()
+        saveKept([])
+    }
+
+    // MARK: - Kept words
+
+    private static var keptURL: URL? {
+        personalURL?.deletingLastPathComponent().appendingPathComponent("kept-words.json")
+    }
+
+    private static func loadKept() -> [String: String] {
+        guard let url = keptURL, let data = try? Data(contentsOf: url),
+              let words = try? JSONDecoder().decode([String].self, from: data) else { return [:] }
+        return Dictionary(words.map { ($0.lowercased(), $0) }, uniquingKeysWith: { _, last in last })
+    }
+
+    private func saveKept(_ words: [String]) {
+        guard let url = Self.keptURL, let data = try? JSONEncoder().encode(words.sorted()) else { return }
+        saveQueue.async {
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                                     withIntermediateDirectories: true)
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+
+    /// Remember that the user kept `word` over its auto-correction (undid
+    /// the correction, or picked the word as typed), so it's never
+    /// auto-corrected again and is offered as they type it. Off when the
+    /// user disables learning. Main thread only.
+    func keep(_ word: String) {
+        guard SharedStore.wordLearningEnabled, !word.isEmpty else { return }
+        keptLock.lock()
+        let isNew = keptWords[word.lowercased()] != word
+        keptWords[word.lowercased()] = word
+        let words = Array(keptWords.values)
+        keptLock.unlock()
+        if isNew { saveKept(words) }
+    }
+
+    /// Whether the user kept `word` (in any capitalisation) over an
+    /// auto-correction.
+    func isKept(_ word: String) -> Bool {
+        keptLock.lock(); defer { keptLock.unlock() }
+        return keptWords[word.lowercased()] != nil
+    }
+
+    /// Kept words that extend `prefix` (case-insensitively), shortest first.
+    func keptCompletions(prefix: String) -> [String] {
+        let lower = prefix.lowercased()
+        keptLock.lock(); defer { keptLock.unlock() }
+        return keptWords.filter { $0.key != lower && $0.key.hasPrefix(lower) }
+            .map { $0.value }.sorted { ($0.count, $0) < ($1.count, $1) }
     }
 
     private func buildTreesInBackground() {
@@ -283,10 +343,9 @@ final class AkkharaCorrector {
             }
             if isCancelled() { return [] }
             let englishOut = SharedStore.englishCorrectionEnabled
-                ? correctBy(dictionary: dictionary, tree: trees.english,
-                            misspelling: lower, lang: AkkharaDictionary.langEnglish,
-                            tolerance: tolerance, prevOne: prevOne, prevTwo: prevTwo,
-                            isStartSentence: isStartSentence, specialCases: trees.specialCases)
+                ? correctEnglish(dictionary: dictionary, tree: trees.english, misspelling: lower,
+                                 tolerance: tolerance, prevOne: prevOne, prevTwo: prevTwo,
+                                 isStartSentence: isStartSentence, specialCases: trees.specialCases)
                 : []
             // English leads once the sentence is being kept in Latin.
             return TypingRules.isLatinContext(previous: [prevOne, prevTwo])
@@ -295,8 +354,9 @@ final class AkkharaCorrector {
     }
 
     /// English corrections of the Latin `word`, best first by the preceding
-    /// words — the pool English auto-correction picks from. At most two edits
-    /// away, so a silent correction never strays far from what was typed.
+    /// words — the pool English auto-correction picks from. At most two
+    /// typos away (one for a word of four letters or fewer), so a silent
+    /// correction never strays far from what was typed.
     func englishCorrections(word: String, prevOne: String, prevTwo: String,
                             isStartSentence: Bool) -> [String] {
         guard let dictionary else { return [] }
@@ -304,10 +364,11 @@ final class AkkharaCorrector {
         let english = english
         stateLock.unlock()
         guard let english else { return [] }
-        return correctBy(dictionary: dictionary, tree: english.tree,
-                         misspelling: word.lowercased(), lang: AkkharaDictionary.langEnglish,
-                         tolerance: min(Self.tolerance(for: word), 2), prevOne: prevOne, prevTwo: prevTwo,
-                         isStartSentence: isStartSentence, specialCases: english.specialCases)
+        return correctEnglish(dictionary: dictionary, tree: english.tree, misspelling: word.lowercased(),
+                              tolerance: min(Self.tolerance(for: word), 2),
+                              maxTypos: word.unicodeScalars.count <= 4 ? 1 : 2,
+                              prevOne: prevOne, prevTwo: prevTwo,
+                              isStartSentence: isStartSentence, specialCases: english.specialCases)
     }
 
     /// The auto-correction for the end of the spaceless Khmer run `run`, as
@@ -455,6 +516,40 @@ final class AkkharaCorrector {
             if i < a.count { output.append(a[i]); i += 1 }
             if j < b.count { output.append(b[j]); j += 1 }
             if j < b.count { output.append(b[j]); j += 1 }
+        }
+        return output
+    }
+
+    /// English words near the lowercased `misspelling` (within the tree's
+    /// `tolerance`, and at most `maxTypos` typos when given), best first by
+    /// EnglishRanker, in the dictionary's capitalisation or capitalised at a
+    /// sentence start.
+    private func correctEnglish(dictionary: AkkharaDictionary, tree: BKTree, misspelling: String,
+                                tolerance: Int, maxTypos: Int? = nil,
+                                prevOne: String, prevTwo: String, isStartSentence: Bool,
+                                specialCases: [String: String]) -> [String] {
+        let lang = AkkharaDictionary.langEnglish
+        // The English tables are lowercase ("i am", not "I am").
+        let one = tokenize(prevOne, lang: lang).lowercased()
+        let two = tokenize(prevTwo, lang: lang).lowercased()
+        let words = Array(Set(tree.search(Array(misspelling.unicodeScalars), tolerance: tolerance)
+            .map { $0.word.lowercased() }))
+        guard !words.isEmpty else { return [] }
+        let counts = dictionary.counts(for: EnglishRanker.keys(for: words, prevOne: one, prevTwo: two),
+                                       lang: lang)
+        var seen = Set<String>()
+        var output: [String] = []
+        for candidate in EnglishRanker.rank(misspelling, words: words, prevOne: one, prevTwo: two,
+                                            counts: counts)
+        where maxTypos.map({ candidate.typos <= $0 }) ?? true {
+            var keyword = candidate.word
+            if let special = specialCases[keyword], !special.isEmpty {
+                keyword = special
+            } else if isStartSentence {
+                keyword = keyword.prefix(1).uppercased() + keyword.dropFirst()
+            }
+            if seen.insert(keyword.lowercased()).inserted { output.append(keyword) }
+            if output.count >= 10 { break }
         }
         return output
     }

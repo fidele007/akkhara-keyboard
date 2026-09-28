@@ -501,7 +501,7 @@ class KeyboardViewController: UIInputViewController {
         let (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: String(before.dropLast(run.count))))
         guard let result = AkkharaCorrector.shared.khmerAutocorrection(
                 run: run, prevOne: one.isEmpty ? "<s>" : one, prevTwo: two.isEmpty ? "<s>" : two),
-              !UITextChecker.hasLearnedWord(result.word)
+              !UITextChecker.hasLearnedWord(result.word), !AkkharaCorrector.shared.isKept(result.word)
         else { return nil }
         return result
     }
@@ -892,6 +892,7 @@ extension KeyboardViewController: KeyButtonDelegate {
                 replaceBeforeCursor(scalarCount: undo.inserted.unicodeScalars.count, with: undo.original)
                 // Rejecting a correction keeps it from coming back, as on iOS.
                 UITextChecker.learnWord(undo.original)
+                AkkharaCorrector.shared.keep(undo.original)
             } else {
                 // A zero-width space (from other keyboards or pasted text) is
                 // invisible, so deleting it alone would look like a dead press.
@@ -1070,6 +1071,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // Keeping the typed word over its correction teaches it, as on iOS.
         if suggestion == pendingAutocorrection?.word {
             UITextChecker.learnWord(suggestion)
+            AkkharaCorrector.shared.keep(suggestion)
         }
         // Picking Khmer for a roman word teaches the keyboard that spelling.
         if !suggestionsAreNextWords, SharedStore.romanCorrectionEnabled, Self.containsKhmer(suggestion) {
