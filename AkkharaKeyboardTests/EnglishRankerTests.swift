@@ -30,6 +30,15 @@ final class EnglishRankerTests: XCTestCase {
         XCTAssertEqual(ranked.map(\.word), ["still", "fill"])
     }
 
+    func testSameLengthWinsBetweenEquallyCloseWords() {
+        // "still" and "fill" are both one typo from "sfill"; "fill" is
+        // commoner, but "still" has the typed word's length.
+        let counts = ["<s>": 1_000_000, "still": 4_000, "fill": 6_000]
+        let ranked = EnglishRanker.rank("sfill", words: ["fill", "still"], prevOne: "<s>", prevTwo: "<s>",
+                                        counts: counts)
+        XCTAssertEqual(ranked.map(\.word), ["still", "fill"])
+    }
+
     func testTheTypedWordLeadsWhenItIsAWord() {
         let counts = ["<s>": 1_000_000, "for": 50_000, "form": 1_000]
         let ranked = EnglishRanker.rank("form", words: ["for", "form"], prevOne: "<s>", prevTwo: "<s>",
