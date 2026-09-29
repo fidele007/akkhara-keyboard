@@ -92,7 +92,8 @@ final class CorrectionRankerTests: XCTestCase {
                                 dictionary: AkkharaDictionary, tree: BKTree, special: [String: String]) -> String? {
         let top = LatinRanker.corrections(dictionary: dictionary, tree: tree, misspelling: typed, lang: lang,
                                           tolerance: typed.unicodeScalars.count <= 2 ? 1 : 2,
-                                          maxTypos: typed.unicodeScalars.count <= 4 ? 1 : 2,
+                                          maxTypos: LatinRanker.autocorrectMaxTypos(for: typed),
+                                          margin: LatinRanker.autocorrectMargin,
                                           prevOne: prevOne, prevTwo: prevTwo, isStartSentence: false,
                                           specialCases: special).first
         guard top?.caseInsensitiveCompare(typed) == .orderedSame else { return top }

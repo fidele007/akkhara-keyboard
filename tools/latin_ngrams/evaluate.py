@@ -146,16 +146,18 @@ def probability(model, word, one, two):
     return 0.0
 
 
-def top_correction(model, one, two, typed):
-    """The keyboard's auto-correction of the misspelled `typed` after `one two`,
-    or None: LatinRanker.corrections' first candidate (the tree search within
-    `tolerance`, plus swapped letters, capped at 1 typo up to four letters,
-    else 2), or, when that's `typed` itself, the real-word correction."""
-    tolerance = min(1 if len(typed) <= 2 else 2 if len(typed) <= 4 else 3, 2)
-    max_typos = 1 if len(typed) <= 4 else 2
-    words = {w for w in model.unigrams
-             if abs(len(w) - len(typed)) <= tolerance and distance(w, typed) <= tolerance}
-    words |= {w for w in adjacent_swaps(typed) if w in model.unigrams}
+# LatinRanker.autocorrectMargin.
+MARGIN = 3.0
+
+
+def max_typos_for(typed):
+    """LatinRanker.autocorrectMaxTypos."""
+    return 1 if len(typed) <= 2 else 2
+
+
+def score_candidates(model, one, two, typed, words):
+    """LatinRanker.rank: [(score, word, typos)] for dictionary `words`, best
+    first, ties alphabetical."""
     typed_p = probability(model, typed, one, two) if typed in words else None
     scored = []
     for word in words:
@@ -168,14 +170,34 @@ def top_correction(model, one, two, typed):
         else:
             typos = typo_distance(typed, word)
             score = WEIGHT_PER_TYPO ** typos * WEIGHT_PER_LENGTH_CHANGE ** abs(len(word) - len(typed)) * p
-        if typos <= max_typos:
-            scored.append((score, word))
-    # Ties alphabetical, as LatinRanker sorts them.
+        scored.append((score, word, typos))
     scored.sort(key=lambda s: (-s[0], s[1]))
+    return scored
+
+
+def candidate_words(model, typed):
+    """What LatinRanker.corrections searches: the tree within `tolerance`,
+    plus swapped letters that are words."""
+    tolerance = min(1 if len(typed) <= 2 else 2 if len(typed) <= 4 else 3, 2)
+    words = {w for w in model.unigrams
+             if abs(len(w) - len(typed)) <= tolerance and distance(w, typed) <= tolerance}
+    return words | {w for w in adjacent_swaps(typed) if w in model.unigrams}
+
+
+def top_correction(model, one, two, typed, max_typos=None, margin=MARGIN, words=None):
+    """The keyboard's auto-correction of the misspelled `typed` after `one two`,
+    or None: LatinRanker.corrections' first candidate within `max_typos`
+    (default: the keyboard's cap) when it beats the runner-up `margin` times
+    over, else, or when it's `typed` itself, the real-word correction."""
+    max_typos = max_typos_for(typed) if max_typos is None else max_typos
+    scored = [s for s in score_candidates(model, one, two, typed,
+                                          candidate_words(model, typed) if words is None else words)
+              if s[2] <= max_typos]
     if not scored:
         return None
     top = scored[0][1]
-    if top == typed:
+    unsure = len(scored) > 1 and scored[0][0] < 1 and scored[0][0] < margin * scored[1][0]
+    if top == typed or unsure:
         return real_word_correction(model, one, two, typed)
     return model.unigrams[top] or top
 

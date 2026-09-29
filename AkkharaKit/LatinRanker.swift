@@ -45,6 +45,17 @@ enum LatinRanker {
     static func plain(_ word: String) -> String {
         LatinText.fold(word).replacingOccurrences(of: "'", with: "")
     }
+    /// How many times the runner-up's score auto-correction's pick must
+    /// score, else the word is left for the bar (tools/latin_ngrams/typo_bench.py:
+    /// 3× halves wrong corrections for about a point of fixes in English).
+    static let autocorrectMargin = 3.0
+
+    /// The most typos auto-correction bridges: one for a two-letter word,
+    /// whose neighbours two typos away run to hundreds (ot, fo), else two.
+    static func autocorrectMaxTypos(for word: String) -> Int {
+        word.unicodeScalars.count <= 2 ? 1 : 2
+    }
+
     /// Stupid-backoff discount per dropped context word.
     static let backoff = 0.4
     /// Sentence-start token in the n-gram tables. Its unigram count is the
@@ -110,9 +121,11 @@ enum LatinRanker {
     /// Words of the Latin language `lang` near the lowercased `misspelling`
     /// (within the tree's `tolerance`, and at most `maxTypos` typos when
     /// given), best first, in the dictionary's capitalisation or capitalised
-    /// at a sentence start. At most 10.
+    /// at a sentence start. At most 10. With a `margin`, a pick that doesn't
+    /// beat the runner-up by that factor gives just `misspelling`: not sure
+    /// enough to replace it.
     static func corrections(dictionary: AkkharaDictionary, tree: BKTree, misspelling: String,
-                            lang: Int32, tolerance: Int, maxTypos: Int? = nil,
+                            lang: Int32, tolerance: Int, maxTypos: Int? = nil, margin: Double? = nil,
                             prevOne: String, prevTwo: String, isStartSentence: Bool,
                             specialCases: [String: String]) -> [String] {
         // The Latin tables are lowercase ("i am", not "I am").
@@ -126,10 +139,15 @@ enum LatinRanker {
         let counts = dictionary.counts(for: keys(for: words, prevOne: one, prevTwo: two), lang: lang)
         words.removeAll { swaps.contains($0) && counts[$0] == nil }
         guard !words.isEmpty else { return [] }
+        let ranked = rank(misspelling, words: words, prevOne: one, prevTwo: two, counts: counts)
+            .filter { candidate in maxTypos.map { candidate.typos <= $0 } ?? true }
+        // Variants and the typed word itself score over 1: always sure.
+        if let margin, ranked.count > 1, ranked[0].score < 1, ranked[0].score < margin * ranked[1].score {
+            return [misspelling]
+        }
         var seen = Set<String>()
         var output: [String] = []
-        for candidate in rank(misspelling, words: words, prevOne: one, prevTwo: two, counts: counts)
-        where maxTypos.map({ candidate.typos <= $0 }) ?? true {
+        for candidate in ranked {
             var keyword = candidate.word
             if let special = specialCases[keyword], !special.isEmpty {
                 keyword = special

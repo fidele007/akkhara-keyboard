@@ -397,11 +397,11 @@ final class AkkharaCorrector {
     }
 
     /// Corrections of the Latin `word` in `language`, best first by the
-    /// preceding words. By default this is the pool auto-correction picks
-    /// from: at most two typos away (one for a word of four letters or
-    /// fewer), so a silent correction never strays far from what was typed;
-    /// the bar passes its own wider `tolerance`. Empty until that language's
-    /// tree is built.
+    /// preceding words. By default this is auto-correction's pool: at most
+    /// two typos away (one for a two-letter word), and just `word` when the
+    /// pick isn't clearly ahead (LatinRanker.autocorrectMargin); the bar
+    /// passes its own wider `tolerance`. Empty until that language's tree is
+    /// built.
     func latinCorrections(word: String, language: LatinLanguage, prevOne: String, prevTwo: String,
                           isStartSentence: Bool, tolerance: Int? = nil) -> [String] {
         guard let dictionary else { return [] }
@@ -412,7 +412,8 @@ final class AkkharaCorrector {
         return LatinRanker.corrections(dictionary: dictionary, tree: trees.tree, misspelling: word.lowercased(),
                                        lang: language.dbLang,
                                        tolerance: tolerance ?? min(Self.tolerance(for: word), 2),
-                                       maxTypos: tolerance == nil ? (word.unicodeScalars.count <= 4 ? 1 : 2) : nil,
+                                       maxTypos: tolerance == nil ? LatinRanker.autocorrectMaxTypos(for: word) : nil,
+                                       margin: tolerance == nil ? LatinRanker.autocorrectMargin : nil,
                                        prevOne: prevOne, prevTwo: prevTwo,
                                        isStartSentence: isStartSentence, specialCases: trees.specialCases)
     }

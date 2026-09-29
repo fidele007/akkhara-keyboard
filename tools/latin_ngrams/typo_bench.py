@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Measure English or French auto-correction both ways, without Xcode.
+
+    python3 tools/latin_ngrams/typo_bench.py AkkharaKeyboardExtension/akkhara.sqlite \\
+        --lang fr --text build/corpus/tatoeba_fr.txt.gz [--cases 500]
+
+Draws `--cases` sentences from `--text` (seeded, so runs compare) and picks
+one dictionary word from each, with the two words before it as context.
+Each word makes two cases:
+
+  typo   the word with realistic slips (a neighbouring key, a dropped or
+         doubled letter, swapped letters; a dropped apostrophe or missing
+         accents, which the keyboard can't type without extra steps), kept
+         only when the system spell checker rejects it. Scored as fixed
+         (corrected to the word), wrong (to another word) or missed.
+  keep   the word typed correctly. Scored as changed when auto-correction
+         replaces it: the harm a too-eager rule does.
+
+Decisions follow SuggestionProvider.autocorrection for one enabled language:
+a word the spell checker (spellcheck.swift, NSSpellChecker, the same
+dictionaries as UITextChecker) accepts only meets real-word correction; a
+rejected one gets LatinRanker's top candidate within the typo cap when it
+beats the runner-up by the margin (see evaluate.py). Prints one row per
+setting: the keyboard's current one first, then the alternatives in RULES
+and MARGINS.
+"""
+import argparse
+import gzip
+import os
+import random
+import subprocess
+import unicodedata
+
+import evaluate as ev
+from text_tokens import sentences
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+# Keys and their physical neighbours only (NEIGHBOURS also pairs accents).
+KEYS = {k: sorted(c for c in v if c.isascii()) for k, v in ev.NEIGHBOURS.items() if k.isascii()}
+
+# Typo caps: the fewest letters a word needs before two typos are allowed.
+RULES = {"2 typos from 3 letters (current)": 3, "2 typos from 4 letters": 4, "2 typos from 5 letters": 5}
+# Confidence margins: the top candidate must score this many times the next.
+MARGINS = [3, 1, 2, 5]  # current (LatinRanker.autocorrectMargin) first
+
+
+def unaccent(word):
+    return unicodedata.normalize("NFC", "".join(
+        c for c in unicodedata.normalize("NFD", word) if not unicodedata.combining(c)))
+
+
+def slip(word, rng):
+    """One keyboard slip, or `word` itself when none applies."""
+    kind = rng.choices(["sub", "del", "ins", "swap"], [0.4, 0.25, 0.15, 0.2])[0]
+    spots = [i for i, c in enumerate(word) if c in KEYS]
+    if not spots:
+        return word
+    i = rng.choice(spots)
+    if kind == "sub":
+        return word[:i] + rng.choice(KEYS[word[i]]) + word[i + 1:]
+    if kind == "del" and len(word) > 2:
+        return word[:i] + word[i + 1:]
+    if kind == "ins":
+        return word[:i + 1] + rng.choice(KEYS[word[i]]) + word[i + 1:]
+    swaps = [j for j in range(len(word) - 1) if word[j] != word[j + 1]]
+    if swaps:
+        j = rng.choice(swaps)
+        return word[:j] + word[j + 1] + word[j] + word[j + 2:]
+    return word
+
+
+def make_typo(word, rng):
+    """`word` as a hurried thumb types it: accents or apostrophe left out half
+    the time they're there, else one slip, and a second a quarter of the time."""
+    if ("'" in word or unaccent(word) != word) and rng.random() < 0.5:
+        return unaccent(word).replace("'", "")
+    typo = slip(word, rng)
+    return slip(typo, rng) if rng.random() < 0.25 else typo
+
+
+def pick_cases(model, text, count, rng):
+    """[(one, two, word)] from `count` random sentences of `text`."""
+    with gzip.open(text, "rt", encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    lang = {1: "en", 2: "fr"}[model.lang]
+    cases = []
+    for line in rng.sample(lines, min(len(lines), count * 3)):
+        for tokens in sentences(line, lang):
+            padded = ["<s>", "<s>"] + [t.lower() for t in tokens]
+            spots = [i for i in range(2, len(padded))
+                     if len(padded[i]) >= 2 and padded[i] in model.unigrams and padded[i][0].isalpha()]
+            if spots:
+                i = rng.choice(spots)
+                cases.append((padded[i - 2], padded[i - 1], padded[i]))
+            break
+        if len(cases) == count:
+            break
+    return cases
+
+
+def spellcheck(words, lang):
+    """{word: accepted} from the system spell checker."""
+    words = sorted(set(words))
+    result = subprocess.run(["swift", os.path.join(HERE, "spellcheck.swift"), lang],
+                            input="\n".join(words) + "\n", capture_output=True, text=True, check=True)
+    return dict(zip(words, (line == "1" for line in result.stdout.splitlines())))
+
+
+class Bench:
+    def __init__(self, model):
+        self.model = model
+        self.by_length = {}
+        for w in model.unigrams:
+            self.by_length.setdefault(len(w), []).append(w)
+        self._scored = {}
+
+    def candidates(self, typed):
+        """evaluate.candidate_words, scanning only plausible lengths."""
+        tolerance = min(1 if len(typed) <= 2 else 2 if len(typed) <= 4 else 3, 2)
+        words = {w for n in range(len(typed) - tolerance, len(typed) + tolerance + 1)
+                 for w in self.by_length.get(n, []) if ev.distance(w, typed) <= tolerance}
+        return words | {w for w in ev.adjacent_swaps(typed) if w in self.model.unigrams}
+
+    def scored(self, one, two, typed):
+        key = (one, two, typed)
+        if key not in self._scored:
+            self._scored[key] = ev.score_candidates(self.model, one, two, typed, self.candidates(typed))
+        return self._scored[key]
+
+    def decide(self, one, two, typed, accepted, two_typos_from, margin):
+        """What auto-correction turns `typed` into, or None to leave it."""
+        if accepted:
+            return ev.real_word_correction(self.model, one, two, typed)
+        cap = 1 if len(typed) < two_typos_from else 2
+        scored = [s for s in self.scored(one, two, typed) if s[2] <= cap]
+        if not scored:
+            return None
+        top = scored[0]
+        # Not sure enough, or the typed word itself: only real-word correction
+        # may change it. Variants (score over 1) are sure.
+        unsure = top[0] < 1 and len(scored) > 1 and top[0] < margin * scored[1][0]
+        if top[1] == typed or unsure:
+            return ev.real_word_correction(self.model, one, two, typed)
+        return self.model.unigrams[top[1]] or top[1]
+
+
+def run(bench, typo_cases, keep_cases, accepted, two_typos_from, margin):
+    """(fixed, wrong, changed) as fractions of their cases."""
+    fixed = wrong = 0
+    for one, two, word, typo in typo_cases:
+        out = bench.decide(one, two, typo, accepted[typo], two_typos_from, margin)
+        if out is not None and out.lower() == word:
+            fixed += 1
+        elif out is not None and out.lower() != typo:
+            wrong += 1
+    changed = sum(1 for one, two, word in keep_cases
+                  if (out := bench.decide(one, two, word, accepted[word], two_typos_from, margin)) is not None
+                  and out.lower() != word)
+    return fixed / len(typo_cases), wrong / len(typo_cases), changed / len(keep_cases)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("db")
+    parser.add_argument("--lang", choices=sorted(ev.LANGS), default="en")
+    parser.add_argument("--text", required=True, help="sentences to draw cases from (.txt.gz)")
+    parser.add_argument("--cases", type=int, default=500)
+    parser.add_argument("--seed", type=int, default=1)
+    args = parser.parse_args(argv)
+
+    rng = random.Random(args.seed)
+    model = ev.Model(args.db, args.lang)
+    keep_cases = pick_cases(model, args.text, args.cases, rng)
+    typos = [(one, two, word, make_typo(word, rng)) for one, two, word in keep_cases]
+    accepted = spellcheck([w for *_, w in keep_cases] + [t for *_, t in typos], args.lang)
+    # A typo the checker accepts is another real word: not this bench's job.
+    typo_cases = [c for c in typos if c[3] != c[2] and not accepted[c[3]]]
+    print(f"{args.lang}: {len(typo_cases)} typo cases, {len(keep_cases)} keep cases "
+          f"({sum(not accepted[w] for *_, w in keep_cases)} of them rejected by the spell checker)")
+    print(f"{'setting':44} {'fixed':>6} {'wrong':>6} {'changed':>8}")
+    bench = Bench(model)
+    for name, two_typos_from in RULES.items():
+        for margin in MARGINS:
+            fixed, wrong, changed = run(bench, typo_cases, keep_cases, accepted, two_typos_from, margin)
+            label = f"{name}, margin {margin}x" if margin > 1 else f"{name}, no margin"
+            print(f"{label:44} {fixed:6.1%} {wrong:6.1%} {changed:8.1%}")
+
+
+if __name__ == "__main__":
+    main()
