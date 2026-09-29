@@ -42,8 +42,21 @@ struct ContentView: View {
                 }
 
                 Section("Try it out") {
-                    TextField("Type here to test the keyboard…", text: $tryOutText, axis: .vertical)
-                        .lineLimit(3, reservesSpace: true)
+                    // A TextEditor fills the whole box, so a tap anywhere in
+                    // it opens the keyboard (a vertical TextField only takes
+                    // taps on its text line).
+                    TextEditor(text: $tryOutText)
+                        .frame(minHeight: 88)
+                        .scrollContentBackground(.hidden)
+                        .overlay(alignment: .topLeading) {
+                            if tryOutText.isEmpty {
+                                Text("Type here to test the keyboard…")
+                                    .foregroundStyle(.tertiary)
+                                    .padding(.top, 8)
+                                    .padding(.leading, 5)
+                                    .allowsHitTesting(false)
+                            }
+                        }
                 }
 
                 Section("Settings") {
