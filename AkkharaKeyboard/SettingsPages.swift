@@ -183,6 +183,11 @@ struct LearningSettingsView: View {
 
             Section {
                 NavigationLink {
+                    LearnedWordsView()
+                } label: {
+                    Label("Learned words", systemImage: "text.book.closed")
+                }
+                NavigationLink {
                     CustomMappingsView()
                 } label: {
                     Label("Custom dictionary", systemImage: "character.book.closed")

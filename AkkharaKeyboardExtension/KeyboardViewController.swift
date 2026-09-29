@@ -156,7 +156,7 @@ class KeyboardViewController: UIInputViewController {
         if SharedStore.swipeEnabled {
             SwipeEngine.shared.buildIfNeeded()
         }
-        AkkharaCorrector.shared.resetPersonalIfRequested()
+        AkkharaCorrector.shared.syncPersonalWithApp()
 
         // Same for the font. The extension runs in a separate process, so the
         // App Group value must be refreshed before deciding whether to rebuild.

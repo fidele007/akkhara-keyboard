@@ -54,6 +54,22 @@ final class PersonalNgrams {
         counts = [:]
     }
 
+    /// Learned single words with their counts, n-grams left out.
+    func wordCounts() -> [String: Int] {
+        lock.lock(); defer { lock.unlock() }
+        return counts.filter { !$0.key.contains(" ") }
+    }
+
+    /// Forget `words`, along with every n-gram that mentions one of them:
+    /// a word the user removed must not come back through its context.
+    func remove(_ words: Set<String>) {
+        guard !words.isEmpty else { return }
+        lock.lock(); defer { lock.unlock() }
+        counts = counts.filter { entry in
+            !entry.key.split(separator: " ").contains { words.contains(String($0)) }
+        }
+    }
+
     /// Counts for exact keys; keys never learned are absent.
     func counts(for keys: [String]) -> [String: Int] {
         lock.lock(); defer { lock.unlock() }

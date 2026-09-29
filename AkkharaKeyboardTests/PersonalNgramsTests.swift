@@ -27,6 +27,17 @@ final class PersonalNgramsTests: XCTestCase {
         XCTAssertEqual(Set(store.continuations(of: "<s> <s>").map(\.word)), ["សួស្ដី", "សួរ"])
     }
 
+    func testWordCountsAndRemoveDropEveryNgramMentioningTheWord() {
+        let store = PersonalNgrams()
+        store.learn("ទៅ", prevOne: "<s>", prevTwo: "ខ្ញុំ")
+        store.learn("ផ្សារ", prevOne: "ខ្ញុំ", prevTwo: "ទៅ")
+        XCTAssertEqual(store.wordCounts(), ["ទៅ": 1, "ផ្សារ": 1], "n-grams aren't words")
+        store.remove(["ទៅ"])
+        XCTAssertEqual(store.wordCounts(), ["ផ្សារ": 1])
+        XCTAssertEqual(store.counts(for: ["ខ្ញុំ ទៅ", "<s> ខ្ញុំ ទៅ", "ទៅ ផ្សារ", "ខ្ញុំ ទៅ ផ្សារ"]), [:],
+                       "the removed word can't come back through its context")
+    }
+
     func testRoundTripsThroughData() throws {
         let store = PersonalNgrams()
         store.learn("ទៅ", prevOne: "<s>", prevTwo: "ខ្ញុំ")

@@ -179,10 +179,12 @@ final class AkkharaCorrector {
         if unsavedLearns >= 10 { savePersonal() }
     }
 
-    /// Write learned counts to disk if anything changed. Main thread only.
+    /// Write learned counts to disk if anything changed, and mirror the words
+    /// into the App Group for the container app's list. Main thread only.
     func savePersonal() {
         guard unsavedLearns > 0, let url = Self.personalURL, let data = personal.data() else { return }
         unsavedLearns = 0
+        mirrorLearnedWords()
         saveQueue.async {
             try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                      withIntermediateDirectories: true)
@@ -190,20 +192,44 @@ final class AkkharaCorrector {
         }
     }
 
-    /// Forget everything learned when the container app's "Forget learned
-    /// words" bumped the reset counter since the keyboard last looked.
-    func resetPersonalIfRequested() {
+    /// Publish the learned words (and the kept ones, which the app lists
+    /// alongside them) so the container app can show and remove them.
+    private func mirrorLearnedWords() {
+        var words = personal.wordCounts()
+        keptLock.lock()
+        for word in keptWords.values where words[word] == nil { words[word] = 0 }
+        keptLock.unlock()
+        SharedStore.learnedWords = words
+    }
+
+    /// Apply what the container app asked for while the keyboard was away:
+    /// "Forget learned words" (a bumped counter) and words removed one by one
+    /// from its list. Then mirror what's left back to the app.
+    func syncPersonalWithApp() {
         let requested = SharedStore.learnedWordsResetCount
         let appliedKey = "learnedWordsResetCount"
-        guard UserDefaults.standard.integer(forKey: appliedKey) != requested else { return }
-        UserDefaults.standard.set(requested, forKey: appliedKey)
-        personal.removeAll()
-        unsavedLearns = 1
+        if UserDefaults.standard.integer(forKey: appliedKey) != requested {
+            UserDefaults.standard.set(requested, forKey: appliedKey)
+            personal.removeAll()
+            unsavedLearns = 1
+            keptLock.lock()
+            keptWords = [:]
+            keptLock.unlock()
+            saveKept([])
+        }
+        let removals = SharedStore.learnedWordRemovals
+        if !removals.isEmpty {
+            SharedStore.learnedWordRemovals = []
+            personal.remove(Set(removals))
+            unsavedLearns = 1
+            keptLock.lock()
+            for word in removals { keptWords[word.lowercased()] = nil }
+            let kept = Array(keptWords.values)
+            keptLock.unlock()
+            saveKept(kept)
+        }
         savePersonal()
-        keptLock.lock()
-        keptWords = [:]
-        keptLock.unlock()
-        saveKept([])
+        mirrorLearnedWords()
     }
 
     // MARK: - Kept words

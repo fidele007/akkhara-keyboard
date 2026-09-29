@@ -148,6 +148,30 @@ enum SharedStore {
     }
     private static let learnedWordsResetKey = "key_learned_words_reset"
 
+    /// Learned words (word → times used) the keyboard mirrors here every time
+    /// it saves, so the container app can list them: the store itself lives in
+    /// the keyboard's own container, which the app can't reach.
+    static var learnedWords: [String: Int] {
+        get {
+            defaults?.synchronize()
+            guard let data = defaults?.data(forKey: learnedWordsKey) else { return [:] }
+            return (try? JSONDecoder().decode([String: Int].self, from: data)) ?? [:]
+        }
+        set {
+            guard let data = try? JSONEncoder().encode(newValue) else { return }
+            defaults?.set(data, forKey: learnedWordsKey)
+        }
+    }
+    private static let learnedWordsKey = "key_learned_words"
+
+    /// Words removed one by one in the container app. The keyboard forgets
+    /// them the next time it opens and clears the list.
+    static var learnedWordRemovals: [String] {
+        get { defaults?.stringArray(forKey: learnedWordRemovalsKey) ?? [] }
+        set { defaults?.set(newValue, forKey: learnedWordRemovalsKey) }
+    }
+    private static let learnedWordRemovalsKey = "key_learned_word_removals"
+
     /// User-defined romanisation → Khmer pairs, oldest first.
     static var customMappings: [CustomMapping] {
         get {
