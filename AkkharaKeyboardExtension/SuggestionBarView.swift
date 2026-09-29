@@ -181,19 +181,15 @@ final class SuggestionBarView: UIView {
         }
         guard !suggestions.isEmpty else { return }
 
-        for (index, suggestion) in suggestions.enumerated() {
-            if index > 0 {
-                stack.addArrangedSubview(makeSeparator())
-            }
+        for suggestion in suggestions {
             let button = makeButton(suggestion, highlighted: suggestion == highlighted,
                                     quoted: suggestion == quoted)
             stack.addArrangedSubview(button)
             // Up to three spread across the bar; more pack at their own
             // width, like the iOS pinyin keyboard's.
             if suggestions.count <= 3 {
-                let count = CGFloat(suggestions.count)
                 let spread = button.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor,
-                                                           multiplier: 1 / count, constant: -(count - 1) / count)
+                                                           multiplier: 1 / CGFloat(suggestions.count))
                 spread.priority = .defaultHigh
                 spread.isActive = true
             }
@@ -448,12 +444,20 @@ final class SuggestionBarView: UIView {
         button.setTitleColor(theme.keyText, for: .normal)
         button.titleLabel?.font = KeyboardFont.current.font(for: title, size: 18)
         if highlighted {
-            button.setAttributedTitle(NSAttributedString(string: title, attributes: [
-                .font: KeyboardFont.current.font(for: title, size: 18, weight: .semibold),
-                .foregroundColor: UIColor.systemBlue,
-                .underlineStyle: NSUnderlineStyle.single.rawValue,
-                .underlineColor: UIColor.systemBlue
-            ]), for: .normal)
+            // The auto-correction reads as a selected chip, like the iOS
+            // pinyin bar's: a rounded fill behind the word, no recolouring.
+            let pill = UIView()
+            pill.backgroundColor = theme.keyBackground
+            pill.layer.cornerRadius = 8
+            pill.isUserInteractionEnabled = false
+            pill.translatesAutoresizingMaskIntoConstraints = false
+            button.insertSubview(pill, at: 0)
+            NSLayoutConstraint.activate([
+                pill.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: 2),
+                pill.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -2),
+                pill.topAnchor.constraint(equalTo: button.topAnchor, constant: 4),
+                pill.bottomAnchor.constraint(equalTo: button.bottomAnchor, constant: -4)
+            ])
         } else if quoted {
             button.setAttributedTitle(NSAttributedString(string: "\u{201C}\(title)\u{201D}", attributes: [
                 .font: KeyboardFont.current.font(for: title, size: 18),
