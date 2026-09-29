@@ -46,7 +46,7 @@ Khmer subtitle (for the km-KH localization): `វាយអក្សរខ្ម�
 > TYPE KHMER YOUR WAY
 > • Full Khmer keyboard layout with long-press secondary characters
 > • Roman-to-Khmer input: type "somleng" and get សំឡេង — like a pinyin keyboard for Khmer
-> • Optional "space converts to Khmer" mode: press space and your roman word becomes Khmer automatically
+> • Auto-correction for roman Khmer: press space and a roman word with one clear Khmer spelling becomes Khmer; backspace puts it back
 > • Optional swipe typing: drag across the keys to type a whole Khmer or English word
 > • One-tap ⇄ switch between Khmer and English layouts
 > • Khmer and Latin numbers and symbols (១២៣ / ?123)
@@ -57,6 +57,7 @@ Khmer subtitle (for the km-KH localization): `វាយអក្សរខ្ម�
 > • Khmer word segmentation that understands text written without spaces
 > • English suggestions and corrections when typing in English
 > • Custom dictionary: add your own words and Roman-to-Khmer mappings
+> • Emoji suggestions: type "cat" or ឆ្មា and 🐈 appears in the bar
 >
 > PRIVACY FIRST
 > • Everything you type is processed on your device
@@ -81,7 +82,7 @@ Khmer subtitle (for the km-KH localization): `វាយអក្សរខ្ម�
 > វាយអក្សរខ្មែរតាមរបៀបរបស់អ្នក
 > • ក្ដារចុចខ្មែរពេញលេញ ជាមួយតួអក្សរបន្ទាប់បន្សំដោយចុចឲ្យយូរ
 > • វាយឡាតាំងទៅខ្មែរ៖ វាយ "somleng" ទទួលបាន សំឡេង
-> • របៀប «ចុច space បំប្លែងទៅខ្មែរ»៖ ចុច space ពាក្យឡាតាំងក្លាយជាខ្មែរដោយស្វ័យប្រវត្តិ
+> • កែស្វ័យប្រវត្តិពីឡាតាំងទៅខ្មែរ៖ ចុច space ពាក្យឡាតាំងដែលមានអក្ខរាវិរុទ្ធខ្មែរច្បាស់លាស់ក្លាយជាខ្មែរ ហើយចុចលុបដើម្បីយកវាមកវិញ
 > • ប្ដូររវាងខ្មែរ និងអង់គ្លេសដោយចុច ⇄ តែម្ដង
 > • លេខ និងនិមិត្តសញ្ញាខ្មែរ និងឡាតាំង (១២៣ / ?123)
 >
@@ -124,7 +125,7 @@ khmer,keyboard,cambodia,ក្តារចុច,ខ្មែរ,typing,unicode,
 | Copyright | `© 2026 Akkhara Keyboard contributors` |
 
 ⚠️ **Before submitting:** App Review checks that the privacy policy URL is live and
-matches the in-app policy (effective date September 26, 2026). A hosted copy of
+matches the in-app policy (effective date September 28, 2026). A hosted copy of
 `docs/privacy-policy.html` (e.g. GitHub Pages) reads better than a repository file.
 
 ---
@@ -164,7 +165,7 @@ open Messages or the app's "Try it out" field with the keyboard active, press
 Take each shot twice — once with Khmer UI, once with English — and upload per localization.
 
 **App Preview video (optional but high-impact for a keyboard):** 15–30 s screen
-recording: switch to Akkhara via globe key → type roman → space converts to Khmer →
+recording: switch to Akkhara via globe key → type roman → space auto-corrects it to Khmer →
 show suggestion taps. Record with `xcrun simctl io booted recordVideo preview.mp4`
 or QuickTime on device. Portrait, no hands/device frames, first 3 seconds must hook.
 

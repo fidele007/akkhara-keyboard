@@ -30,6 +30,11 @@ final class AkkharaCorrector {
     /// keyboard can't count on writing to the App Group.
     let personal: PersonalNgrams
     private var unsavedLearns = 0
+    /// Words the user kept over an auto-correction, by lowercased form.
+    /// Guarded by `keptLock`: kept on the main thread, read from the
+    /// suggestion queue.
+    private var keptWords: [String: String]
+    private let keptLock = NSLock()
     private let saveQueue = DispatchQueue(label: "akkhara.learned-words.save", qos: .utility)
 
     /// Everything a correction pass reads, bundled so it can be swapped in
@@ -106,6 +111,7 @@ final class AkkharaCorrector {
 
     private init() {
         personal = Self.loadPersonal()
+        keptWords = Self.loadKept()
         dictionary?.personal = personal
         // Latin first: auto-correction needs only it.
         buildLatinTreesInBackground()
@@ -194,6 +200,60 @@ final class AkkharaCorrector {
         personal.removeAll()
         unsavedLearns = 1
         savePersonal()
+        keptLock.lock()
+        keptWords = [:]
+        keptLock.unlock()
+        saveKept([])
+    }
+
+    // MARK: - Kept words
+
+    private static var keptURL: URL? {
+        personalURL?.deletingLastPathComponent().appendingPathComponent("kept-words.json")
+    }
+
+    private static func loadKept() -> [String: String] {
+        guard let url = keptURL, let data = try? Data(contentsOf: url),
+              let words = try? JSONDecoder().decode([String].self, from: data) else { return [:] }
+        return Dictionary(words.map { ($0.lowercased(), $0) }, uniquingKeysWith: { _, last in last })
+    }
+
+    private func saveKept(_ words: [String]) {
+        guard let url = Self.keptURL, let data = try? JSONEncoder().encode(words.sorted()) else { return }
+        saveQueue.async {
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                                     withIntermediateDirectories: true)
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+
+    /// Remember that the user kept `word` over its auto-correction (undid
+    /// the correction, or picked the word as typed), so it's never
+    /// auto-corrected again and is offered as they type it. Off when the
+    /// user disables learning. Main thread only.
+    func keep(_ word: String) {
+        guard SharedStore.wordLearningEnabled, !word.isEmpty else { return }
+        keptLock.lock()
+        let isNew = keptWords[word.lowercased()] != word
+        keptWords[word.lowercased()] = word
+        let words = Array(keptWords.values)
+        keptLock.unlock()
+        if isNew { saveKept(words) }
+    }
+
+    /// Whether the user kept `word` (in any capitalisation) over an
+    /// auto-correction.
+    func isKept(_ word: String) -> Bool {
+        keptLock.lock(); defer { keptLock.unlock() }
+        return keptWords[word.lowercased()] != nil
+    }
+
+    /// Kept words that extend `prefix` (case-insensitively), shortest first.
+    func keptCompletions(prefix: String) -> [String] {
+        let lower = prefix.lowercased()
+        keptLock.lock(); defer { keptLock.unlock() }
+        return keptWords.filter { $0.key != lower && $0.key.hasPrefix(lower) }
+            .map { $0.value }.sorted { ($0.count, $0) < ($1.count, $1) }
     }
 
     private func buildTreesInBackground() {
@@ -329,7 +389,7 @@ final class AkkharaCorrector {
             let latinOut = languages.map {
                 latinCorrections(word: word, language: $0, prevOne: prevOne, prevTwo: prevTwo,
                                  isStartSentence: isStartSentence, tolerance: tolerance)
-            }.reduce([], interleave)
+            }.reduce([]) { interleave($0, $1) }
             // Latin leads once the sentence is being kept in Latin.
             return TypingRules.isLatinContext(previous: [prevOne, prevTwo])
                 ? interleave(latinOut, romanOut) : interleave(romanOut, latinOut)
@@ -337,9 +397,11 @@ final class AkkharaCorrector {
     }
 
     /// Corrections of the Latin `word` in `language`, best first by the
-    /// preceding words. Auto-correction picks from these with the default
-    /// `tolerance` of at most two edits, so a silent correction never strays
-    /// far from what was typed. Empty until that language's tree is built.
+    /// preceding words. By default this is the pool auto-correction picks
+    /// from: at most two typos away (one for a word of four letters or
+    /// fewer), so a silent correction never strays far from what was typed;
+    /// the bar passes its own wider `tolerance`. Empty until that language's
+    /// tree is built.
     func latinCorrections(word: String, language: LatinLanguage, prevOne: String, prevTwo: String,
                           isStartSentence: Bool, tolerance: Int? = nil) -> [String] {
         guard let dictionary else { return [] }
@@ -347,11 +409,12 @@ final class AkkharaCorrector {
         let trees = latin[language]
         stateLock.unlock()
         guard let trees else { return [] }
-        return CorrectionRanker.rank(dictionary: dictionary, tree: trees.tree,
-                                     misspelling: word.lowercased(), lang: language.dbLang,
-                                     tolerance: tolerance ?? min(Self.tolerance(for: word), 2),
-                                     prevOne: prevOne, prevTwo: prevTwo,
-                                     isStartSentence: isStartSentence, specialCases: trees.specialCases)
+        return LatinRanker.corrections(dictionary: dictionary, tree: trees.tree, misspelling: word.lowercased(),
+                                       lang: language.dbLang,
+                                       tolerance: tolerance ?? min(Self.tolerance(for: word), 2),
+                                       maxTypos: tolerance == nil ? (word.unicodeScalars.count <= 4 ? 1 : 2) : nil,
+                                       prevOne: prevOne, prevTwo: prevTwo,
+                                       isStartSentence: isStartSentence, specialCases: trees.specialCases)
     }
 
     /// The word in `language` to replace the real word `word` with, when the
@@ -395,12 +458,13 @@ final class AkkharaCorrector {
         return KhmerAutocorrect.decide(analysis).map { ($0.span, $0.correction) }
     }
 
-    /// Whether `candidate` is safe to silently auto-commit for the composing
-    /// roman word `word` (the "Space → ខ្មែរ" mode): true for a user-defined
-    /// custom mapping (the user wrote it themselves), or RomanRanker's top
-    /// candidate when it's an exact spelling match that clearly beats every
-    /// alternative (RomanRanker.isSafeAutoCommit). Fuzzy, prefix and model
-    /// suggestions are never committed silently.
+    /// Whether `candidate` is safe to silently auto-correct the composing
+    /// roman word `word` to: true for a user-defined custom mapping (the user
+    /// wrote it themselves), or RomanRanker's top candidate when it's an
+    /// exact spelling match that clearly beats every alternative
+    /// (RomanRanker.isSafeAutoCommit). Fuzzy, prefix and model suggestions
+    /// are never committed silently, and neither is a very common word of an
+    /// enabled Latin language (ban, mean) unless the words before it are Khmer.
     func isSafeToAutoCommit(candidate: String, word: String, prevOne: String, prevTwo: String,
                             isStartSentence: Bool) -> Bool {
         let lower = word.lowercased()
@@ -409,6 +473,12 @@ final class AkkharaCorrector {
         stateLock.unlock()
         guard let trees, let dictionary else { return false }
         if let custom = trees.customRoman[lower] { return custom == candidate }
+        let khmerContext = [prevOne, prevTwo].contains { $0.first.map(CorrectionRanker.isKhmer) ?? false }
+        if !khmerContext, SharedStore.latinLanguages.contains(where: {
+            (dictionary.counts(for: [lower], gram: 1, lang: $0.dbLang)[lower] ?? 0) >= TypingRules.commonEnglishCount
+        }) {
+            return false
+        }
         let ranked = rankRoman(lower, trees: trees, dictionary: dictionary,
                                prevOne: prevOne, prevTwo: prevTwo,
                                isStartSentence: isStartSentence, limit: nil)
@@ -416,10 +486,10 @@ final class AkkharaCorrector {
     }
 
     /// Whether `word` could be roman Khmer rather than English: a spelling the
-    /// dictionary or the user's mappings know. While the trees are still
-    /// building, only the stored spellings and the user's mappings are
-    /// checked (not the generated ones). Always no when roman suggestions
-    /// are off.
+    /// dictionary, the spelling model or the user's mappings know. While the
+    /// trees are still building, only the stored spellings and the user's
+    /// mappings are checked (not the generated ones). Always no when roman
+    /// suggestions are off.
     func mayBeRoman(_ word: String) -> Bool {
         guard SharedStore.romanCorrectionEnabled else { return false }
         let lower = word.lowercased()
@@ -430,7 +500,7 @@ final class AkkharaCorrector {
             return SharedStore.customMappings.contains { $0.roman.lowercased() == lower }
                 || dictionary?.hasRomanSpelling(lower) ?? true
         }
-        return trees.customRoman[lower] != nil || !trees.romanRanker.words(spelledBy: lower).isEmpty
+        return trees.customRoman[lower] != nil || trees.romanRanker.isSpelling(lower)
     }
 
     /// The enabled Latin language the words before the composing one are
@@ -527,4 +597,5 @@ final class AkkharaCorrector {
         }
         return output
     }
+
 }

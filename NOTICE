@@ -37,8 +37,11 @@ Modifications made in this fork
   (AkkharaKit/RomanRanker.swift): exact, fuzzy and prefix matches over
   every romanisation in the database, scored by n-gram context. Upstream
   ranks them with its Roman2Khmer CoreML model, which Akkhara keeps only
-  to fill slots the dictionary leaves empty; "Space converts to Khmer"
-  commits only a clearly dominant exact match (or a custom mapping). The
+  to fill slots the dictionary leaves empty. Auto-Correction converts a
+  roman word to Khmer on space only for a clearly dominant exact match
+  (or a custom mapping), never for a very common English word outside a
+  Khmer sentence; upstream's separate "space converts to Khmer" toggle is
+  gone. The
   head-to-head is ml/roman2khmer/comparison/compare_ranker.py.
 - Khmer words are no longer separated by a zero-width space. Upstream
   inserted one before each predicted word; Akkhara inserts nothing, still
@@ -51,6 +54,14 @@ Modifications made in this fork
   on-device and blended into the n-gram ranking. Upstream's rankings are
   fixed. Khmer sentence openers are also predicted at the start of a
   sentence, where upstream showed nothing.
+- English and French corrections are ranked as a noisy channel
+  (AkkharaKit/LatinRanker.swift): each typo makes a word 50x less
+  likely, swapped neighbouring letters count as one typo, a word of the
+  typed length is preferred (each character longer or shorter halves its
+  score), a missing or wrong accent costs a fraction of a typo, and
+  n-gram context is normalised by its own count. Upstream weighted one
+  and two edits almost alike. Words the user keeps over an
+  auto-correction are remembered on-device and not corrected again.
 - The English n-gram counts were rebuilt from conversational text with
   tools/latin_ngrams/build.py, replacing upstream's news-based counts:
   - OpenSubtitles2018 English (OPUS, https://opus.nlpl.eu/OpenSubtitles):
@@ -74,3 +85,11 @@ Modifications made in this fork
 The rest of the suggestion engine -- the Khmer n-gram database, word
 segmentation, BK-tree fuzzy correction, and the Roman2Khmer model -- is
 upstream's work.
+
+Third-party data
+----------------
+
+AkkharaKit/emoji.tsv and AkkharaKit/emoji-keywords.tsv are generated from
+Unicode's emoji-test.txt and the Unicode CLDR English and Khmer emoji
+annotations. Copyright (C) Unicode, Inc. Used under the Unicode License v3
+(https://www.unicode.org/license.txt).

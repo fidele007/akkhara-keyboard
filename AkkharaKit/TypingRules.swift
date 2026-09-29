@@ -70,10 +70,10 @@ enum TypingRules {
     /// Whether the words before the cursor (up to two, within the sentence)
     /// are written in Latin letters, so the user is keeping this sentence in
     /// Latin script: space then stops converting roman words to Khmer. Words
-    /// without letters (numbers) don't count either way; any Khmer script, or
-    /// no words at all, means no.
+    /// without letters (numbers) and the n-gram tables' sentence-start token
+    /// don't count either way; any Khmer script, or no words at all, means no.
     static func isLatinContext(previous words: [String]) -> Bool {
-        let words = words.filter { $0.contains(where: \.isLetter) }
+        let words = words.filter { $0 != sentenceStart && $0.contains(where: \.isLetter) }
         return !words.isEmpty && !words.contains { word in
             word.unicodeScalars.contains { (0x1780...0x17FF).contains($0.value) || (0x19E0...0x19FF).contains($0.value) }
         }
@@ -110,10 +110,17 @@ enum TypingRules {
             let fits = words.allSatisfy { word in
                 let n = count(word, language)
                 total += n
-                return n >= 100 && (n >= 2000 || !isRomanSpelling(word))
+                return n >= 100 && (n >= commonEnglishCount || !isRomanSpelling(word))
             }
             if fits, total > best?.total ?? -1 { best = (language, total) }
         }
         return best?.language
     }
+
+    /// A Latin-language word used at least this often reads as that language
+    /// even when it is also a roman spelling (you, do, ban).
+    static let commonEnglishCount = 2000
+
+    /// Sentence-start token in the n-gram tables.
+    static let sentenceStart = "<s>"
 }

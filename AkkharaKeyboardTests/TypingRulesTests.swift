@@ -77,5 +77,8 @@ final class TypingRulesTests: XCTestCase {
         XCTAssertFalse(TypingRules.isLatinContext(previous: ["", "5"]))
         XCTAssertFalse(TypingRules.isLatinContext(previous: ["ខ្ញុំ", "tov"]))
         XCTAssertTrue(TypingRules.isLatinContext(previous: ["café", "ok"]))
+        // The n-gram sentence-start token is not a Latin word.
+        XCTAssertFalse(TypingRules.isLatinContext(previous: ["<s>", "<s>"]))
+        XCTAssertTrue(TypingRules.isLatinContext(previous: ["<s>", "Hi"]))
     }
 }

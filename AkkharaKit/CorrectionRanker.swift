@@ -12,7 +12,8 @@ import Foundation
 
 enum CorrectionRanker {
 
-    /// Up to 10 corrections of `misspelling` from `tree`, best first.
+    /// Up to 10 Khmer corrections of `misspelling` from `tree`, best first.
+    /// Latin languages are ranked by LatinRanker.
     static func rank(dictionary: AkkharaDictionary, tree: BKTree,
                      misspelling: String, lang: Int32, tolerance: Int,
                      prevOne: String, prevTwo: String, isStartSentence: Bool,
@@ -20,31 +21,20 @@ enum CorrectionRanker {
         let tokenOne = tokenize(prevOne, lang: lang)
         let tokenTwo = tokenize(prevTwo, lang: lang)
         let triContextKey = "\(tokenOne) \(tokenTwo)"
-        let isLatin = lang != AkkharaDictionary.langKhmer
-        let foldedMisspelling = LatinText.fold(misspelling)
 
         // Gather fuzzy candidates and every key we need counts for.
         var candidates: [(word: String, distance: Int)] = []
         var keys: Set<String> = ["<s>", triContextKey, tokenTwo]
-        var found = tree.search(Array(misspelling.unicodeScalars), tolerance: tolerance)
-            .map { (word: $0.word.lowercased(), distance: $0.distance) }
-        // Latin swapped letters (thsi → this, ot → to) are one slip, not the
-        // two edits the tree counts. Added here rather than in Levenshtein,
-        // which the Khmer trees share and whose BK-tree needs a true metric.
-        let swaps = isLatin ? adjacentSwaps(of: misspelling) : []
-        found.removeAll { swaps.contains($0.word) }
-        found += swaps.map { ($0, 1) }
-        for candidate in found {
-            candidates.append(candidate)
-            keys.insert(candidate.word)
-            keys.insert("\(tokenTwo) \(candidate.word)")
-            keys.insert("\(tokenOne) \(tokenTwo) \(candidate.word)")
+        for result in tree.search(Array(misspelling.unicodeScalars), tolerance: tolerance) {
+            let word = result.word.lowercased()
+            candidates.append((word, result.distance))
+            keys.insert(word)
+            keys.insert("\(tokenTwo) \(word)")
+            keys.insert("\(tokenOne) \(tokenTwo) \(word)")
         }
         guard !candidates.isEmpty else { return [] }
 
         let counts = dictionary.counts(for: Array(keys), lang: lang)
-        // Swaps aren't checked against the dictionary until now.
-        candidates.removeAll { swaps.contains($0.word) && counts[$0.word] == nil }
         let triContext = counts[triContextKey] ?? 0
         let biContext = counts[tokenTwo] ?? 0
         let uniContext = counts["<s>"] ?? 0
@@ -53,18 +43,11 @@ enum CorrectionRanker {
         for candidate in candidates {
             let word = candidate.word
             let distance = candidate.distance
-            // Only accents differ (etait → était, ca → ça): no slip at all.
-            let accentsOnly = isLatin && LatinText.fold(word) == foldedMisspelling
-            // Latin: each edit is ~10× less likely, so "thsi" is "this" (one
-            // swap) though "the" (two edits) is 6× commoner. Khmer keeps a flat
-            // weight: a subscript consonant alone is two scalar edits.
-            let weight: Double = accentsOnly ? 1.0 : isLatin
-                ? [1.0, 0.95, 0.1, 0.01][min(distance, 3)]
-                : (distance < 1 ? 1.0 : (distance <= 2 ? 0.95 : (distance <= 3 ? 0.6 : 0.5)))
+            // A flat weight: a Khmer subscript consonant alone is two scalar edits.
+            let weight: Double = distance < 1 ? 1.0 : (distance <= 2 ? 0.95 : (distance <= 3 ? 0.6 : 0.5))
 
             var score = 0.0
-            // A dropped apostrophe (dont, im) is as good as an exact match.
-            if distance == 0 || (word.contains("'") && word.replacingOccurrences(of: "'", with: "") == misspelling) {
+            if distance == 0 {
                 score = 1.0
             } else if let c = counts["\(tokenOne) \(tokenTwo) \(word)"], triContext > 0 {
                 score = weight * Double(c) / Double(triContext)
@@ -73,17 +56,7 @@ enum CorrectionRanker {
             } else if let c = counts[word], uniContext > 0 {
                 score = 0.4 * 0.4 * weight * Double(c) / Double(uniContext)
             }
-            // A band above every real slip, ordered by context, so the usual
-            // spelling beats rarer accent variants (était over ètait).
-            if accentsOnly && score < 1.0 { score = 0.9 + 0.09 * score }
-
-            var keyword = word
-            if let special = specialCases[word], !special.isEmpty {
-                keyword = special
-            } else if isLatin && isStartSentence {
-                keyword = word.prefix(1).uppercased() + word.dropFirst()
-            }
-            scored.append((keyword, score))
+            scored.append((specialCases[word].flatMap { $0.isEmpty ? nil : $0 } ?? word, score))
         }
 
         scored.sort { $0.score > $1.score }

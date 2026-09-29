@@ -37,8 +37,8 @@ final class SuggestionBarView: UIView {
     /// subviews (plus an Auto Layout pass) when a keystroke produced the same
     /// candidates as the last one.
     private var displayedSuggestions: [String]?
-    /// The candidate the space key would auto-commit (pinyin-style mode);
-    /// rendered tinted + underlined so the user knows what space will insert.
+    /// The auto-correction the space key would apply; rendered tinted +
+    /// underlined so the user knows what space will insert.
     private var displayedHighlight: String?
     /// The typed word, shown in quotes beside its auto-correction.
     private var displayedQuote: String?
@@ -90,11 +90,6 @@ final class SuggestionBarView: UIView {
         ])
     }
 
-    /// The candidates currently on screen (empty while the settings strip is
-    /// shown). Read by the controller for the space-commits-Khmer mode, so a
-    /// space press converts exactly what the user sees.
-    var currentSuggestions: [String] { pasteOffer == nil ? displayedSuggestions ?? [] : [] }
-
     /// What was copied, for the paste chip's title.
     enum PasteOffer { case text, link }
 
@@ -113,7 +108,7 @@ final class SuggestionBarView: UIView {
 
     /// Replace the displayed candidates. Typing closes the settings strip
     /// (mirrors the Android smartbar's setTyping behaviour). `highlighted`
-    /// marks the candidate the space key would auto-commit; `quoted` is drawn
+    /// marks the auto-correction the space key would apply; `quoted` is drawn
     /// in quotes, the way iOS shows the typed word it is about to correct.
     func setSuggestions(_ suggestions: [String], highlighting highlighted: String? = nil,
                         quoting quoted: String? = nil) {
@@ -195,10 +190,6 @@ final class SuggestionBarView: UIView {
         stack.addArrangedSubview(makeSeparator())
         stack.addArrangedSubview(makeSettingChip(SharedStore.localized("Roman → ខ្មែរ"), isOn: SharedStore.romanCorrectionEnabled) {
             SharedStore.romanCorrectionEnabled.toggle()
-        })
-        stack.addArrangedSubview(makeSeparator())
-        stack.addArrangedSubview(makeSettingChip(SharedStore.localized("Space → ខ្មែរ"), isOn: SharedStore.romanAutoCommitEnabled) {
-            SharedStore.romanAutoCommitEnabled.toggle()
         })
         stack.addArrangedSubview(makeSeparator())
         // One chip per Latin language; turning one on adds it after the others.

@@ -218,6 +218,13 @@ final class KeyButton: UIView {
                 // panel isn't laid over the keys under an active touch.
                 didCommitOnDown = true
                 delegate?.keyButton(self, didTap: key)
+                if !key.alternates.isEmpty {
+                    // Accented letters: the letter is already typed, so
+                    // holding opens the popup and a pick replaces it.
+                    longPressTimer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: false) { [weak self] _ in
+                        self?.showAlternates()
+                    }
+                }
             }
         }
     }
@@ -289,8 +296,9 @@ final class KeyButton: UIView {
         return nil
     }
 
-    /// Show the hold-to-reveal popup, pre-selecting the sub-label so releasing
-    /// without moving types exactly what holding the key always did.
+    /// Show the hold-to-reveal popup, pre-selecting the sub-label (or, on a
+    /// letter, the letter itself) so releasing without moving types exactly
+    /// what holding the key always did.
     private func showAlternates() {
         guard alternatesPopup == nil, let container = superview else { return }
         let items = KeyAlternates.items(for: key)
@@ -401,7 +409,12 @@ final class KeyButton: UIView {
             // A touch that wandered off the popup commits nothing: better to
             // type no character than the wrong one.
             let choice = popup.selectedItem
+            // A letter popup opens over the letter typed on touch-down: keep
+            // it if chosen again, otherwise take it back out first.
+            let typed = didCommitOnDown ? pendingInsertion : nil
             finishTouch(deliverTap: false)
+            guard choice != typed else { return }
+            if let typed { delegate?.keyButton(self, didRetract: typed) }
             if let choice { delegate?.keyButton(self, didSelect: choice) }
             return
         }

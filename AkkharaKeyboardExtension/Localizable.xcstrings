@@ -45,17 +45,6 @@
         }
       }
     },
-    "Space → ខ្មែរ": {
-      "extractionState": "manual",
-      "localizations": {
-        "km": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ដកឃ្លា → ខ្មែរ"
-          }
-        }
-      }
-    },
     "Auto-Correct": {
       "extractionState": "manual",
       "localizations": {

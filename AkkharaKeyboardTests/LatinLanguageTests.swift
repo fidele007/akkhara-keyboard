@@ -66,4 +66,13 @@ final class LatinLanguageTests: XCTestCase {
         XCTAssertEqual(d("dèjà", "déjà"), 1)
         XCTAssertEqual(d("ca", "ça"), d("ça", "ca"))
     }
+
+    /// Accents are the held alternates of their base keys, so accented words
+    /// swipe over the plain letters (était as e-t-a-i-t).
+    func testAccentedWordsSwipeOverTheirBaseKeys() {
+        let lexicon = SwipeLexicon(grid: KeyboardLayouts.grid(language: .english, page: .normal))
+        XCTAssertEqual(lexicon.keySequence(of: "était"), lexicon.keySequence(of: "etait"))
+        XCTAssertEqual(lexicon.keySequence(of: "ça"), lexicon.keySequence(of: "ca"))
+        XCTAssertNotNil(lexicon.keySequence(of: "œuvre"))
+    }
 }

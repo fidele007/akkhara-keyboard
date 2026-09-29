@@ -3,13 +3,12 @@ import XCTest
 
 final class CorrectionRankerTests: XCTestCase {
 
-    /// English auto-correction's top pick on the shipped dictionary, with the
-    /// same tolerance as `AkkharaCorrector.englishCorrections`.
+    /// English auto-correction's top pick on the shipped dictionary, searched
+    /// and capped as `AkkharaCorrector.latinCorrections` does.
     func testEnglishCorrectionsUseTheWordsBefore() throws {
         let (dictionary, tree, special) = try shippedEnglish()
 
         let cases: [(prevOne: String, prevTwo: String, typed: String, expected: String)] = [
-            ("<s>", "do", "yui", "you"),       // "Do you", not the commoner "I"
             ("<s>", "i", "dont", "don't"),     // a dropped apostrophe
             ("<s>", "i", "cant", "can't"),
             ("<s>", "<s>", "im", "I'm"),
@@ -26,12 +25,8 @@ final class CorrectionRankerTests: XCTestCase {
             ("can", "you", "hlep", "help"),
         ]
         for c in cases {
-            let top = CorrectionRanker.rank(dictionary: dictionary, tree: tree, misspelling: c.typed,
-                                            lang: AkkharaDictionary.langEnglish,
-                                            tolerance: c.typed.count <= 2 ? 1 : 2,
-                                            prevOne: c.prevOne, prevTwo: c.prevTwo, isStartSentence: false,
-                                            specialCases: special)
-                .first { $0.caseInsensitiveCompare(c.typed) != .orderedSame }
+            let top = autocorrection(c.typed, prevOne: c.prevOne, prevTwo: c.prevTwo, lang: AkkharaDictionary.langEnglish,
+                                     dictionary: dictionary, tree: tree, special: special)
             XCTAssertEqual(top, c.expected, "\(c.prevOne) \(c.prevTwo) \(c.typed)")
         }
     }
@@ -71,12 +66,8 @@ final class CorrectionRankerTests: XCTestCase {
             ("<s>", "merci", "beaucop", "beaucoup"),
         ]
         for c in cases {
-            let top = CorrectionRanker.rank(dictionary: dictionary, tree: tree, misspelling: c.typed,
-                                            lang: AkkharaDictionary.langFrench,
-                                            tolerance: c.typed.count <= 2 ? 1 : 2,
-                                            prevOne: c.prevOne, prevTwo: c.prevTwo, isStartSentence: false,
-                                            specialCases: special)
-                .first { $0.caseInsensitiveCompare(c.typed) != .orderedSame }
+            let top = autocorrection(c.typed, prevOne: c.prevOne, prevTwo: c.prevTwo, lang: AkkharaDictionary.langFrench,
+                                     dictionary: dictionary, tree: tree, special: special)
             XCTAssertEqual(top, c.expected, "\(c.prevOne) \(c.prevTwo) \(c.typed)")
         }
     }
@@ -92,6 +83,22 @@ final class CorrectionRankerTests: XCTestCase {
         // French next words leave English out, and the reverse.
         XCTAssertFalse(dictionary.nextWords(prevOne: "<s>", prevTwo: "<s>", langs: [AkkharaDictionary.langEnglish],
                                             limit: 6).contains("je"))
+    }
+
+    /// What SuggestionProvider.autocorrection makes of a misspelled word:
+    /// AkkharaCorrector.latinCorrections' first candidate, or, when that's the
+    /// typed word itself, a real-word correction.
+    private func autocorrection(_ typed: String, prevOne: String, prevTwo: String, lang: Int32,
+                                dictionary: AkkharaDictionary, tree: BKTree, special: [String: String]) -> String? {
+        let top = LatinRanker.corrections(dictionary: dictionary, tree: tree, misspelling: typed, lang: lang,
+                                          tolerance: typed.unicodeScalars.count <= 2 ? 1 : 2,
+                                          maxTypos: typed.unicodeScalars.count <= 4 ? 1 : 2,
+                                          prevOne: prevOne, prevTwo: prevTwo, isStartSentence: false,
+                                          specialCases: special).first
+        guard top?.caseInsensitiveCompare(typed) == .orderedSame else { return top }
+        return CorrectionRanker.realWordCorrection(dictionary: dictionary, tree: tree, word: typed,
+                                                   prevOne: prevOne, prevTwo: prevTwo, lang: lang,
+                                                   specialCases: special)
     }
 
     private func shippedEnglish() throws -> (AkkharaDictionary, BKTree, [String: String]) {

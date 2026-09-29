@@ -8,8 +8,10 @@ changes, change the port to match; the Swift tests (CorrectionRankerTests)
 remain the authority.
 
   typos        typo_cases[_fr].tsv: is the auto-correction the expected word?
-               Port of CorrectionRanker.rank + Levenshtein.distance, as used
-               by SuggestionProvider.autocorrection.
+               Port of LatinRanker.corrections + Levenshtein.typoDistance and
+               CorrectionRanker.realWordCorrection, as used by
+               SuggestionProvider.autocorrection for a word the spell checker
+               rejects.
   next words   next_word_cases[_fr].tsv: is an expected word among the bar's first
                3 predictions after two context words? Port of
                AkkharaDictionary.nextWords (trigram tier, then bigram tier,
@@ -99,36 +101,94 @@ class Model:
         return [(k[len(prefix):], c) for k, c in rows]
 
 
+# LatinRanker's constants.
+WEIGHT_PER_TYPO = 0.02
+WEIGHT_PER_LENGTH_CHANGE = 0.5
+BACKOFF = 0.4
+ACCENT_BAND = 0.9
+VARIANT_LEAD = 2.0
+REAL_WORD_MIN_COUNT = 50
+
+
+def typo_distance(typed, word):
+    """Levenshtein.typoDistance: `distance`, with swapped neighbours one typo."""
+    if typed == word:
+        return 0
+    rows = [[0] * (len(word) + 1) for _ in range(len(typed) + 1)]
+    for i in range(len(typed) + 1):
+        rows[i][0] = i
+    for j in range(len(word) + 1):
+        rows[0][j] = j
+    for i in range(1, len(typed) + 1):
+        for j in range(1, len(word) + 1):
+            a, b = typed[i - 1], word[j - 1]
+            sub = 0 if a == b else 1 if b in NEIGHBOURS.get(a, ()) else 2
+            best = min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + sub)
+            if i > 1 and j > 1 and a == word[j - 2] and typed[i - 2] == b and a != typed[i - 2]:
+                best = min(best, rows[i - 2][j - 2] + 1)
+            rows[i][j] = best
+    return rows[-1][-1]
+
+
+def plain(word):
+    """LatinRanker.plain: without accents, case or apostrophes."""
+    return fold(word).replace("'", "")
+
+
+def probability(model, word, one, two):
+    """LatinRanker.probability: stupid backoff, each tier over its own context."""
+    if (c := model.count(f"{one} {two} {word}")) and (ctx := model.count(f"{one} {two}")):
+        return c / ctx
+    if (c := model.count(f"{two} {word}")) and (ctx := model.count(two)):
+        return BACKOFF * c / ctx
+    if (c := model.count(word)) and (total := model.count("<s>")):
+        return BACKOFF * BACKOFF * c / total
+    return 0.0
+
+
 def top_correction(model, one, two, typed):
-    """The keyboard's auto-correction of `typed` after `one two`, or None."""
+    """The keyboard's auto-correction of the misspelled `typed` after `one two`,
+    or None: LatinRanker.corrections' first candidate (the tree search within
+    `tolerance`, plus swapped letters, capped at 1 typo up to four letters,
+    else 2), or, when that's `typed` itself, the real-word correction."""
     tolerance = min(1 if len(typed) <= 2 else 2 if len(typed) <= 4 else 3, 2)
-    candidates = {w: d for w in model.unigrams
-                  if abs(len(w) - len(typed)) <= tolerance and (d := distance(w, typed)) <= tolerance}
-    for swap in adjacent_swaps(typed):
-        if swap in model.unigrams:
-            candidates[swap] = 1
-    tri_context, bi_context, uni_context = model.count(f"{one} {two}"), model.count(two), model.count("<s>")
+    max_typos = 1 if len(typed) <= 4 else 2
+    words = {w for w in model.unigrams
+             if abs(len(w) - len(typed)) <= tolerance and distance(w, typed) <= tolerance}
+    words |= {w for w in adjacent_swaps(typed) if w in model.unigrams}
+    typed_p = probability(model, typed, one, two) if typed in words else None
     scored = []
-    for word, d in candidates.items():
-        weight = [1.0, 0.95, 0.1, 0.01][min(d, 3)]
-        if fold(word) == fold(typed):
-            weight = 1.0
-        if d == 0 or ("'" in word and word.replace("'", "") == typed):
-            score = 1.0
-        elif tri_context and (c := model.count(f"{one} {two} {word}")):
-            score = weight * c / tri_context
-        elif bi_context and (c := model.count(f"{two} {word}")):
-            score = 0.4 * weight * c / bi_context
-        elif uni_context and (c := model.count(word)):
-            score = 0.16 * weight * c / uni_context
+    for word in words:
+        p = probability(model, word, one, two)
+        if word == typed:
+            score, typos = 1 + p, 0
+        elif plain(word) == plain(typed):
+            leads = typed_p is None or p >= VARIANT_LEAD * typed_p
+            score, typos = (1 + p if leads else ACCENT_BAND + (1 - ACCENT_BAND) * 0.99 * p), 0
         else:
-            score = 0.0
-        # Only accents differ (etait, ca): a top band, ordered by context.
-        if score < 1.0 and fold(word) == fold(typed):
-            score = 0.9 + 0.09 * score
-        scored.append((score, model.unigrams[word] or word))
-    scored.sort(key=lambda s: -s[0])
-    return next((w for _, w in scored if w.lower() != typed.lower()), None)
+            typos = typo_distance(typed, word)
+            score = WEIGHT_PER_TYPO ** typos * WEIGHT_PER_LENGTH_CHANGE ** abs(len(word) - len(typed)) * p
+        if typos <= max_typos:
+            scored.append((score, word))
+    # Ties alphabetical, as LatinRanker sorts them.
+    scored.sort(key=lambda s: (-s[0], s[1]))
+    if not scored:
+        return None
+    top = scored[0][1]
+    if top == typed:
+        return real_word_correction(model, one, two, typed)
+    return model.unigrams[top] or top
+
+
+def real_word_correction(model, one, two, word):
+    """CorrectionRanker.realWordCorrection: a one-slip word the context
+    strongly predicts, when `word` never follows `one two`."""
+    if model.count(f"{two} {word}") or model.count(f"{one} {two} {word}"):
+        return None
+    alternatives = {w for w in model.unigrams if w != word and distance(w, word) <= 1} | \
+        ({w for w in adjacent_swaps(word) if w in model.unigrams} - {word})
+    best = max(((model.count(f"{one} {two} {w}") or 0, w) for w in alternatives), default=(0, None))
+    return (model.unigrams[best[1]] or best[1]) if best[0] >= REAL_WORD_MIN_COUNT else None
 
 
 def top_next_words(model, one, two, limit=BAR_SLOTS):

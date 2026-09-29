@@ -1,0 +1,144 @@
+//
+//  LatinRanker.swift
+//  AkkharaKit
+//
+//  Ranks English and French spelling corrections as a noisy channel: how likely each
+//  dictionary word is after the previous two words, times how likely the
+//  typos that turn it into what was typed are. The context estimate is
+//  stupid backoff over the bundled bi-/tri-gram counts, each normalised by
+//  its own context's count; the typo estimate drops steeply per typo, so a
+//  word one typo away beats a far more common word two typos away
+//  ("sfill" → still, not will). Among equally close words, one the typed
+//  word's length is preferred. A word that differs only in its accents
+//  (etait → était, ca → ça) ranks above every real typo.
+//
+
+import Foundation
+
+enum LatinRanker {
+
+    struct Candidate: Equatable {
+        let word: String
+        let score: Double
+        /// Typos between the typed word and this one (Levenshtein.typoDistance).
+        let typos: Int
+    }
+
+    /// Channel weight per typo: each extra typo makes a word 50× less likely.
+    static let weightPerTypo = 0.02
+    /// Channel weight per character the word is longer or shorter than
+    /// what was typed. Mild: over ~550 synthetic typos of common words,
+    /// 0.5 fixed wrong-key and swapped-letter typos more often and cost
+    /// few missing-letter ones; 0.25 and below lost more than they won.
+    static let weightPerLengthChange = 0.5
+    /// Floor of an accent- or apostrophe-only match's score. Every typo
+    /// scores under `weightPerTypo` (0.02), and the typed word itself over 1.
+    static let accentBand = 0.9
+    /// How much likelier such a variant must be than the typed word, when
+    /// that's a word too, to lead it: ça over ca, don't over dont. Low,
+    /// because only words the spell checker rejects are auto-corrected, so
+    /// real pairs (la / là, ou / où) never get this far.
+    static let variantLead = 2.0
+
+    /// `word` without accents, case or apostrophes: what's left of it typed
+    /// without the long-press or the symbols page.
+    static func plain(_ word: String) -> String {
+        LatinText.fold(word).replacingOccurrences(of: "'", with: "")
+    }
+    /// Stupid-backoff discount per dropped context word.
+    static let backoff = 0.4
+    /// Sentence-start token in the n-gram tables. Its unigram count is the
+    /// unigram total.
+    static let sentenceStart = "<s>"
+
+    /// The n-gram keys `rank` needs counts for, given the candidate `words`
+    /// and the context tokens (`prevTwo` the nearer one).
+    static func keys(for words: [String], prevOne: String, prevTwo: String) -> [String] {
+        var keys = [sentenceStart, prevTwo, "\(prevOne) \(prevTwo)"]
+        for word in words {
+            keys += [word, "\(prevTwo) \(word)", "\(prevOne) \(prevTwo) \(word)"]
+        }
+        return keys
+    }
+
+    /// `words` (lowercased dictionary words near the lowercased `typed`),
+    /// best first. `counts` holds the stored counts of `keys(for:...)`.
+    /// The typed word itself, when it's a dictionary word, always leads.
+    static func rank(_ typed: String, words: [String], prevOne: String, prevTwo: String,
+                     counts: [String: Int]) -> [Candidate] {
+        let typedScalars = Array(typed.unicodeScalars)
+        let plainTyped = plain(typed)
+        let typedProbability = words.contains(typed)
+            ? probability(of: typed, prevOne: prevOne, prevTwo: prevTwo, counts: counts) : nil
+        return words.map { word -> Candidate in
+            let probability = self.probability(of: word, prevOne: prevOne, prevTwo: prevTwo, counts: counts)
+            if word == typed { return Candidate(word: word, score: 1 + probability, typos: 0) }
+            // Only accents or an apostrophe differ (etait → était, ca → ça,
+            // dont → don't): no typo at all. Above every typo, and above the
+            // typed word too when that's a far rarer spelling the corpus
+            // happens to hold (ca, dont), ordered by context.
+            if plain(word) == plainTyped {
+                let leads = typedProbability.map { probability >= variantLead * $0 } ?? true
+                let score = leads ? 1 + probability : accentBand + (1 - accentBand) * 0.99 * probability
+                return Candidate(word: word, score: score, typos: 0)
+            }
+            let typos = Levenshtein.typoDistance(typedScalars, Array(word.unicodeScalars))
+            let lengthChange = abs(word.unicodeScalars.count - typedScalars.count)
+            let score = pow(weightPerTypo, Double(typos)) * pow(weightPerLengthChange, Double(lengthChange)) * probability
+            return Candidate(word: word, score: score, typos: typos)
+        }
+        // Ties alphabetical, so the order is deterministic.
+        .sorted { ($0.score, $1.word) > ($1.score, $0.word) }
+    }
+
+    /// P(word | prevOne prevTwo), by stupid backoff: the trigram's share of
+    /// its context, else the bigram's (discounted), else the unigram's
+    /// (discounted twice).
+    static func probability(of word: String, prevOne: String, prevTwo: String,
+                            counts: [String: Int]) -> Double {
+        if let count = counts["\(prevOne) \(prevTwo) \(word)"],
+           let context = counts["\(prevOne) \(prevTwo)"], context > 0 {
+            return Double(count) / Double(context)
+        }
+        if let count = counts["\(prevTwo) \(word)"], let context = counts[prevTwo], context > 0 {
+            return backoff * Double(count) / Double(context)
+        }
+        guard let count = counts[word], let total = counts[sentenceStart], total > 0 else { return 0 }
+        return backoff * backoff * Double(count) / Double(total)
+    }
+
+    /// Words of the Latin language `lang` near the lowercased `misspelling`
+    /// (within the tree's `tolerance`, and at most `maxTypos` typos when
+    /// given), best first, in the dictionary's capitalisation or capitalised
+    /// at a sentence start. At most 10.
+    static func corrections(dictionary: AkkharaDictionary, tree: BKTree, misspelling: String,
+                            lang: Int32, tolerance: Int, maxTypos: Int? = nil,
+                            prevOne: String, prevTwo: String, isStartSentence: Bool,
+                            specialCases: [String: String]) -> [String] {
+        // The Latin tables are lowercase ("i am", not "I am").
+        let one = CorrectionRanker.tokenize(prevOne, lang: lang).lowercased()
+        let two = CorrectionRanker.tokenize(prevTwo, lang: lang).lowercased()
+        // Swapped letters are one typo, but the tree counts them as two
+        // edits, so short words (ot → to) need them added to its results.
+        let swaps = CorrectionRanker.adjacentSwaps(of: misspelling)
+        var words = Array(Set(tree.search(Array(misspelling.unicodeScalars), tolerance: tolerance)
+            .map { $0.word.lowercased() }).union(swaps))
+        let counts = dictionary.counts(for: keys(for: words, prevOne: one, prevTwo: two), lang: lang)
+        words.removeAll { swaps.contains($0) && counts[$0] == nil }
+        guard !words.isEmpty else { return [] }
+        var seen = Set<String>()
+        var output: [String] = []
+        for candidate in rank(misspelling, words: words, prevOne: one, prevTwo: two, counts: counts)
+        where maxTypos.map({ candidate.typos <= $0 }) ?? true {
+            var keyword = candidate.word
+            if let special = specialCases[keyword], !special.isEmpty {
+                keyword = special
+            } else if isStartSentence {
+                keyword = keyword.prefix(1).uppercased() + keyword.dropFirst()
+            }
+            if seen.insert(keyword.lowercased()).inserted { output.append(keyword) }
+            if output.count >= 10 { break }
+        }
+        return output
+    }
+}

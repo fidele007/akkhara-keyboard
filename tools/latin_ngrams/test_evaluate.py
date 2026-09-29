@@ -33,13 +33,14 @@ class EvaluateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = make_db(tmp, [
                 ("<s>", 1000, 1, ""), ("<s> <s>", 100, 2, ""),
-                ("i", 300, 1, "I"), ("you", 200, 1, ""), ("do", 50, 1, ""),
-                ("<s> do", 40, 2, ""), ("<s> do you", 30, 3, ""), ("<s> do i", 5, 3, ""),
+                ("yo", 1000, 1, ""), ("you", 200, 1, ""), ("do", 50, 1, ""),
+                ("<s> do", 40, 2, ""), ("<s> do you", 30, 3, ""),
             ])
             model = ev.Model(path)
-            self.assertEqual(ev.top_correction(model, "<s>", "do", "yui"), "you")
-            # Without a known context the commoner "I" wins.
-            self.assertEqual(ev.top_correction(model, "x", "y", "yui"), "I")
+            # "yoi" is one typo from both "you" (i → u) and "yo" (a dropped i).
+            self.assertEqual(ev.top_correction(model, "<s>", "do", "yoi"), "you")
+            # Without a known context the commoner "yo" wins.
+            self.assertEqual(ev.top_correction(model, "x", "y", "yoi"), "yo")
 
     def test_an_accent_only_difference_beats_a_commoner_slip(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -126,8 +126,33 @@ enum KeyboardLayouts {
     // icon. The language switch squeezes in after 123, taken from the space bar. Letters are drawn larger than the Khmer keys' default.
 
     /// A letter key at the iOS letter size.
-    private static func l(_ label: String, w: CGFloat = 10, gap: CGFloat = 0) -> Key {
-        Key(label: label, action: .character(label), width: w, fontScale: 1.25, gapAfter: gap)
+    private static func l(_ label: String, alt: [String] = [], w: CGFloat = 10,
+                          gap: CGFloat = 0) -> Key {
+        Key(label: label, alternates: alt, action: .character(label), width: w,
+            fontScale: 1.25, gapAfter: gap)
+    }
+
+    /// The accented letters iOS offers when a letter is held, in its order.
+    static let latinAccents: [String: [String]] = [
+        "a": ["à", "á", "â", "ä", "æ", "ã", "å", "ā"],
+        "c": ["ç", "ć", "č"],
+        "e": ["é", "è", "ê", "ë", "ę", "ė", "ē"],
+        "i": ["î", "ï", "í", "ī", "į", "ì"],
+        "l": ["ł"],
+        "n": ["ñ", "ń"],
+        "o": ["ô", "ö", "ò", "ó", "œ", "ø", "ō", "õ"],
+        "s": ["ß", "ś", "š"],
+        "u": ["û", "ü", "ù", "ú", "ū"],
+        "y": ["ÿ"],
+        "z": ["ž", "ź", "ż"]
+    ]
+
+    /// `letter`'s accented forms, in the letter's case. ß has no single
+    /// capital in common use, so SHIFT drops it rather than typing "SS".
+    static func accents(for letter: String) -> [String] {
+        let accents = latinAccents[letter.lowercased()] ?? []
+        guard letter != letter.lowercased() else { return accents }
+        return accents.map { $0.uppercased() }.filter { $0.count == 1 }
     }
 
     private static func englishLetters(shifted: Bool) -> KeyboardGrid {
@@ -137,11 +162,11 @@ enum KeyboardLayouts {
         var shift = fn(shifted ? .unshift : .shift, icon: shifted ? "shift.fill" : "shift", w: 12.5)
         shift.gapAfter = 2.5
         let bottom = rows[2].enumerated().map { i, letter in
-            l(letter, gap: i == rows[2].count - 1 ? 2.5 : 0)
+            l(letter, alt: accents(for: letter), gap: i == rows[2].count - 1 ? 2.5 : 0)
         }
         return [
-            rows[0].map { l($0) },
-            rows[1].map { l($0) },
+            rows[0].map { l($0, alt: accents(for: $0)) },
+            rows[1].map { l($0, alt: accents(for: $0)) },
             [shift] + bottom + [englishDeleteKey],
             englishBottomRow(page: fn(.symbols, label: "123", w: 12.5, fontScale: 0.9))
         ]

@@ -66,19 +66,12 @@ enum SharedStore {
     }
     private static let latinLanguagesKey = "key_latin_languages"
 
-    /// Pinyin-style commit: pressing space while typing a roman word replaces
-    /// it with the top Khmer candidate instead of inserting a space
-    /// (default off — it hijacks space for ordinary English typing).
-    static var romanAutoCommitEnabled: Bool {
-        get { defaults?.object(forKey: romanAutoCommitKey) as? Bool ?? false }
-        set { defaults?.set(newValue, forKey: romanAutoCommitKey) }
-    }
-    private static let romanAutoCommitKey = "key_rm_auto_commit_mode"
-
     /// iOS-style auto-correction: space or punctuation replaces a misspelled
     /// English word with the highlighted correction, and space or ។ replaces
     /// a Khmer word the dictionary can't read with the one clear correction
-    /// one typo away (KhmerAutocorrect). Default on, as on iOS.
+    /// one typo away (KhmerAutocorrect). With Roman → Khmer on, space also
+    /// converts a roman word to its one clear Khmer spelling, like a pinyin
+    /// keyboard. Default on, as on iOS.
     static var autoCorrectionEnabled: Bool {
         get { merged(autoCorrectionKey, legacy: legacyKhmerAutoCorrectionKey) }
         set { setMerged(newValue, autoCorrectionKey, legacy: legacyKhmerAutoCorrectionKey) }
