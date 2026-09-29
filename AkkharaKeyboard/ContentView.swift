@@ -91,6 +91,10 @@ struct ContentView: View {
                         + Text("Akkhara is a fork of Khmerlang Keyboard, licensed under GPL-3.0, and uses its suggestion engine unmodified.")
                 }
             }
+            // Tapping (see TapToDismiss) or scrolling anywhere else puts the
+            // keyboard away.
+            .scrollDismissesKeyboard(.immediately)
+            .background(TapToDismiss())
             .navigationTitle("Akkhara")
         }
     }
@@ -110,4 +114,41 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
+}
+
+/// Ends editing on a tap anywhere but a text field. A SwiftUI tap gesture
+/// can't tell the field's own tap apart, so this puts a recognizer on the
+/// window that lets every tap through to its target as usual.
+private struct TapToDismiss: UIViewRepresentable {
+    private static let handler = Handler()
+
+    func makeUIView(context: Context) -> UIView { WindowHook() }
+    func updateUIView(_ view: UIView, context: Context) {}
+
+    private final class WindowHook: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard let window, !(window.gestureRecognizers ?? []).contains(where: { $0.delegate === handler })
+            else { return }
+            let tap = UITapGestureRecognizer(target: handler, action: #selector(Handler.tapped(_:)))
+            tap.cancelsTouchesInView = false
+            tap.delegate = handler
+            window.addGestureRecognizer(tap)
+        }
+    }
+
+    private final class Handler: NSObject, UIGestureRecognizerDelegate {
+        @objc func tapped(_ tap: UITapGestureRecognizer) {
+            tap.view?.endEditing(true)
+        }
+
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            var view = touch.view
+            while let current = view {
+                if current is UITextInput { return false }
+                view = current.superview
+            }
+            return true
+        }
+    }
 }
