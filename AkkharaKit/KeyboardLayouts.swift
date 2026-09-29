@@ -36,12 +36,12 @@ enum KeyboardLayouts {
             isSpecial: true, isRepeatable: true)
     }
 
-    private static var modeChangeKey: Key { fn(.modeChange, icon: "arrow.left.arrow.right", w: 12.5) }
-    private static var emojiKey: Key { fn(.emoji, icon: Key.grinningFaceIcon, w: 12.5) }
-    private static var returnKey: Key { fn(.enter, icon: "return", w: 20) }
+    private static var modeChangeKey: Key { fn(.modeChange, icon: "arrow.left.arrow.right", w: 11) }
+    private static var emojiKey: Key { fn(.emoji, icon: Key.grinningFaceIcon, w: 11) }
+    private static var returnKey: Key { fn(.enter, icon: "return", w: 18) }
 
     private static func spaceKey(_ language: KeyboardLanguage) -> Key {
-        Key(label: language.spaceLabel, action: .space, width: 32.5, fontScale: 0.7)
+        Key(label: language.spaceLabel, action: .space, width: 40, fontScale: 0.7)
     }
 
     // MARK: - Layout resolution
@@ -82,9 +82,9 @@ enum KeyboardLayouts {
             + grid[last]
             + [Key(label: "", action: .backspace, width: side, icon: "delete.left",
                    isSpecial: true, isRepeatable: true)]
-        grid.append([fn(.symbols, label: "១២៣", w: 12.5, fontScale: 0.6), modeChangeKey, emojiKey,
+        grid.append([fn(.symbols, label: "១២៣", w: 11, fontScale: 0.6), modeChangeKey, emojiKey,
                      spaceKey(.khmer),
-                     shifted ? c("?", w: 10) : c("។", sub: "?", alt: ["៕", "ៗ"], w: 10),
+                     shifted ? c("?", w: 9) : c("។", sub: "?", alt: ["៕", "ៗ"], w: 9),
                      returnKey])
         return grid
     }
@@ -99,8 +99,8 @@ enum KeyboardLayouts {
              c("ឪ", sub: "$"), c("ឱ", sub: "€"), c("ឧ", sub: "£"), c("ឩ", sub: "¥"), c("ឨ", sub: "៙")],
             [fn(.symbolsShift, label: "១/២", w: 15), c("៚"), c("ៜ"), c("៝"), c("៎"),
              c("ឝ"), c("ឞ"), c("ឳ"), deleteKey],
-            [fn(.alphabet, label: "កខគ", w: 12.5, fontScale: 0.7), modeChangeKey, emojiKey,
-             spaceKey(language), c("។", sub: "៕", alt: ["ៗ"], w: 10), returnKey]
+            [fn(.alphabet, label: "កខគ", w: 11, fontScale: 0.7), modeChangeKey, emojiKey,
+             spaceKey(language), c("។", sub: "៕", alt: ["ៗ"], w: 9), returnKey]
         ]
     }
 
@@ -112,8 +112,8 @@ enum KeyboardLayouts {
             [c("/"), c("\\"), c("`"), c("´"), c("<"), c(">"), c("{"), c("}"), c("["), c("]")],
             [fn(.symbolsUnshift, label: "២/២", w: 15), c("_"), c("#"), c("&"), c("@"),
              c("%"), c("'"), c("\""), deleteKey],
-            [fn(.alphabet, label: "កខគ", w: 12.5, fontScale: 0.7), modeChangeKey, emojiKey,
-             spaceKey(language), c(",", w: 10), returnKey]
+            [fn(.alphabet, label: "កខគ", w: 11, fontScale: 0.7), modeChangeKey, emojiKey,
+             spaceKey(language), c(",", w: 9), returnKey]
         ]
     }
 
@@ -168,7 +168,7 @@ enum KeyboardLayouts {
             rows[0].map { l($0, alt: accents(for: $0)) },
             rows[1].map { l($0, alt: accents(for: $0)) },
             [shift] + bottom + [englishDeleteKey],
-            englishBottomRow(page: fn(.symbols, label: "123", w: 12.5, fontScale: 0.9))
+            englishBottomRow(page: fn(.symbols, label: "123", w: 11, fontScale: 0.9))
         ]
     }
 
@@ -181,8 +181,8 @@ enum KeyboardLayouts {
     /// iOS's bottom row, plus the language switch.
     private static func englishBottomRow(page: Key) -> KeyRow {
         [page, modeChangeKey, emojiKey,
-         Key(label: KeyboardLanguage.english.spaceLabel, action: .space, width: 37.5, fontScale: 0.9),
-         fn(.enter, icon: "return", w: 25)]
+         Key(label: KeyboardLanguage.english.spaceLabel, action: .space, width: 45, fontScale: 0.9),
+         fn(.enter, icon: "return", w: 22)]
     }
 
     private static var englishNormal: KeyboardGrid { englishLetters(shifted: false) }
@@ -205,7 +205,7 @@ enum KeyboardLayouts {
             "1234567890".map { l(String($0)) },
             ["-", "/", ":", ";", "(", ")", "$", "&", "@", "\""].map { l($0) },
             englishSymbolRow3(fn(.symbolsShift, label: "#+=", w: 12.5, fontScale: 0.9)),
-            englishBottomRow(page: fn(.alphabet, label: "ABC", w: 12.5, fontScale: 0.9))
+            englishBottomRow(page: fn(.alphabet, label: "ABC", w: 11, fontScale: 0.9))
         ]
     }
 
@@ -216,7 +216,7 @@ enum KeyboardLayouts {
             ["[", "]", "{", "}", "#", "%", "^", "*", "+", "="].map { l($0) },
             ["_", "\\", "|", "~", "<", ">", "€", "£", "¥", "•"].map { l($0) },
             englishSymbolRow3(fn(.symbolsUnshift, label: "123", w: 12.5, fontScale: 0.9)),
-            englishBottomRow(page: fn(.alphabet, label: "ABC", w: 12.5, fontScale: 0.9))
+            englishBottomRow(page: fn(.alphabet, label: "ABC", w: 11, fontScale: 0.9))
         ]
     }
 
