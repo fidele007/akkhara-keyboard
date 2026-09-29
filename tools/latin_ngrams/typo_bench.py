@@ -127,9 +127,19 @@ class Bench:
             self._scored[key] = ev.score_candidates(self.model, one, two, typed, self.candidates(typed))
         return self._scored[key]
 
+    def is_word(self, typed, accepted):
+        """SuggestionProvider.isValid for the sentence's language: the checker
+        accepts it, and the dictionary knows it or no apostrophe/accent twin
+        of it (heres is a misspelling of here's)."""
+        if not accepted:
+            return False
+        if typed in self.model.unigrams:
+            return True
+        return not any(w != typed and ev.plain(w) == ev.plain(typed) for w in self.candidates(typed))
+
     def decide(self, one, two, typed, accepted, two_typos_from, margin):
         """What auto-correction turns `typed` into, or None to leave it."""
-        if accepted:
+        if self.is_word(typed, accepted):
             return ev.real_word_correction(self.model, one, two, typed)
         cap = 1 if len(typed) < two_typos_from else 2
         scored = [s for s in self.scored(one, two, typed) if s[2] <= cap]

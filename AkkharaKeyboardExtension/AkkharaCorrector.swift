@@ -432,10 +432,10 @@ final class AkkharaCorrector {
                                                    specialCases: trees.specialCases)
     }
 
-    /// Whether the dictionary of `language` has the word `word`.
-    func knows(_ word: String, in language: LatinLanguage) -> Bool {
+    /// How often the dictionary of `language` has seen `word` (0: never).
+    func count(of word: String, in language: LatinLanguage) -> Int {
         let lower = word.lowercased()
-        return dictionary?.counts(for: [lower], gram: 1, lang: language.dbLang)[lower] != nil
+        return dictionary?.counts(for: [lower], gram: 1, lang: language.dbLang)[lower] ?? 0
     }
 
     /// The auto-correction for the end of the spaceless Khmer run `run`, as

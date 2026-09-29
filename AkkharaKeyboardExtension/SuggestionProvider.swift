@@ -53,13 +53,31 @@ final class SuggestionProvider {
     }
 
     /// Whether `word` is a word of `language`: its spell checker accepts it,
-    /// or, without one, its dictionary has it.
-    private func isValid(_ word: String, in language: LatinLanguage) -> Bool {
-        guard let id = Self.checkerLanguages[language] else { return corrector.knows(word, in: language) }
+    /// or, without one, its dictionary has it. Spell checkers accept a lot
+    /// (French tjr for toujours, English heres), so beyond the checker:
+    /// - in a language other than the sentence's (`isLead` false), the
+    ///   dictionary must know the word well, or "because of tjr" would be
+    ///   left alone as French;
+    /// - in the sentence's language, a word the dictionary doesn't know but
+    ///   whose apostrophe or accent twin it does (heres, here's) is a
+    ///   misspelling of the twin. bonjour in English has no twin, so it stays.
+    private func isValid(_ word: String, in language: LatinLanguage, isLead: Bool) -> Bool {
+        let count = corrector.count(of: word, in: language)
+        guard let id = Self.checkerLanguages[language] else { return count > 0 }
         let range = NSRange(location: 0, length: (word as NSString).length)
-        return checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0,
-                                             wrap: false, language: id).location == NSNotFound
+        guard checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0,
+                                            wrap: false, language: id).location == NSNotFound
+        else { return false }
+        if count >= Self.wellKnownCount { return true }
+        guard isLead else { return false }
+        return count > 0 || !corrector.latinCorrections(word: word, language: language, prevOne: "<s>", prevTwo: "<s>",
+                                                        isStartSentence: false)
+            .contains { $0.caseInsensitiveCompare(word) != .orderedSame && LatinRanker.plain($0) == LatinRanker.plain(word) }
     }
+
+    /// Uses a word needs in a language's dictionary to count as that
+    /// language's on the spell checker's say-so outside its own sentences.
+    private static let wellKnownCount = 100
 
     /// Candidates for the word currently being composed: fuzzy corrections of the
     /// (possibly misspelled) word first, then prefix completions to fill in.
@@ -149,7 +167,7 @@ final class SuggestionProvider {
     func autocorrection(for word: String, prevOne: String, prevTwo: String) -> String? {
         let range = NSRange(location: 0, length: (word as NSString).length)
         let languages = latinLanguages(prevOne: prevOne, prevTwo: prevTwo)
-        let isMisspelled = { !languages.contains { self.isValid(word, in: $0) } }
+        let isMisspelled = { !languages.contains { self.isValid(word, in: $0, isLead: $0 == languages.first) } }
         // A lexicon entry that only recases the word (a contact named "To")
         // must not capitalise a real English word; shortcuts (omw) still apply.
         if let replacement = lexicon?.entries.first(where: {
@@ -195,7 +213,7 @@ final class SuggestionProvider {
                 guess = corrector.realWordCorrection(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo)
                     ?? guess
             }
-        } else if isValid(word, in: lead) {
+        } else if isValid(word, in: lead, isLead: true) {
             guess = corrector.realWordCorrection(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo)
         } else {
             // A word of another enabled language only (French dont, "of

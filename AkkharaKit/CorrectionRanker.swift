@@ -76,8 +76,8 @@ enum CorrectionRanker {
 
     /// The word one slip from the real word `word` that the words before
     /// strongly predict in the Latin language `lang`, when `word` never
-    /// follows them — or nil to keep it. For words the spell checker accepts
-    /// (wang, yo).
+    /// follows them — or nil to keep it. For uncommon words the spell checker
+    /// accepts (wang, yo); never for a common one (an).
     static func realWordCorrection(dictionary: AkkharaDictionary, tree: BKTree, word: String,
                                    prevOne: String, prevTwo: String, lang: Int32 = AkkharaDictionary.langEnglish,
                                    specialCases: [String: String]) -> String? {
@@ -85,9 +85,13 @@ enum CorrectionRanker {
         let one = tokenize(prevOne, lang: lang), two = tokenize(prevTwo, lang: lang)
         let alternatives = Set(tree.search(Array(lower.unicodeScalars), tolerance: 1).map { $0.word.lowercased() })
             .union(adjacentSwaps(of: lower)).subtracting([lower])
-        let keys = ["\(two) \(lower)", "\(one) \(two) \(lower)"] + alternatives.map { "\(one) \(two) \($0)" }
+        let keys = [lower, "\(two) \(lower)", "\(one) \(two) \(lower)"] + alternatives.map { "\(one) \(two) \($0)" }
         let counts = dictionary.counts(for: keys, lang: lang)
-        guard counts["\(two) \(lower)"] == nil, counts["\(one) \(two) \(lower)"] == nil,
+        // The tables keep only the top pairs and triples, so a missing one
+        // means rare, not never: a common word (an, 11,628) is missing after
+        // most contexts, and would be replaced (to buy an → a) all the time.
+        guard (counts[lower] ?? 0) < TypingRules.commonEnglishCount,
+              counts["\(two) \(lower)"] == nil, counts["\(one) \(two) \(lower)"] == nil,
               let best = alternatives.compactMap({ w in counts["\(one) \(two) \(w)"].map { (w, $0) } })
                 .max(by: { $0.1 < $1.1 }),
               best.1 >= realWordMinCount

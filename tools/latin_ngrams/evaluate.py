@@ -205,7 +205,9 @@ def top_correction(model, one, two, typed, max_typos=None, margin=MARGIN, words=
 def real_word_correction(model, one, two, word):
     """CorrectionRanker.realWordCorrection: a one-slip word the context
     strongly predicts, when `word` never follows `one two`."""
-    if model.count(f"{two} {word}") or model.count(f"{one} {two} {word}"):
+    # TypingRules.commonEnglishCount: a missing pair means rare, not never,
+    # so a common word (an) is never replaced.
+    if (model.count(word) or 0) >= 2000 or model.count(f"{two} {word}") or model.count(f"{one} {two} {word}"):
         return None
     alternatives = {w for w in model.unigrams if w != word and distance(w, word) <= 1} | \
         ({w for w in adjacent_swaps(word) if w in model.unigrams} - {word})

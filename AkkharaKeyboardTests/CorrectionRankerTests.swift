@@ -40,6 +40,8 @@ final class CorrectionRankerTests: XCTestCase {
             ("<s>", "<s>", "yo", nil),       // "Yo, what's up" is seen text
             ("do", "you", "want", nil),      // right already
             ("i", "met", "wang", nil),       // nothing strongly predicted
+            ("to", "buy", "an", nil),        // common: "to buy an" is merely rare
+            ("i", "know", "an", nil),
         ]
         for c in cases {
             let fix = CorrectionRanker.realWordCorrection(dictionary: dictionary, tree: tree, word: c.typed,
