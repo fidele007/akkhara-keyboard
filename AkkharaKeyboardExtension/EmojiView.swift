@@ -215,7 +215,6 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "emoji", for: indexPath) as! Cell
         let emoji = sections[indexPath.section][indexPath.item]
         cell.label.text = skinTones[emoji.text] ?? emoji.text
-        cell.label.font = .systemFont(ofSize: rowHeight * 0.72)
         cell.accessibilityLabel = emoji.name
         return cell
     }
@@ -303,6 +302,13 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         }
 
         required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+        /// Sized from the cell, not the collection: the panel changes height
+        /// when search opens, after the cells have been configured.
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            label.font = .systemFont(ofSize: bounds.height * 0.72)
+        }
 
         override var isHighlighted: Bool {
             didSet { contentView.alpha = isHighlighted ? 0.4 : 1 }
