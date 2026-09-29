@@ -8,6 +8,7 @@ final class EmojiCatalogTests: XCTestCase {
         XCTAssertTrue(EmojiCatalog.search("smi fa").map(\.text).contains("😊"))
         XCTAssertTrue(EmojiCatalog.search("HEART").map(\.text).contains("❤\u{FE0F}"))
         XCTAssertTrue(EmojiCatalog.search("zzqx").isEmpty)
+        XCTAssertTrue(EmojiCatalog.search("កង្ក").map(\.text).contains("🐸"))
         XCTAssertEqual(EmojiCatalog.search(" ").count, EmojiCatalog.all.count)
     }
 

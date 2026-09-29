@@ -35,8 +35,8 @@ class KeyboardViewController: UIInputViewController {
     /// browsing, the keys' top while searching.
     private var emojiView: EmojiView?
     private var emojiBottom: NSLayoutConstraint?
-    /// Emoji are searched by their English names, so a search swaps the keys
-    /// to English and restores this after.
+    /// A search opens on the English keys (the fuller names) and may switch
+    /// to Khmer; the keyboard's language is restored after.
     private var languageBeforeEmojiSearch: KeyboardLanguage?
     private var isSearchingEmoji: Bool { emojiView?.isSearching == true }
 
@@ -278,9 +278,9 @@ class KeyboardViewController: UIInputViewController {
         return CGFloat(gridRowCount) * row
     }
 
-    /// The bar's height; an emoji search's field and results row take two.
+    /// The bar's height; an emoji search's field row adds to it.
     private var barHeight: CGFloat {
-        SuggestionBarView.preferredHeight * (isSearchingEmoji ? 2 : 1)
+        SuggestionBarView.preferredHeight + (isSearchingEmoji ? EmojiView.searchRowHeight : 0)
     }
 
     /// Total input-view height (suggestion bar + keys).
@@ -884,9 +884,20 @@ extension KeyboardViewController: KeyButtonDelegate {
                 emojiView.query += " "
                 return
             case .backspace:
-                emojiView.query = String(emojiView.query.dropLast())
+                // One mark at a time, so a Khmer vowel can be retyped.
+                emojiView.query = String(String.UnicodeScalarView(emojiView.query.unicodeScalars.dropLast()))
                 return
-            case .enter, .modeChange, .emoji:
+            case .modeChange:
+                // Not saved: the language before the search comes back after.
+                language = language == .khmer ? .english : .khmer
+                page = .normal
+                reloadGrid()
+                updateShift()
+                return
+            case .emoji:
+                emojiView.setSearching(false)
+                return
+            case .enter:
                 return
             default:
                 break

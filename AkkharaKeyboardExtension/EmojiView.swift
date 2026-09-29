@@ -51,7 +51,13 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
     private var skinTones = UserDefaults.standard.dictionary(forKey: EmojiView.skinTonesKey) as? [String: String] ?? [:]
     private let layout = UICollectionViewFlowLayout()
     private lazy var collection = UICollectionView(frame: .zero, collectionViewLayout: layout)
-    private let searchField = UIButton(type: .system)
+    /// Height of the field's row; the controller sizes the bar from it.
+    static let searchRowHeight: CGFloat = 52
+    private let searchField = UIView()
+    private let queryLabel = UILabel()
+    private let placeholderLabel = UILabel()
+    /// A blinking caret after the query, or before the placeholder.
+    private let caret = UIView()
     private let cancelButton = UIButton(type: .system)
     private let bottomBar = UIStackView()
 
@@ -62,16 +68,46 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         super.init(frame: .zero)
         backgroundColor = theme.background
 
-        var config = UIButton.Configuration.filled()
-        config.image = UIImage(systemName: "magnifyingglass",
-                               withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .medium))
-        config.imagePadding = 6
-        config.baseBackgroundColor = theme.keyBackground
-        config.baseForegroundColor = theme.subLabelText
-        config.cornerStyle = .capsule
-        searchField.configuration = config
-        searchField.contentHorizontalAlignment = .leading
-        searchField.addAction(UIAction { [weak self] _ in self?.setSearching(true) }, for: .touchUpInside)
+        let icon = UIImageView(image: UIImage(systemName: "magnifyingglass",
+                                              withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)))
+        icon.tintColor = theme.subLabelText
+        icon.setContentHuggingPriority(.required, for: .horizontal)
+        queryLabel.font = .systemFont(ofSize: 17)
+        queryLabel.textColor = theme.keyText
+        // The end of a long query stays in view, next to the caret.
+        queryLabel.lineBreakMode = .byTruncatingHead
+        placeholderLabel.font = .systemFont(ofSize: 17)
+        placeholderLabel.textColor = theme.subLabelText
+        placeholderLabel.text = SharedStore.localized("Search Emoji")
+        placeholderLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        caret.backgroundColor = tintColor
+        caret.widthAnchor.constraint(equalToConstant: 2).isActive = true
+        caret.heightAnchor.constraint(equalToConstant: 22).isActive = true
+        let blink = CAKeyframeAnimation(keyPath: "opacity")
+        blink.values = [1, 0]
+        blink.keyTimes = [0, 0.5]
+        blink.calculationMode = .discrete
+        blink.duration = 1
+        blink.repeatCount = .infinity
+        caret.layer.add(blink, forKey: "blink")
+        let fieldStack = UIStackView(arrangedSubviews: [icon, queryLabel, caret, placeholderLabel, UIView()])
+        fieldStack.spacing = 6
+        fieldStack.setCustomSpacing(1, after: queryLabel)
+        fieldStack.setCustomSpacing(1, after: caret)
+        fieldStack.alignment = .center
+        fieldStack.isUserInteractionEnabled = false
+        fieldStack.translatesAutoresizingMaskIntoConstraints = false
+        searchField.addSubview(fieldStack)
+        NSLayoutConstraint.activate([
+            fieldStack.leadingAnchor.constraint(equalTo: searchField.leadingAnchor, constant: 12),
+            fieldStack.trailingAnchor.constraint(equalTo: searchField.trailingAnchor, constant: -12),
+            fieldStack.centerYAnchor.constraint(equalTo: searchField.centerYAnchor)
+        ])
+        searchField.backgroundColor = theme.keyBackground
+        searchField.layer.cornerCurve = .continuous
+        searchField.isAccessibilityElement = true
+        searchField.accessibilityTraits = .searchField
+        searchField.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(searchFieldTapped)))
 
         cancelButton.setImage(UIImage(systemName: "xmark.circle.fill"), for: .normal)
         cancelButton.tintColor = theme.subLabelText
@@ -81,7 +117,7 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         let searchRow = UIStackView(arrangedSubviews: [searchField, cancelButton])
         searchRow.spacing = 6
         searchRow.isLayoutMarginsRelativeArrangement = true
-        searchRow.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 6, leading: 8, bottom: 2, trailing: 8)
+        searchRow.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 8, leading: 8, bottom: 4, trailing: 8)
 
         layout.scrollDirection = .horizontal
         layout.minimumLineSpacing = 0
@@ -130,7 +166,7 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
             column.trailingAnchor.constraint(equalTo: trailingAnchor),
             column.topAnchor.constraint(equalTo: topAnchor),
             column.bottomAnchor.constraint(equalTo: bottomAnchor),
-            searchRow.heightAnchor.constraint(equalToConstant: 42),
+            searchRow.heightAnchor.constraint(equalToConstant: Self.searchRowHeight),
             bottomBar.heightAnchor.constraint(equalToConstant: 50),
             alphabetKey.widthAnchor.constraint(equalToConstant: 50),
             backspaceKey.widthAnchor.constraint(equalToConstant: 50)
@@ -140,7 +176,10 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    private func setSearching(_ searching: Bool) {
+    @objc private func searchFieldTapped() { setSearching(true) }
+
+    /// The controller ends a search from the keys' emoji key.
+    func setSearching(_ searching: Bool) {
         guard searching != isSearching else { return }
         isSearching = searching
         if !searching { query = "" }
@@ -190,16 +229,16 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
     }
 
     private func updateSearchField() {
-        let typing = isSearching && !query.isEmpty
-        let title = typing ? query : SharedStore.localized("Search Emoji")
-        searchField.configuration?.attributedTitle = AttributedString(title, attributes: AttributeContainer([
-            .font: UIFont.systemFont(ofSize: 15),
-            .foregroundColor: typing ? theme.keyText : theme.subLabelText
-        ]))
+        queryLabel.text = query
+        queryLabel.isHidden = query.isEmpty
+        placeholderLabel.isHidden = !query.isEmpty
+        caret.isHidden = !isSearching
+        searchField.accessibilityValue = query.isEmpty ? placeholderLabel.text : query
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        searchField.layer.cornerRadius = searchField.bounds.height / 2
         layout.invalidateLayout()
     }
 

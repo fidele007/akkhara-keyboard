@@ -73,12 +73,25 @@ enum EmojiCatalog {
         [(emoji.text, emoji)] + emoji.skinTones.map { ($0, Emoji(text: $0, name: emoji.name, words: emoji.words)) }
     }, uniquingKeysWith: { first, _ in first })
 
-    /// Emoji whose name has a word starting with each word of `query`, so
-    /// "smi fa" finds 😊. An empty query matches everything.
+    /// Emoji whose name has a word, or that have a CLDR keyword, starting
+    /// with each word of `query`, so "smi fa" finds 😊 and ឆ្ finds 🐈. An
+    /// empty query matches everything.
     static func search(_ query: String) -> [Emoji] {
-        let terms = query.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+        let terms = query.lowercased().split(whereSeparator: {
+            // Not on Khmer's vowel signs, which aren't letters either.
+            $0.isWhitespace || ($0.isASCII && !$0.isLetter && !$0.isNumber)
+        })
         guard !terms.isEmpty else { return all }
-        return all.filter { emoji in terms.allSatisfy { term in emoji.words.contains { $0.hasPrefix(term) } } }
+        // ponytail: scans every keyword per term, ~3k keys; index by prefix if it lags.
+        let tagged = terms.map { term in
+            // By scalar: hasPrefix compares whole clusters, so ក wouldn't prefix កែ.
+            Set(keywords.lazy.filter { $0.key.unicodeScalars.starts(with: term.unicodeScalars) }.flatMap(\.value))
+        }
+        return all.filter { emoji in
+            zip(terms, tagged).allSatisfy { term, tagged in
+                tagged.contains(emoji.text) || emoji.words.contains { $0.hasPrefix(term) }
+            }
+        }
     }
 
     /// The emoji the suggestion bar offers for the typed `word`, best first:
