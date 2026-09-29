@@ -58,6 +58,11 @@ class KeyboardViewController: UIInputViewController {
     /// skip their work and never overwrite a newer bar state.
     private var suggestionGeneration = 0
     private let generationLock = NSLock()
+    /// The auto-correction the latest finished lookup found (nil: none) and
+    /// the text before the cursor it was for, set on the suggestion queue
+    /// the moment the lookup ends. A space typed before the bar catches up
+    /// waits for it (settledAutocorrection). Guarded by `generationLock`.
+    private var settled: (before: String, correction: Autocorrection?)?
 
     /// True while the bar shows next-word predictions (nothing being composed):
     /// picking one must append, not replace the previous word.
@@ -399,7 +404,7 @@ class KeyboardViewController: UIInputViewController {
         let fieldAllows = textDocumentProxy.autocorrectionType != .no && SharedStore.autoCorrectionEnabled
         let autocorrects = (english: fieldAllows && language == .english, khmer: fieldAllows,
                             roman: fieldAllows && SharedStore.romanCorrectionEnabled)
-        scheduleSuggestions { [weak self] isCancelled in
+        scheduleSuggestions(for: before) { [weak self] isCancelled in
             guard let self else { return ([], false, nil) }
             return self.computeSuggestions(before: before, language: language,
                                            autocorrects: autocorrects, isCancelled: isCancelled)
@@ -415,6 +420,7 @@ class KeyboardViewController: UIInputViewController {
     /// updated together, so a pick can never mix a fresh flag with stale
     /// candidates.
     private func scheduleSuggestions(
+        for before: String? = nil,
         _ compute: @escaping (_ isCancelled: () -> Bool) -> ([String], Bool, Autocorrection?)
     ) {
         guard suggestionBar != nil else { return }
@@ -425,6 +431,11 @@ class KeyboardViewController: UIInputViewController {
         suggestionQueue.async { [weak self] in
             guard let self, self.isCurrent(generation) else { return }
             let (suggestions, areNextWords, autocorrection) = compute { !self.isCurrent(generation) }
+            if let before {
+                self.generationLock.lock()
+                if generation == self.suggestionGeneration { self.settled = (before, autocorrection) }
+                self.generationLock.unlock()
+            }
             DispatchQueue.main.async {
                 guard self.isCurrent(generation) else { return }
                 self.suggestionsAreNextWords = areNextWords
@@ -1017,10 +1028,27 @@ extension KeyboardViewController: KeyButtonDelegate {
     /// one computed for exactly this text is ever applied. Returns true when
     /// it has already refreshed the bar.
     @discardableResult
+    /// The auto-correction for the text `before` the cursor, waiting for the
+    /// lookup already running for it to finish; nil when it found none or no
+    /// lookup was for this text. The wait is the rest of one lookup.
+    private func settledAutocorrection(for before: String) -> Autocorrection? {
+        func lookup() -> (before: String, correction: Autocorrection?)? {
+            generationLock.lock(); defer { generationLock.unlock() }
+            return settled
+        }
+        if lookup()?.before != before { suggestionQueue.sync {} }
+        guard let settled = lookup(), settled.before == before else { return nil }
+        return settled.correction
+    }
+
     private func applyAutocorrection(then suffix: String) -> Bool {
-        let pending = pendingAutocorrection
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        var pending = pendingAutocorrection
         pendingAutocorrection = nil
-        guard let pending, textDocumentProxy.documentContextBeforeInput ?? "" == pending.before else {
+        // Typed faster than the bar: the lookup for this text is still
+        // running, or its result hasn't reached the main thread yet.
+        if pending?.before != before { pending = settledAutocorrection(for: before) }
+        guard let pending, before == pending.before else {
             textDocumentProxy.insertText(suffix)
             return false
         }

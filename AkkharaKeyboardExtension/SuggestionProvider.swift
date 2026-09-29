@@ -185,10 +185,16 @@ final class SuggestionProvider {
                 guess = corrector.realWordCorrection(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo)
                     ?? guess
             }
+        } else if isValid(word, in: lead) {
+            guess = corrector.realWordCorrection(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo)
         } else {
-            guess = isValid(word, in: lead)
-                ? corrector.realWordCorrection(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo)
-                : nil
+            // A word of another enabled language only (French dont, "of
+            // which") gives way to the sentence language's apostrophe or
+            // accent twin (don't), as it would with that language alone.
+            // bonjour has no English twin, so it stays.
+            guess = corrector.latinCorrections(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo,
+                                               isStartSentence: false).first
+                .flatMap { LatinRanker.plain($0) == LatinRanker.plain(word) ? $0 : nil }
         }
         guard var guess else { return nil }
         // Keep a capitalised first letter (sentence start, names).
