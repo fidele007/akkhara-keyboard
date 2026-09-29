@@ -1153,6 +1153,10 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         updateSuggestions()
     }
 
+    func suggestionBarDidRequestDismiss(_ bar: SuggestionBarView) {
+        dismissKeyboard()
+    }
+
     func suggestionBarDidRequestSettings(_ bar: SuggestionBarView) {
         // Opening the app from a keyboard only works with Full Access.
         if hasFullAccess {

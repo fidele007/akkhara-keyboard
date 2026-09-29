@@ -17,6 +17,8 @@ protocol SuggestionBarViewDelegate: AnyObject {
     func suggestionBarDidPasteClipboard(_ bar: SuggestionBarView)
     /// The settings button in the quick-settings strip was tapped.
     func suggestionBarDidRequestSettings(_ bar: SuggestionBarView)
+    /// The logo was swiped down: hide the keyboard.
+    func suggestionBarDidRequestDismiss(_ bar: SuggestionBarView)
 }
 
 final class SuggestionBarView: UIView {
@@ -57,6 +59,15 @@ final class SuggestionBarView: UIView {
         logoButton.setImage(UIImage(named: "akkhara-logo")?.withRenderingMode(.alwaysOriginal), for: .normal)
         logoButton.imageView?.contentMode = .scaleAspectFit
         logoButton.addTarget(self, action: #selector(logoTapped), for: .touchUpInside)
+        logoButton.accessibilityCustomActions = [
+            UIAccessibilityCustomAction(name: SharedStore.localized("Dismiss Keyboard")) { [weak self] _ in
+                guard let self else { return false }
+                self.delegate?.suggestionBarDidRequestDismiss(self)
+                return true
+            }
+        ]
+        let logoPan = UIPanGestureRecognizer(target: self, action: #selector(logoPanned(_:)))
+        addGestureRecognizer(logoPan)
         logoButton.translatesAutoresizingMaskIntoConstraints = false
         addSubview(logoButton)
 
@@ -168,6 +179,26 @@ final class SuggestionBarView: UIView {
         } else {
             // Settings may have changed — let the controller repopulate.
             delegate?.suggestionBarDidChangeSettings(self)
+        }
+    }
+
+    /// Swipe down on the logo to hide the keyboard, like dragging a chat's
+    /// messages down. The logo follows the finger so the gesture shows itself.
+    @objc private func logoPanned(_ pan: UIPanGestureRecognizer) {
+        let drop = max(0, pan.translation(in: self).y)
+        switch pan.state {
+        case .changed:
+            logoButton.transform = CGAffineTransform(translationX: 0, y: drop)
+            logoButton.alpha = max(0.3, 1 - drop / 60)
+        case .ended where drop > 24 || pan.velocity(in: self).y > 600:
+            logoButton.transform = .identity
+            logoButton.alpha = 1
+            delegate?.suggestionBarDidRequestDismiss(self)
+        default:
+            UIView.animate(withDuration: 0.2) {
+                self.logoButton.transform = .identity
+                self.logoButton.alpha = 1
+            }
         }
     }
 
@@ -388,5 +419,18 @@ final class SuggestionBarView: UIView {
     @objc private func candidateTapped(_ sender: UIButton) {
         guard let title = sender.title(for: .normal), !title.isEmpty else { return }
         delegate?.suggestionBar(self, didSelect: title)
+    }
+}
+
+extension SuggestionBarView {
+    /// The dismiss pan claims only mostly-downward drags that start in the
+    /// logo's slot (the full bar height), so taps still open settings and
+    /// the candidates still scroll sideways.
+    override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        guard let pan = gesture as? UIPanGestureRecognizer, pan.view === self else {
+            return super.gestureRecognizerShouldBegin(gesture)
+        }
+        let v = pan.velocity(in: self)
+        return pan.location(in: self).x <= logoButton.frame.maxX + 6 && v.y > abs(v.x)
     }
 }

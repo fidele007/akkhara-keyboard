@@ -55,6 +55,17 @@
           }
         }
       }
+    },
+    "Dismiss Keyboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "លាក់ក្ដារចុច"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
