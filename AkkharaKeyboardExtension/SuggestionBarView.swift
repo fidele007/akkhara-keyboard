@@ -186,16 +186,17 @@ final class SuggestionBarView: UIView {
         settings.tintColor = theme.keyText
         settings.contentEdgeInsets = UIEdgeInsets(top: 4, left: 12, bottom: 4, right: 12)
         settings.accessibilityLabel = SharedStore.localized("Settings")
-        stack.addArrangedSubview(settings)
-        stack.addArrangedSubview(makeSeparator())
-        stack.addArrangedSubview(makeSettingChip(SharedStore.localized("Roman → ខ្មែរ"), isOn: SharedStore.romanCorrectionEnabled) {
+        // Compact toggles: a glyph each, bright when on and dimmed when off.
+        stack.addArrangedSubview(makeToggle(text: "a→ក", label: SharedStore.localized("Roman → ខ្មែរ"),
+                                            isOn: SharedStore.romanCorrectionEnabled) {
             SharedStore.romanCorrectionEnabled.toggle()
         })
         stack.addArrangedSubview(makeSeparator())
-        // One chip per Latin language; turning one on adds it after the others.
+        // One toggle per Latin language, lettered like the iOS space bar's
+        // language hint; turning one on adds it after the others.
         for language in LatinLanguage.allCases {
-            stack.addArrangedSubview(makeSettingChip(language.chipLabel,
-                                                     isOn: SharedStore.latinLanguages.contains(language)) {
+            stack.addArrangedSubview(makeToggle(text: language.chipLabel, label: language.displayName,
+                                                isOn: SharedStore.latinLanguages.contains(language)) {
                 var languages = SharedStore.latinLanguages
                 if let index = languages.firstIndex(of: language) {
                     languages.remove(at: index)
@@ -208,21 +209,52 @@ final class SuggestionBarView: UIView {
             })
             stack.addArrangedSubview(makeSeparator())
         }
-        stack.addArrangedSubview(makeSettingChip(SharedStore.localized("Auto-Correct"), isOn: SharedStore.autoCorrectionEnabled) {
+        stack.addArrangedSubview(makeToggle(symbol: "textformat.abc.dottedunderline",
+                                            label: SharedStore.localized("Auto-Correct"),
+                                            isOn: SharedStore.autoCorrectionEnabled) {
             SharedStore.autoCorrectionEnabled.toggle()
         })
+        // The gear sits at the bar's trailing edge; a spacer takes up the slack.
+        let spacer = UIView()
+        spacer.setContentHuggingPriority(.fittingSizeLevel, for: .horizontal)
+        stack.addArrangedSubview(spacer)
+        stack.addArrangedSubview(makeSeparator())
+        stack.addArrangedSubview(settings)
+        settings.trailingAnchor.constraint(greaterThanOrEqualTo: scrollView.frameLayoutGuide.trailingAnchor).isActive = true
     }
 
-    private func makeSettingChip(_ title: String, isOn: Bool, onTap: @escaping () -> Void) -> UIButton {
+    /// A settings-strip toggle showing `text` (narrow, like the iOS space
+    /// bar's language hint) or an SF Symbol; `label` is what VoiceOver reads.
+    private func makeToggle(text: String? = nil, symbol: String? = nil, label: String,
+                            isOn: Bool, onTap: @escaping () -> Void) -> UIButton {
         let button = UIButton(type: .system, primaryAction: UIAction { [weak self] _ in
             onTap()
-            self?.renderSettings()   // refresh checkmarks
+            self?.renderSettings()   // refresh on/off states
         })
-        button.setTitle((isOn ? "✓ " : "○ ") + title, for: .normal)
-        button.setTitleColor(isOn ? theme.keyText : theme.subLabelText, for: .normal)
-        button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
+        let color = isOn ? theme.keyText : theme.subLabelText.withAlphaComponent(0.5)
+        if let text {
+            // Latin in the narrow system face; Khmer in the font chosen in settings.
+            let weight: UIFont.Weight = isOn ? .regular : .light
+            let latin = UIFont.systemFont(ofSize: 18, weight: weight, width: .compressed)
+            let title = NSMutableAttributedString()
+            for character in text {
+                let string = String(character)
+                let khmer = string.unicodeScalars.contains(where: \.isKhmer)
+                title.append(NSAttributedString(string: string, attributes: [
+                    .font: khmer ? KeyboardFont.current.font(for: string, size: 18, weight: weight) : latin,
+                    .foregroundColor: color
+                ]))
+            }
+            button.setAttributedTitle(title, for: .normal)
+        }
+        if let symbol {
+            button.setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(
+                pointSize: 13, weight: isOn ? .regular : .light)), for: .normal)
+            button.tintColor = color
+        }
         button.contentEdgeInsets = UIEdgeInsets(top: 4, left: 16, bottom: 4, right: 16)
-        button.widthAnchor.constraint(greaterThanOrEqualToConstant: minButtonWidth).isActive = true
+        button.accessibilityLabel = label
+        if isOn { button.accessibilityTraits.insert(.selected) }
         return button
     }
 
