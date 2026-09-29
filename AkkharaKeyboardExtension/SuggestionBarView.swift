@@ -34,6 +34,11 @@ final class SuggestionBarView: UIView {
     /// toggles the quick-settings strip.
     private let logoButton = UIButton(type: .system)
     private var showingSettings = false
+    /// Trailing chevron shown when the candidates run past the edge; opens
+    /// the rest in a grid over the keys, like the iOS keyboard's.
+    private let moreButton = UIButton(type: .system)
+    private var morePanel: UIView?
+    private static let moreWidth: CGFloat = 44
     /// What the stack currently displays: the candidate list, or nil when it
     /// shows the settings strip. Lets `setSuggestions` skip rebuilding ~10
     /// subviews (plus an Auto Layout pass) when a keystroke produced the same
@@ -82,6 +87,19 @@ final class SuggestionBarView: UIView {
         stack.spacing = 0
         scrollView.addSubview(stack)
 
+        moreButton.tintColor = theme.keyText
+        moreButton.backgroundColor = theme.background
+        moreButton.accessibilityLabel = SharedStore.localized("More Suggestions")
+        moreButton.isHidden = true
+        moreButton.addTarget(self, action: #selector(moreTapped), for: .touchUpInside)
+        moreButton.translatesAutoresizingMaskIntoConstraints = false
+        moreButton.setImage(UIImage(systemName: "chevron.down", withConfiguration:
+            UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)), for: .normal)
+        addSubview(moreButton)
+        let divider = makeSeparator()
+        divider.translatesAutoresizingMaskIntoConstraints = false
+        moreButton.addSubview(divider)
+
         NSLayoutConstraint.activate([
             logoButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 6),
             logoButton.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -97,8 +115,31 @@ final class SuggestionBarView: UIView {
             stack.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
             stack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
             stack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
-            stack.heightAnchor.constraint(equalTo: scrollView.frameLayoutGuide.heightAnchor)
+            stack.heightAnchor.constraint(equalTo: scrollView.frameLayoutGuide.heightAnchor),
+
+            moreButton.trailingAnchor.constraint(equalTo: trailingAnchor),
+            moreButton.topAnchor.constraint(equalTo: topAnchor),
+            moreButton.bottomAnchor.constraint(equalTo: bottomAnchor),
+            moreButton.widthAnchor.constraint(equalToConstant: Self.moreWidth),
+            divider.leadingAnchor.constraint(equalTo: moreButton.leadingAnchor),
+            divider.topAnchor.constraint(equalTo: moreButton.topAnchor),
+            divider.bottomAnchor.constraint(equalTo: moreButton.bottomAnchor)
         ])
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        scrollView.layoutIfNeeded()   // size the stack before measuring it
+        let overflows = displayedSuggestions != nil && pasteOffer == nil
+            && stack.frame.width > scrollView.bounds.width + 1
+        moreButton.isHidden = !overflows && morePanel == nil
+        let inset: CGFloat = moreButton.isHidden ? 0 : Self.moreWidth
+        if scrollView.contentInset.right != inset { scrollView.contentInset.right = inset }
+    }
+
+    override func willMove(toSuperview newSuperview: UIView?) {
+        super.willMove(toSuperview: newSuperview)
+        if newSuperview == nil { collapseMore() }   // the panel lives in the superview
     }
 
     /// What was copied, for the paste chip's title.
@@ -144,15 +185,123 @@ final class SuggestionBarView: UIView {
             if index > 0 {
                 stack.addArrangedSubview(makeSeparator())
             }
-            stack.addArrangedSubview(makeButton(suggestion, highlighted: suggestion == highlighted,
-                                                quoted: suggestion == quoted))
+            let button = makeButton(suggestion, highlighted: suggestion == highlighted,
+                                    quoted: suggestion == quoted)
+            stack.addArrangedSubview(button)
+            // Up to three spread across the bar; more pack at their own
+            // width, like the iOS pinyin keyboard's.
+            if suggestions.count <= 3 {
+                let count = CGFloat(suggestions.count)
+                let spread = button.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor,
+                                                           multiplier: 1 / count, constant: -(count - 1) / count)
+                spread.priority = .defaultHigh
+                spread.isActive = true
+            }
         }
     }
 
     private func clearStack() {
+        collapseMore()
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         scrollView.setContentOffset(.zero, animated: false)
+        setNeedsLayout()   // re-check whether the chevron is needed
     }
+
+    // MARK: - More suggestions
+
+    @objc private func moreTapped() {
+        if morePanel != nil { collapseMore() } else { expandMore() }
+    }
+
+    /// Lay the candidates not fully visible in the bar out in a grid covering
+    /// the keys, below the bar.
+    private func expandMore() {
+        guard let superview, let suggestions = displayedSuggestions else { return }
+        let visible = scrollView.bounds.inset(by: UIEdgeInsets(top: -1, left: -1, bottom: -1, right: Self.moreWidth - 1))
+        let buttons = stack.arrangedSubviews.compactMap { $0 as? UIButton }
+        let rest = zip(suggestions, buttons)
+            .filter { let text = $1.titleLabel ?? $1   // padding may slip under the chevron
+                      return !visible.contains(text.convert(text.bounds, to: scrollView)) }
+            .map(\.0)
+        guard !rest.isEmpty else { return }
+
+        // Flow the words into rows at their own width; full rows stretch
+        // their words to the edge, the last stays left-aligned.
+        var lines: [[UIButton]] = [[]]
+        var used: CGFloat = 0
+        for word in rest {
+            let button = makeButton(word, highlighted: word == displayedHighlight, quoted: word == displayedQuote)
+            let width = button.intrinsicContentSize.width
+            if used + width > bounds.width, !lines[lines.count - 1].isEmpty {
+                lines.append([])
+                used = 0
+            }
+            lines[lines.count - 1].append(button)
+            used += width
+        }
+        let rows = UIStackView()
+        rows.axis = .vertical
+        rows.translatesAutoresizingMaskIntoConstraints = false
+        for (index, buttons) in lines.enumerated() {
+            let row = UIStackView(arrangedSubviews: buttons)
+            if index == lines.count - 1 {
+                buttons.forEach { $0.setContentHuggingPriority(.required, for: .horizontal) }
+                row.addArrangedSubview(UIView())
+            } else {
+                row.distribution = .fillProportionally
+            }
+            row.heightAnchor.constraint(equalToConstant: Self.preferredHeight).isActive = true
+            rows.addArrangedSubview(row)
+        }
+        let scroll = UIScrollView()
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.addSubview(rows)
+        let panel = UIView()
+        panel.backgroundColor = theme.background
+        panel.clipsToBounds = true
+        panel.translatesAutoresizingMaskIntoConstraints = false
+        panel.addSubview(scroll)
+        superview.addSubview(panel)
+        NSLayoutConstraint.activate([
+            panel.topAnchor.constraint(equalTo: bottomAnchor),
+            panel.leadingAnchor.constraint(equalTo: leadingAnchor),
+            panel.trailingAnchor.constraint(equalTo: trailingAnchor),
+            panel.bottomAnchor.constraint(equalTo: superview.bottomAnchor),
+            scroll.topAnchor.constraint(equalTo: panel.topAnchor),
+            scroll.leadingAnchor.constraint(equalTo: panel.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: panel.trailingAnchor),
+            scroll.bottomAnchor.constraint(equalTo: panel.bottomAnchor),
+            rows.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor),
+            rows.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor),
+            rows.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor),
+            rows.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor),
+            rows.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor)
+        ])
+        morePanel = panel
+        // Fade in while the words drop into place; the chevron turns up.
+        superview.layoutIfNeeded()
+        panel.alpha = 0
+        scroll.transform = Self.moreSlide
+        UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
+            panel.alpha = 1
+            scroll.transform = .identity
+            self.moreButton.imageView?.transform = CGAffineTransform(rotationAngle: .pi)
+        }
+    }
+
+    private func collapseMore() {
+        guard let panel = morePanel else { return }
+        morePanel = nil
+        panel.isUserInteractionEnabled = false   // let the keys through at once
+        UIView.animate(withDuration: 0.2, delay: 0, options: .curveEaseIn, animations: {
+            panel.alpha = 0
+            panel.subviews.first?.transform = Self.moreSlide
+            self.moreButton.imageView?.transform = .identity
+        }, completion: { _ in panel.removeFromSuperview() })
+        setNeedsLayout()
+    }
+
+    private static let moreSlide = CGAffineTransform(translationX: 0, y: -16)
 
     /// Show a short notice in place of the candidates until the next update.
     func showMessage(_ text: String) {
@@ -313,10 +462,8 @@ final class SuggestionBarView: UIView {
         }
         button.titleLabel?.adjustsFontSizeToFitWidth = true
         button.titleLabel?.minimumScaleFactor = 0.7
-        button.contentEdgeInsets = UIEdgeInsets(top: 4, left: 16, bottom: 4, right: 16)
+        button.contentEdgeInsets = UIEdgeInsets(top: 4, left: 14, bottom: 4, right: 14)
         button.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        // Ensure short lists still spread across the bar width.
-        button.widthAnchor.constraint(greaterThanOrEqualToConstant: minButtonWidth).isActive = true
         button.addTarget(self, action: #selector(candidateTapped(_:)), for: .touchUpInside)
         return button
     }
@@ -395,11 +542,6 @@ final class SuggestionBarView: UIView {
         }.withRenderingMode(.alwaysOriginal)
     }
 
-    private var minButtonWidth: CGFloat {
-        // Roughly a third of the screen so 1–3 candidates fill the bar.
-        max(96, UIScreen.main.bounds.width / 3.2)
-    }
-
     private func makeSeparator() -> UIView {
         let line = UIView()
         line.backgroundColor = theme.subLabelText.withAlphaComponent(0.4)
@@ -418,6 +560,7 @@ final class SuggestionBarView: UIView {
 
     @objc private func candidateTapped(_ sender: UIButton) {
         guard let title = sender.title(for: .normal), !title.isEmpty else { return }
+        collapseMore()
         delegate?.suggestionBar(self, didSelect: title)
     }
 }

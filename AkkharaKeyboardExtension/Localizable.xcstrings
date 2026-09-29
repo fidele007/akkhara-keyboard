@@ -23,6 +23,17 @@
         }
       }
     },
+    "More Suggestions": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ពាក្យស្នើបន្ថែម"
+          }
+        }
+      }
+    },
     "Paste": {
       "extractionState": "manual",
       "localizations": {
