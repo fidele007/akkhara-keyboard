@@ -100,8 +100,10 @@ enum TypingRules {
     static func contextLanguage(previous words: [String], enabled: [LatinLanguage],
                                 count: (String, LatinLanguage) -> Int,
                                 isRomanSpelling: (String) -> Bool) -> LatinLanguage? {
-        let words = words.map { $0.lowercased().replacingOccurrences(of: "’", with: "'")
-            .trimmingCharacters(in: CharacterSet.letters.union(CharacterSet(charactersIn: "'")).inverted) }
+        // "<s>" marks the sentence start, not a word ("<s> i" is just "i").
+        let words = words.filter { $0 != sentenceStart }
+            .map { $0.lowercased().replacingOccurrences(of: "’", with: "'")
+                .trimmingCharacters(in: CharacterSet.letters.union(CharacterSet(charactersIn: "'")).inverted) }
             .filter { !$0.isEmpty }
         guard !words.isEmpty, words.allSatisfy({ LatinText.isLatinWord($0) }) else { return nil }
         var best: (language: LatinLanguage, total: Int)?

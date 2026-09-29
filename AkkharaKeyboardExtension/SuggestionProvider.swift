@@ -171,10 +171,20 @@ final class SuggestionProvider {
         // only replaced when the words before rule it out (do you wang).
         var guess: String?
         if isMisspelled() {
-            guess = languages.lazy.compactMap {
-                self.corrector.latinCorrections(word: word, language: $0, prevOne: prevOne, prevTwo: prevTwo,
-                                                isStartSentence: false).first
-            }.first ?? languages.lazy.compactMap { language in
+            // Each language's pick; the one fewest typos from the word wins
+            // (an apostrophe or accent twin counts as none: doesnt is
+            // doesn't, not French dont), the sentence's language on a tie.
+            let picks = languages.compactMap {
+                corrector.latinCorrections(word: word, language: $0, prevOne: prevOne, prevTwo: prevTwo,
+                                           isStartSentence: false).first
+            }
+            let typed = Array(word.lowercased().unicodeScalars)
+            func typos(_ pick: String) -> Int {
+                LatinRanker.plain(pick) == LatinRanker.plain(word) ? 0
+                    : Levenshtein.typoDistance(typed, Array(pick.lowercased().unicodeScalars))
+            }
+            guess = picks.enumerated().min { (typos($0.element), $0.offset) < (typos($1.element), $1.offset) }?.element
+                ?? languages.lazy.compactMap { language in
                 Self.checkerLanguages[language].flatMap {
                     self.checker.guesses(forWordRange: range, in: word, language: $0)?.first
                 }

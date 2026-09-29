@@ -49,6 +49,10 @@ final class LatinLanguageTests: XCTestCase {
                                         count: { counts[$1]?[$0] ?? 0 }, isRomanSpelling: roman.contains)
         }
         XCTAssertEqual(language(["je", "suis"]), .french)
+        // The sentence-start marker isn't a word: "I dont" at the start of a
+        // note is still English.
+        XCTAssertEqual(language(["<s>", "I"]), .english)
+        XCTAssertEqual(language(["<s>", "je"]), .french)
         XCTAssertEqual(language(["I", "am"]), .english)
         XCTAssertEqual(language(["", "l’"]), .french)
         // Both know "on a": the one that knows it better leads.
