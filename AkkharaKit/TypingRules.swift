@@ -87,12 +87,33 @@ enum TypingRules {
     /// Khmer script or unknown words mean no. No context means no.
     static func isEnglishContext(previous words: [String], englishCount: (String) -> Int,
                                  isRomanSpelling: (String) -> Bool) -> Bool {
-        let words = words.map { $0.lowercased().trimmingCharacters(in: CharacterSet.letters.inverted) }
+        contextLanguage(previous: words, enabled: [.english], count: { word, _ in englishCount(word) },
+                        isRomanSpelling: isRomanSpelling) != nil
+    }
+
+    /// The enabled Latin language the words before the cursor (up to two,
+    /// within the sentence) are written in, or nil when they don't read as
+    /// any of them — the same test as `isEnglishContext`, per language. When
+    /// several fit (on, a), the one whose counts know the words best wins,
+    /// then the earlier in `enabled`. Counts are on one scale for every
+    /// language (tools/latin_ngrams/build.py TARGET_TOTAL).
+    static func contextLanguage(previous words: [String], enabled: [LatinLanguage],
+                                count: (String, LatinLanguage) -> Int,
+                                isRomanSpelling: (String) -> Bool) -> LatinLanguage? {
+        let words = words.map { $0.lowercased().replacingOccurrences(of: "’", with: "'")
+            .trimmingCharacters(in: CharacterSet.letters.union(CharacterSet(charactersIn: "'")).inverted) }
             .filter { !$0.isEmpty }
-        return !words.isEmpty && words.allSatisfy { word in
-            guard word.allSatisfy({ $0.isASCII && ($0.isLetter || $0 == "'") }) else { return false }
-            let count = englishCount(word)
-            return count >= 100 && (count >= 2000 || !isRomanSpelling(word))
+        guard !words.isEmpty, words.allSatisfy({ LatinText.isLatinWord($0) }) else { return nil }
+        var best: (language: LatinLanguage, total: Int)?
+        for language in enabled {
+            var total = 0
+            let fits = words.allSatisfy { word in
+                let n = count(word, language)
+                total += n
+                return n >= 100 && (n >= 2000 || !isRomanSpelling(word))
+            }
+            if fits, total > best?.total ?? -1 { best = (language, total) }
         }
+        return best?.language
     }
 }

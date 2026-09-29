@@ -56,17 +56,6 @@
         }
       }
     },
-    "English": {
-      "extractionState": "manual",
-      "localizations": {
-        "km": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "អង់គ្លេស"
-          }
-        }
-      }
-    },
     "Auto-Correct": {
       "extractionState": "manual",
       "localizations": {

@@ -56,7 +56,6 @@ struct LayoutAndFontView: View {
 struct SuggestionsSettingsView: View {
     @State private var romanEnabled = SharedStore.romanCorrectionEnabled
     @State private var romanAutoCommit = SharedStore.romanAutoCommitEnabled
-    @State private var englishEnabled = SharedStore.englishCorrectionEnabled
     @State private var swipeEnabled = SharedStore.swipeEnabled
 
     var body: some View {
@@ -71,19 +70,65 @@ struct SuggestionsSettingsView: View {
                     .onChange(of: romanAutoCommit) { value in
                         SharedStore.romanAutoCommitEnabled = value
                     }
-                Toggle("English suggestions", isOn: $englishEnabled)
-                    .onChange(of: englishEnabled) { value in
-                        SharedStore.englishCorrectionEnabled = value
-                    }
+                NavigationLink("Latin keyboard languages") {
+                    LatinLanguagesView()
+                }
                 Toggle("Swipe typing", isOn: $swipeEnabled)
                     .onChange(of: swipeEnabled) { value in
                         SharedStore.swipeEnabled = value
                     }
             } footer: {
-                Text("The first three toggles control what appears when typing with Latin letters. “Space converts to Khmer” works like a pinyin keyboard: pressing space replaces the roman word you typed with the first Khmer suggestion. “Swipe typing” works on both the Khmer and English layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens.")
+                Text("These control what appears when typing with Latin letters. “Space converts to Khmer” works like a pinyin keyboard: pressing space replaces the roman word you typed with the first Khmer suggestion. “Latin keyboard languages” are the languages the Latin layout suggests and corrects in. “Swipe typing” works on both the Khmer and Latin layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens.")
             }
         }
         .navigationTitle("Suggestions")
+    }
+}
+
+/// Which languages the Latin layout suggests and corrects in, checked ones
+/// first in the user's order (drag to reorder).
+struct LatinLanguagesView: View {
+    @State private var enabled = SharedStore.latinLanguages
+
+    private var rows: [LatinLanguage] {
+        enabled + LatinLanguage.allCases.filter { !enabled.contains($0) }
+    }
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(rows, id: \.self) { language in
+                    Button {
+                        if let index = enabled.firstIndex(of: language) {
+                            enabled.remove(at: index)
+                        } else {
+                            enabled.append(language)
+                        }
+                        SharedStore.latinLanguages = enabled
+                    } label: {
+                        HStack {
+                            Text(verbatim: language.displayName)
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            if enabled.contains(language) {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(.tint)
+                            }
+                        }
+                    }
+                }
+                .onMove { from, to in
+                    var reordered = rows
+                    reordered.move(fromOffsets: from, toOffset: to)
+                    enabled = reordered.filter(enabled.contains)
+                    SharedStore.latinLanguages = enabled
+                }
+            } footer: {
+                Text("Suggestions, auto-correction and swipe typing use every checked language, led by the language of the sentence you’re typing. Until the keyboard can tell, the first checked language leads; drag to reorder. With none checked, the Latin layout offers only Khmer for roman words.")
+            }
+        }
+        .toolbar { EditButton() }
+        .navigationTitle("Latin keyboard languages")
     }
 }
 

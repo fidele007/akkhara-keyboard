@@ -18,7 +18,10 @@ final class SwipeEngine {
 
     private let lock = NSLock()
     private var khmer: SwipeLexicon?
-    private var english: SwipeLexicon?
+    /// Every enabled Latin language's words on the one Latin layout.
+    private var latin: SwipeLexicon?
+    /// The Latin languages `latin` holds (or is being built with).
+    private var latinLanguages: [LatinLanguage] = []
     private var building = false
     /// Bumped by `invalidate()`, so a build started for the old layout does
     /// not publish over the new one.
@@ -29,15 +32,23 @@ final class SwipeEngine {
     /// Lexicon for a language, or nil while the build is still running.
     func lexicon(for language: KeyboardLanguage) -> SwipeLexicon? {
         lock.lock(); defer { lock.unlock() }
-        return language == .khmer ? khmer : english
+        return language == .khmer ? khmer : latin
     }
 
-    /// Build both lexicons off the main thread. Safe to call repeatedly; the
-    /// second call is a no-op.
+    /// Build both lexicons off the main thread. Safe to call repeatedly: a
+    /// no-op unless they're missing or the Latin languages changed.
     func buildIfNeeded() {
+        let languages = SharedStore.latinLanguages
         lock.lock()
+        if !building, khmer != nil, latinLanguages != languages {
+            // Rebuilt whole: swipe is opt-in and the language list rarely changes.
+            khmer = nil
+            latin = nil
+            generation += 1
+        }
         guard !building, khmer == nil else { lock.unlock(); return }
         building = true
+        latinLanguages = languages
         let generation = self.generation
         lock.unlock()
 
@@ -55,15 +66,20 @@ final class SwipeEngine {
                 khmerLexicon.insert(word: word, count: count)
             }
 
-            var englishLexicon = SwipeLexicon(grid: KeyboardLayouts.grid(language: .english, page: .normal))
-            dictionary.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, _, count in
-                englishLexicon.insert(word: word, count: count)
+            // Accented letters are the popup alternates of their base keys,
+            // so était swipes as e-t-a-i-t. A word two languages share is kept once.
+            var latinLexicon = SwipeLexicon(grid: KeyboardLayouts.grid(language: .english, page: .normal))
+            var seen = Set<String>()
+            for language in languages {
+                dictionary.forEachUnigram(lang: language.dbLang) { word, _, count in
+                    if seen.insert(word).inserted { latinLexicon.insert(word: word, count: count) }
+                }
             }
 
             self.lock.lock()
             if generation == self.generation {
                 self.khmer = khmerLexicon
-                self.english = englishLexicon
+                self.latin = latinLexicon
                 self.building = false
             }
             self.lock.unlock()
@@ -75,7 +91,7 @@ final class SwipeEngine {
     func invalidate() {
         lock.lock()
         khmer = nil
-        english = nil
+        latin = nil
         building = false
         generation += 1
         lock.unlock()

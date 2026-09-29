@@ -54,13 +54,57 @@ final class CorrectionRankerTests: XCTestCase {
         }
     }
 
+    /// French auto-correction's top pick on the shipped dictionary: missing
+    /// accents are the lightest slip, and elisions are words of their own.
+    func testFrenchCorrectionsRestoreAccents() throws {
+        let (dictionary, tree, special) = try shipped(AkkharaDictionary.langFrench)
+        let cases: [(prevOne: String, prevTwo: String, typed: String, expected: String)] = [
+            ("<s>", "c'", "etait", "était"),
+            ("je", "suis", "tres", "très"),
+            ("c'", "est", "deja", "déjà"),
+            ("<s>", "<s>", "ca", "ça"),
+            ("je", "suis", "desole", "désolé"),
+            ("<s>", "<s>", "peut-etre", "peut-être"),
+            ("<s>", "<s>", "aujourdhui", "aujourd'hui"),
+            ("<s>", "je", "vuex", "veux"),
+            ("à", "l'", "heurr", "heure"),
+            ("<s>", "merci", "beaucop", "beaucoup"),
+        ]
+        for c in cases {
+            let top = CorrectionRanker.rank(dictionary: dictionary, tree: tree, misspelling: c.typed,
+                                            lang: AkkharaDictionary.langFrench,
+                                            tolerance: c.typed.count <= 2 ? 1 : 2,
+                                            prevOne: c.prevOne, prevTwo: c.prevTwo, isStartSentence: false,
+                                            specialCases: special)
+                .first { $0.caseInsensitiveCompare(c.typed) != .orderedSame }
+            XCTAssertEqual(top, c.expected, "\(c.prevOne) \(c.prevTwo) \(c.typed)")
+        }
+    }
+
+    func testFrenchDataShape() throws {
+        let (dictionary, _, special) = try shipped(AkkharaDictionary.langFrench)
+        XCTAssertEqual(special["paris"], "Paris")
+        XCTAssertNotNil(dictionary.counts(for: ["<s>"], gram: 1, lang: AkkharaDictionary.langFrench)["<s>"])
+        XCTAssertTrue(dictionary.completions(prefix: "bonj", lang: AkkharaDictionary.langFrench, limit: 3)
+            .contains("bonjour"))
+        XCTAssertTrue(dictionary.nextWords(prevOne: "je", prevTwo: "t'", langs: [AkkharaDictionary.langFrench],
+                                           limit: 3).contains("aime"))
+        // French next words leave English out, and the reverse.
+        XCTAssertFalse(dictionary.nextWords(prevOne: "<s>", prevTwo: "<s>", langs: [AkkharaDictionary.langEnglish],
+                                            limit: 6).contains("je"))
+    }
+
     private func shippedEnglish() throws -> (AkkharaDictionary, BKTree, [String: String]) {
+        try shipped(AkkharaDictionary.langEnglish)
+    }
+
+    private func shipped(_ lang: Int32) throws -> (AkkharaDictionary, BKTree, [String: String]) {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let path = root.appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path
         let dictionary = try XCTUnwrap(AkkharaDictionary(path: path), "akkhara.sqlite not readable at \(path)")
         let tree = BKTree()
         var special: [String: String] = [:]
-        dictionary.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, other, _ in
+        dictionary.forEachUnigram(lang: lang) { word, other, _ in
             tree.add(word, other: "")
             if !other.isEmpty { special[word] = other }
         }

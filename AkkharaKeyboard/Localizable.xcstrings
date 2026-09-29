@@ -335,16 +335,6 @@
         }
       }
     },
-    "The first three toggles control what appears when typing with Latin letters. “Space converts to Khmer” works like a pinyin keyboard: pressing space replaces the roman word you typed with the first Khmer suggestion. “Swipe typing” works on both the Khmer and English layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "កុងតាក់បីដំបូងគ្រប់គ្រងអ្វីដែលបង្ហាញពេលវាយដោយអក្សរឡាតាំង។ «ដកឃ្លាប្ដូរទៅជាខ្មែរ» ដំណើរការដូចក្ដារចុចពិនយិន៖ ចុចដកឃ្លានឹងជំនួសពាក្យឡាតាំងដែលអ្នកបានវាយ ដោយការណែនាំខ្មែរទីមួយ។ «ការវាយដោយអូស» ដំណើរការលើប្លង់ខ្មែរ និងអង់គ្លេស៖ អូសលើគ្រាប់ចុច ដើម្បីវាយពាក្យទាំងមូល រួចចុចការណែនាំដើម្បីកែ។ ការផ្លាស់ប្ដូរនឹងមានប្រសិទ្ធភាពនៅពេលបើកក្ដារចុចលើកក្រោយ។"
-          }
-        }
-      }
-    },
     "Type a Khmer word in Latin letters to get it in Khmer script." : {
       "localizations" : {
         "km" : {
@@ -551,16 +541,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "English"
-          }
-        }
-      }
-    },
-    "English suggestions" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ការណែនាំភាសាអង់គ្លេស"
           }
         }
       }
@@ -1191,6 +1171,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ពាក្យខ្មែរដែលក្ដារចុចរៀនពីការវាយរបស់អ្នក ដើម្បីរៀបលំដាប់ការណែនាំ ត្រូវបានរក្សាទុកតែនៅលើឧបករណ៍របស់អ្នកប៉ុណ្ណោះ។ អ្នកអាចបិទមុខងារនេះ ឬលុបវាក្នុងកម្មវិធី។"
+          }
+        }
+      }
+    },
+    "Latin keyboard languages" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ភាសាក្ដារចុចឡាតាំង"
+          }
+        }
+      }
+    },
+    "These control what appears when typing with Latin letters. “Space converts to Khmer” works like a pinyin keyboard: pressing space replaces the roman word you typed with the first Khmer suggestion. “Latin keyboard languages” are the languages the Latin layout suggests and corrects in. “Swipe typing” works on both the Khmer and Latin layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការកំណត់ទាំងនេះគ្រប់គ្រងអ្វីដែលបង្ហាញពេលវាយដោយអក្សរឡាតាំង។ «ដកឃ្លាប្ដូរទៅជាខ្មែរ» ដំណើរការដូចក្ដារចុចពិនយិន៖ ចុចដកឃ្លានឹងជំនួសពាក្យឡាតាំងដែលអ្នកបានវាយ ដោយការណែនាំខ្មែរទីមួយ។ «ភាសាក្ដារចុចឡាតាំង» គឺជាភាសាដែលប្លង់ឡាតាំងណែនាំ និងកែពាក្យ។ «ការវាយដោយអូស» ដំណើរការលើប្លង់ខ្មែរ និងឡាតាំង៖ អូសលើគ្រាប់ចុច ដើម្បីវាយពាក្យទាំងមូល រួចចុចការណែនាំដើម្បីកែ។ ការផ្លាស់ប្ដូរនឹងមានប្រសិទ្ធភាពនៅពេលបើកក្ដារចុចលើកក្រោយ។"
+          }
+        }
+      }
+    },
+    "Suggestions, auto-correction and swipe typing use every checked language, led by the language of the sentence you’re typing. Until the keyboard can tell, the first checked language leads; drag to reorder. With none checked, the Latin layout offers only Khmer for roman words." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការណែនាំ ការកែដោយស្វ័យប្រវត្តិ និងការវាយដោយអូស ប្រើគ្រប់ភាសាដែលបានធីក ដោយផ្ដល់អាទិភាពដល់ភាសានៃប្រយោគដែលអ្នកកំពុងវាយ។ រហូតដល់ក្ដារចុចអាចដឹងភាសានោះ ភាសាដែលបានធីកមុនគេនឹងនាំមុខ៖ អូសដើម្បីរៀបលំដាប់ឡើងវិញ។ ប្រសិនបើមិនធីកភាសាណាទេ ប្លង់ឡាតាំងនឹងណែនាំតែពាក្យខ្មែរសម្រាប់ពាក្យរ៉ូម៉ាំងប៉ុណ្ណោះ។"
           }
         }
       }

@@ -21,6 +21,8 @@ final class AkkharaDictionary {
     /// Language codes as stored in the database (matches the Android app).
     static let langKhmer: Int32 = 0
     static let langEnglish: Int32 = 1
+    /// Added by Akkhara (tools/latin_ngrams/build.py --lang fr).
+    static let langFrench: Int32 = 2
 
     private var db: OpaquePointer?
 
@@ -53,24 +55,26 @@ final class AkkharaDictionary {
     func completions(prefix: String, prevOne: String = "", prevTwo: String = "",
                      lang: Int32, limit: Int32) -> [String] {
         guard !prefix.isEmpty else { return [] }
-        return ranked(prefix: prefix, prevOne: prevOne, prevTwo: prevTwo, lang: lang,
+        return ranked(prefix: prefix, prevOne: prevOne, prevTwo: prevTwo, langs: [lang],
                       limit: Int(limit), unigrams: true)
     }
 
     /// Likely next words given the previous one/two words (tri-gram then bi-gram),
-    /// ranked by frequency and de-duplicated. `lang` restricts them to one
-    /// language, which matters for the "<s>" sentence-start context that
-    /// both languages share.
-    func nextWords(prevOne: String, prevTwo: String, lang: Int32? = nil, limit: Int) -> [String] {
-        ranked(prefix: "", prevOne: prevOne, prevTwo: prevTwo, lang: lang, limit: limit, unigrams: false)
+    /// ranked by frequency and de-duplicated. `langs` restricts them to those
+    /// languages (nil: any), which matters for the "<s>" sentence-start
+    /// context every language shares, and for leaving out a Latin language
+    /// the user turned off.
+    func nextWords(prevOne: String, prevTwo: String, langs: [Int32]? = nil, limit: Int) -> [String] {
+        ranked(prefix: "", prevOne: prevOne, prevTwo: prevTwo, langs: langs, limit: limit, unigrams: false)
     }
 
     /// Candidates starting with `prefix` (any word when empty), in tiers:
     /// after `prevOne prevTwo`, after `prevTwo`, then (with `unigrams`)
     /// alone. Each tier is ranked by count blended with the user's use;
     /// later tiers only fill what earlier ones leave.
-    private func ranked(prefix: String, prevOne: String, prevTwo: String, lang: Int32?,
+    private func ranked(prefix: String, prevOne: String, prevTwo: String, langs: [Int32]?,
                         limit: Int, unigrams: Bool) -> [String] {
+        let langList = langs.map { $0.map(String.init).joined(separator: ",") }
         var results: [String] = []
         var seen = Set<String>()
 
@@ -79,24 +83,24 @@ final class AkkharaDictionary {
             let keyPrefix = contextPrefix + prefix
             guard results.count < limit, let upper = Self.upperBound(of: keyPrefix) else { return }
             var rows: [(word: String, count: Int)] = []
+            // The language list is Int32s, so it's safe to inline.
             let sql = """
                 SELECT keyword, count FROM ngram
-                WHERE gram = ? AND keyword >= ? AND keyword < ? AND (? OR lang = ?)
+                WHERE gram = ? AND keyword >= ? AND keyword < ?\(langList.map { " AND lang IN (\($0))" } ?? "")
                 ORDER BY count DESC LIMIT ?
                 """
             query(sql) { stmt in
                 sqlite3_bind_int(stmt, 1, gram)
                 sqlite3_bind_text(stmt, 2, keyPrefix, -1, SQLITE_TRANSIENT)
                 sqlite3_bind_text(stmt, 3, upper, -1, SQLITE_TRANSIENT)
-                sqlite3_bind_int(stmt, 4, lang == nil ? 1 : 0)
-                sqlite3_bind_int(stmt, 5, lang ?? 0)
-                sqlite3_bind_int(stmt, 6, Int32(limit * 3))
+                sqlite3_bind_int(stmt, 4, Int32(limit * 3))
             } row: { stmt in
                 guard let keyword = column(stmt, 0) else { return }
                 rows.append((String(keyword.dropFirst(contextPrefix.count)), Int(sqlite3_column_int(stmt, 1))))
             }
             var learned: [(word: String, count: Int)] = []
-            if lang != Self.langEnglish, let personal {
+            // The user's learned counts are Khmer: blend them into Khmer only.
+            if langs?.contains(Self.langKhmer) ?? true, let personal {
                 learned = context.isEmpty ? personal.completions(prefix: prefix)
                     : personal.continuations(of: context).filter { $0.word.hasPrefix(prefix) }
             }

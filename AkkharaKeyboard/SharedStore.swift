@@ -32,6 +32,7 @@ enum SharedStore {
 
     // Preference keys (named after the Android KeyboardPreferences equivalents).
     private static let romanCorrectionKey = "key_rm_correction_mode"
+    /// The old English on/off switch, read only to seed `latinLanguages`.
     private static let englishCorrectionKey = "key_en_correction_mode"
     private static let customMappingsKey = "key_custom_mappings"
     private static let customMappingsVersionKey = "key_custom_mappings_version"
@@ -42,11 +43,28 @@ enum SharedStore {
         set { defaults?.set(newValue, forKey: romanCorrectionKey) }
     }
 
-    /// English corrections/completions for Latin input (default on).
-    static var englishCorrectionEnabled: Bool {
-        get { defaults?.object(forKey: englishCorrectionKey) as? Bool ?? true }
-        set { defaults?.set(newValue, forKey: englishCorrectionKey) }
+    /// The languages the Latin layout suggests and corrects in, in the
+    /// user's order: the first leads when nothing typed says otherwise.
+    /// Empty leaves the layout to roman→Khmer alone. Until the user picks,
+    /// English follows the old English switch (default on), and French is
+    /// added when the device lists French among its languages.
+    static var latinLanguages: [LatinLanguage] {
+        get {
+            defaults?.synchronize()
+            if let codes = defaults?.stringArray(forKey: latinLanguagesKey) {
+                return codes.compactMap(LatinLanguage.init(rawValue:))
+            }
+            var languages: [LatinLanguage] = []
+            if defaults?.object(forKey: englishCorrectionKey) as? Bool ?? true { languages.append(.english) }
+            if Locale.preferredLanguages.contains(where: { $0.hasPrefix("fr") }) { languages.append(.french) }
+            return languages
+        }
+        set {
+            defaults?.set(newValue.map(\.rawValue), forKey: latinLanguagesKey)
+            defaults?.synchronize()
+        }
     }
+    private static let latinLanguagesKey = "key_latin_languages"
 
     /// Pinyin-style commit: pressing space while typing a roman word replaces
     /// it with the top Khmer candidate instead of inserting a space

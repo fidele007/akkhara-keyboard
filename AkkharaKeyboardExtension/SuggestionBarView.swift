@@ -201,10 +201,22 @@ final class SuggestionBarView: UIView {
             SharedStore.romanAutoCommitEnabled.toggle()
         })
         stack.addArrangedSubview(makeSeparator())
-        stack.addArrangedSubview(makeSettingChip(SharedStore.localized("English"), isOn: SharedStore.englishCorrectionEnabled) {
-            SharedStore.englishCorrectionEnabled.toggle()
-        })
-        stack.addArrangedSubview(makeSeparator())
+        // One chip per Latin language; turning one on adds it after the others.
+        for language in LatinLanguage.allCases {
+            stack.addArrangedSubview(makeSettingChip(language.chipLabel,
+                                                     isOn: SharedStore.latinLanguages.contains(language)) {
+                var languages = SharedStore.latinLanguages
+                if let index = languages.firstIndex(of: language) {
+                    languages.remove(at: index)
+                } else {
+                    languages.append(language)
+                }
+                SharedStore.latinLanguages = languages
+                AkkharaCorrector.shared.refreshIfNeeded()
+                if SharedStore.swipeEnabled { SwipeEngine.shared.buildIfNeeded() }
+            })
+            stack.addArrangedSubview(makeSeparator())
+        }
         stack.addArrangedSubview(makeSettingChip(SharedStore.localized("Auto-Correct"), isOn: SharedStore.autoCorrectionEnabled) {
             SharedStore.autoCorrectionEnabled.toggle()
         })

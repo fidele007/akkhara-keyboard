@@ -20,16 +20,18 @@ enum CorrectionRanker {
         let tokenOne = tokenize(prevOne, lang: lang)
         let tokenTwo = tokenize(prevTwo, lang: lang)
         let triContextKey = "\(tokenOne) \(tokenTwo)"
+        let isLatin = lang != AkkharaDictionary.langKhmer
+        let foldedMisspelling = LatinText.fold(misspelling)
 
         // Gather fuzzy candidates and every key we need counts for.
         var candidates: [(word: String, distance: Int)] = []
         var keys: Set<String> = ["<s>", triContextKey, tokenTwo]
         var found = tree.search(Array(misspelling.unicodeScalars), tolerance: tolerance)
             .map { (word: $0.word.lowercased(), distance: $0.distance) }
-        // English swapped letters (thsi → this, ot → to) are one slip, not the
+        // Latin swapped letters (thsi → this, ot → to) are one slip, not the
         // two edits the tree counts. Added here rather than in Levenshtein,
         // which the Khmer trees share and whose BK-tree needs a true metric.
-        let swaps = lang == AkkharaDictionary.langEnglish ? adjacentSwaps(of: misspelling) : []
+        let swaps = isLatin ? adjacentSwaps(of: misspelling) : []
         found.removeAll { swaps.contains($0.word) }
         found += swaps.map { ($0, 1) }
         for candidate in found {
@@ -51,10 +53,12 @@ enum CorrectionRanker {
         for candidate in candidates {
             let word = candidate.word
             let distance = candidate.distance
-            // English: each edit is ~10× less likely, so "thsi" is "this" (one
+            // Only accents differ (etait → était, ca → ça): no slip at all.
+            let accentsOnly = isLatin && LatinText.fold(word) == foldedMisspelling
+            // Latin: each edit is ~10× less likely, so "thsi" is "this" (one
             // swap) though "the" (two edits) is 6× commoner. Khmer keeps a flat
             // weight: a subscript consonant alone is two scalar edits.
-            let weight: Double = lang == AkkharaDictionary.langEnglish
+            let weight: Double = accentsOnly ? 1.0 : isLatin
                 ? [1.0, 0.95, 0.1, 0.01][min(distance, 3)]
                 : (distance < 1 ? 1.0 : (distance <= 2 ? 0.95 : (distance <= 3 ? 0.6 : 0.5)))
 
@@ -69,11 +73,14 @@ enum CorrectionRanker {
             } else if let c = counts[word], uniContext > 0 {
                 score = 0.4 * 0.4 * weight * Double(c) / Double(uniContext)
             }
+            // A band above every real slip, ordered by context, so the usual
+            // spelling beats rarer accent variants (était over ètait).
+            if accentsOnly && score < 1.0 { score = 0.9 + 0.09 * score }
 
             var keyword = word
             if let special = specialCases[word], !special.isEmpty {
                 keyword = special
-            } else if lang == AkkharaDictionary.langEnglish && isStartSentence {
+            } else if isLatin && isStartSentence {
                 keyword = word.prefix(1).uppercased() + word.dropFirst()
             }
             scored.append((keyword, score))
@@ -94,13 +101,13 @@ enum CorrectionRanker {
     /// word the context has never seen ("do you wang" → want, 1464).
     static let realWordMinCount = 50
 
-    /// The English word one slip from the real word `word` that the words
-    /// before strongly predict, when `word` never follows them — or nil to
-    /// keep it. For words the spell checker accepts (wang, yo).
+    /// The word one slip from the real word `word` that the words before
+    /// strongly predict in the Latin language `lang`, when `word` never
+    /// follows them — or nil to keep it. For words the spell checker accepts
+    /// (wang, yo).
     static func realWordCorrection(dictionary: AkkharaDictionary, tree: BKTree, word: String,
-                                   prevOne: String, prevTwo: String,
+                                   prevOne: String, prevTwo: String, lang: Int32 = AkkharaDictionary.langEnglish,
                                    specialCases: [String: String]) -> String? {
-        let lang = AkkharaDictionary.langEnglish
         let lower = word.lowercased()
         let one = tokenize(prevOne, lang: lang), two = tokenize(prevTwo, lang: lang)
         let alternatives = Set(tree.search(Array(lower.unicodeScalars), tolerance: 1).map { $0.word.lowercased() })
@@ -135,8 +142,7 @@ enum CorrectionRanker {
         guard let first = word.first else { return "<oth>" }
         if first.isNumber || ("០"..."៩").contains(first) { return "<num>" }
         if isKhmer(first) && lang == AkkharaDictionary.langKhmer { return word }
-        if ("a"..."z").contains(first) || ("A"..."Z").contains(first),
-           lang == AkkharaDictionary.langEnglish { return word }
+        if lang != AkkharaDictionary.langKhmer, LatinText.isLatinWord(word) { return word }
         return "<oth>"
     }
 

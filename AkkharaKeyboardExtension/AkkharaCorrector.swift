@@ -36,11 +36,9 @@ final class AkkharaCorrector {
     /// atomically. Immutable once built.
     private struct TreeSet {
         let khmer: BKTree
-        let english: BKTree
         let roman: BKTree
         let romanRanker: RomanRanker
         let segmenter: KhmerSegmenter
-        let specialCases: [String: String]
         /// User-defined roman→Khmer mappings, always offered first: the
         /// user wrote them, so they outrank anything the dictionary scores.
         let customRoman: [String: String]
@@ -53,10 +51,20 @@ final class AkkharaCorrector {
     /// queue while finished builds are swapped in from the main thread.
     private let stateLock = NSLock()
     private var treeSet: TreeSet?
-    /// The English tree and its special cases, published as soon as they are
-    /// built (a fraction of the whole build), so English auto-correction works
+    /// A Latin language's words for fuzzy correction, and their usual
+    /// capitalisation (i → I, paris → Paris).
+    private struct LatinTrees {
+        let tree: BKTree
+        let specialCases: [String: String]
+    }
+
+    /// Trees for the enabled Latin languages, each published as soon as it is
+    /// built (a fraction of the whole build), so Latin auto-correction works
     /// from the first word after a launch. Guarded by `stateLock`.
-    private var english: (tree: BKTree, specialCases: [String: String])?
+    private var latin: [LatinLanguage: LatinTrees] = [:]
+    /// The languages `latin` was last built for; main thread only.
+    private var builtLatinLanguages: Set<LatinLanguage> = []
+    private var buildingLatin = false
 
     /// Splits spaceless Khmer runs into words; built with the trees, nil until then.
     var segmenter: KhmerSegmenter? {
@@ -73,9 +81,13 @@ final class AkkharaCorrector {
     var isReady: Bool { ready }
 
     /// Rebuild the trees when the user edited the custom dictionary in the
-    /// container app since they were built. The old trees keep serving until
-    /// the replacements are swapped in. Called whenever the keyboard appears.
-    func refreshCustomMappingsIfNeeded() {
+    /// container app since they were built, and the Latin trees when they
+    /// changed the Latin languages. The old trees keep serving until the
+    /// replacements are swapped in. Called whenever the keyboard appears.
+    func refreshIfNeeded() {
+        if !buildingLatin, builtLatinLanguages != Set(SharedStore.latinLanguages) {
+            buildLatinTreesInBackground()
+        }
         guard ready, !building,
               builtMappingsVersion != SharedStore.customMappingsVersion else { return }
         buildTreesInBackground()
@@ -95,7 +107,47 @@ final class AkkharaCorrector {
     private init() {
         personal = Self.loadPersonal()
         dictionary?.personal = personal
+        // Latin first: auto-correction needs only it.
+        buildLatinTreesInBackground()
         buildTreesInBackground()
+    }
+
+    /// Build a tree for each enabled Latin language that lacks one, publishing
+    /// each as it's done, and drop the trees of languages turned off. Only
+    /// the new language's tree is built, so turning French on doesn't hold
+    /// two copies of everything.
+    private func buildLatinTreesInBackground() {
+        guard let dictionary, !buildingLatin else { return }
+        buildingLatin = true
+        let wanted = SharedStore.latinLanguages
+        stateLock.lock()
+        latin = latin.filter { wanted.contains($0.key) }
+        let have = Set(latin.keys)
+        stateLock.unlock()
+        // Serial with the Khmer build's queue would delay it; a queue of its own.
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            for language in wanted where !have.contains(language) {
+                let tree = BKTree()
+                var special: [String: String] = [:]
+                dictionary.forEachUnigram(lang: language.dbLang) { word, other, _ in
+                    tree.add(word, other: "")
+                    if !other.isEmpty { special[word] = other }
+                }
+                guard let self else { return }
+                self.stateLock.lock()
+                self.latin[language] = LatinTrees(tree: tree, specialCases: special)
+                self.stateLock.unlock()
+            }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.builtLatinLanguages = Set(wanted)
+                self.buildingLatin = false
+                // The list changed again while this build ran.
+                if Set(SharedStore.latinLanguages) != self.builtLatinLanguages {
+                    self.buildLatinTreesInBackground()
+                }
+            }
+        }
     }
 
     // MARK: - Learning
@@ -150,16 +202,6 @@ final class AkkharaCorrector {
         let mappingsVersion = SharedStore.customMappingsVersion
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self else { return }
-            // English first, and usable at once: auto-correction needs only it.
-            let english = BKTree()
-            var special: [String: String] = [:]
-            dictionary.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, other, _ in
-                english.add(word, other: "")
-                if !other.isEmpty { special[word] = other }
-            }
-            self.stateLock.lock()
-            self.english = (english, special)
-            self.stateLock.unlock()
             // Khmer words feed the Khmer tree; their romanisations (the `other`
             // column) feed the roman→Khmer tree, mapping each romanisation back
             // to its Khmer word.
@@ -217,9 +259,8 @@ final class AkkharaCorrector {
                                            maxWordScalars: maxWordScalars,
                                            ml: MLWordSegmenter())
             DispatchQueue.main.async {
-                let set = TreeSet(khmer: khmer, english: english, roman: roman,
-                                  romanRanker: romanRanker,
-                                  segmenter: segmenter, specialCases: special,
+                let set = TreeSet(khmer: khmer, roman: roman, romanRanker: romanRanker,
+                                  segmenter: segmenter,
                                   customRoman: customRoman, foldedKhmer: foldedKhmer)
                 self.stateLock.lock()
                 self.treeSet = set
@@ -241,7 +282,8 @@ final class AkkharaCorrector {
     /// falls back to an exact roman-prefix lookup; Khmer input is covered by
     /// the prefix completions the suggestion provider adds separately.
     /// `isCancelled` lets a superseded request abandon between tree searches.
-    func correct(word: String, language: KeyboardLanguage,
+    /// `languages` are the Latin languages to correct in, leading one first.
+    func correct(word: String, language: KeyboardLanguage, languages: [LatinLanguage],
                  prevOne: String, prevTwo: String, isStartSentence: Bool,
                  isCancelled: () -> Bool = { false }) -> [String] {
         guard !word.isEmpty, let dictionary else { return [] }
@@ -262,12 +304,12 @@ final class AkkharaCorrector {
                                          misspelling: KhmerAutocorrect.normalize(word),
                                          lang: AkkharaDictionary.langKhmer,
                                          tolerance: tolerance, prevOne: prevOne, prevTwo: prevTwo,
-                                         isStartSentence: isStartSentence, specialCases: trees.specialCases)
+                                         isStartSentence: isStartSentence, specialCases: [:])
         } else {
             // Latin input: interleave roman→Khmer transliterations with
-            // English corrections, 2 roman then 2 English — matching the
-            // Android SpellCorrector. Each source is gated by its user toggle
-            // (Android's KEY_RM_CORRECTION_MODE / KEY_EN_CORRECTION_MODE).
+            // corrections in the Latin languages, 2 roman then 2 Latin —
+            // matching the Android SpellCorrector. Roman is gated by its
+            // toggle, each Latin language by being in the user's list.
             //
             // Roman→Khmer: the user's custom mapping, then RomanRanker's
             // dictionary ranking.
@@ -283,47 +325,53 @@ final class AkkharaCorrector {
                 }
             }
             if isCancelled() { return [] }
-            let englishOut = SharedStore.englishCorrectionEnabled
-                ? CorrectionRanker.rank(dictionary: dictionary, tree: trees.english,
-                                        misspelling: lower, lang: AkkharaDictionary.langEnglish,
-                                        tolerance: tolerance, prevOne: prevOne, prevTwo: prevTwo,
-                                        isStartSentence: isStartSentence, specialCases: trees.specialCases)
-                : []
-            // English leads once the sentence is being kept in Latin.
+            // The sentence's language first, the others behind it.
+            let latinOut = languages.map {
+                latinCorrections(word: word, language: $0, prevOne: prevOne, prevTwo: prevTwo,
+                                 isStartSentence: isStartSentence, tolerance: tolerance)
+            }.reduce([], interleave)
+            // Latin leads once the sentence is being kept in Latin.
             return TypingRules.isLatinContext(previous: [prevOne, prevTwo])
-                ? interleave(englishOut, romanOut) : interleave(romanOut, englishOut)
+                ? interleave(latinOut, romanOut) : interleave(romanOut, latinOut)
         }
     }
 
-    /// English corrections of the Latin `word`, best first by the preceding
-    /// words — the pool English auto-correction picks from. At most two edits
-    /// away, so a silent correction never strays far from what was typed.
-    func englishCorrections(word: String, prevOne: String, prevTwo: String,
-                            isStartSentence: Bool) -> [String] {
+    /// Corrections of the Latin `word` in `language`, best first by the
+    /// preceding words. Auto-correction picks from these with the default
+    /// `tolerance` of at most two edits, so a silent correction never strays
+    /// far from what was typed. Empty until that language's tree is built.
+    func latinCorrections(word: String, language: LatinLanguage, prevOne: String, prevTwo: String,
+                          isStartSentence: Bool, tolerance: Int? = nil) -> [String] {
         guard let dictionary else { return [] }
         stateLock.lock()
-        let english = english
+        let trees = latin[language]
         stateLock.unlock()
-        guard let english else { return [] }
-        return CorrectionRanker.rank(dictionary: dictionary, tree: english.tree,
-                                     misspelling: word.lowercased(), lang: AkkharaDictionary.langEnglish,
-                                     tolerance: min(Self.tolerance(for: word), 2),
+        guard let trees else { return [] }
+        return CorrectionRanker.rank(dictionary: dictionary, tree: trees.tree,
+                                     misspelling: word.lowercased(), lang: language.dbLang,
+                                     tolerance: tolerance ?? min(Self.tolerance(for: word), 2),
                                      prevOne: prevOne, prevTwo: prevTwo,
-                                     isStartSentence: isStartSentence, specialCases: english.specialCases)
+                                     isStartSentence: isStartSentence, specialCases: trees.specialCases)
     }
 
-    /// The English word to replace the real word `word` with, when the words
-    /// before rule it out (CorrectionRanker.realWordCorrection). Nil until the
-    /// trees are built.
-    func englishRealWordCorrection(word: String, prevOne: String, prevTwo: String) -> String? {
+    /// The word in `language` to replace the real word `word` with, when the
+    /// words before rule it out (CorrectionRanker.realWordCorrection). Nil
+    /// until that language's tree is built.
+    func realWordCorrection(word: String, language: LatinLanguage, prevOne: String, prevTwo: String) -> String? {
         guard let dictionary else { return nil }
         stateLock.lock()
-        let english = english
+        let trees = latin[language]
         stateLock.unlock()
-        guard let english else { return nil }
-        return CorrectionRanker.realWordCorrection(dictionary: dictionary, tree: english.tree, word: word,
-                                                   prevOne: prevOne, prevTwo: prevTwo,
-                                                   specialCases: english.specialCases)
+        guard let trees else { return nil }
+        return CorrectionRanker.realWordCorrection(dictionary: dictionary, tree: trees.tree, word: word,
+                                                   prevOne: prevOne, prevTwo: prevTwo, lang: language.dbLang,
+                                                   specialCases: trees.specialCases)
+    }
+
+    /// Whether the dictionary of `language` has the word `word`.
+    func knows(_ word: String, in language: LatinLanguage) -> Bool {
+        let lower = word.lowercased()
+        return dictionary?.counts(for: [lower], gram: 1, lang: language.dbLang)[lower] != nil
     }
 
     /// The auto-correction for the end of the spaceless Khmer run `run`, as
@@ -385,14 +433,19 @@ final class AkkharaCorrector {
         return trees.customRoman[lower] != nil || !trees.romanRanker.words(spelledBy: lower).isEmpty
     }
 
-    /// Whether the words before the composing one read as English, so the
-    /// Latin layout favours English over roman→Khmer (TypingRules.isEnglishContext).
-    func isEnglishContext(prevOne: String, prevTwo: String) -> Bool {
-        guard let dictionary else { return false }
-        let words = [prevOne, prevTwo].map { $0.lowercased() }
-        let counts = dictionary.counts(for: words, gram: 1, lang: AkkharaDictionary.langEnglish)
-        return TypingRules.isEnglishContext(previous: words, englishCount: { counts[$0] ?? 0 },
-                                            isRomanSpelling: mayBeRoman)
+    /// The enabled Latin language the words before the composing one are
+    /// written in, or nil when they don't read as one (roman Khmer, no
+    /// context). TypingRules.contextLanguage.
+    func contextLanguage(prevOne: String, prevTwo: String,
+                         enabled: [LatinLanguage] = SharedStore.latinLanguages) -> LatinLanguage? {
+        guard let dictionary, !enabled.isEmpty else { return nil }
+        let words = [prevOne, prevTwo].map { $0.lowercased().replacingOccurrences(of: "’", with: "'") }
+        var counts: [LatinLanguage: [String: Int]] = [:]
+        for language in enabled {
+            counts[language] = dictionary.counts(for: words, gram: 1, lang: language.dbLang)
+        }
+        return TypingRules.contextLanguage(previous: words, enabled: enabled,
+                                           count: { counts[$1]?[$0] ?? 0 }, isRomanSpelling: mayBeRoman)
     }
 
     /// Remember that the user picked `khmer` for the roman spelling `roman`,
@@ -415,9 +468,9 @@ final class AkkharaCorrector {
         // adds it to the fuzzy tree.
         var customRoman = trees.customRoman
         customRoman[lower] = khmer
-        let updated = TreeSet(khmer: trees.khmer, english: trees.english, roman: trees.roman,
+        let updated = TreeSet(khmer: trees.khmer, roman: trees.roman,
                               romanRanker: trees.romanRanker, segmenter: trees.segmenter,
-                              specialCases: trees.specialCases, customRoman: customRoman,
+                              customRoman: customRoman,
                               foldedKhmer: trees.foldedKhmer)
         stateLock.lock()
         treeSet = updated

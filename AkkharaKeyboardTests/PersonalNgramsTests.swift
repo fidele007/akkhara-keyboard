@@ -61,12 +61,12 @@ final class PersonalNgramsTests: XCTestCase {
             .appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path
         let dictionary = try XCTUnwrap(AkkharaDictionary(path: path))
         let khmer = AkkharaDictionary.langKhmer
-        XCTAssertFalse(dictionary.nextWords(prevOne: "<s>", prevTwo: "<s>", lang: khmer, limit: 3).contains("ខ្ញុំ"))
+        XCTAssertFalse(dictionary.nextWords(prevOne: "<s>", prevTwo: "<s>", langs: [khmer], limit: 3).contains("ខ្ញុំ"))
 
         let store = PersonalNgrams()
         dictionary.personal = store
         for _ in 0..<3 { store.learn("ខ្ញុំ", prevOne: "<s>", prevTwo: "<s>") }
-        XCTAssertEqual(dictionary.nextWords(prevOne: "<s>", prevTwo: "<s>", lang: khmer, limit: 3).first, "ខ្ញុំ")
+        XCTAssertEqual(dictionary.nextWords(prevOne: "<s>", prevTwo: "<s>", langs: [khmer], limit: 3).first, "ខ្ញុំ")
         XCTAssertEqual(dictionary.completions(prefix: "ខ្ញ", lang: khmer, limit: 3).first, "ខ្ញុំ")
         XCTAssertEqual(dictionary.counts(for: ["<s> ខ្ញុំ"], gram: 2, lang: khmer)["<s> ខ្ញុំ"],
                        748 + 3 * AkkharaDictionary.learnedWeight[2]!)

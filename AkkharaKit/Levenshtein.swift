@@ -45,6 +45,12 @@ enum Levenshtein {
         ("អ", "ថួូឃោះវ"), ("ះ", "អូោវៅហណ"), ("ហ", "ះោៅណភគឲ"), ("គ", "ហៅភឲផឡ"), ("ឡ", "គភផ"),
         ("ឋ", "ឿឌឍ"), ("ឍ", "ឋឌធខ"), ("ខ", "ឍធថឃ"), ("ឃ", "ខថអវ"), ("វ", "ឃអះណ"),
         ("ណ", "វះហឲ"), ("ឲ", "ណហគ"),
+        // Latin accents: a missing or wrong accent is one slip (etait, ca,
+        // dèjà), like a neighbouring key. Mirrored in tools/latin_ngrams/evaluate.py.
+        ("é", "eèêë"), ("è", "eéêë"), ("ê", "eéèë"), ("ë", "eéèê"),
+        ("à", "aâä"), ("â", "aàä"), ("ä", "aàâ"), ("ç", "c"),
+        ("ù", "uûü"), ("û", "uùü"), ("ü", "uùû"), ("î", "iï"), ("ï", "iî"),
+        ("ô", "oö"), ("ö", "oô"), ("ÿ", "y"), ("ñ", "n"),
     ])
 
     private static func build(_ pairs: [(Character, String)]) -> [Unicode.Scalar: Set<Unicode.Scalar>] {

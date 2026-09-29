@@ -124,7 +124,7 @@ final class TypingBenchmarkTests: XCTestCase {
                         let atStart = prevTwo == "<s>"
                         shown = atStart && !options.predictAtSentenceStart ? []
                             : dictionary.nextWords(prevOne: prevOne, prevTwo: prevTwo,
-                                                   lang: AkkharaDictionary.langKhmer,
+                                                   langs: [AkkharaDictionary.langKhmer],
                                                    limit: options.visibleSlots)
                     } else {
                         shown = options.contextCompletions

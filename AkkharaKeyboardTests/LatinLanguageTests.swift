@@ -1,0 +1,69 @@
+import XCTest
+
+final class LatinLanguageTests: XCTestCase {
+
+    func testFoldDropsAccentsAndCase() {
+        XCTAssertEqual(LatinText.fold("Était"), "etait")
+        XCTAssertEqual(LatinText.fold("ça"), "ca")
+        XCTAssertEqual(LatinText.fold("peut-être"), "peut-etre")
+        XCTAssertNotEqual(LatinText.fold("the"), LatinText.fold("thé").appending("x"))
+    }
+
+    func testElisions() {
+        XCTAssertTrue(LatinText.isElision("l'"))
+        XCTAssertTrue(LatinText.isElision("Qu’"))
+        XCTAssertTrue(LatinText.isElision("jusqu'"))
+        XCTAssertFalse(LatinText.isElision("aujourd'"))
+        XCTAssertFalse(LatinText.isElision("l"))
+    }
+
+    func testContextWordsSplitElisionsLikeTheData() {
+        XCTAssertEqual(LatinText.contextWords(["je", "l’homme"]), ["je", "l'", "homme"])
+        XCTAssertEqual(LatinText.contextWords(["qu'il", "aujourd'hui", "don’t", "l'"]),
+                       ["qu'", "il", "aujourd'hui", "don't", "l'"])
+    }
+
+    func testLatinWords() {
+        XCTAssertTrue(LatinText.isLatinWord("être"))
+        XCTAssertTrue(LatinText.isLatinWord("l'"))
+        XCTAssertTrue(LatinText.isLatinWord("peut-être"))
+        XCTAssertFalse(LatinText.isLatinWord("ខ្ញុំ"))
+        XCTAssertFalse(LatinText.isLatinWord("5"))
+        XCTAssertFalse(LatinText.isLatinWord("'"))
+    }
+
+    func testOrderedPutsTheSentenceLanguageFirst() {
+        XCTAssertEqual(LatinLanguage.ordered([.english, .french], leading: .french), [.french, .english])
+        XCTAssertEqual(LatinLanguage.ordered([.english, .french], leading: nil), [.english, .french])
+        XCTAssertEqual(LatinLanguage.ordered([.english], leading: .french), [.english])
+    }
+
+    func testContextLanguagePicksTheLanguageThatKnowsTheWords() {
+        let counts: [LatinLanguage: [String: Int]] = [
+            .english: ["i": 80000, "am": 9000, "on": 20000, "a": 60000, "mean": 900],
+            .french: ["je": 146000, "suis": 30000, "on": 50000, "a": 65000, "l'": 63000],
+        ]
+        let roman: Set = ["mean", "neak"]
+        func language(_ words: [String], _ enabled: [LatinLanguage] = [.english, .french]) -> LatinLanguage? {
+            TypingRules.contextLanguage(previous: words, enabled: enabled,
+                                        count: { counts[$1]?[$0] ?? 0 }, isRomanSpelling: roman.contains)
+        }
+        XCTAssertEqual(language(["je", "suis"]), .french)
+        XCTAssertEqual(language(["I", "am"]), .english)
+        XCTAssertEqual(language(["", "l’"]), .french)
+        // Both know "on a": the one that knows it better leads.
+        XCTAssertEqual(language(["on", "a"]), .french)
+        XCTAssertNil(language(["neak", "mean"]))
+        XCTAssertNil(language(["je", "suis"], [.english]))
+        XCTAssertNil(language(["", ""]))
+        XCTAssertNil(language(["je", "ខ្ញុំ"]))
+    }
+
+    func testAccentVariantsAreOneSlip() {
+        let d = { (a: String, b: String) in Levenshtein.distance(Array(a.unicodeScalars), Array(b.unicodeScalars)) }
+        XCTAssertEqual(d("ca", "ça"), 1)
+        XCTAssertEqual(d("etait", "était"), 1)
+        XCTAssertEqual(d("dèjà", "déjà"), 1)
+        XCTAssertEqual(d("ca", "ça"), d("ça", "ca"))
+    }
+}

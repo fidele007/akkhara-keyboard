@@ -5,7 +5,7 @@
 //  Coordinates candidate sources for the suggestion bar, all on-device:
 //    - AkkharaCorrector: fuzzy spelling correction (BK-tree + context ranking)
 //    - AkkharaDictionary: prefix completion and next-word prediction
-//    - UITextChecker / UILexicon: English augmentation and personal shortcuts
+//    - UITextChecker / UILexicon: Latin-language augmentation and personal shortcuts
 //
 
 import UIKit
@@ -21,6 +21,43 @@ final class SuggestionProvider {
 
     private static let khmerCheckerSupported: Bool =
         UITextChecker.availableLanguages.contains { $0.hasPrefix("km") }
+
+    /// UITextChecker's identifier for each Latin language it can check; a
+    /// language it can't is judged by the dictionary alone.
+    private static let checkerLanguages: [LatinLanguage: String] = {
+        let available = UITextChecker.availableLanguages
+        var out: [LatinLanguage: String] = [:]
+        for language in LatinLanguage.allCases {
+            out[language] = available.first { $0 == language.checkerLocale }
+                ?? available.first { $0.hasPrefix(language.rawValue) }
+        }
+        return out
+    }()
+
+    /// The Latin language the words before the cursor were last seen to be
+    /// written in. It leads a new sentence, which has no words to go by, so a
+    /// French writer stays in French. Suggestion queue only.
+    private var lastLanguage: LatinLanguage?
+
+    /// The enabled Latin languages, the one the sentence is written in first
+    /// (else the last one seen, else the user's order).
+    func latinLanguages(prevOne: String, prevTwo: String) -> [LatinLanguage] {
+        let enabled = SharedStore.latinLanguages
+        guard enabled.count > 1 else { return enabled }
+        if let current = corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: enabled) {
+            lastLanguage = current
+        }
+        return LatinLanguage.ordered(enabled, leading: lastLanguage)
+    }
+
+    /// Whether `word` is a word of `language`: its spell checker accepts it,
+    /// or, without one, its dictionary has it.
+    private func isValid(_ word: String, in language: LatinLanguage) -> Bool {
+        guard let id = Self.checkerLanguages[language] else { return corrector.knows(word, in: language) }
+        let range = NSRange(location: 0, length: (word as NSString).length)
+        return checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0,
+                                             wrap: false, language: id).location == NSNotFound
+    }
 
     /// Candidates for the word currently being composed: fuzzy corrections of the
     /// (possibly misspelled) word first, then prefix completions to fill in.
@@ -46,25 +83,23 @@ final class SuggestionProvider {
         // and rare words lose the count-based correction ranking — so
         // completions must share the top bar slots rather than being appended
         // after up to 10 corrections (which starved them entirely).
-        let corrections = corrector.correct(word: word, language: language,
+        let languages = language == .khmer ? [] : latinLanguages(prevOne: prevOne, prevTwo: prevTwo)
+        let corrections = corrector.correct(word: word, language: language, languages: languages,
                                             prevOne: prevOne, prevTwo: prevTwo,
                                             isStartSentence: isStartSentence,
                                             isCancelled: isCancelled)
         if isCancelled() { return [] }
-        let langCode = (language == .khmer) ? AkkharaDictionary.langKhmer : AkkharaDictionary.langEnglish
-        var prefixCompletions: [String] = []
-        if langCode == AkkharaDictionary.langKhmer || SharedStore.englishCorrectionEnabled {
-            prefixCompletions = dictionary?.completions(prefix: word, prevOne: prevOne, prevTwo: prevTwo,
-                                                        lang: langCode, limit: 8) ?? []
-        }
+        let langCodes = language == .khmer ? [AkkharaDictionary.langKhmer] : languages.map(\.dbLang)
+        let prefixCompletions = langCodes.map {
+            dictionary?.completions(prefix: word, prevOne: prevOne, prevTwo: prevTwo, lang: $0, limit: 8) ?? []
+        }.reduce([], interleave)
         results.append(contentsOf: interleave(prefixCompletions, corrections))
 
-        // 4. For English, augment with system dictionary completions + guesses.
-        let checkerEnabled = (language == .english)
-            ? SharedStore.englishCorrectionEnabled
-            : Self.khmerCheckerSupported
-        if checkerEnabled && !isCancelled() {
-            let langId = (language == .english) ? "en_US" : "km"
+        // 4. Augment with the system spell checker's completions + guesses.
+        let checkerIds = language == .khmer
+            ? (Self.khmerCheckerSupported ? ["km"] : [])
+            : languages.compactMap { Self.checkerLanguages[$0] }
+        for langId in checkerIds where !isCancelled() {
             let ns = word as NSString
             let fullRange = NSRange(location: 0, length: ns.length)
             if let completions = checker.completions(forPartialWordRange: fullRange, in: word, language: langId) {
@@ -81,22 +116,22 @@ final class SuggestionProvider {
         return dedupe(results, excluding: word, limit: 6)
     }
 
-    /// iOS-style auto-correction for the English word `word`, or nil to leave
+    /// iOS-style auto-correction for the Latin word `word`, or nil to leave
     /// it as typed: the user's text replacements first (omw → On my way!),
-    /// then, for a word UITextChecker flags as misspelled, the dictionary's
-    /// best correction in context (prevOne, prevTwo — "you tbjnk" → think,
-    /// which the checker has no guess for), else the checker's top guess;
-    /// for a real word, a one-slip word the context strongly predicts instead.
-    /// Words that may be roman Khmer are left alone, since the Latin layout
-    /// types those too.
+    /// then, for a word no enabled language's spell checker accepts, the
+    /// dictionary's best correction in context (prevOne, prevTwo — "you
+    /// tbjnk" → think, which the checker has no guess for), in the sentence's
+    /// language first, else a checker's top guess; for a real word of the
+    /// sentence's language, a one-slip word the context strongly predicts
+    /// instead. A word of any enabled language is never "corrected" into
+    /// another (bonjour stays in an English sentence). Words that may be
+    /// roman Khmer are left alone, since the Latin layout types those too.
     /// ponytail: trusts the top candidate; add a confidence margin
     /// (e.g. n-gram counts) if it corrects too eagerly.
     func autocorrection(for word: String, prevOne: String, prevTwo: String) -> String? {
         let range = NSRange(location: 0, length: (word as NSString).length)
-        let isMisspelled = {
-            self.checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0,
-                                               wrap: false, language: "en_US").location != NSNotFound
-        }
+        let languages = latinLanguages(prevOne: prevOne, prevTwo: prevTwo)
+        let isMisspelled = { !languages.contains { self.isValid(word, in: $0) } }
         // A lexicon entry that only recases the word (a contact named "To")
         // must not capitalise a real English word; shortcuts (omw) still apply.
         if let replacement = lexicon?.entries.first(where: {
@@ -105,22 +140,33 @@ final class SuggestionProvider {
            replacement.caseInsensitiveCompare(word) != .orderedSame || isMisspelled() {
             return replacement
         }
-        if word == "i" { return "I" }
+        if word == "i", languages.contains(.english) { return "I" }
         // Letters only, and not an all-caps acronym.
-        guard word.count > 1, word.allSatisfy({ $0.isLetter || $0 == "'" }),
+        guard let lead = languages.first, word.count > 1, word.allSatisfy({ $0.isLetter || $0 == "'" }),
               word != word.uppercased(),
-              !corrector.mayBeRoman(word) || corrector.isEnglishContext(prevOne: prevOne, prevTwo: prevTwo)
+              !corrector.mayBeRoman(word)
+                || corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: languages) != nil
         else { return nil }
         // The dictionary may hold the misspelling itself (dont, cant, im) as
         // its exact match, so skip it to reach don't / can't / I'm. A real
         // word is only replaced when the words before rule it out (do you wang).
-        guard let guess = isMisspelled()
-                ? corrector.englishCorrections(word: word, prevOne: prevOne, prevTwo: prevTwo,
-                                               isStartSentence: false)
+        let guess: String?
+        if isMisspelled() {
+            guess = languages.lazy.compactMap {
+                self.corrector.latinCorrections(word: word, language: $0, prevOne: prevOne, prevTwo: prevTwo,
+                                                isStartSentence: false)
                     .first(where: { $0.caseInsensitiveCompare(word) != .orderedSame })
-                    ?? checker.guesses(forWordRange: range, in: word, language: "en_US")?.first
-                : corrector.englishRealWordCorrection(word: word, prevOne: prevOne, prevTwo: prevTwo)
-        else { return nil }
+            }.first ?? languages.lazy.compactMap { language in
+                Self.checkerLanguages[language].flatMap {
+                    self.checker.guesses(forWordRange: range, in: word, language: $0)?.first
+                }
+            }.first
+        } else {
+            guess = isValid(word, in: lead)
+                ? corrector.realWordCorrection(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo)
+                : nil
+        }
+        guard let guess else { return nil }
         // Keep a capitalised first letter (sentence start, names).
         if word.first?.isUppercase == true, guess.first?.isLowercase == true {
             return guess.prefix(1).uppercased() + guess.dropFirst()
@@ -129,9 +175,11 @@ final class SuggestionProvider {
     }
 
     /// Next-word predictions given the preceding context (used when no word is
-    /// currently being typed, e.g. right after a space).
-    func nextWords(prevOne: String, prevTwo: String, lang: Int32? = nil) -> [String] {
-        let words = dictionary?.nextWords(prevOne: prevOne, prevTwo: prevTwo, lang: lang, limit: 6) ?? []
+    /// currently being typed, e.g. right after a space), in `langs` — by
+    /// default Khmer and the enabled Latin languages.
+    func nextWords(prevOne: String, prevTwo: String, langs: [Int32]? = nil) -> [String] {
+        let langs = langs ?? [AkkharaDictionary.langKhmer] + SharedStore.latinLanguages.map(\.dbLang)
+        let words = dictionary?.nextWords(prevOne: prevOne, prevTwo: prevTwo, langs: langs, limit: 6) ?? []
         return dedupe(words, excluding: nil, limit: 6)
     }
 

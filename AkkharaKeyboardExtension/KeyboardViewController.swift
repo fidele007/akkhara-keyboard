@@ -145,8 +145,12 @@ class KeyboardViewController: UIInputViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         // The extension process survives across presentations; pick up custom
-        // dictionary edits made in the container app since the trees were built.
-        AkkharaCorrector.shared.refreshCustomMappingsIfNeeded()
+        // dictionary edits and Latin language changes made in the container
+        // app since the trees and swipe lexicons were built.
+        AkkharaCorrector.shared.refreshIfNeeded()
+        if SharedStore.swipeEnabled {
+            SwipeEngine.shared.buildIfNeeded()
+        }
         AkkharaCorrector.shared.resetPersonalIfRequested()
 
         // Same for the font. The extension runs in a separate process, so the
@@ -471,7 +475,7 @@ class KeyboardViewController: UIInputViewController {
             let suggestions = !atStart
                 ? suggestionProvider.nextWords(prevOne: prevOne, prevTwo: prevTwo)
                 : language == .khmer
-                ? suggestionProvider.nextWords(prevOne: "<s>", prevTwo: "<s>", lang: AkkharaDictionary.langKhmer)
+                ? suggestionProvider.nextWords(prevOne: "<s>", prevTwo: "<s>", langs: [AkkharaDictionary.langKhmer])
                 : []
             return (suggestions, true, nil)
         }
@@ -485,7 +489,13 @@ class KeyboardViewController: UIInputViewController {
         if Self.containsKhmer(word) {
             correction = autocorrects.khmer ? khmerAutocorrection(before: before) : nil
         } else {
-            correction = autocorrects.english
+            // A word glued to a non-elision apostrophe is the tail of a longer
+            // one (the "hui" of aujourd'hui, the "re" of they're): not judged
+            // alone. After an elision (l'homme) it's a word of its own.
+            let head = String(before.dropLast(word.count))
+            let tailOfWord = (head.last == "'" || head.last == "’")
+                && !LatinText.isElision(Self.trailingWord(in: String(head.dropLast())) + "'")
+            correction = autocorrects.english && !tailOfWord
                 ? suggestionProvider.autocorrection(for: word, prevOne: prevOne, prevTwo: prevTwo).map { (word, $0) } : nil
         }
         return (suggestions, false, correction.map { ($0.word, $0.correction, before) })
@@ -609,9 +619,12 @@ class KeyboardViewController: UIInputViewController {
     static let zeroWidthSpace: Character = "\u{200B}"
 
     /// The two whitespace-delimited words immediately preceding the cursor,
-    /// returned as (older, newer) to match the Android context order.
+    /// returned as (older, newer) to match the Android context order. French
+    /// elisions count as words of their own (l'homme → l' homme) and curly
+    /// apostrophes are straightened, as the n-gram data stores them.
     static func previousTwoWords(in text: String) -> (String, String) {
-        let tokens = text.split { $0.isWhitespace || $0.isNewline || $0 == zeroWidthSpace }.map(String.init)
+        let tokens = LatinText.contextWords(
+            text.split { $0.isWhitespace || $0.isNewline || $0 == zeroWidthSpace }.map(String.init))
         let newer = tokens.last ?? ""
         let older = tokens.count >= 2 ? tokens[tokens.count - 2] : ""
         return (older, newer)
@@ -770,13 +783,17 @@ extension KeyboardViewController: KeyButtonDelegate {
         // the main thread, before any of it crosses to the suggestion queue.
         let centres = keyboardView.characterKeyCentres()
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
-        let previousWord = composingContext(before: before).prevTwo
-        let langCode = (language == .khmer)
-            ? AkkharaDictionary.langKhmer : AkkharaDictionary.langEnglish
+        let context = composingContext(before: before)
+        let previousWord = context.prevTwo
+        let isKhmer = language == .khmer
         let dictionary = AkkharaCorrector.shared.dictionary
 
         suggestionQueue.async { [weak self] in
             guard let self else { return }
+            // Pairs are counted in the language the sentence is written in.
+            let langCode = isKhmer ? AkkharaDictionary.langKhmer
+                : self.suggestionProvider.latinLanguages(prevOne: context.prevOne, prevTwo: context.prevTwo)
+                    .first?.dbLang ?? AkkharaDictionary.langEnglish
             let decoder = SwipeDecoder(lexicon: lexicon, keyCentres: centres)
             let words = decoder.decode(path: path) { candidate in
                 guard !previousWord.isEmpty, previousWord != "<s>" else { return 0 }
