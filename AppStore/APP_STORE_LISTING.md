@@ -55,7 +55,7 @@ Khmer subtitle (for the km-KH localization): `វាយអក្សរខ្ម�
 > • Next-word prediction powered by a bundled Khmer language model
 > • Fuzzy spelling correction that understands common Khmer typing mistakes
 > • Khmer word segmentation that understands text written without spaces
-> • English suggestions and corrections when typing in English
+> • English and French suggestions and corrections on the Latin layout, together or one at a time, following the language of each sentence
 > • Custom dictionary: add your own words and Roman-to-Khmer mappings
 > • Emoji suggestions: type "cat" or ឆ្មា and 🐈 appears in the bar
 >
@@ -90,7 +90,7 @@ Khmer subtitle (for the km-KH localization): `វាយអក្សរខ្ម�
 > • ការទស្សន៍ទាយពាក្យបន្ទាប់ ដោយម៉ូដែលភាសាខ្មែរភ្ជាប់មកជាមួយ
 > • ការកែអក្ខរាវិរុទ្ធ ដែលយល់ពីកំហុសវាយអក្សរខ្មែរទូទៅ
 > • ការកាត់ពាក្យខ្មែរ សម្រាប់អត្ថបទសរសេរគ្មានដកឃ្លា
-> • ការណែនាំពាក្យអង់គ្លេស ពេលវាយជាភាសាអង់គ្លេស
+> • ការណែនាំ និងការកែពាក្យអង់គ្លេស និងបារាំង លើប្លង់ឡាតាំង ព្រមគ្នា ឬម្ដងមួយ តាមភាសានៃប្រយោគនីមួយៗ
 > • វចនានុក្រមផ្ទាល់ខ្លួន៖ បន្ថែមពាក្យ និងការផ្គូផ្គងឡាតាំង-ខ្មែររបស់អ្នក
 >
 > ភាពឯកជនជាចម្បង
