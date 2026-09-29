@@ -53,7 +53,7 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
     private lazy var collection = UICollectionView(frame: .zero, collectionViewLayout: layout)
     /// Height of the field's row; the controller sizes the bar from it.
     static let searchRowHeight: CGFloat = 52
-    private let searchField = UIView()
+    private let searchField = CapsuleView()
     private let queryLabel = UILabel()
     private let placeholderLabel = UILabel()
     /// A blinking caret after the query, or before the placeholder.
@@ -238,7 +238,6 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        searchField.layer.cornerRadius = searchField.bounds.height / 2
         layout.invalidateLayout()
     }
 
@@ -326,6 +325,15 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         recent.insert(emoji, at: 0)
         UserDefaults.standard.set(Array(recent.prefix(32)), forKey: Self.recentsKey)
         delegate?.emojiView(self, didPick: emoji)
+    }
+
+    /// Rounds itself whenever it is resized; our own `layoutSubviews` runs
+    /// before the row's stack view has given the field its height.
+    private final class CapsuleView: UIView {
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            layer.cornerRadius = bounds.height / 2
+        }
     }
 
     private final class Cell: UICollectionViewCell {
