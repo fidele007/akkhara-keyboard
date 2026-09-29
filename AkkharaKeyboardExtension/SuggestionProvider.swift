@@ -197,8 +197,13 @@ final class SuggestionProvider {
                                            isStartSentence: false).first
             }
             let typed = Array(word.lowercased().unicodeScalars)
+            // A pick that's the word itself, when no dictionary knows it, is
+            // a language too unsure to correct (French for nkt): it yields
+            // to a sure one (English not), else leaves the word alone.
+            let isKnown = languages.contains { corrector.count(of: word, in: $0) > 0 }
             func typos(_ pick: String) -> Int {
-                LatinRanker.plain(pick) == LatinRanker.plain(word) ? 0
+                if !isKnown, pick.caseInsensitiveCompare(word) == .orderedSame { return .max }
+                return LatinRanker.plain(pick) == LatinRanker.plain(word) ? 0
                     : Levenshtein.typoDistance(typed, Array(pick.lowercased().unicodeScalars))
             }
             guess = picks.enumerated().min { (typos($0.element), $0.offset) < (typos($1.element), $1.offset) }?.element
