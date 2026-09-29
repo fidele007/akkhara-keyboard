@@ -56,3 +56,6 @@ fastlane/test_output/
 
 # App Store Connect API keys
 *.p8
+
+# Python bytecode
+__pycache__/
