@@ -84,12 +84,12 @@ extension Key {
         return "\u{17D2}" + text
     }
 
-    /// What a flick on this key types. Downward on a consonant, with
+    /// What a flick on this key types. Upward on a consonant, with
     /// subscript flicks on, it is the consonant's subscript: one gesture
-    /// instead of ្ then the consonant, and subscripts sit below the letter.
-    /// Any other flick types the sub-label.
+    /// instead of ្ then the consonant. Down types the sub-label, as pulling
+    /// down types a key's SHIFT character on the iPadOS keyboard.
     func flickText(downward: Bool, subscripts: Bool) -> String? {
-        if downward, subscripts, case .character(let text) = action,
+        if !downward, subscripts, case .character(let text) = action,
            let coeng = Self.subscriptForm(of: text) {
             return coeng
         }
@@ -100,10 +100,14 @@ extension Key {
     /// the gesture that inserts a key's sub-label (its SHIFT-page character)
     /// without waiting out the long-press delay or switching pages. Must be
     /// dominantly vertical, and far enough not to be finger wobble during fast
-    /// typing. Either direction: down matches the system keyboard, up matches
-    /// where the sub-label is drawn.
+    /// typing. Down types the sub-label, up a consonant's subscript.
     static func isFlick(dx: CGFloat, dy: CGFloat, keyHeight: CGFloat) -> Bool {
-        abs(dy) > max(keyHeight * 0.35, 14) && abs(dy) > abs(dx)
+        abs(dy) > flickDistance(keyHeight: keyHeight) && abs(dy) > abs(dx)
+    }
+
+    /// The vertical travel at which a drag becomes a flick.
+    static func flickDistance(keyHeight: CGFloat) -> CGFloat {
+        max(keyHeight * 0.35, 14)
     }
 
     /// Whether a drag has become a swipe rather than a tap or a flick.

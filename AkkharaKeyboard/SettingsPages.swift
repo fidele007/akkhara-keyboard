@@ -205,7 +205,7 @@ struct TipsView: View {
             }
 
             Section("Khmer keyboard") {
-                Label("Flick a consonant down to type its subscript, such as ្រ.", systemImage: "arrow.down")
+                Label("Flick a consonant up to type its subscript, such as ្រ.", systemImage: "arrow.up")
             }
 
             Section("English keyboard") {

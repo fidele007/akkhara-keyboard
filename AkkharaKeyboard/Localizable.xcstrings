@@ -215,12 +215,12 @@
         }
       }
     },
-    "Flick a consonant down to type its subscript, such as ្រ." : {
+    "Flick a consonant up to type its subscript, such as ្រ." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "អូសព្យញ្ជនៈចុះក្រោម ដើម្បីវាយជើងរបស់វា ដូចជា ្រ។"
+            "value" : "អូសព្យញ្ជនៈឡើងលើ ដើម្បីវាយជើងរបស់វា ដូចជា ្រ។"
           }
         }
       }

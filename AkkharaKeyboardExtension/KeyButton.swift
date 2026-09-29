@@ -45,6 +45,9 @@ final class KeyButton: UIView {
 
     private let mainLabel = UILabel()
     private let subLabel = UILabel()
+    /// The character a vertical drag is about to type, sliding in over the
+    /// main label; see `showFlick`.
+    private let flickLabel = UILabel()
     private let iconView = UIImageView()
 
     private var longPressTimer: Timer?
@@ -62,6 +65,8 @@ final class KeyButton: UIView {
     private var isFlickPending = false
     /// What the flick or long-press of this touch types (or typed).
     private var flickText: String?
+    /// Direction of this touch's flick, or down for a long-press.
+    private var flickDownward = true
     private var alternatesPopup: KeyAlternatesPopup?
     /// Space bar only: the touch is moving the cursor, and types no space.
     private var isMovingCursor = false
@@ -107,6 +112,15 @@ final class KeyButton: UIView {
             mainLabel.adjustsFontSizeToFitWidth = true
             mainLabel.minimumScaleFactor = 0.5
             addSubview(mainLabel)
+
+            flickLabel.textAlignment = .center
+            flickLabel.textColor = theme.keyText
+            flickLabel.adjustsFontSizeToFitWidth = true
+            flickLabel.minimumScaleFactor = 0.5
+            flickLabel.alpha = 0
+            addSubview(flickLabel)
+            // The sliding labels would otherwise draw over neighbouring keys.
+            clipsToBounds = true
 
             if let sub = key.subLabel {
                 subLabel.text = sub
@@ -165,6 +179,8 @@ final class KeyButton: UIView {
             } else {
                 mainLabel.frame = bounds
             }
+            flickLabel.bounds = mainLabel.bounds
+            flickLabel.center = mainLabel.center
         }
     }
 
@@ -177,6 +193,7 @@ final class KeyButton: UIView {
         isFlickPending = false
         isMovingCursor = false
         flickText = nil
+        flickDownward = true
         swipeEnabled = key.action != .space && delegate?.isSwipeEnabled == true
             && trailView?.hasTouch(besides: self) != true
         swipePath = []
@@ -273,16 +290,18 @@ final class KeyButton: UIView {
             beginSwipe(at: touch, in: container)
             return
         }
-        guard !didFireLongPress, !isFlickPending,
-              Key.isFlick(dx: point.x - touchStart.x, dy: point.y - touchStart.y,
-                          keyHeight: bounds.height),
-              let text = key.flickText(downward: point.y > touchStart.y, subscripts: true)
+        guard !didFireLongPress, !isFlickPending else { return }
+        let dx = point.x - touchStart.x, dy = point.y - touchStart.y
+        let upcoming = abs(dy) > abs(dx) ? key.flickText(downward: dy > 0, subscripts: true) : nil
+        showFlick(upcoming, downward: dy > 0,
+                  progress: abs(dy) / Key.flickDistance(keyHeight: bounds.height))
+        guard Key.isFlick(dx: dx, dy: dy, keyHeight: bounds.height), let text = upcoming
         else { return }
         flickText = text
+        flickDownward = dy > 0
         if swipeEnabled {
             isFlickPending = true
             cancelTimers()
-            showSubLabelPreview()
         } else {
             fireSubLabel()
         }
@@ -344,6 +363,7 @@ final class KeyButton: UIView {
         isFlickPending = false
         cancelTimers()
         hidePreview()
+        resetFlick()
         setHighlighted(false)
         if let inserted = pendingInsertion {
             // Two ways a character can already be in the document by now:
@@ -388,20 +408,43 @@ final class KeyButton: UIView {
         flickText = text
         didFireLongPress = true
         cancelTimers()
-        showSubLabelPreview()
+        showFlick(text, downward: flickDownward, progress: 1)
         delegate?.keyButton(self, didSelect: text)
         setHighlighted(false)
     }
 
     /// Whether this key has a flick at all: a sub-label, or a subscript.
     private var hasFlick: Bool {
-        key.subLabel != nil || key.flickText(downward: true, subscripts: true) != nil
+        key.subLabel != nil || key.flickText(downward: false, subscripts: true) != nil
     }
 
-    private func showSubLabelPreview() {
-        guard let sub = flickText ?? key.subLabel else { return }
-        previewLabel?.text = sub
-        previewLabel?.font = KeyboardFont.current.font(for: sub, size: 30)
+    /// Slide `text` in from the edge the finger pulls away from while the
+    /// main label slides out, `progress` of the way (1 = the flick commits),
+    /// the way an iPadOS key previews its flick. The bubble, which the finger
+    /// doesn't cover, swaps halfway.
+    private func showFlick(_ text: String?, downward: Bool, progress: CGFloat) {
+        guard key.icon == nil, let font = mainLabel.font else { return }
+        let p = text == nil ? 0 : min(max(progress, 0), 1)
+        let shift = bounds.height * 0.5 * (downward ? 1 : -1)
+        flickLabel.text = text
+        if let text { flickLabel.font = KeyboardFont.current.font(for: text, size: font.pointSize) }
+        flickLabel.transform = CGAffineTransform(translationX: 0, y: (p - 1) * shift)
+        flickLabel.alpha = p
+        mainLabel.transform = CGAffineTransform(translationX: 0, y: p * shift)
+        mainLabel.alpha = 1 - p
+        // Pulling down brings the sub-label itself down from its corner.
+        subLabel.alpha = downward && text == key.subLabel ? 1 - p : 1
+        if let preview = previewLabel {
+            let shown = p >= 0.5 ? text ?? key.label : key.label
+            preview.text = shown
+            preview.font = KeyboardFont.current.font(for: shown, size: 30)
+        }
+    }
+
+    private func resetFlick() {
+        UIView.animate(withDuration: 0.15) {
+            self.showFlick(nil, downward: self.flickDownward, progress: 0)
+        }
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -441,6 +484,7 @@ final class KeyButton: UIView {
         isTracking = false
         cancelTimers()
         hidePreview()
+        resetFlick()
         setHighlighted(false)
         if deliverTap {
             delegate?.keyButton(self, didTap: key)
