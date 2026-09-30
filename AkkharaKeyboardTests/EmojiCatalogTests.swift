@@ -45,6 +45,10 @@ final class EmojiCatalogTests: XCTestCase {
         XCTAssertEqual(EmojiCatalog.suggestions(for: "smirk"), ["😏"])
         XCTAssertEqual(EmojiCatalog.suggestions(for: "shake").first, "🤝")
         XCTAssertEqual(EmojiCatalog.suggestions(for: "hilarious").first, "😂")
+        // A word of a Khmer phrase: គ្រវីក្បាល → គ្រវី + ក្បាល.
+        XCTAssertEqual(EmojiCatalog.suggestions(for: "គ្រវីក្បាល"), ["🙂‍↔️"])
+        XCTAssertEqual(EmojiCatalog.suggestions(for: "គ្រវី"), ["🙂‍↔️"])
+        XCTAssertTrue(EmojiCatalog.suggestions(for: "ក្បាល").contains("🧠"))
         // Everyday words aren't offered an emoji.
         for word in ["the", "not", "one", "a", "មិន", "no", "fall", "zzqx", ""] {
             XCTAssertEqual(EmojiCatalog.suggestions(for: word), [], word)

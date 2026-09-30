@@ -19,15 +19,22 @@ it isn't in STOPWORDS and: it is specific (of at most three emoji, and four
 letters or more in English, three characters in Khmer); or, in English, a word of an emoji's name starts with
 it ("smirk" → smirking) and it is three letters or more; in Khmer, whose names are unspaced, it is an emoji's name. A keyword shared by
 more than TOO_COMMON emoji ("face", "animal") and naming none is dropped.
+Khmer phrases also give each word they're made of (see segment()).
 Output: "<keyword>\t<emoji> <emoji>…", at most three emoji, lowercased.
 """
+import math
 import re
+import sqlite3
 import sys
 import unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 MAX_EMOJI = 3
+# A word of a Khmer phrase is kept when the keyboard's dictionary counts it at
+# most RARE_PIECE times, or at most MAX_PIECE_COUNT if it is specific.
+RARE_PIECE = 4000
+MAX_PIECE_COUNT = 6000
 TOO_COMMON = 40
 # Everyday words whose CLDR matches tie or miss ("love" is a keyword of 29).
 PREFERRED = {
@@ -60,6 +67,37 @@ for line in tsv.read_text(encoding="utf-8").splitlines():
         if fields[2].startswith("flag: ") and " " not in fields[2][6:]:
             flags[fields[2][6:].lower()] = fields[0].replace("️", "")
 
+# Khmer has no spaces, so a phrase is split into the dictionary's words by the
+# likeliest segmentation; a word it doesn't know stays inside the pieces around it.
+# ponytail: misses words the dictionary lacks; use a real segmenter if that matters.
+db = sqlite3.connect(Path(__file__).resolve().parent.parent / "AkkharaKeyboardExtension" / "akkhara.sqlite")
+counts = dict(db.execute("SELECT keyword, count FROM ngram WHERE gram = 1 AND lang = 0"))
+LOG_TOTAL = math.log(sum(counts.values()))
+UNKNOWN = -LOG_TOTAL - 2  # per unknown cluster, rarer than any word
+
+def cluster_starts(text):
+    """Where each cluster of `text` starts, then its end: not a vowel sign or other mark, and not after a coeng."""
+    return [i for i, c in enumerate(text)
+            if i == 0 or not (unicodedata.category(c) in ("Mn", "Mc") or text[i - 1] == "\u17d2")] + [len(text)]
+
+def segment(text):
+    """The dictionary words `text` is most likely made of, in order."""
+    starts = cluster_starts(text)
+    best = {0: (0.0, [])}
+    for a, i in enumerate(starts):
+        if i not in best:
+            continue
+        score, words = best[i]
+        for b in range(a + 1, min(a + 13, len(starts))):
+            j, piece = starts[b], text[i:starts[b]]
+            word = counts.get(piece)
+            candidate = (score + (math.log(word) - LOG_TOTAL if word else UNKNOWN * (b - a)),
+                         words + [piece] if word else words)
+            if j not in best or candidate[0] > best[j][0]:
+                best[j] = candidate
+    return best[len(text)][1]
+
+pieces = {}  # keyword → {emoji: rank}, for the words of Khmer phrases
 # keyword → {emoji: (not preferred, not named, not in name, name words, keywords, index)}
 keywords = {}
 for path in sys.argv[1:]:
@@ -85,19 +123,31 @@ for path in sys.argv[1:]:
                     len(name_words), len(terms), order[cp][0],
                     not any(w.startswith(term.removesuffix("e")) for w in name_words))
             keywords.setdefault(term, {})[order[cp][1]] = rank
+            if not term.isascii():
+                for piece in segment(term):
+                    if piece != term and len(cluster_starts(piece)) > 2:
+                        pieces.setdefault(piece, {})[order[cp][1]] = (True, True, True) + rank[3:6] + (True,)
 for term, cp in PREFERRED.items():
     keywords.setdefault(term, {})[order[cp][1]] = (False, False, False, 0, 0, order[cp][0], False)
 for country, cp in flags.items():
     keywords.setdefault(country, {})[order[cp][1]] = (True, False, False, 0, 0, order[cp][0], False)
 
-for term in sorted(keywords):
-    ranked = sorted(keywords[term], key=keywords[term].get)
-    preferred, not_named = keywords[term][ranked[0]][:2]
-    not_in_name = keywords[term][ranked[0]][6]
-    if len(ranked) > TOO_COMMON and not_named:
-        continue
-    # A keyword naming at most MAX_EMOJI emoji is specific enough to be kept.
-    specific = len(ranked) <= MAX_EMOJI and (len(term) >= 4 and term.isalpha() if term.isascii() else len(term) >= 3)
-    if preferred and (term in STOPWORDS or not specific and (not_in_name or len(term) < 3 if term.isascii() else not_named)):
-        continue
-    print(f"{term}\t{' '.join(ranked[:MAX_EMOJI])}")
+for term in sorted(keywords.keys() | pieces.keys()):
+    own = keywords.get(term, {})
+    ranks = {**pieces.get(term, {}), **own}
+    ranked = sorted(ranks, key=lambda e: (e not in own, ranks[e]))
+    keep = False
+    if own:
+        ranked_own = sorted(own, key=own.get)
+        preferred, not_named = own[ranked_own[0]][:2]
+        not_in_name = own[ranked_own[0]][6]
+        # A keyword naming at most MAX_EMOJI emoji is specific enough to be kept.
+        specific = len(own) <= MAX_EMOJI and (len(term) >= 4 and term.isalpha() if term.isascii() else len(term) >= 3)
+        keep = not (len(own) > TOO_COMMON and not_named) and not (
+            preferred and (term in STOPWORDS or not specific and (not_in_name or len(term) < 3 if term.isascii() else not_named)))
+    # A word of a Khmer phrase, unless everyday.
+    if not keep and term in pieces:
+        keep = (len(term) >= 3 and term not in STOPWORDS and len(ranks) <= TOO_COMMON
+                and (counts[term] <= RARE_PIECE or counts[term] <= MAX_PIECE_COUNT and len(ranks) <= MAX_EMOJI))
+    if keep:
+        print(f"{term}\t{' '.join(ranked[:MAX_EMOJI])}")
