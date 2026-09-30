@@ -1327,6 +1327,10 @@ extension KeyboardViewController: EmojiViewDelegate {
             emojiBottom?.isActive = false
             emojiBottom = emojiView.bottomAnchor.constraint(equalTo: searching ? keyboardView.topAnchor : view.bottomAnchor)
             emojiBottom?.isActive = true
+            // Key popups are subviews of the key grid and rise above its top
+            // edge, so the grid has to be in front of the results the search
+            // row shows — but behind the panel when it covers the keys.
+            view.bringSubviewToFront(searching ? keyboardView as UIView : emojiView)
         }
         barHeightConstraint.constant = barHeight
         reloadGrid()
