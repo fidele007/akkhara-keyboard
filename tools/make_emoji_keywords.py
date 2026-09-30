@@ -15,8 +15,8 @@ Flags also take their country's one-word English name.
 
 CLDR's keywords include everyday words ("not" → 🚫, "one" → 🕐, មិន → 🙅),
 so a word is kept only when PREFERRED picks an emoji for it or, otherwise,
-it isn't in STOPWORDS and: in English, an emoji's name has it and it is three
-letters or more; in Khmer, whose names are unspaced, it is an emoji's name. A keyword shared by
+it isn't in STOPWORDS and: in English, a word of an emoji's name starts with
+it ("smirk" → smirking) and it is three letters or more; in Khmer, whose names are unspaced, it is an emoji's name. A keyword shared by
 more than TOO_COMMON emoji ("face", "animal") and naming none is dropped.
 Output: "<keyword>\t<emoji> <emoji>…", at most three emoji, lowercased.
 """
@@ -33,13 +33,14 @@ PREFERRED = {
     "lol": "😂", "haha": "😂", "laugh": "😂", "cry": "😭", "kiss": "😘",
     "party": "🥳", "money": "💰", "thanks": "🙏", "ok": "👌", "okay": "👌",
     "coffee": "☕", "ស្រឡាញ់": "❤", "បេះដូង": "❤", "សើច": "😂", "ផ្កា": "🌸",
-    "កាហ្វេ": "☕",
+    "កាហ្វេ": "☕", "sleep": "😴",
 }
 # Words typed too often, in other senses, to be offered an emoji.
 STOPWORDS = set("""
     and the that this with for not you who what where when why how which one two
     three four five six seven eight nine ten eleven twelve can new out over off
     first last back well see set go get got come keep open right left high long
+    fall stand row push pop rule equal feed waste
     big small little full side part place point case change move real care hit
     take taking getting looking look play end next once again here there under
     down way day time work home world good great later
@@ -77,16 +78,18 @@ for path in sys.argv[1:]:
             if not term or re.search(r"\s", term) or not any(c.isalpha() for c in term):
                 continue
             rank = (PREFERRED.get(term) != cp, name != term, term not in name_words,
-                    len(name_words), len(terms), order[cp][0])
+                    len(name_words), len(terms), order[cp][0],
+                    not any(w.startswith(term) for w in name_words))
             keywords.setdefault(term, {})[order[cp][1]] = rank
 for term, cp in PREFERRED.items():
-    keywords.setdefault(term, {})[order[cp][1]] = (False, False, False, 0, 0, order[cp][0])
+    keywords.setdefault(term, {})[order[cp][1]] = (False, False, False, 0, 0, order[cp][0], False)
 for country, cp in flags.items():
-    keywords.setdefault(country, {})[order[cp][1]] = (True, False, False, 0, 0, order[cp][0])
+    keywords.setdefault(country, {})[order[cp][1]] = (True, False, False, 0, 0, order[cp][0], False)
 
 for term in sorted(keywords):
     ranked = sorted(keywords[term], key=keywords[term].get)
-    preferred, not_named, not_in_name = keywords[term][ranked[0]][:3]
+    preferred, not_named = keywords[term][ranked[0]][:2]
+    not_in_name = keywords[term][ranked[0]][6]
     if len(ranked) > TOO_COMMON and not_named:
         continue
     if preferred and (term in STOPWORDS or (not_in_name or len(term) < 3 if term.isascii() else not_named)):
