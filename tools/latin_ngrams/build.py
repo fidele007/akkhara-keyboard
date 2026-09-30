@@ -87,10 +87,41 @@ def fold(word):
     return "".join(c for c in unicodedata.normalize("NFD", word) if not unicodedata.combining(c))
 
 
-# Subtitles misplace accents (ètait, dejà, desolé). A spelling under this share
-# of its commonest accent variant is taken for a typo and left out; real pairs
-# sit well above it (là 13% of la, dû 10% of du, dès 2.3% of des).
+# Subtitles misplace accents (ètait, dejà, desolé, yöu). A spelling under this
+# share of its commonest accent variant is taken for a typo and left out; real
+# pairs sit well above it (là 13% of la, dû 10% of du, dès 2.3% of des).
 ACCENT_VARIANT_MIN_SHARE = 0.02
+
+# The only one-letter words each language has — French counts h, which it
+# writes times and speeds with (20 h 30, km/h). The rest of the alphabet turns
+# up in subtitle rips as initials and stray marks (l 842, b 339 in English,
+# where L.A. and F.B.I. are spelled out a letter at a time).
+ONE_LETTER_WORDS = {"en": {"a", "i"}, "fr": {"a", "y", "à", "h"}}
+
+# Scanned subtitles confuse capital I with lowercase l, which survives as a
+# whole family of elisions no such language has: English l'm, l'll, l've for
+# I'm, I'll, I've; French i'ai, i'eau, i'heure for l'ai, l'eau, l'heure.
+OCR_ELISION = {"en": "l'", "fr": "i'"}
+
+
+def is_junk(word, lang):
+    """Whether `word` is noise of the corpus rather than a word of `lang`.
+
+    Letters of another script inside a Latin word (yοu with a Greek omicron,
+    ãªtre from mis-decoded UTF-8) never come from a keyboard, so they can only
+    lose the real word a slot or a correction.
+    """
+    if any(not c.isascii() and not unicodedata.name(c, "").startswith("LATIN") for c in word):
+        return True
+    if len(word) == 1 and word not in ONE_LETTER_WORDS[lang]:
+        return True
+    return word.startswith(OCR_ELISION[lang])
+
+
+def drop_junk(words, lang):
+    """Remove every `is_junk` spelling from `words`."""
+    for word in [w for w in words if is_junk(w, lang)]:
+        del words[word]
 
 
 def drop_rare_accent_variants(words):
@@ -211,8 +242,8 @@ def main(argv=None):
     words, forms, total, sentence_count = count_words(read())
     if total == 0:
         sys.exit("no words found in the corpus")
-    if args.lang == "fr":
-        drop_rare_accent_variants(words)
+    drop_junk(words, args.lang)
+    drop_rare_accent_variants(words)
     vocab = set(islice((w for w, _ in words.most_common() if w != NUM), args.max_rows))
     print("pass 2: bigrams and trigrams", file=sys.stderr)
     bigrams, trigrams = count_ngrams(read(), vocab,

@@ -117,6 +117,26 @@ class BuildTests(unittest.TestCase):
         build.drop_rare_accent_variants(words)
         self.assertEqual(set(words), {"était", "la", "là", "des", "dès"})
 
+    def test_corpus_junk_is_dropped(self):
+        words = Counter({"you": 194340, "yοu": 25, "l": 842, "a": 116355, "i": 158470,
+                         "l'm": 148, "i'm": 34355, "cat": 90, "<num>": 500})
+        build.drop_junk(words, "en")
+        self.assertEqual(set(words), {"you", "a", "i", "i'm", "cat", "<num>"})
+
+    def test_junk_is_judged_per_language(self):
+        # The I/l confusion runs the other way in French, where l' is a word
+        # and i' is the scan of one; y and à are French one-letter words.
+        self.assertTrue(build.is_junk("i'ai", "fr"))
+        self.assertFalse(build.is_junk("l'ai", "fr"))
+        self.assertTrue(build.is_junk("l'm", "en"))
+        self.assertFalse(build.is_junk("i'm", "en"))
+        self.assertFalse(build.is_junk("y", "fr"))
+        self.assertTrue(build.is_junk("y", "en"))
+        self.assertFalse(build.is_junk("h", "fr"))   # 20 h 30, km/h
+        self.assertTrue(build.is_junk("h", "en"))
+        self.assertTrue(build.is_junk("ãªtre", "fr"))
+        self.assertFalse(build.is_junk("être", "fr"))
+
     def test_write_french_keeps_english(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "test.sqlite")
