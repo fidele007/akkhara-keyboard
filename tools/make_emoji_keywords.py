@@ -15,13 +15,15 @@ Flags also take their country's one-word English name.
 
 CLDR's keywords include everyday words ("not" → 🚫, "one" → 🕐, មិន → 🙅),
 so a word is kept only when PREFERRED picks an emoji for it or, otherwise,
-it isn't in STOPWORDS and: in English, a word of an emoji's name starts with
+it isn't in STOPWORDS and: it is specific (of at most three emoji, and four
+letters or more in English, three characters in Khmer); or, in English, a word of an emoji's name starts with
 it ("smirk" → smirking) and it is three letters or more; in Khmer, whose names are unspaced, it is an emoji's name. A keyword shared by
 more than TOO_COMMON emoji ("face", "animal") and naming none is dropped.
 Output: "<keyword>\t<emoji> <emoji>…", at most three emoji, lowercased.
 """
 import re
 import sys
+import unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -44,7 +46,8 @@ STOPWORDS = set("""
     big small little full side part place point case change move real care hit
     take taking getting looking look play end next once again here there under
     down way day time work home world good great later
-    លា
+    លា នេះ នោះ មិន មួយ ពីរ បួន អ្នក ឱ្យ ល្អ ចូល ចេញ ចាប់ កាន់ ពេញ លើក ទៅលើ ថ្ងៃ លេង លេខ
+    កើត ដើម ធាតុ ពណ៌ ដុំ ភេទ
 """.split())
 
 tsv = Path(__file__).resolve().parent.parent / "AkkharaKit" / "emoji.tsv"
@@ -75,7 +78,8 @@ for path in sys.argv[1:]:
         name_words = re.split(r"[^\w]+", name)
         for term in set(terms) | {name}:
             # Single words only: the bar matches the word being typed.
-            if not term or re.search(r"\s", term) or not any(c.isalpha() for c in term):
+            if (not term or re.search(r"\s", term) or not any(c.isalpha() for c in term)
+                    or any(unicodedata.category(c).startswith("P") for c in term)):
                 continue
             rank = (PREFERRED.get(term) != cp, name != term, term not in name_words,
                     len(name_words), len(terms), order[cp][0],
@@ -92,6 +96,8 @@ for term in sorted(keywords):
     not_in_name = keywords[term][ranked[0]][6]
     if len(ranked) > TOO_COMMON and not_named:
         continue
-    if preferred and (term in STOPWORDS or (not_in_name or len(term) < 3 if term.isascii() else not_named)):
+    # A keyword naming at most MAX_EMOJI emoji is specific enough to be kept.
+    specific = len(ranked) <= MAX_EMOJI and (len(term) >= 4 and term.isalpha() if term.isascii() else len(term) >= 3)
+    if preferred and (term in STOPWORDS or not specific and (not_in_name or len(term) < 3 if term.isascii() else not_named)):
         continue
     print(f"{term}\t{' '.join(ranked[:MAX_EMOJI])}")

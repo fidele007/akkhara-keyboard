@@ -41,8 +41,12 @@ final class EmojiCatalogTests: XCTestCase {
         XCTAssertEqual(EmojiCatalog.suggestions(for: "Love").first, "❤\u{FE0F}")
         XCTAssertEqual(EmojiCatalog.suggestions(for: "ឆ្មា").first, "🐈")
         XCTAssertEqual(EmojiCatalog.suggestions(for: "cambodia"), ["🇰🇭"])
+        // A keyword that is a stem of an emoji's name, or names few emoji.
+        XCTAssertEqual(EmojiCatalog.suggestions(for: "smirk"), ["😏"])
+        XCTAssertEqual(EmojiCatalog.suggestions(for: "shake").first, "🤝")
+        XCTAssertEqual(EmojiCatalog.suggestions(for: "hilarious").first, "😂")
         // Everyday words aren't offered an emoji.
-        for word in ["the", "not", "one", "a", "មិន", "zzqx", ""] {
+        for word in ["the", "not", "one", "a", "មិន", "no", "fall", "zzqx", ""] {
             XCTAssertEqual(EmojiCatalog.suggestions(for: word), [], word)
         }
     }
