@@ -33,7 +33,7 @@ PREFERRED = {
     "lol": "😂", "haha": "😂", "laugh": "😂", "cry": "😭", "kiss": "😘",
     "party": "🥳", "money": "💰", "thanks": "🙏", "ok": "👌", "okay": "👌",
     "coffee": "☕", "ស្រឡាញ់": "❤", "បេះដូង": "❤", "សើច": "😂", "ផ្កា": "🌸",
-    "កាហ្វេ": "☕", "sleep": "😴",
+    "កាហ្វេ": "☕", "sleep": "😴", "shake": "🤝",
 }
 # Words typed too often, in other senses, to be offered an emoji.
 STOPWORDS = set("""
@@ -79,7 +79,7 @@ for path in sys.argv[1:]:
                 continue
             rank = (PREFERRED.get(term) != cp, name != term, term not in name_words,
                     len(name_words), len(terms), order[cp][0],
-                    not any(w.startswith(term) for w in name_words))
+                    not any(w.startswith(term.removesuffix("e")) for w in name_words))
             keywords.setdefault(term, {})[order[cp][1]] = rank
 for term, cp in PREFERRED.items():
     keywords.setdefault(term, {})[order[cp][1]] = (False, False, False, 0, 0, order[cp][0], False)
