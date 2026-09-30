@@ -79,11 +79,6 @@ class KeyboardViewController: UIInputViewController {
     private var pendingAutocorrection: Autocorrection?
     private typealias Autocorrection = (word: String, correction: String, before: String)
 
-    /// The last auto-correction applied and what it inserted (the correction
-    /// plus the space or punctuation that triggered it). A backspace straight
-    /// after puts the typed word back, like the system keyboard.
-    private var lastAutocorrection: (original: String, inserted: String)?
-
     /// Whether the text ends in the space a picked or swiped English word
     /// brought with it. Punctuation typed straight after takes its place
     /// ("word ." → "word."), like the system keyboard, while Auto-Correction
@@ -774,8 +769,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
         cursorText = Array(before + (textDocumentProxy.documentContextAfterInput ?? ""))
         cursorIndex = before.count
-        // An undo or pending correction refers to the old cursor position.
-        lastAutocorrection = nil
+        // A pending correction refers to the old cursor position.
         pendingAutocorrection = nil
         suggestionBar.pasteOffer = nil
     }
@@ -860,9 +854,6 @@ extension KeyboardViewController: KeyButtonDelegate {
         // System key click (respects the user's "Keyboard Clicks" setting).
         UIDevice.current.playInputClick()
 
-        // Only the very next key may undo an auto-correction.
-        let undo = lastAutocorrection
-        lastAutocorrection = nil
         // Page keys (123 to reach "!") keep the pick's space removable.
         let pickSpace = endsInPickSpace
         switch action {
@@ -962,18 +953,16 @@ extension KeyboardViewController: KeyButtonDelegate {
             updateSuggestions()
 
         case .backspace:
-            if let undo, (proxy.documentContextBeforeInput ?? "").hasSuffix(undo.inserted) {
-                replaceBeforeCursor(scalarCount: undo.inserted.unicodeScalars.count, with: undo.original)
-                // Rejecting a correction keeps it from coming back, as on iOS.
-                AkkharaCorrector.shared.keep(undo.original)
-            } else {
-                // A zero-width space (from other keyboards or pasted text) is
-                // invisible, so deleting it alone would look like a dead press.
-                if (proxy.documentContextBeforeInput ?? "").last == Self.zeroWidthSpace {
-                    proxy.deleteBackward()
-                }
+            // Backspace only deletes, as on the system keyboard: it never puts
+            // back the word an auto-correction replaced. The typed word is kept
+            // by tapping it in the bar, before the correction goes in.
+            //
+            // A zero-width space (from other keyboards or pasted text) is
+            // invisible, so deleting it alone would look like a dead press.
+            if (proxy.documentContextBeforeInput ?? "").last == Self.zeroWidthSpace {
                 proxy.deleteBackward()
             }
+            proxy.deleteBackward()
             updateShift()
             updateSuggestions()
 
@@ -1068,7 +1057,6 @@ extension KeyboardViewController: KeyButtonDelegate {
         let inserted = pending.correction + (isRoman && suffix == " " ? "" : suffix)
         let context = pickContext()
         replaceBeforeCursor(scalarCount: pending.word.unicodeScalars.count, with: inserted)
-        lastAutocorrection = (pending.word, inserted)
         guard isRoman else { return false }
         learnPick(pending.correction, after: context)
         guard inserted == pending.correction else { return false }
@@ -1315,7 +1303,6 @@ extension KeyboardViewController: EmojiViewDelegate {
 
     func emojiView(_ view: EmojiView, didPick emoji: String) {
         UIDevice.current.playInputClick()
-        lastAutocorrection = nil
         textDocumentProxy.insertText(emoji)
         updateSuggestions()
     }
