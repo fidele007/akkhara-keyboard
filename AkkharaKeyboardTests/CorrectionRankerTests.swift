@@ -31,6 +31,40 @@ final class CorrectionRankerTests: XCTestCase {
         }
     }
 
+    /// A word the corpus barely knows next to its apostrophe twin is a
+    /// misspelling of it, whatever the system spell checker makes of it
+    /// (SuggestionProvider.isValid). A typed apostrophe or a real word with a
+    /// rarer twin is left alone.
+    func testDroppedApostrophesReadAsMisspellingsOfTheirTwin() throws {
+        let (dictionary, tree, special) = try shippedEnglish()
+        func count(_ word: String) -> Int {
+            let lower = word.lowercased()
+            return dictionary.counts(for: [lower], gram: 1, lang: AkkharaDictionary.langEnglish)[lower] ?? 0
+        }
+        func twin(_ typed: String) -> String? {
+            let candidates = LatinRanker.corrections(
+                dictionary: dictionary, tree: tree, misspelling: typed.lowercased(),
+                lang: AkkharaDictionary.langEnglish,
+                tolerance: typed.unicodeScalars.count <= 2 ? 1 : 2,
+                maxTypos: LatinRanker.autocorrectMaxTypos(for: typed), margin: LatinRanker.autocorrectMargin,
+                prevOne: "<s>", prevTwo: "<s>", isStartSentence: false, specialCases: special)
+            return LatinRanker.misspelledTwin(of: typed, among: candidates, count: count)
+        }
+        XCTAssertEqual(twin("dont"), "don't")
+        XCTAssertEqual(twin("cant"), "can't")
+        XCTAssertEqual(twin("thats"), "that's")
+        XCTAssertEqual(twin("heres"), "here's")
+        XCTAssertEqual(twin("wont"), "won't")
+        // Capitalised, as auto-capitalisation types them: the spell checker
+        // accepts "Im" and "Cant" where it rejects "im" and "cant".
+        XCTAssertEqual(twin("Im")?.lowercased(), "i'm")
+        XCTAssertEqual(twin("Cant")?.lowercased(), "can't")
+        XCTAssertNil(twin("hand's"))    // a typed possessive, not its plural
+        XCTAssertNil(twin("shell"))     // a real word: its twin is only 7x commoner
+        XCTAssertNil(twin("dads"))      // 12x
+        XCTAssertNil(twin("bonjour"))   // no twin at all
+    }
+
     /// Real words the context rules out, on the shipped dictionary.
     func testRealWordCorrectionOnlyWhenTheContextRulesTheWordOut() throws {
         let (dictionary, tree, special) = try shippedEnglish()

@@ -45,6 +45,28 @@ enum LatinRanker {
     static func plain(_ word: String) -> String {
         LatinText.fold(word).replacingOccurrences(of: "'", with: "")
     }
+    /// How much better known than the typed word its twin must be for the
+    /// word to read as a misspelling of it: dont is don't (589×), cant is
+    /// can't (529×), while a real word with a rarer twin stays itself
+    /// (shell / she'll, 7×; dads / dad's, 12×).
+    static let twinLead = 20.0
+
+    /// The word among `candidates` that `typed` is a misspelling of: its twin
+    /// bar accents and apostrophes, known `twinLead` times better. Only a
+    /// bare `typed` is judged this way — nothing a long press or the symbols
+    /// page put there — so a typed possessive (hand's) is never "corrected"
+    /// to its plural.
+    static func misspelledTwin(of typed: String, among candidates: [String],
+                               count: (String) -> Int) -> String? {
+        let plainTyped = plain(typed)
+        guard plainTyped == typed.lowercased() else { return nil }
+        let floor = twinLead * Double(max(count(typed), 1))
+        return candidates.first {
+            $0.caseInsensitiveCompare(typed) != .orderedSame && plain($0) == plainTyped
+                && Double(count($0)) >= floor
+        }
+    }
+
     /// How many times the runner-up's score auto-correction's pick must
     /// score, else the word is left for the bar (tools/latin_ngrams/typo_bench.py:
     /// 3× halves wrong corrections for about a point of fixes in English).

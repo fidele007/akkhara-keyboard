@@ -58,9 +58,11 @@ final class SuggestionProvider {
     /// - in a language other than the sentence's (`isLead` false), the
     ///   dictionary must know the word well, or "because of tjr" would be
     ///   left alone as French;
-    /// - in the sentence's language, a word the dictionary doesn't know but
-    ///   whose apostrophe or accent twin it does (heres, here's) is a
-    ///   misspelling of the twin. bonjour in English has no twin, so it stays.
+    /// - in the sentence's language, a word the dictionary barely knows next
+    ///   to its apostrophe or accent twin (dont 56 / don't 32971, heres 0 /
+    ///   here's 828) is a misspelling of the twin — the corpus holds a few
+    ///   of every dropped apostrophe, so merely being in it means nothing.
+    ///   bonjour in English has no twin, so it stays.
     private func isValid(_ word: String, in language: LatinLanguage, isLead: Bool) -> Bool {
         let count = corrector.count(of: word, in: language)
         guard let id = Self.checkerLanguages[language] else { return count > 0 }
@@ -70,9 +72,11 @@ final class SuggestionProvider {
         else { return false }
         if count >= Self.wellKnownCount { return true }
         guard isLead else { return false }
-        return count > 0 || !corrector.latinCorrections(word: word, language: language, prevOne: "<s>", prevTwo: "<s>",
-                                                        isStartSentence: false)
-            .contains { $0.caseInsensitiveCompare(word) != .orderedSame && LatinRanker.plain($0) == LatinRanker.plain(word) }
+        return LatinRanker.misspelledTwin(
+            of: word,
+            among: corrector.latinCorrections(word: word, language: language, prevOne: "<s>", prevTwo: "<s>",
+                                              isStartSentence: false),
+            count: { corrector.count(of: $0, in: language) }) == nil
     }
 
     /// Uses a word needs in a language's dictionary to count as that
@@ -159,7 +163,10 @@ final class SuggestionProvider {
     /// instead. A word of any enabled language is never "corrected" into
     /// another (bonjour stays in an English sentence). Words that may be
     /// roman Khmer are left alone, since the Latin layout types those too,
-    /// and so are words the user kept over an earlier correction. Without a
+    /// and so are words the user kept over an earlier correction (the kept
+    /// list, which the container app lists and can remove from — not
+    /// UITextChecker's learned words, which nothing here can take back).
+    /// Without a
     /// language's system checker, a word counts as misspelled in it when the
     /// bundled dictionary doesn't know it.
     /// ponytail: trusts the top candidate; add a confidence margin
@@ -180,7 +187,7 @@ final class SuggestionProvider {
         // Letters only, and not an all-caps acronym.
         guard let lead = languages.first, word.count > 1, word.allSatisfy({ $0.isLetter || $0 == "'" }),
               word != word.uppercased(),
-              !corrector.isKept(word), !UITextChecker.hasLearnedWord(word),
+              !corrector.isKept(word),
               !corrector.mayBeRoman(word)
                 || corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: languages) != nil
         else { return nil }

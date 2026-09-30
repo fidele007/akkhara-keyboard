@@ -15,7 +15,7 @@
 //  roman-prefix lookup so the bar is never silently empty.
 //
 
-import Foundation
+import UIKit
 
 final class AkkharaCorrector {
 
@@ -213,8 +213,10 @@ final class AkkharaCorrector {
             personal.removeAll()
             unsavedLearns = 1
             keptLock.lock()
+            let forgotten = Array(keptWords.values)
             keptWords = [:]
             keptLock.unlock()
+            forgotten.forEach(UITextChecker.unlearnWord)
             saveKept([])
         }
         let removals = SharedStore.learnedWordRemovals
@@ -222,6 +224,7 @@ final class AkkharaCorrector {
             SharedStore.learnedWordRemovals = []
             personal.remove(Set(removals))
             unsavedLearns = 1
+            removals.forEach(UITextChecker.unlearnWord)
             keptLock.lock()
             for word in removals { keptWords[word.lowercased()] = nil }
             let kept = Array(keptWords.values)
@@ -255,10 +258,14 @@ final class AkkharaCorrector {
 
     /// Remember that the user kept `word` over its auto-correction (undid
     /// the correction, or picked the word as typed), so it's never
-    /// auto-corrected again and is offered as they type it. Off when the
-    /// user disables learning. Main thread only.
+    /// auto-corrected again and is offered as they type it. The spell
+    /// checker learns it here too, so both stores are dropped together when
+    /// the word is removed in the app — a word learned but not kept would
+    /// stay accepted forever, with nothing to remove it from.
+    /// Off when the user disables learning. Main thread only.
     func keep(_ word: String) {
         guard SharedStore.wordLearningEnabled, !word.isEmpty else { return }
+        UITextChecker.learnWord(word)
         keptLock.lock()
         let isNew = keptWords[word.lowercased()] != word
         keptWords[word.lowercased()] = word

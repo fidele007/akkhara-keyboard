@@ -965,7 +965,6 @@ extension KeyboardViewController: KeyButtonDelegate {
             if let undo, (proxy.documentContextBeforeInput ?? "").hasSuffix(undo.inserted) {
                 replaceBeforeCursor(scalarCount: undo.inserted.unicodeScalars.count, with: undo.original)
                 // Rejecting a correction keeps it from coming back, as on iOS.
-                UITextChecker.learnWord(undo.original)
                 AkkharaCorrector.shared.keep(undo.original)
             } else {
                 // A zero-width space (from other keyboards or pasted text) is
@@ -1180,7 +1179,6 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
     func suggestionBar(_ bar: SuggestionBarView, didSelect suggestion: String) {
         // Keeping the typed word over its correction teaches it, as on iOS.
         if suggestion == pendingAutocorrection?.word {
-            UITextChecker.learnWord(suggestion)
             AkkharaCorrector.shared.keep(suggestion)
         }
         // Picking Khmer for a roman word teaches the keyboard that spelling.
