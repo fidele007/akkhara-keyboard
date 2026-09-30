@@ -385,6 +385,18 @@ class KeyboardViewController: UIInputViewController {
 
     // MARK: - Suggestions
 
+    /// Search boxes (Spotlight, Settings) report autocorrection off while
+    /// leaving everything else at its default, and the system keyboard still
+    /// corrects in them. Usernames, URLs and emails opt out with a special
+    /// keyboard type or spell checking off too, so those stay uncorrected.
+    /// Safari's address bar (.webSearch) also corrects, but only on space.
+    private var fieldAllowsCorrection: Bool {
+        let proxy = textDocumentProxy
+        return proxy.autocorrectionType != .no
+            || ((proxy.keyboardType ?? .default) == .default && proxy.spellCheckingType != .no)
+            || proxy.keyboardType == .webSearch
+    }
+
     /// Recompute candidates and refresh the bar. While a word is being typed we
     /// show prefix completions; right after a space we show next-word predictions.
     /// The document context is captured here (the proxy is main-thread-only);
@@ -396,7 +408,7 @@ class KeyboardViewController: UIInputViewController {
         // the system keyboard.
         // Khmer text autocorrects whichever layout is showing, and so does a
         // roman word to Khmer while Roman → Khmer is on.
-        let fieldAllows = textDocumentProxy.autocorrectionType != .no && SharedStore.autoCorrectionEnabled
+        let fieldAllows = fieldAllowsCorrection && SharedStore.autoCorrectionEnabled
         let autocorrects = (english: fieldAllows && language == .english, khmer: fieldAllows,
                             roman: fieldAllows && SharedStore.romanCorrectionEnabled)
         scheduleSuggestions(for: before) { [weak self] isCancelled in
@@ -691,7 +703,7 @@ class KeyboardViewController: UIInputViewController {
     /// Fields that turn autocorrection off (codes, usernames, URLs) teach
     /// nothing.
     private var learnsFromTyping: Bool {
-        SharedStore.wordLearningEnabled && textDocumentProxy.autocorrectionType != .no
+        SharedStore.wordLearningEnabled && fieldAllowsCorrection
     }
 
     /// The two words a pick from the bar follows (older first). A
@@ -917,7 +929,13 @@ extension KeyboardViewController: KeyButtonDelegate {
                 proxy.deleteBackward()
             }
             if Self.autocorrectTriggers.contains(text) {
-                applyAutocorrection(then: text)
+                // A dot in an address bar is part of a URL, not the end of a word.
+                if proxy.keyboardType == .webSearch {
+                    pendingAutocorrection = nil
+                    proxy.insertText(text)
+                } else {
+                    applyAutocorrection(then: text)
+                }
             } else if let smart = smartPunctuation(for: text) {
                 replaceBeforeCursor(scalarCount: smart.replacing, with: smart.with)
             } else {
