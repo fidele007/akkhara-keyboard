@@ -93,8 +93,9 @@ def cluster_starts(text):
     return [i for i, c in enumerate(text)
             if i == 0 or not (unicodedata.category(c) in ("Mn", "Mc") or text[i - 1] == "\u17d2")] + [len(text)]
 
-def segment(text):
-    """The dictionary words `text` is most likely made of, in order."""
+def segment(text, whole=True):
+    """The dictionary words `text` is most likely made of, in order; not
+    `text` itself as one word unless `whole`."""
     starts = cluster_starts(text)
     best = {0: (0.0, [])}
     for a, i in enumerate(starts):
@@ -103,7 +104,7 @@ def segment(text):
         score, words = best[i]
         for b in range(a + 1, min(a + 13, len(starts))):
             j, piece = starts[b], text[i:starts[b]]
-            word = counts.get(piece)
+            word = counts.get(piece) if whole or piece != text else None
             candidate = (score + (math.log(word) - LOG_TOTAL if word else UNKNOWN * (b - a)),
                          words + [piece] if word else words)
             if j not in best or candidate[0] > best[j][0]:
@@ -137,7 +138,7 @@ for path in sys.argv[1:]:
                     not any(w.startswith(term.removesuffix("e")) for w in name_words))
             keywords.setdefault(term, {})[order[cp][1]] = rank
             if not term.isascii():
-                for piece in segment(term):
+                for piece in {*segment(term), *segment(term, whole=False)}:
                     if piece != term and len(cluster_starts(piece)) > 2:
                         pieces.setdefault(piece, {})[order[cp][1]] = (True, True, True) + rank[3:6] + (True,)
 for term, cp in PREFERRED.items():

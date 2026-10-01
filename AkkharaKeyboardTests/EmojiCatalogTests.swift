@@ -49,6 +49,8 @@ final class EmojiCatalogTests: XCTestCase {
         XCTAssertEqual(EmojiCatalog.suggestions(for: "គ្រវីក្បាល"), ["🙂‍↔️"])
         XCTAssertEqual(EmojiCatalog.suggestions(for: "គ្រវី"), ["🙂‍↔️"])
         XCTAssertTrue(EmojiCatalog.suggestions(for: "ក្បាល").contains("🧠"))
+        // Even when the dictionary knows the phrase as one word: ធូរចិត្ត → ធូរ + ចិត្ត.
+        XCTAssertTrue(EmojiCatalog.suggestions(for: "ធូរ").contains("😮\u{200D}💨"))
         // Everyday words aren't offered an emoji.
         for word in ["the", "not", "one", "a", "មិន", "no", "fall", "zzqx", ""] {
             XCTAssertEqual(EmojiCatalog.suggestions(for: word), [], word)
