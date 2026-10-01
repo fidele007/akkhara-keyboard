@@ -23,6 +23,28 @@
         }
       }
     },
+    "Image": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "រូបភាព"
+          }
+        }
+      }
+    },
+    "Long-press the field, then tap Paste": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ចុចឱ្យយូរលើប្រអប់ រួចចុច បិទភ្ជាប់"
+          }
+        }
+      }
+    },
     "More Suggestions": {
       "extractionState": "manual",
       "localizations": {
