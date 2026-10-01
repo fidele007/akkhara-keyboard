@@ -606,8 +606,9 @@ final class AkkharaCorrector {
         stateLock.unlock()
     }
 
-    /// Roman→Khmer candidates shown per keystroke.
-    private static let romanLimit = 6
+    /// Roman→Khmer candidates offered per keystroke; the bar shows the best and
+    /// the expandable list the rest.
+    private static let romanLimit = 20
 
     /// Edit-distance tolerance for fuzzy matching `word`. Scalar count, not
     /// Character count: Khmer graphemes cluster several scalars, which would
