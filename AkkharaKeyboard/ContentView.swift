@@ -101,7 +101,7 @@ struct ContentView: View {
                 } footer: {
                     Text("Akkhara runs entirely on your device. Nothing you type is sent anywhere.")
                         + Text(verbatim: " ")
-                        + Text("Akkhara is a fork of Khmerlang Keyboard, licensed under GPL-3.0, and uses its suggestion engine unmodified.")
+                        + Text("Akkhara is a fork of Khmerlang Keyboard, licensed under GPL-3.0. It builds on Khmerlang's Khmer word data, but its ranking, learning, correction and emoji suggestions are Akkhara's own.")
                 }
             }
             // Tapping (see TapToDismiss) or scrolling anywhere else puts the

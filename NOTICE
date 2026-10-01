@@ -47,8 +47,8 @@ Modifications made in this fork
   inserted one before each predicted word; Akkhara inserts nothing, still
   treats an existing zero-width space as a word boundary, and deletes it
   together with the character before it on backspace.
-- A downward flick on a Khmer consonant types its subscript (្ + consonant);
-  an upward flick still types the key's SHIFT character.
+- An upward flick on a Khmer consonant types its subscript (្ + consonant);
+  a downward flick types the key's SHIFT character.
 - The keyboard learns from typing (AkkharaKit/PersonalNgrams.swift): Khmer
   words the user picks or types, and the words before them, are counted
   on-device and blended into the n-gram ranking. Upstream's rankings are
@@ -81,10 +81,18 @@ Modifications made in this fork
   auto-correction follow the language of the sentence being typed.
 - BK-trees are stored as flat arrays rather than a node object per word,
   to hold a tree per Latin language within the extension's memory.
+- Khmer typos are auto-corrected on space and ។ (AkkharaKit/KhmerAutocorrect.swift),
+  gated by an offline benchmark. Khmer phrases are split into words even
+  where the dictionary knows them whole.
+- Swipe typing on the Khmer and Latin layouts (AkkharaKit/SwipeDecoder.swift,
+  SwipeLexicon.swift, SwipePath.swift) is new; upstream has none.
+- The suggestion bar offers emoji for typed words, Khmer phrases and
+  Khmer or English keywords, with a searchable emoji panel
+  (AkkharaKit/EmojiCatalog.swift); upstream has none.
 
 The rest of the suggestion engine -- the Khmer n-gram database, word
-segmentation, BK-tree fuzzy correction, and the Roman2Khmer model -- is
-upstream's work.
+segmentation (bar the phrase splitting above), the BK-tree
+fuzzy-correction structure, and the Roman2Khmer model -- is upstream's work.
 
 Third-party data
 ----------------

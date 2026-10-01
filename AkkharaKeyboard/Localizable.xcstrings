@@ -75,22 +75,22 @@
         }
       }
     },
-    "Akkhara is a fork of Khmerlang Keyboard and uses its on-device suggestion engine unmodified." : {
+    "Akkhara is a fork of Khmerlang Keyboard. It builds on Khmerlang's on-device Khmer word data, but its ranking, learning, correction and emoji suggestions are Akkhara's own." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "អក្ខរគឺជាសាខាមួយរបស់ក្ដារចុច Khmerlang ហើយប្រើម៉ាស៊ីនណែនាំក្នុងឧបករណ៍របស់វាដោយមិនកែប្រែ។"
+            "value" : "អក្ខរគឺជាសាខាមួយរបស់ក្ដារចុច Khmerlang។ វាផ្អែកលើទិន្នន័យពាក្យខ្មែរក្នុងឧបករណ៍របស់ Khmerlang ប៉ុន្តែការចាត់លំដាប់ ការរៀន ការកែអក្ខរាវិរុទ្ធ និងការណែនាំអីម៉ូជីគឺជាស្នាដៃរបស់អក្ខរផ្ទាល់។"
           }
         }
       }
     },
-    "Akkhara is a fork of Khmerlang Keyboard, licensed under GPL-3.0, and uses its suggestion engine unmodified." : {
+    "Akkhara is a fork of Khmerlang Keyboard, licensed under GPL-3.0. It builds on Khmerlang's Khmer word data, but its ranking, learning, correction and emoji suggestions are Akkhara's own." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "អក្ខរគឺជាសាខាមួយរបស់ក្ដារចុច Khmerlang ដែលមានអាជ្ញាបណ្ណ GPL-3.0 ហើយប្រើម៉ាស៊ីនណែនាំរបស់វាដោយមិនកែប្រែ។"
+            "value" : "អក្ខរគឺជាសាខាមួយរបស់ក្ដារចុច Khmerlang ដែលមានអាជ្ញាបណ្ណ GPL-3.0។ វាផ្អែកលើទិន្នន័យពាក្យខ្មែររបស់ Khmerlang ប៉ុន្តែការចាត់លំដាប់ ការរៀន ការកែអក្ខរាវិរុទ្ធ និងការណែនាំអីម៉ូជីគឺជាស្នាដៃរបស់អក្ខរផ្ទាល់។"
           }
         }
       }

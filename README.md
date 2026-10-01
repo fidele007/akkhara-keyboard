@@ -5,8 +5,9 @@ standard NiDA Khmer layout, with a Latin layout that suggests and corrects
 in English and French (either or both, chosen in the app).
 
 Akkhara is a fork of [Khmerlang Keyboard iOS](https://github.com/khmerlang/Khmerlang-Keyboard-IOS),
-whose suggestion engine it builds on. Roman-to-Khmer ranking differs from
-upstream: see [NOTICE](NOTICE) for the full list of modifications.
+whose Khmer word data it builds on. Ranking, learning, correction, emoji
+suggestions and swipe typing are Akkhara's own: see [NOTICE](NOTICE) for the
+full list of modifications.
 
 Akkhara is not distributed through any app store. Build it from source with
 the commands below. For upstream's shipped builds, see the

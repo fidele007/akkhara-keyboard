@@ -22,7 +22,7 @@ struct PrivacyPolicyView: View {
             }
 
             Section("Differences from Khmerlang") {
-                bullet("Akkhara is a fork of Khmerlang Keyboard and uses its on-device suggestion engine unmodified.")
+                bullet("Akkhara is a fork of Khmerlang Keyboard. It builds on Khmerlang's on-device Khmer word data, but its ranking, learning, correction and emoji suggestions are Akkhara's own.")
                 bullet("Khmerlang's optional cloud spell check was removed, along with the endpoint it called.")
                 bullet("Akkhara is not affiliated with Khmerlang and sends them nothing.")
             }
