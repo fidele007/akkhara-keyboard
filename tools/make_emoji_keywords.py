@@ -30,7 +30,7 @@ import unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-MAX_EMOJI = 3
+MAX_EMOJI = 5
 # A word of a Khmer phrase is kept when the keyboard's dictionary counts it at
 # most RARE_PIECE times, or at most MAX_PIECE_COUNT if it is specific.
 RARE_PIECE = 4000
@@ -43,13 +43,26 @@ PREFERRED = {
     "party": "🥳", "money": "💰", "thanks": "🙏", "ok": "👌", "okay": "👌",
     "coffee": "☕", "ស្រឡាញ់": "❤", "បេះដូង": "❤", "សើច": "😂", "ផ្កា": "🌸",
     "កាហ្វេ": "☕", "sleep": "😴", "shake": "🤝",
+    # Words CLDR ties between several emoji, so the lead one was arbitrary.
+    "oh": "😮", "whoa": "😮", "sorry": "🙇", "help": "🆘", "wait": "✋", "father": "👨", "dad": "👨",
+    "mother": "👩", "mom": "👩", "bad": "👎", "hello": "👋", "ask": "🙋", "dead": "💀", "death": "💀",
+    "job": "💼", "friends": "🧑‍🤝‍🧑", "hope": "🤞", "eat": "🍽", "dinner": "🍽", "music": "🎵",
+    "young": "🧒", "doctor": "🩺", "dr": "🩺", "hurt": "🤕", "whatever": "🤷", "fine": "👌",
+    "sure": "👌", "talk": "💬", "sick": "🤒", "break": "💔", "funny": "😂", "drive": "🚗",
+    "old": "🧓",
+    "ស្រី": "👩", "ស្ត្រី": "👩", "នារី": "👩", "មុខ": "🙂", "ទឹក": "💧", "កូន": "👶", "សារ": "💬",
+    "ជំងឺ": "🤒", "មនុស្ស": "🧑", "ដៃ": "✋", "ថត": "📸", "បាល់": "⚽", "ប្រាក់": "💰", "លុយ": "💰",
+    "អាហារ": "🍽", "បញ្ហា": "⚠", "ពេទ្យ": "🩺", "ស្លាប់": "💀", "ដើរ": "🚶", "ទីក្រុង": "🏙",
+    "ចាស់": "🧓", "សត្វ": "🐾", "ស្នេហ៍": "💕", "ស្នេហា": "💕", "សក់": "💇", "ឈឺ": "🤒",
+    "ក្រហម": "🔴", "បារាំង": "🇫🇷",
 }
+PREFERRED = {word: emoji.replace("\ufe0f", "") for word, emoji in PREFERRED.items()}
 # Words typed too often, in other senses, to be offered an emoji.
 STOPWORDS = set("""
     and the that this with for not you who what where when why how which one two
     three four five six seven eight nine ten eleven twelve can new out over off
     first last back well see set go get got come keep open right left high long
-    fall stand row push pop rule equal feed waste
+    do know like តែ លើ ទី ទទួល fall stand row push pop rule equal feed waste
     big small little full side part place point case change move real care hit
     take taking getting looking look play end next once again here there under
     down way day time work home world good great later
