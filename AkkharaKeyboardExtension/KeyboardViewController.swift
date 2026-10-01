@@ -467,16 +467,17 @@ class KeyboardViewController: UIInputViewController {
         }
     }
 
-    /// `candidates` with the emoji for the typed `word` ("cat" → 🐈) in the
-    /// bar's third slot, the last one on screen, as iOS offers it. Not in
-    /// URL, email or password fields.
+    /// `candidates` with the emoji for the typed `word` ("cat" → 🐈) from the
+    /// bar's third slot, the last one on screen, as iOS offers it: the best
+    /// emoji shows, the others wait under the bar's chevron. Not in URL,
+    /// email or password fields.
     private func addingEmoji(for word: String, to candidates: [String]) -> [String] {
         let proxy = textDocumentProxy
         guard !word.isEmpty, proxy.isSecureTextEntry != true,
               ![.URL, .emailAddress].contains(proxy.keyboardType ?? .default),
-              let emoji = EmojiCatalog.suggestions(for: word).first else { return candidates }
-        var output = candidates.filter { $0 != emoji }
-        output.insert(emoji, at: min(2, output.count))
+              case let emoji = EmojiCatalog.suggestions(for: word), !emoji.isEmpty else { return candidates }
+        var output = candidates.filter { !emoji.contains($0) }
+        output.insert(contentsOf: emoji, at: min(2, output.count))
         return output
     }
 
