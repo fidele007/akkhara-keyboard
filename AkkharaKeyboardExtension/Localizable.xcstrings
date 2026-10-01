@@ -77,6 +77,28 @@
           }
         }
       }
+    },
+    "On": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "បើក"
+          }
+        }
+      }
+    },
+    "Off": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "បិទ"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

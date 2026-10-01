@@ -151,6 +151,7 @@ final class SuggestionBarView: UIView {
     /// user asked.
     var pasteOffer: PasteOffer? {
         didSet {
+            dismissToast()   // the controller clears this on every user action
             guard pasteOffer != oldValue, !showingSettings else { return }
             let suggestions = displayedSuggestions ?? [], highlight = displayedHighlight
             displayedSuggestions = nil   // defeat setSuggestions' no-change skip
@@ -164,6 +165,7 @@ final class SuggestionBarView: UIView {
     /// in quotes, the way iOS shows the typed word it is about to correct.
     func setSuggestions(_ suggestions: [String], highlighting highlighted: String? = nil,
                         quoting quoted: String? = nil) {
+        dismissToast()
         if displayedSuggestions == suggestions && displayedHighlight == highlighted
             && displayedQuote == quoted { return }
         showingSettings = false
@@ -301,12 +303,13 @@ final class SuggestionBarView: UIView {
 
     /// Show a short notice in place of the candidates until the next update.
     func showMessage(_ text: String) {
+        dismissToast()
         showingSettings = false
         displayedSuggestions = nil   // defeat setSuggestions' no-change skip
         clearStack()
         let label = UILabel()
         label.text = text
-        label.textColor = theme.keyText
+        label.textColor = .label
         label.font = .systemFont(ofSize: 13)
         label.numberOfLines = 2
         label.adjustsFontSizeToFitWidth = true
@@ -318,6 +321,7 @@ final class SuggestionBarView: UIView {
     // MARK: - Quick settings strip
 
     @objc private func logoTapped() {
+        dismissToast()
         showingSettings.toggle()
         if showingSettings {
             renderSettings()
@@ -399,6 +403,43 @@ final class SuggestionBarView: UIView {
         settings.trailingAnchor.constraint(greaterThanOrEqualTo: scrollView.frameLayoutGuide.trailingAnchor).isActive = true
     }
 
+    private var toast: UILabel?
+
+    /// Remove the toast at once: typing or any other action supersedes it.
+    func dismissToast() {
+        toast?.removeFromSuperview()
+        toast = nil
+    }
+
+    /// A brief pill over the bar confirming what a toggle just did; the chips
+    /// only dim, which doesn't say which setting changed.
+    private func showToast(_ text: String) {
+        dismissToast()
+        let label = PaddedLabel()
+        label.text = text
+        label.font = .systemFont(ofSize: 14, weight: .medium)
+        label.textColor = .label
+        label.backgroundColor = .secondarySystemBackground
+        label.layer.cornerRadius = 12
+        label.layer.masksToBounds = true
+        label.translatesAutoresizingMaskIntoConstraints = false
+        // Below the bar, over the keys, so the chips stay visible and tappable.
+        (superview ?? self).addSubview(label)
+        NSLayoutConstraint.activate([
+            label.centerXAnchor.constraint(equalTo: centerXAnchor),
+            label.topAnchor.constraint(equalTo: bottomAnchor, constant: 6),
+            label.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 8),
+            label.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -8)
+        ])
+        toast = label
+        UIView.animate(withDuration: 0.2, delay: 1, options: []) {
+            label.alpha = 0
+        } completion: { [weak self] _ in
+            label.removeFromSuperview()
+            if self?.toast === label { self?.toast = nil }
+        }
+    }
+
     /// A settings-strip toggle showing `text` (narrow, like the iOS space
     /// bar's language hint) or an SF Symbol; `label` is what VoiceOver reads.
     private func makeToggle(text: String? = nil, symbol: String? = nil, label: String,
@@ -406,6 +447,7 @@ final class SuggestionBarView: UIView {
         let button = UIButton(type: .system, primaryAction: UIAction { [weak self] _ in
             onTap()
             self?.renderSettings()   // refresh on/off states
+            self?.showToast("\(label): \(SharedStore.localized(isOn ? "Off" : "On"))")
         })
         let color = isOn ? theme.keyText : theme.subLabelText.withAlphaComponent(0.5)
         if let text {
@@ -579,5 +621,15 @@ extension SuggestionBarView {
         }
         let v = pan.velocity(in: self)
         return pan.location(in: self).x <= logoButton.frame.maxX + 6 && v.y > abs(v.x)
+    }
+}
+
+private final class PaddedLabel: UILabel {
+    override var intrinsicContentSize: CGSize {
+        let size = super.intrinsicContentSize
+        return CGSize(width: size.width + 24, height: size.height + 12)
+    }
+    override func drawText(in rect: CGRect) {
+        super.drawText(in: rect.inset(by: UIEdgeInsets(top: 6, left: 12, bottom: 6, right: 12)))
     }
 }
