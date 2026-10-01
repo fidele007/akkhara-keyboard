@@ -572,9 +572,27 @@ class KeyboardViewController: UIInputViewController {
             let tailOfWord = (head.last == "'" || head.last == "’")
                 && !LatinText.isElision(Self.trailingWord(in: String(head.dropLast())) + "'")
             correction = autocorrects.english && !tailOfWord
-                ? suggestionProvider.autocorrection(for: word, prevOne: prevOne, prevTwo: prevTwo).map { (word, $0) } : nil
+                ? suggestionProvider.autocorrection(for: word, prevOne: prevOne, prevTwo: prevTwo).map { (word, $0) }
+                    ?? lookbackAutocorrection(before: before, word: word) : nil
         }
         return (suggestions, false, correction.map { ($0.word, $0.correction, before) })
+    }
+
+    /// The auto-correction of the word before `word` that `word` settles,
+    /// as the two words (typed span, correction) — "Dont know" → "Don't know".
+    private func lookbackAutocorrection(before: String, word: String) -> (word: String, correction: String)? {
+        let head = String(before.dropLast(word.count))
+        guard head.hasSuffix(" "), case let rest = String(head.dropLast()),
+              case let previous = Self.trailingWord(in: rest), !previous.isEmpty,
+              case let earlier = String(rest.dropLast(previous.count)),
+              earlier.last.map(\.isWhitespace) ?? true,
+              !Self.containsKhmer(previous) else { return nil }
+        var (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: earlier))
+        (one, two) = (one.lowercased(), two.lowercased())
+        if two.isEmpty { (one, two) = ("<s>", "<s>") } else if one.isEmpty { one = "<s>" }
+        guard let fixed = suggestionProvider.lookbackCorrection(previous: previous, word: word,
+                                                                prevOne: one, prevTwo: two) else { return nil }
+        return ("\(previous) \(word)", "\(fixed) \(word)")
     }
 
     /// The Khmer word the roman `word` auto-corrects to: the bar's first
@@ -1249,7 +1267,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         }
         // Keeping the typed word over its correction teaches it, as on iOS.
         if suggestion == pendingAutocorrection?.word {
-            AkkharaCorrector.shared.keep(suggestion)
+            suggestion.split(separator: " ").forEach { AkkharaCorrector.shared.keep(String($0)) }
         }
         // Picking Khmer for a roman word teaches the keyboard that spelling.
         if !suggestionsAreNextWords, SharedStore.romanCorrectionEnabled, Self.containsKhmer(suggestion) {

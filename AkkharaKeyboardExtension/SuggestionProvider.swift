@@ -244,6 +244,34 @@ final class SuggestionProvider {
         return guess == word ? nil : guess
     }
 
+    /// A correction for `previous`, the misspelled word before the one being
+    /// typed, that `word` settles: "Dont know" → Don't, as iOS offers by going
+    /// back a word. Single-word auto-correction leaves `previous` alone when no
+    /// pick is clearly ahead; here the pick must also form a bigram with `word`
+    /// the dictionary knows well while `previous` forms none (prevOne, prevTwo
+    /// are the words before `previous`).
+    func lookbackCorrection(previous: String, word: String, prevOne: String, prevTwo: String) -> String? {
+        let languages = latinLanguages(prevOne: prevOne, prevTwo: prevTwo)
+        guard let lead = languages.first, previous.count > 1, previous != previous.uppercased(),
+              previous.allSatisfy({ $0.isLetter || $0 == "'" }), word.allSatisfy({ $0.isLetter || $0 == "'" }),
+              !corrector.isKept(previous), !corrector.mayBeRoman(previous),
+              !languages.contains(where: { isValid(previous, in: $0, isLead: $0 == lead) }),
+              let dictionary else { return nil }
+        let lower = previous.lowercased(), next = word.lowercased()
+        let candidates = corrector.latinCorrections(word: previous, language: lead, prevOne: prevOne,
+                                                    prevTwo: prevTwo, isStartSentence: false, tolerance: 1)
+            .filter { $0.lowercased() != lower }
+        let counts = dictionary.counts(for: ["\(lower) \(next)"] + candidates.map { "\($0.lowercased()) \(next)" },
+                                       gram: 2, lang: lead.dbLang)
+        guard counts["\(lower) \(next)"] == nil,
+              var guess = candidates.first(where: { (counts["\($0.lowercased()) \(next)"] ?? 0) >= CorrectionRanker.realWordMinCount })
+        else { return nil }
+        if previous.first?.isUppercase == true, guess.first?.isLowercase == true {
+            guess = guess.prefix(1).uppercased() + guess.dropFirst()
+        }
+        return guess
+    }
+
     /// Next-word predictions given the preceding context (used when no word is
     /// currently being typed, e.g. right after a space), in `langs` — by
     /// default Khmer and the enabled Latin languages.
