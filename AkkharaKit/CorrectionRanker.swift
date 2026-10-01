@@ -74,14 +74,23 @@ enum CorrectionRanker {
     /// word the context has never seen ("do you wang" → want, 1464).
     static let realWordMinCount = 50
 
+    /// Uses a word needs in another enabled language's dictionary to be
+    /// left alone as that language's word: English "one" (88 in French)
+    /// must not become French "on" when French leads the sentence.
+    static let wellKnownElsewhere = 100
+
     /// The word one slip from the real word `word` that the words before
     /// strongly predict in the Latin language `lang`, when `word` never
     /// follows them — or nil to keep it. For uncommon words the spell checker
-    /// accepts (wang, yo); never for a common one (an).
+    /// accepts (wang, yo); never for a common one (an), nor one well known in
+    /// one of the `others` (the enabled languages besides `lang`).
     static func realWordCorrection(dictionary: AkkharaDictionary, tree: BKTree, word: String,
                                    prevOne: String, prevTwo: String, lang: Int32 = AkkharaDictionary.langEnglish,
-                                   specialCases: [String: String]) -> String? {
+                                   others: [Int32] = [], specialCases: [String: String]) -> String? {
         let lower = word.lowercased()
+        if others.contains(where: { (dictionary.counts(for: [lower], gram: 1, lang: $0)[lower] ?? 0) >= wellKnownElsewhere }) {
+            return nil
+        }
         let one = tokenize(prevOne, lang: lang), two = tokenize(prevTwo, lang: lang)
         let alternatives = Set(tree.search(Array(lower.unicodeScalars), tolerance: 1).map { $0.word.lowercased() })
             .union(adjacentSwaps(of: lower)).subtracting([lower])

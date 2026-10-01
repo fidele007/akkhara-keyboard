@@ -121,6 +121,34 @@ final class CorrectionRankerTests: XCTestCase {
                                             limit: 6).contains("je"))
     }
 
+    /// A real word one enabled language knows well is never rewritten into
+    /// another's word (English "one" → French "on", "not" → "no"), at a
+    /// sentence start where the leading language predicts its neighbours.
+    func testRealWordsOfAnotherLanguageAreNotRewritten() throws {
+        let english = try shipped(AkkharaDictionary.langEnglish)
+        let french = try shipped(AkkharaDictionary.langFrench)
+        for (name, lead, other, leadLang, otherLang) in [
+            ("French leads", french, english, AkkharaDictionary.langFrench, AkkharaDictionary.langEnglish),
+            ("English leads", english, french, AkkharaDictionary.langEnglish, AkkharaDictionary.langFrench)] {
+            var words: [String] = []
+            other.0.forEachUnigram(lang: otherLang) { word, _, count in
+                if count >= CorrectionRanker.wellKnownElsewhere { words.append(word) }
+            }
+            var rewritten = 0
+            for w in words where w.count > 1 && w.allSatisfy(\.isLetter) {
+                // Without `others`, the lead language's real-word correction does rewrite some.
+                if CorrectionRanker.realWordCorrection(dictionary: lead.0, tree: lead.1, word: w, prevOne: "<s>",
+                                                       prevTwo: "<s>", lang: leadLang, specialCases: lead.2) != nil {
+                    rewritten += 1
+                }
+                XCTAssertNil(CorrectionRanker.realWordCorrection(
+                    dictionary: lead.0, tree: lead.1, word: w, prevOne: "<s>", prevTwo: "<s>", lang: leadLang,
+                    others: [otherLang], specialCases: lead.2), "\(name): \(w)")
+            }
+            XCTAssertGreaterThan(rewritten, 100, "\(name): the sweep no longer exercises the guard")
+        }
+    }
+
     /// What SuggestionProvider.autocorrection makes of a misspelled word:
     /// AkkharaCorrector.latinCorrections' first candidate, or, when that's the
     /// typed word itself, a real-word correction.

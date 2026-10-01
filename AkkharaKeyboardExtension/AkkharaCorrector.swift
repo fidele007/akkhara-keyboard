@@ -462,6 +462,7 @@ final class AkkharaCorrector {
         guard let trees else { return nil }
         return CorrectionRanker.realWordCorrection(dictionary: dictionary, tree: trees.tree, word: word,
                                                    prevOne: prevOne, prevTwo: prevTwo, lang: language.dbLang,
+                                                   others: SharedStore.latinLanguages.filter { $0 != language }.map(\.dbLang),
                                                    specialCases: trees.specialCases)
     }
 
