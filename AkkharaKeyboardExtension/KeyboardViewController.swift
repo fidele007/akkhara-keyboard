@@ -78,6 +78,10 @@ class KeyboardViewController: UIInputViewController {
     /// document context it was computed for. Main thread only.
     private var pendingAutocorrection: Autocorrection?
     private typealias Autocorrection = (word: String, correction: String, before: String)
+    /// The last auto-correction, kept while backspace is the only key pressed
+    /// since: once the trailing space is gone, the bar leads with `word` so
+    /// the correction can be undone.
+    private var revertOffer: (word: String, correction: String)?
 
     /// Whether the text ends in the space a picked or swiped English word
     /// brought with it. Punctuation typed straight after takes its place
@@ -476,8 +480,13 @@ class KeyboardViewController: UIInputViewController {
                         highlighting: autocorrection.correction, quoting: autocorrection.word)
                 } else {
                     self.pendingAutocorrection = nil
-                    self.suggestionBar.setSuggestions(self.addingEmoji(
-                        for: typed, to: offersTyped ? [typed] + suggestions.filter { $0 != typed } : suggestions))
+                    var candidates = offersTyped ? [typed] + suggestions.filter { $0 != typed } : suggestions
+                    // Backspace removed the space after an auto-correction:
+                    // lead with the word as first typed, to go back to it.
+                    if let revert = self.revertOffer, !areNextWords, typed == revert.correction {
+                        candidates = [revert.word] + candidates.filter { $0 != revert.word }
+                    }
+                    self.suggestionBar.setSuggestions(self.addingEmoji(for: typed, to: candidates))
                 }
                 if self.fullAccessHintPending {
                     self.fullAccessHintPending = false
@@ -895,6 +904,10 @@ extension KeyboardViewController: KeyButtonDelegate {
         case .character, .space, .enter, .backspace: endsInPickSpace = false
         default: break
         }
+        switch action {
+        case .character, .space, .enter: revertOffer = nil
+        default: break
+        }
 
         // An emoji search takes the typing; page keys still work.
         if let emojiView, emojiView.isSearching {
@@ -994,9 +1007,8 @@ extension KeyboardViewController: KeyButtonDelegate {
             updateSuggestions()
 
         case .backspace:
-            // Backspace only deletes, as on the system keyboard: it never puts
-            // back the word an auto-correction replaced. The typed word is kept
-            // by tapping it in the bar, before the correction goes in.
+            // Backspace only deletes; right after an auto-correction the bar
+            // offers the word as typed (revertOffer) to go back to it.
             //
             // A zero-width space (from other keyboards or pasted text) is
             // invisible, so deleting it alone would look like a dead press.
@@ -1085,6 +1097,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
         var pending = pendingAutocorrection
         pendingAutocorrection = nil
+        revertOffer = nil
         // Typed faster than the bar: the lookup for this text is still
         // running, or its result hasn't reached the main thread yet.
         if pending?.before != before { pending = settledAutocorrection(for: before) }
@@ -1092,6 +1105,7 @@ extension KeyboardViewController: KeyButtonDelegate {
             textDocumentProxy.insertText(suffix)
             return false
         }
+        revertOffer = (pending.word, pending.correction)
         // Khmer is written without spaces, so the space that converts a roman
         // word to Khmer only commits it, as on a pinyin keyboard.
         let isRoman = !Self.containsKhmer(pending.word) && Self.containsKhmer(pending.correction)
@@ -1225,7 +1239,13 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         }
         // The quoted word and its correction stand for the auto-correction's
         // span, which for Khmer can reach past the composing segment.
-        let pending = pendingAutocorrection
+        var pending = pendingAutocorrection.map { (word: $0.word, correction: $0.correction) }
+        if let revert = revertOffer, suggestion == revert.word,
+           composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "").word == revert.correction {
+            AkkharaCorrector.shared.keep(suggestion)
+            pending = (word: revert.correction, correction: revert.word)
+        }
+        revertOffer = nil
         let replacing = suggestion == pending?.word || suggestion == pending?.correction ? pending?.word : nil
         commit(suggestion: suggestion, replacing: replacing)
     }
