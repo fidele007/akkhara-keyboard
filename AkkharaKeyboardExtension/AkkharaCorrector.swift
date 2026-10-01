@@ -569,8 +569,32 @@ final class AkkharaCorrector {
         guard let trees, trees.customRoman[lower] == nil,
               trees.romanRanker.words(spelledBy: lower).isEmpty else { return }
         SharedStore.customMappings.append(CustomMapping(khmer: khmer, roman: lower))
-        // Take effect now; the next full rebuild (on the version bump) also
-        // adds it to the fuzzy tree.
+        offerNow(roman: lower, khmer: khmer, in: trees)
+    }
+
+    /// The user typed the Khmer for `roman` themselves because the bar had
+    /// none: save it as the newest custom mapping for that spelling, so it's
+    /// offered first and Space converts it from now on.
+    /// Unlike `learn`, a spelling the dictionary knows is taught too: the user
+    /// chose this word. Main thread only.
+    func teach(roman: String, khmer: String) {
+        let lower = roman.lowercased()
+        guard !lower.isEmpty, lower.allSatisfy({ $0.isASCII && $0.isLetter }),
+              khmer.unicodeScalars.contains(where: { (0x1780...0x17FF).contains($0.value) }) else { return }
+        stateLock.lock()
+        let trees = treeSet
+        stateLock.unlock()
+        let mapping = CustomMapping(khmer: khmer, roman: lower)
+        var mappings = SharedStore.customMappings
+        // The newest mapping for a spelling wins when the trees are rebuilt.
+        mappings.removeAll { $0 == mapping }
+        SharedStore.customMappings = mappings + [mapping]
+        if let trees { offerNow(roman: lower, khmer: khmer, in: trees) }
+    }
+
+    /// Take a new custom mapping into effect now; the next full rebuild (on
+    /// the version bump) also adds it to the fuzzy tree.
+    private func offerNow(roman lower: String, khmer: String, in trees: TreeSet) {
         var customRoman = trees.customRoman
         customRoman[lower] = khmer
         let updated = TreeSet(khmer: trees.khmer, roman: trees.roman,

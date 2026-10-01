@@ -143,6 +143,28 @@
           }
         }
       }
+    },
+    "Type the Khmer for “%@”": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "វាយពាក្យខ្មែរសម្រាប់ “%@”"
+          }
+        }
+      }
+    },
+    "Type the Khmer word": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "វាយពាក្យខ្មែរ"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

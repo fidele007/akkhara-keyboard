@@ -71,6 +71,13 @@ class KeyboardViewController: UIInputViewController {
     /// learning the finished run doesn't count them twice.
     private var pickedInRun: [String] = []
 
+    /// While the user types the Khmer for a roman word the bar had none for,
+    /// the Khmer typed so far (`handleTeaching`). The roman word stays in the
+    /// document until it is accepted.
+    private var teaching: (roman: String, khmer: String)?
+    /// The language to return to: teaching switches to Khmer without saving it.
+    private var languageBeforeTeaching: KeyboardLanguage?
+
     /// The correction a space or punctuation press would apply to `word`
     /// (iOS-style auto-correction), shown highlighted in the bar with the
     /// typed word in quotes beside it. `word` is the typed text it replaces
@@ -172,6 +179,7 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        leaveTeaching()
         AkkharaCorrector.shared.savePersonal()
     }
 
@@ -447,7 +455,7 @@ class KeyboardViewController: UIInputViewController {
         for before: String? = nil,
         _ compute: @escaping (_ isCancelled: () -> Bool) -> ([String], Bool, Autocorrection?)
     ) {
-        guard suggestionBar != nil else { return }
+        guard suggestionBar != nil, teaching == nil else { return }
         generationLock.lock()
         suggestionGeneration += 1
         let generation = suggestionGeneration
@@ -461,7 +469,7 @@ class KeyboardViewController: UIInputViewController {
                 self.generationLock.unlock()
             }
             DispatchQueue.main.async {
-                guard self.isCurrent(generation) else { return }
+                guard self.isCurrent(generation), self.teaching == nil else { return }
                 // ponytail: fixed hold; suggestions the keyboard asks for as it
                 // appears would otherwise wipe the Full Access hint at once.
                 if let shown = self.fullAccessHintShownAt, Date().timeIntervalSince(shown) < 8 { return }
@@ -471,13 +479,19 @@ class KeyboardViewController: UIInputViewController {
                 let typed = areNextWords ? ""
                     : self.composingContext(before: self.textDocumentProxy.documentContextBeforeInput ?? "").word
                 let offersTyped = !Self.containsKhmer(typed) && typed.contains(where: \.isLetter)
+                // A roman word with no Khmer on offer can be taught.
+                let canTeach = !areNextWords && typed.count >= 2 && typed.allSatisfy { $0.isASCII && $0.isLetter }
+                    && self.language == .english && SharedStore.romanCorrectionEnabled
+                    && SharedStore.wordLearningEnabled
+                    && self.fieldAllowsCorrection && self.emojiView == nil
+                    && !suggestions.contains(where: Self.containsKhmer)
                 if let autocorrection {
                     // iOS's bar: the typed word in quotes, then the correction.
                     self.pendingAutocorrection = autocorrection
                     let rest = suggestions.filter { $0 != autocorrection.correction }
                     self.suggestionBar.setSuggestions(
                         self.addingEmoji(for: typed, to: [autocorrection.word, autocorrection.correction] + rest),
-                        highlighting: autocorrection.correction, quoting: autocorrection.word)
+                        highlighting: autocorrection.correction, quoting: autocorrection.word, canTeach: canTeach)
                 } else {
                     self.pendingAutocorrection = nil
                     var candidates = offersTyped ? [typed] + suggestions.filter { $0 != typed } : suggestions
@@ -486,7 +500,8 @@ class KeyboardViewController: UIInputViewController {
                     if let revert = self.revertOffer, !areNextWords, typed == revert.correction {
                         candidates = [revert.word] + candidates.filter { $0 != revert.word }
                     }
-                    self.suggestionBar.setSuggestions(self.addingEmoji(for: typed, to: candidates))
+                    self.suggestionBar.setSuggestions(self.addingEmoji(for: typed, to: candidates),
+                                                      canTeach: canTeach)
                 }
                 if self.fullAccessHintPending {
                     self.fullAccessHintPending = false
@@ -943,6 +958,8 @@ extension KeyboardViewController: KeyButtonDelegate {
             }
         }
 
+        if handleTeaching(action) { return }
+
         // A space, return or punctuation mark after Khmer text finishes a run
         // of words; learn them once the key (and any correction) is applied.
         let finishesRun: Bool
@@ -1226,6 +1243,10 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
     }
 
     func suggestionBar(_ bar: SuggestionBarView, didSelect suggestion: String) {
+        if let teach = teaching {
+            if suggestion == teach.khmer { acceptTeaching() } else { endTeaching() }
+            return
+        }
         // Keeping the typed word over its correction teaches it, as on iOS.
         if suggestion == pendingAutocorrection?.word {
             AkkharaCorrector.shared.keep(suggestion)
@@ -1285,6 +1306,91 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
     }
 
     /// Apply a picked candidate to the document (bar taps and swipes).
+    // MARK: - Teaching a roman word
+
+    func suggestionBarDidRequestTeach(_ bar: SuggestionBarView) {
+        let word = composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "").word
+        guard teaching == nil, emojiView == nil, !word.isEmpty,
+              word.allSatisfy({ $0.isASCII && $0.isLetter }) else { return }
+        teaching = (word.lowercased(), "")
+        languageBeforeTeaching = language
+        language = .khmer
+        page = .normal
+        reloadGrid()
+        showTeaching()
+    }
+
+    private func showTeaching() {
+        guard let teach = teaching else { return }
+        if teach.khmer.isEmpty {
+            suggestionBar.showMessage(String(format: SharedStore.localized("Type the Khmer for “%@”"), teach.roman),
+                                      onTap: { [weak self] in self?.endTeaching() })
+        } else {
+            // Like an auto-correction: the roman word to keep, then the Khmer to use.
+            suggestionBar.setSuggestions([teach.roman, teach.khmer], highlighting: teach.khmer, quoting: teach.roman)
+        }
+    }
+
+    /// While teaching, letters build the Khmer word instead of entering the
+    /// document; Space or Return accepts it, and Backspace on nothing cancels.
+    /// Returns whether the key was taken.
+    private func handleTeaching(_ action: KeyAction) -> Bool {
+        guard let teach = teaching else { return false }
+        switch action {
+        case .character(let text):
+            teaching?.khmer += text
+            if page == .shift, !isCapsLocked {
+                page = .normal
+                reloadGrid()
+            }
+        case .backspace:
+            if teach.khmer.isEmpty { endTeaching(); return true }
+            // One mark at a time, so a Khmer vowel can be retyped.
+            teaching?.khmer = String(String.UnicodeScalarView(teach.khmer.unicodeScalars.dropLast()))
+        case .space, .enter:
+            acceptTeaching()
+            return true
+        case .modeChange:
+            language = language == .khmer ? .english : .khmer
+            page = .normal
+            reloadGrid()
+            return true
+        case .emoji:
+            endTeaching()
+            return false
+        default:
+            return false
+        }
+        showTeaching()
+        return true
+    }
+
+    /// Replace the roman word with the Khmer typed for it and remember the pair.
+    private func acceptTeaching() {
+        guard let teach = teaching else { return }
+        leaveTeaching()
+        let word = composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "").word
+        guard !teach.khmer.isEmpty, word.lowercased() == teach.roman else { return updateSuggestions() }
+        AkkharaCorrector.shared.teach(roman: teach.roman, khmer: teach.khmer)
+        suggestionsAreNextWords = false
+        commit(suggestion: teach.khmer)
+    }
+
+    private func endTeaching() {
+        leaveTeaching()
+        updateSuggestions()
+    }
+
+    private func leaveTeaching() {
+        teaching = nil
+        guard let before = languageBeforeTeaching else { return }
+        languageBeforeTeaching = nil
+        language = before
+        page = .normal
+        reloadGrid()
+        updateShift()
+    }
+
     /// `replacing` overrides the text replaced, which is otherwise the
     /// composing word.
     private func commit(suggestion: String, replacing: String? = nil, followWithPredictions: Bool = true) {

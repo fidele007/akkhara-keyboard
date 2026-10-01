@@ -19,6 +19,9 @@ protocol SuggestionBarViewDelegate: AnyObject {
     func suggestionBarDidRequestSettings(_ bar: SuggestionBarView)
     /// The logo was swiped down: hide the keyboard.
     func suggestionBarDidRequestDismiss(_ bar: SuggestionBarView)
+    /// The pencil after the candidates was tapped: the user wants to type
+    /// the Khmer for the roman word being composed.
+    func suggestionBarDidRequestTeach(_ bar: SuggestionBarView)
 }
 
 final class SuggestionBarView: UIView {
@@ -49,6 +52,8 @@ final class SuggestionBarView: UIView {
     private var displayedHighlight: String?
     /// The typed word, shown in quotes beside its auto-correction.
     private var displayedQuote: String?
+    private var displayedTeach = false
+    private static let teachWidth: CGFloat = 40
 
     init(theme: KeyboardTheme) {
         self.theme = theme
@@ -155,7 +160,7 @@ final class SuggestionBarView: UIView {
             guard pasteOffer != oldValue, !showingSettings else { return }
             let suggestions = displayedSuggestions ?? [], highlight = displayedHighlight
             displayedSuggestions = nil   // defeat setSuggestions' no-change skip
-            setSuggestions(suggestions, highlighting: highlight, quoting: displayedQuote)
+            setSuggestions(suggestions, highlighting: highlight, quoting: displayedQuote, canTeach: displayedTeach)
         }
     }
 
@@ -163,15 +168,18 @@ final class SuggestionBarView: UIView {
     /// (mirrors the Android smartbar's setTyping behaviour). `highlighted`
     /// marks the auto-correction the space key would apply; `quoted` is drawn
     /// in quotes, the way iOS shows the typed word it is about to correct.
+    /// `canTeach` adds a pencil after the candidates, for a roman word the
+    /// bar has no Khmer for.
     func setSuggestions(_ suggestions: [String], highlighting highlighted: String? = nil,
-                        quoting quoted: String? = nil) {
+                        quoting quoted: String? = nil, canTeach: Bool = false) {
         dismissToast()
         if displayedSuggestions == suggestions && displayedHighlight == highlighted
-            && displayedQuote == quoted { return }
+            && displayedQuote == quoted && displayedTeach == canTeach { return }
         showingSettings = false
         displayedSuggestions = suggestions
         displayedHighlight = highlighted
         displayedQuote = quoted
+        displayedTeach = canTeach
         clearStack()
 
         // The candidates stay stored and come back once the chip is dismissed.
@@ -191,11 +199,26 @@ final class SuggestionBarView: UIView {
             // width, like the iOS pinyin keyboard's.
             if suggestions.count <= 3 {
                 let spread = button.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor,
-                                                           multiplier: 1 / CGFloat(suggestions.count))
+                                                           multiplier: 1 / CGFloat(suggestions.count),
+                                                           constant: canTeach ? -Self.teachWidth / CGFloat(suggestions.count) : 0)
                 spread.priority = .defaultHigh
                 spread.isActive = true
             }
         }
+        if canTeach {
+            let pencil = UIButton(type: .system)
+            pencil.setImage(UIImage(systemName: "pencil", withConfiguration:
+                UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)), for: .normal)
+            pencil.tintColor = theme.keyText
+            pencil.accessibilityLabel = SharedStore.localized("Type the Khmer word")
+            pencil.addTarget(self, action: #selector(teachTapped), for: .touchUpInside)
+            stack.addArrangedSubview(pencil)
+            pencil.widthAnchor.constraint(equalToConstant: Self.teachWidth).isActive = true
+        }
+    }
+
+    @objc private func teachTapped() {
+        delegate?.suggestionBarDidRequestTeach(self)
     }
 
     private func clearStack() {
