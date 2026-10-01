@@ -99,6 +99,28 @@
           }
         }
       }
+    },
+    "Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara to paste what you copied.": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "បើក “Allow Full Access” នៅក្នុង Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara ដើម្បីបិទភ្ជាប់អ្វីដែលអ្នកបានចម្លង។"
+          }
+        }
+      }
+    },
+    "Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara to open settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "បើក “Allow Full Access” នៅក្នុង Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara ដើម្បីបើកការកំណត់។"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

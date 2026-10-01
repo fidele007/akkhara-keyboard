@@ -301,8 +301,13 @@ final class SuggestionBarView: UIView {
 
     private static let moreSlide = CGAffineTransform(translationX: 0, y: -16)
 
-    /// Show a short notice in place of the candidates until the next update.
-    func showMessage(_ text: String) {
+    private var messageTap: (() -> Void)?
+
+    @objc private func messageTapped() { messageTap?() }
+
+    /// Show a short notice in place of the candidates until the next update;
+    /// tapping it runs `onTap`.
+    func showMessage(_ text: String, onTap: (() -> Void)? = nil) {
         dismissToast()
         showingSettings = false
         displayedSuggestions = nil   // defeat setSuggestions' no-change skip
@@ -314,6 +319,11 @@ final class SuggestionBarView: UIView {
         label.numberOfLines = 2
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.8
+        messageTap = onTap
+        if onTap != nil {
+            label.isUserInteractionEnabled = true
+            label.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(messageTapped)))
+        }
         stack.addArrangedSubview(label)
         label.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor, constant: -8).isActive = true
     }

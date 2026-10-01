@@ -180,8 +180,9 @@ class KeyboardViewController: UIInputViewController {
     /// `changeCount` don't trigger iOS's paste prompt — reading the value does,
     /// so that waits for the user's tap.
     private func offerClipboardIfNew() {
+        guard hasFullAccess else { return hintFullAccessOnce() }
         let pasteboard = UIPasteboard.general
-        guard hasFullAccess, pasteboard.changeCount != Self.offeredClipboardChange,
+        guard pasteboard.changeCount != Self.offeredClipboardChange,
               pasteboard.hasStrings || pasteboard.hasURLs else { return }
         Self.offeredClipboardChange = pasteboard.changeCount
         suggestionBar.pasteOffer = pasteboard.hasURLs ? .link : .text
@@ -194,6 +195,17 @@ class KeyboardViewController: UIInputViewController {
                 if self?.suggestionBar.pasteOffer == .text { self?.suggestionBar.pasteOffer = .link }
             }
         }
+    }
+
+    private static let fullAccessHintKey = "fullAccessPasteHintShown"
+    private var fullAccessHintPending = false
+    private var fullAccessHintShownAt: Date?
+
+    /// Without Full Access there is no paste chip, and the keyboard can't tell
+    /// whether anything was copied, so say once what the chip needs. Shown
+    /// once the next suggestions land, which would otherwise replace it.
+    private func hintFullAccessOnce() {
+        fullAccessHintPending = !UserDefaults.standard.bool(forKey: Self.fullAccessHintKey)
     }
 
     override func textDidChange(_ textInput: UITextInput?) {
@@ -445,6 +457,9 @@ class KeyboardViewController: UIInputViewController {
             }
             DispatchQueue.main.async {
                 guard self.isCurrent(generation) else { return }
+                // ponytail: fixed hold; suggestions the keyboard asks for as it
+                // appears would otherwise wipe the Full Access hint at once.
+                if let shown = self.fullAccessHintShownAt, Date().timeIntervalSince(shown) < 8 { return }
                 self.suggestionsAreNextWords = areNextWords
                 // The Latin word as typed leads the bar, like iOS, so it can
                 // always be kept over whatever space would turn it into.
@@ -462,6 +477,12 @@ class KeyboardViewController: UIInputViewController {
                     self.pendingAutocorrection = nil
                     self.suggestionBar.setSuggestions(self.addingEmoji(
                         for: typed, to: offersTyped ? [typed] + suggestions.filter { $0 != typed } : suggestions))
+                }
+                if self.fullAccessHintPending {
+                    self.fullAccessHintPending = false
+                    self.fullAccessHintShownAt = Date()
+                    UserDefaults.standard.set(true, forKey: Self.fullAccessHintKey)
+                    self.suggestionBar.showMessage(SharedStore.localized("Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara to paste what you copied."), onTap: { [weak self] in self?.openAppSettings() })
                 }
             }
         }
@@ -1148,6 +1169,12 @@ extension KeyboardViewController: KeyButtonDelegate {
         }
     }
 
+    /// The app's page in Settings, where Keyboards › Allow Full Access lives.
+    private func openAppSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        openViaHostApplication(url)
+    }
+
     private func openViaHostApplication(_ url: URL) {
         // Skip the keyboard's own UIWindowScene (it also answers openURL but
         // silently does nothing from an extension) and go to UIApplication.
@@ -1179,7 +1206,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         if hasFullAccess {
             openContainingApp()
         } else {
-            bar.showMessage("Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › Akkhara to open settings.")
+            bar.showMessage(SharedStore.localized("Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara to open settings."), onTap: { [weak self] in self?.openAppSettings() })
         }
     }
 
