@@ -243,6 +243,7 @@ final class SuggestionBarView: UIView {
     /// the keys, below the bar.
     private func expandMore() {
         guard let superview, let suggestions = displayedSuggestions else { return }
+        scrollView.setContentOffset(.zero, animated: false)   // before measuring what the bar hides
         let visible = scrollView.bounds.inset(by: UIEdgeInsets(top: -1, left: -1, bottom: -1, right: Self.moreWidth - 1))
         let buttons = stack.arrangedSubviews.compactMap { $0 as? UIButton }
         let rest = zip(suggestions, buttons)
@@ -314,6 +315,7 @@ final class SuggestionBarView: UIView {
             rows.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor)
         ])
         morePanel = panel
+        scrollView.isScrollEnabled = false   // the panel already lists everything the bar hides
         // Fade in while the words drop into place; the chevron turns up.
         superview.layoutIfNeeded()
         panel.alpha = 0
@@ -328,6 +330,7 @@ final class SuggestionBarView: UIView {
     private func collapseMore() {
         guard let panel = morePanel else { return }
         morePanel = nil
+        scrollView.isScrollEnabled = true
         panel.isUserInteractionEnabled = false   // let the keys through at once
         UIView.animate(withDuration: 0.2, delay: 0, options: .curveEaseIn, animations: {
             panel.alpha = 0
