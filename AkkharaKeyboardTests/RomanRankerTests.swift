@@ -29,6 +29,20 @@ final class RomanRankerTests: XCTestCase {
         XCTAssertTrue(RomanRanker.isSafeAutoCommit(ranked))
     }
 
+    /// Regression: "kdam" → ក្ដាម (count 18) lost to frequent near-misses and
+    /// was cut by the limit; an exact match is never trimmed.
+    func testLimitNeverDropsAnExactMatch() {
+        var entries = [("kdam", "ក្ដាម")], counts = ["ក្ដាម": 18]
+        var fuzzy: [(roman: String, distance: Int)] = [("kdam", 0)]
+        for i in 0..<10 {
+            entries.append(("kam\(i)", "ពាក្យ\(i)")); counts["ពាក្យ\(i)"] = 5000
+            fuzzy.append(("kam\(i)", 1))
+        }
+        let ranked = makeRanker(entries, counts: counts)
+            .rank("kdam", fuzzy: fuzzy, prevOne: "<s>", prevTwo: "<s>", counts: noCounts, limit: 3)
+        XCTAssertTrue(ranked.contains { $0.word == "ក្ដាម" })
+    }
+
     func testEvenlySplitSpellingIsNotAutoCommitted() {
         let ranker = makeRanker([("neak", "អ្នក"), ("neak", "នាក់")], counts: ["អ្នក": 500, "នាក់": 400])
         let ranked = ranker.rank("neak", fuzzy: [("neak", 0)], prevOne: "<s>", prevTwo: "<s>",
