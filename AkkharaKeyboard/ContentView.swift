@@ -96,6 +96,7 @@ struct ContentView: View {
                     Link(destination: URL(string: "https://github.com/khmerlang/Khmerlang-Keyboard-IOS")!) {
                         Label("Khmerlang Keyboard iOS", systemImage: "chevron.left.forwardslash.chevron.right")
                     }
+                    LabeledContent("Version", value: Self.versionString)
                 } header: {
                     Text("About")
                 } footer: {
@@ -110,6 +111,13 @@ struct ContentView: View {
             .background(TapToDismiss())
             .navigationTitle("Akkhara")
         }
+    }
+
+    private static var versionString: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (\(build))"
     }
 
     private func stepRow(_ number: Int, _ text: LocalizedStringKey) -> some View {

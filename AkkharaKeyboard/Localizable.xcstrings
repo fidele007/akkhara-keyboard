@@ -355,6 +355,16 @@
         }
       }
     },
+    "Version" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កំណែ"
+          }
+        }
+      }
+    },
     "“.” Shortcut" : {
       "localizations" : {
         "km" : {
