@@ -150,7 +150,7 @@ final class SuggestionProvider {
             }
         }
 
-        return dedupe(results, excluding: word, limit: 6)
+        return dedupe(results, excluding: word, limit: 40)
     }
 
     /// iOS-style auto-correction for the Latin word `word`, or nil to leave
@@ -249,13 +249,14 @@ final class SuggestionProvider {
     /// back a word. Single-word auto-correction leaves `previous` alone when no
     /// pick is clearly ahead; here the pick must also form a bigram with `word`
     /// the dictionary knows well while `previous` forms none (prevOne, prevTwo
-    /// are the words before `previous`).
+    /// are the words before `previous`). That bigram is the evidence of English,
+    /// so a possible roman spelling (dont) or another language's word (French
+    /// dont) doesn't veto it.
     func lookbackCorrection(previous: String, word: String, prevOne: String, prevTwo: String) -> String? {
         let languages = latinLanguages(prevOne: prevOne, prevTwo: prevTwo)
         guard let lead = languages.first, previous.count > 1, previous != previous.uppercased(),
               previous.allSatisfy({ $0.isLetter || $0 == "'" }), word.allSatisfy({ $0.isLetter || $0 == "'" }),
-              !corrector.isKept(previous), !corrector.mayBeRoman(previous),
-              !languages.contains(where: { isValid(previous, in: $0, isLead: $0 == lead) }),
+              !corrector.isKept(previous), !isValid(previous, in: lead, isLead: true),
               let dictionary else { return nil }
         let lower = previous.lowercased(), next = word.lowercased()
         let candidates = corrector.latinCorrections(word: previous, language: lead, prevOne: prevOne,
