@@ -169,7 +169,7 @@ final class SuggestionBarView: UIView {
     /// marks the auto-correction the space key would apply; `quoted` is drawn
     /// in quotes, the way iOS shows the typed word it is about to correct.
     /// `canTeach` adds a pencil after the candidates, for a roman word the
-    /// bar has no Khmer for.
+    /// bar may not have the right Khmer for.
     func setSuggestions(_ suggestions: [String], highlighting highlighted: String? = nil,
                         quoting quoted: String? = nil, canTeach: Bool = false) {
         dismissToast()
@@ -206,15 +206,20 @@ final class SuggestionBarView: UIView {
             }
         }
         if canTeach {
-            let pencil = UIButton(type: .system)
-            pencil.setImage(UIImage(systemName: "pencil", withConfiguration:
-                UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)), for: .normal)
-            pencil.tintColor = theme.keyText
-            pencil.accessibilityLabel = SharedStore.localized("Type the Khmer word")
-            pencil.addTarget(self, action: #selector(teachTapped), for: .touchUpInside)
+            let pencil = makeTeachButton()
             stack.addArrangedSubview(pencil)
             pencil.widthAnchor.constraint(equalToConstant: Self.teachWidth).isActive = true
         }
+    }
+
+    private func makeTeachButton() -> UIButton {
+        let pencil = UIButton(type: .system)
+        pencil.setImage(UIImage(systemName: "pencil", withConfiguration:
+            UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)), for: .normal)
+        pencil.tintColor = theme.keyText
+        pencil.accessibilityLabel = SharedStore.localized("Type the Khmer word")
+        pencil.addTarget(self, action: #selector(teachTapped), for: .touchUpInside)
+        return pencil
     }
 
     @objc private func teachTapped() {
@@ -244,7 +249,11 @@ final class SuggestionBarView: UIView {
             .filter { let text = $1.titleLabel ?? $1   // padding may slip under the chevron
                       return !visible.contains(text.convert(text.bounds, to: scrollView)) }
             .map(\.0)
-        guard !rest.isEmpty else { return }
+        // The pencil trails the candidates, so a long list pushes it off the
+        // bar: it ends the expanded list too ("none of these").
+        let teachHidden = displayedTeach && (stack.arrangedSubviews.last.map {
+            !visible.contains($0.convert($0.bounds, to: scrollView)) } ?? false)
+        guard !rest.isEmpty || teachHidden else { return }
 
         // Flow the words into rows at their own width; full rows stretch
         // their words to the edge, the last stays left-aligned.
@@ -259,6 +268,12 @@ final class SuggestionBarView: UIView {
             }
             lines[lines.count - 1].append(button)
             used += width
+        }
+        if teachHidden {
+            let pencil = makeTeachButton()
+            pencil.widthAnchor.constraint(equalToConstant: Self.teachWidth).isActive = true
+            if used + Self.teachWidth > bounds.width, !lines[lines.count - 1].isEmpty { lines.append([]) }
+            lines[lines.count - 1].append(pencil)
         }
         let rows = UIStackView()
         rows.axis = .vertical

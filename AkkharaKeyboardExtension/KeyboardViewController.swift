@@ -479,12 +479,12 @@ class KeyboardViewController: UIInputViewController {
                 let typed = areNextWords ? ""
                     : self.composingContext(before: self.textDocumentProxy.documentContextBeforeInput ?? "").word
                 let offersTyped = !Self.containsKhmer(typed) && typed.contains(where: \.isLetter)
-                // A roman word with no Khmer on offer can be taught.
+                // A roman word can be taught even when Khmer is on offer: the
+                // one the user wants may not be among the candidates.
                 let canTeach = !areNextWords && typed.count >= 2 && typed.allSatisfy { $0.isASCII && $0.isLetter }
                     && self.language == .english && SharedStore.romanCorrectionEnabled
                     && SharedStore.wordLearningEnabled
                     && self.fieldAllowsCorrection && self.emojiView == nil
-                    && !suggestions.contains(where: Self.containsKhmer)
                 if let autocorrection {
                     // iOS's bar: the typed word in quotes, then the correction.
                     self.pendingAutocorrection = autocorrection
