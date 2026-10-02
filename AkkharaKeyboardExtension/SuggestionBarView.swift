@@ -148,7 +148,7 @@ final class SuggestionBarView: UIView {
     }
 
     /// What was copied, for the paste chip's title.
-    enum PasteOffer { case text, link, image }
+    enum PasteOffer { case text, link }
 
     /// When set, the bar shows only a centred paste chip in place of the
     /// candidates, like the system keyboard's clipboard suggestion. No
@@ -568,17 +568,14 @@ final class SuggestionBarView: UIView {
     /// A capsule centred in the bar: gradient icon tile, bold "Text"/"Link"
     /// title and a "Paste from clipboard" subtitle. Pops in with a spring.
     private func makePasteChip(_ offer: PasteOffer) -> UIView {
-        let (symbol, colors, title): (String, [UIColor], String) = switch offer {
-        case .link: ("link", [.systemTeal, .systemBlue], "Link")
-        case .image: ("photo.fill", [.systemGreen, .systemTeal], "Image")
-        case .text: ("doc.on.clipboard.fill", [.systemOrange, .systemPink], "Text")
-        }
+        let isLink = offer == .link
         var config = UIButton.Configuration.filled()
-        config.image = Self.iconTile(symbol: symbol, colors: colors)
+        config.image = Self.iconTile(symbol: isLink ? "link" : "doc.on.clipboard.fill",
+                                     colors: isLink ? [.systemTeal, .systemBlue] : [.systemOrange, .systemPink])
         config.imagePadding = 10
         config.titleAlignment = .leading
         config.titlePadding = 0
-        config.attributedTitle = AttributedString(SharedStore.localized(title), attributes: AttributeContainer([
+        config.attributedTitle = AttributedString(SharedStore.localized(isLink ? "Link" : "Text"), attributes: AttributeContainer([
             .font: UIFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: theme.keyText]))
         config.attributedSubtitle = AttributedString("Paste from clipboard", attributes: AttributeContainer([
             .font: UIFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: theme.subLabelText]))
@@ -591,11 +588,6 @@ final class SuggestionBarView: UIView {
                                                        bottom: Self.tileInset, trailing: 16)
         let button = UIButton(configuration: config, primaryAction: UIAction { [weak self] _ in
             guard let self else { return }
-            // A keyboard can't insert an image, so point at the host's own paste.
-            if offer == .image {
-                self.pasteOffer = nil
-                return self.showToast(SharedStore.localized("Long-press the field, then tap Paste"))
-            }
             self.delegate?.suggestionBarDidPasteClipboard(self)
         })
         // Press feedback: shrink slightly while held.

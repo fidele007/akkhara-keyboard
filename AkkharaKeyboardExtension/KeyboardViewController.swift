@@ -195,13 +195,12 @@ class KeyboardViewController: UIInputViewController {
         guard hasFullAccess else { return hintFullAccessOnce() }
         let pasteboard = UIPasteboard.general
         guard pasteboard.changeCount != Self.offeredClipboardChange,
-              pasteboard.hasStrings || pasteboard.hasURLs || pasteboard.hasImages else { return }
+              pasteboard.hasStrings || pasteboard.hasURLs else { return }
         Self.offeredClipboardChange = pasteboard.changeCount
-        // Copied images often carry a source URL or caption too; the image wins.
-        suggestionBar.pasteOffer = pasteboard.hasImages ? .image : pasteboard.hasURLs ? .link : .text
+        suggestionBar.pasteOffer = pasteboard.hasURLs ? .link : .text
         // A link copied as plain text: detectPatterns (unlike detectValues,
         // which prompts) only says what the content looks like.
-        guard !pasteboard.hasURLs, !pasteboard.hasImages else { return }
+        guard !pasteboard.hasURLs else { return }
         pasteboard.detectPatterns(for: [\UIPasteboard.DetectedValues.probableWebURL]) { [weak self] result in
             guard case .success(let patterns) = result, !patterns.isEmpty else { return }
             DispatchQueue.main.async {
