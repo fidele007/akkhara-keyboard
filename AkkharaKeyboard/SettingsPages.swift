@@ -229,6 +229,7 @@ struct TipsView: View {
             Section("Suggestion bar") {
                 tip("Tap the Akkhara logo for quick settings.", "switch.2", .logo)
                 tip("After you copy text, tap Paste. This needs Full Access.", "doc.on.clipboard", .paste)
+                tip("Swipe down on the logo to hide the keyboard.", "keyboard.chevron.compact.down", .hideKeyboard)
             }
         }
         .navigationTitle("Tips")
@@ -237,7 +238,7 @@ struct TipsView: View {
 
 /// A looping animation on the real key layouts, driven purely by the clock so it needs no state.
 struct TipDemo: View {
-    enum Kind { case switchLanguage, longPress, spaceSlide, swipe, flick, flickDown, roman, teach, logo, paste }
+    enum Kind { case switchLanguage, longPress, spaceSlide, swipe, flick, flickDown, roman, teach, logo, paste, hideKeyboard }
 
     let kind: Kind
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -251,6 +252,7 @@ struct TipDemo: View {
                 top(p).font(.title3).frame(height: 36)
                 GridPreview(grid: grid(p), rowHeight: 34, pressed: pressed(p), finger: finger(p),
                             swipe: kind == .swipe ? (["ខ", "ម", "េ", "រ"], seg(p, 0.1, 0.6)) : nil)
+                    .opacity(kind == .hideKeyboard ? (p < 0.85 ? 1 - seg(p, 0.55, 0.75) : seg(p, 0.85, 1)) : 1)
             }
             .padding(8)
             .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 10))
@@ -287,7 +289,7 @@ struct TipDemo: View {
             let letter = String(Array("khmer")[min(Int(t), 4)])
             return { (within(p, 0.05, 0.45) && t - t.rounded(.down) < 0.7 && $0.action == .character(letter))
                 || (within(p, 0.5, 0.6) && $0.action == .space) }
-        case .logo, .paste: return { _ in false }
+        case .logo, .paste, .hideKeyboard: return { _ in false }
         }
     }
 
@@ -357,6 +359,13 @@ struct TipDemo: View {
                     candidates
                 }
             }
+        case .hideKeyboard:
+            // The logo follows the finger down, as the real one does.
+            let drop = 30 * seg(p, 0.2, 0.55)
+            HStack(spacing: 4) {
+                logo(down: within(p, 0.2, 0.6), drop: drop)
+                candidates
+            }
         case .paste:
             HStack(spacing: 4) {
                 logo(down: false)
@@ -369,10 +378,12 @@ struct TipDemo: View {
         }
     }
 
-    private func logo(down: Bool) -> some View {
+    private func logo(down: Bool, drop: CGFloat = 0) -> some View {
         Image("TipLogo").resizable().scaledToFit().frame(width: 28, height: 28)
             .frame(width: 34, height: 34).scaleEffect(down ? 0.85 : 1)
+            .opacity(max(0.3, 1 - drop / 60))
             .overlay { Circle().fill(Color.primary.opacity(0.3)).frame(width: 26, height: 26).opacity(down ? 1 : 0) }
+            .offset(y: drop)
     }
 
     /// The suggestion bar's usual candidates, three to a row.

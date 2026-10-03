@@ -1202,6 +1202,16 @@
           }
         }
       }
+    },
+    "Swipe down on the logo to hide the keyboard." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អូសឡូហ្គោចុះក្រោម ដើម្បីលាក់ក្តារចុច។"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
