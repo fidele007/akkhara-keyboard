@@ -928,7 +928,8 @@ extension KeyboardViewController: KeyButtonDelegate {
     private func handle(action: KeyAction) {
         let proxy = textDocumentProxy
         // Typing dismisses the clipboard chip, like the system keyboard.
-        suggestionBar.pasteOffer = nil
+        // Return keeps it: it adds no word, so the bar has nothing to replace it.
+        if action != .enter { suggestionBar.pasteOffer = nil }
         // System key click (respects the user's "Keyboard Clicks" setting).
         UIDevice.current.playInputClick()
 
