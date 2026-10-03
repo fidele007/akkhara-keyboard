@@ -1311,7 +1311,9 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         }
         if attempt > 0 && landed() { return finishPaste() }
         textDocumentProxy.insertText(text)
-        if landed() || attempt >= 10 { return finishPaste() }
+        // Never trust the proxy right after inserting: it echoes the text even
+        // when the host drops it as its input session resumes, so recheck later.
+        if attempt >= 10 { return finishPaste() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
             self?.insertPasted(text, attempt: attempt + 1)
         }
