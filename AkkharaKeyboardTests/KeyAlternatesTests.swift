@@ -82,3 +82,13 @@ extension KeyAlternatesTests {
         XCTAssertEqual(KeyAlternates.items(for: englishKey("q")), [])
     }
 }
+
+extension KeyAlternatesTests {
+
+    func testHoldingDollarOffersOtherCurrencies() {
+        let key = SwipeLexicon.characterKeys(in: KeyboardLayouts.grid(language: .english, page: .symbol))
+            .first { $0.label == "$" }!
+        XCTAssertEqual(KeyAlternates.items(for: key).first, "$")
+        XCTAssertTrue(KeyAlternates.items(for: key).contains("៛"))
+    }
+}

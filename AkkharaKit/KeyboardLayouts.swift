@@ -126,11 +126,31 @@ enum KeyboardLayouts {
     // icon. The language switch squeezes in after 123, taken from the space bar. Letters are drawn larger than the Khmer keys' default.
 
     /// A letter key at the iOS letter size.
-    private static func l(_ label: String, alt: [String] = [], w: CGFloat = 10,
+    private static func l(_ label: String, alt: [String]? = nil, w: CGFloat = 10,
                           gap: CGFloat = 0) -> Key {
-        Key(label: label, alternates: alt, action: .character(label), width: w,
+        Key(label: label, alternates: alt ?? latinSymbolAlternates[label] ?? [], action: .character(label), width: w,
             fontScale: 1.25, gapAfter: gap)
     }
+
+    /// What iOS offers when a punctuation, currency or digit key is held, nearest
+    /// the key first, plus the riel sign for Khmer users.
+    static let latinSymbolAlternates: [String: [String]] = [
+        "0": ["°"],
+        "-": ["–", "—", "•"],
+        "/": ["\\"],
+        "&": ["§"],
+        "$": ["€", "£", "¥", "₩", "₽", "៛"],
+        "\"": ["»", "«", "”", "“", "„"],
+        "'": ["’", "‘", "`"],
+        ".": ["…", "·"],
+        "?": ["¿"],
+        "!": ["¡"],
+        "%": ["‰"],
+        "=": ["≠", "≈"],
+        "+": ["±"],
+        "<": ["≤", "«"],
+        ">": ["≥", "»"]
+    ]
 
     /// The accented letters iOS offers when a letter is held, in its order.
     static let latinAccents: [String: [String]] = [
