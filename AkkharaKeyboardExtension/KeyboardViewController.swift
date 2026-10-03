@@ -826,13 +826,15 @@ extension KeyboardViewController: KeyButtonDelegate {
         handle(action: key.action)
     }
 
-    var isSwipeEnabled: Bool { SharedStore.swipeEnabled && !isSearchingEmoji }
+    var isSwipeEnabled: Bool { SharedStore.swipeEnabled && !isSearchingEmoji && teaching == nil }
 
     /// A character picked from a key's hold-to-reveal popup.
     func keyButton(_ button: KeyButton, didSelect text: String) {
         if let emojiView, emojiView.isSearching { emojiView.query += text; return }
         suggestionBar.pasteOffer = nil
         UIDevice.current.playInputClick()
+        // A held-key alternate is Khmer for the word being taught, not text.
+        if handleTeaching(.character(text)) { return }
         textDocumentProxy.insertText(text)
         noteSymbolTyped()
         updateShift()
