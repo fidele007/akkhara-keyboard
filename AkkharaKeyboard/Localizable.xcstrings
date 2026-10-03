@@ -195,16 +195,6 @@
         }
       }
     },
-    "Double-tap ⇧ for Caps Lock." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ចុច ⇧ ពីរដង ដើម្បីបើក Caps Lock។"
-          }
-        }
-      }
-    },
     "English keyboard" : {
       "localizations" : {
         "km" : {
@@ -291,16 +281,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ការរៀន និងវចនានុក្រម"
-          }
-        }
-      }
-    },
-    "Search emoji by their English names in the emoji panel." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ស្វែងរកអេម៉ូជិតាមឈ្មោះភាសាអង់គ្លេសរបស់វា នៅក្នុងផ្ទាំងអេម៉ូជិ។"
           }
         }
       }
@@ -949,16 +929,6 @@
         }
       }
     },
-    "Tap ១២៣ / ?123 for symbols and numbers." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ចុច ១២៣ / ?123 សម្រាប់និមិត្តសញ្ញា និងលេខ។"
-          }
-        }
-      }
-    },
     "Tap “Add New Keyboard…” and choose Akkhara." : {
       "localizations" : {
         "km" : {
@@ -1199,6 +1169,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ការណែនាំ ការកែដោយស្វ័យប្រវត្តិ និងការវាយដោយអូស ប្រើគ្រប់ភាសាដែលបានធីក ដោយផ្ដល់អាទិភាពដល់ភាសានៃប្រយោគដែលអ្នកកំពុងវាយ។ រហូតដល់ក្ដារចុចអាចដឹងភាសានោះ ភាសាដែលបានធីកមុនគេនឹងនាំមុខ៖ អូសដើម្បីរៀបលំដាប់ឡើងវិញ។ ប្រសិនបើមិនធីកភាសាណាទេ ប្លង់ឡាតាំងនឹងណែនាំតែពាក្យខ្មែរសម្រាប់ពាក្យរ៉ូម៉ាំងប៉ុណ្ណោះ។"
+          }
+        }
+      }
+    },
+    "Swipe across the letters to type a whole word, then tap a suggestion to correct it." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អូសកាត់អក្សរ ដើម្បីវាយពាក្យទាំងមូល បន្ទាប់មកចុចពាក្យណែនាំ ដើម្បីកែ។"
+          }
+        }
+      }
+    },
+    "Tap the pencil to type the Khmer for a roman word the bar doesn't know. It remembers it." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចុចរូបខ្មៅដៃ ដើម្បីវាយជាខ្មែរសម្រាប់ពាក្យឡាតាំងដែលរបារមិនស្គាល់។ ក្តារចុចនឹងចងចាំវា។"
+          }
+        }
+      }
+    },
+    "Flick a consonant down to type its shifted character, such as គ on ក." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អូសព្យញ្ជនៈចុះក្រោម ដើម្បីវាយអក្សរលើកទីពីររបស់វា ដូចជា គ លើ ក។"
           }
         }
       }

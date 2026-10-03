@@ -199,30 +199,210 @@ struct LearningSettingsView: View {
 }
 
 struct TipsView: View {
+    private func tip(_ text: LocalizedStringKey, _ icon: String, _ demo: TipDemo.Kind) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(text, systemImage: icon)
+            TipDemo(kind: demo)
+        }
+        .padding(.vertical, 4)
+    }
+
     var body: some View {
         List {
             Section("Both keyboards") {
-                Label("Tap ⇄ to switch between Khmer and English.", systemImage: "arrow.left.arrow.right")
-                Label("Tap ១២៣ / ?123 for symbols and numbers.", systemImage: "number")
-                Label("Long-press a key to insert its secondary symbol.", systemImage: "hand.tap")
-                Label("Hold or slide the space bar to move the cursor.", systemImage: "character.cursor.ibeam")
-                Label("Search emoji by their English names in the emoji panel.", systemImage: "magnifyingglass")
+                tip("Tap ⇄ to switch between Khmer and English.", "arrow.left.arrow.right", .switchLanguage)
+                tip("Long-press a key to insert its secondary symbol.", "hand.tap", .longPress)
+                tip("Hold or slide the space bar to move the cursor.", "character.cursor.ibeam", .spaceSlide)
+                tip("Swipe across the letters to type a whole word, then tap a suggestion to correct it.", "scribble.variable", .swipe)
             }
 
             Section("Khmer keyboard") {
-                Label("Flick a consonant up to type its subscript, such as ្រ.", systemImage: "arrow.up")
+                tip("Flick a consonant up to type its subscript, such as ្រ.", "arrow.up", .flick)
+                tip("Flick a consonant down to type its shifted character, such as គ on ក.", "arrow.down", .flickDown)
             }
 
             Section("English keyboard") {
-                Label("Type a Khmer word in Latin letters to get it in Khmer script.", systemImage: "character.bubble")
-                Label("Double-tap ⇧ for Caps Lock.", systemImage: "capslock")
+                tip("Type a Khmer word in Latin letters to get it in Khmer script.", "character.bubble", .roman)
+                tip("Tap the pencil to type the Khmer for a roman word the bar doesn't know. It remembers it.", "pencil", .teach)
             }
 
             Section("Suggestion bar") {
-                Label("Tap the Akkhara logo for quick settings.", systemImage: "switch.2")
-                Label("After you copy text, tap Paste. This needs Full Access.", systemImage: "doc.on.clipboard")
+                tip("Tap the Akkhara logo for quick settings.", "switch.2", .logo)
+                tip("After you copy text, tap Paste. This needs Full Access.", "doc.on.clipboard", .paste)
             }
         }
         .navigationTitle("Tips")
+    }
+}
+
+/// A looping animation on the real key layouts, driven purely by the clock so it needs no state.
+struct TipDemo: View {
+    enum Kind { case switchLanguage, longPress, spaceSlide, swipe, flick, flickDown, roman, teach, logo, paste }
+
+    let kind: Kind
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private let period = 3.0
+
+    var body: some View {
+        TimelineView(.animation(paused: reduceMotion)) { ctx in
+            let p = reduceMotion ? 0.75 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period
+            VStack(spacing: 8) {
+                top(p).font(.title3).frame(height: 36)
+                GridPreview(grid: grid(p), rowHeight: 34, pressed: pressed(p), finger: finger(p),
+                            swipe: kind == .swipe ? (["ខ", "ម", "េ", "រ"], seg(p, 0.1, 0.6)) : nil)
+            }
+            .padding(8)
+            .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: 10))
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// 0...1 progress of `p` through the window a...b.
+    private func seg(_ p: Double, _ a: Double, _ b: Double) -> Double { min(max((p - a) / (b - a), 0), 1) }
+    private func within(_ p: Double, _ a: Double, _ b: Double) -> Bool { p >= a && p < b }
+
+    private func grid(_ p: Double) -> KeyboardGrid {
+        switch kind {
+        case .switchLanguage: return KeyboardLayouts.grid(language: p < 0.45 ? .khmer : .english, page: .normal)
+        case .longPress, .swipe: return KeyboardLayouts.grid(language: .khmer, page: .normal)
+        case .flick, .flickDown: return KeyboardLayouts.grid(language: .khmer, page: .normal)
+        case .teach: return KeyboardLayouts.grid(language: p < 0.4 ? .english : .khmer, page: .normal)
+        default: return KeyboardLayouts.grid(language: .english, page: .normal)
+        }
+    }
+
+    /// The key under the finger at this moment.
+    private func pressed(_ p: Double) -> (Key) -> Bool {
+        switch kind {
+        case .switchLanguage: return { within(p, 0.3, 0.45) && $0.action == .modeChange }
+        case .longPress: return { within(p, 0.1, 0.8) && $0.action == .character("ផ") }
+        case .spaceSlide: return { within(p, 0.1, 0.9) && $0.action == .space }
+        case .swipe: return { _ in false }
+        case .flick: return { within(p, 0.2, 0.7) && $0.action == .character("រ") }
+        case .flickDown: return { within(p, 0.2, 0.7) && $0.action == .character("ក") }
+        case .teach: return { _ in false }
+        case .roman:
+            let t = 5 * seg(p, 0.05, 0.45)
+            let letter = String(Array("khmer")[min(Int(t), 4)])
+            return { (within(p, 0.05, 0.45) && t - t.rounded(.down) < 0.7 && $0.action == .character(letter))
+                || (within(p, 0.5, 0.6) && $0.action == .space) }
+        case .logo, .paste: return { _ in false }
+        }
+    }
+
+    private func finger(_ p: Double) -> CGSize {
+        switch kind {
+        case .spaceSlide: return CGSize(width: -50 * seg(p, 0.25, 0.8), height: 0)
+        case .flick: return CGSize(width: 0, height: -26 * seg(p, 0.3, 0.55))
+        case .flickDown: return CGSize(width: 0, height: 26 * seg(p, 0.3, 0.55))
+        default: return .zero
+        }
+    }
+
+    /// The text field, popup or suggestion bar above the keyboard.
+    @ViewBuilder private func top(_ p: Double) -> some View {
+        switch kind {
+        case .switchLanguage: Text(verbatim: p < 0.45 ? "ខ្មែរ" : "English")
+        case .longPress:
+            if within(p, 0.4, 0.8) {
+                // The key's alternates, then its shift character nearest the key, as the real popup lays them out.
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    HStack(spacing: 0) {
+                        ForEach(["ឰ", "ឳ", "ឧ", "ឪ", "ឩ", "ឿ", "ៀ", "ភ"], id: \.self) { c in
+                            Text(verbatim: c).font(.system(size: 20)).frame(width: 34, height: 34)
+                                .background(c == "ភ" && p > 0.6 ? Color.secondary.opacity(0.6) : .clear,
+                                            in: RoundedRectangle(cornerRadius: 6))
+                        }
+                    }
+                    .background(Color.secondary.opacity(0.3), in: RoundedRectangle(cornerRadius: 8))
+                }
+            } else {
+                Text(verbatim: p >= 0.8 ? "ភ" : "")
+            }
+        case .spaceSlide:
+            let n = Int((11 - 6 * seg(p, 0.25, 0.8)).rounded())
+            let text = "Hello world"
+            Text(verbatim: "\(text.prefix(n))|\(text.dropFirst(n))")
+        case .swipe: Text(verbatim: p < 0.65 ? "" : "ខ្មែរ")
+        case .flick: Text(verbatim: p > 0.65 ? "ក្រ" : "ក")
+        case .flickDown: Text(verbatim: p > 0.65 ? "គ" : "ក")
+        case .teach:
+            if p < 0.4 {
+                HStack(spacing: 4) {
+                    logo(down: false)
+                    ForEach(["kdam", "kdams"], id: \.self) { Text(verbatim: $0).font(.system(size: 18)).frame(maxWidth: .infinity) }
+                    Image(systemName: "pencil").font(.system(size: 16, weight: .medium))
+                        .frame(width: 44, height: 34).scaleEffect(within(p, 0.25, 0.35) ? 0.85 : 1)
+                        .overlay { Circle().fill(Color.primary.opacity(0.3)).frame(width: 26, height: 26).opacity(within(p, 0.25, 0.35) ? 1 : 0) }
+                }
+            } else {
+                Text(verbatim: p < 0.7 ? "kdam → ក្ដា" : "kdam → ក្ដាម")
+            }
+        case .roman:
+            Text(verbatim: p < 0.6 ? String("khmer".prefix(Int((5 * seg(p, 0.05, 0.45)).rounded(.up)))) : "ខ្មែរ")
+        case .logo:
+            HStack(spacing: 4) {
+                logo(down: within(p, 0.2, 0.3))
+                if p > 0.35 {
+                    HStack(spacing: 0) {
+                        toggle("a→ក"); divider; toggle("EN"); divider; toggle("FR"); divider
+                        Image(systemName: "textformat.abc.dottedunderline").font(.system(size: 13)).padding(.horizontal, 16)
+                        Spacer(minLength: 0)
+                        divider
+                        Image(systemName: "gearshape").padding(.horizontal, 12)
+                    }
+                } else {
+                    candidates
+                }
+            }
+        case .paste:
+            HStack(spacing: 4) {
+                logo(down: false)
+                if p < 0.45 {
+                    pasteChip(down: within(p, 0.3, 0.4)).frame(maxWidth: .infinity)
+                } else {
+                    candidates
+                }
+            }
+        }
+    }
+
+    private func logo(down: Bool) -> some View {
+        Image("TipLogo").resizable().scaledToFit().frame(width: 28, height: 28)
+            .frame(width: 34, height: 34).scaleEffect(down ? 0.85 : 1)
+            .overlay { Circle().fill(Color.primary.opacity(0.3)).frame(width: 26, height: 26).opacity(down ? 1 : 0) }
+    }
+
+    /// The suggestion bar's usual candidates, three to a row.
+    private var candidates: some View {
+        HStack(spacing: 0) {
+            ForEach(["the", "to", "that"], id: \.self) { Text(verbatim: $0).font(.system(size: 18)).frame(maxWidth: .infinity) }
+        }
+    }
+
+    private func toggle(_ text: String) -> some View {
+        Text(verbatim: text).font(.system(size: 18, weight: .regular).width(.compressed)).padding(.horizontal, 16)
+    }
+
+    private var divider: some View { Color.secondary.opacity(0.4).frame(width: 1, height: 16) }
+
+    /// The paste chip: a gradient tile, the kind of content, and the hint.
+    private func pasteChip(down: Bool) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "doc.on.clipboard.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 28, height: 28)
+                .background(LinearGradient(colors: [.orange, .pink], startPoint: .topLeading, endPoint: .bottomTrailing),
+                            in: RoundedRectangle(cornerRadius: 8))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: "Text").font(.system(size: 15, weight: .semibold))
+                Text(verbatim: "Paste from clipboard").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 3).padding(.leading, 3).padding(.trailing, 16)
+        .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 11))
+        .scaleEffect(down ? 0.95 : 1)
+        .overlay { Circle().fill(Color.primary.opacity(0.3)).frame(width: 26, height: 26).opacity(down ? 1 : 0) }
     }
 }

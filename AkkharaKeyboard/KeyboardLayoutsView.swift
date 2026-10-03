@@ -215,27 +215,85 @@ struct LayoutPreview: View {
     let layout: KhmerLayout
 
     var body: some View {
-        let grid = KeyboardLayouts.khmerAlphabet(layout, shifted: false)
+        GridPreview(grid: KeyboardLayouts.khmerAlphabet(layout, shifted: false))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: layout.name))
+    }
+}
+
+/// A keyboard page drawn small. `pressed` marks the key under a drawn finger,
+/// which `finger` can drag away from the key's centre (the Tips animations).
+struct GridPreview: View {
+    let grid: KeyboardGrid
+    var rowHeight: CGFloat = 36
+    var pressed: (Key) -> Bool = { _ in false }
+    var finger: CGSize = .zero
+    /// Letters to swipe across, and how far along the swipe is (0...1).
+    var swipe: (letters: [String], progress: Double)? = nil
+
+    /// Where the key labelled `label` is centred, in 100-wide row units by points.
+    private func center(of label: String) -> CGPoint? {
+        for r in grid.indices {
+            let total = grid[r].reduce(0) { $0 + $1.width + $1.gapAfter }
+            var x = (100 - total) / 2
+            for key in grid[r] {
+                if key.label == label {
+                    return CGPoint(x: x + key.width / 2, y: CGFloat(r) * (rowHeight + 4) + rowHeight / 2)
+                }
+                x += key.width + key.gapAfter
+            }
+        }
+        return nil
+    }
+
+    var body: some View {
         GeometryReader { geo in
             let unit = geo.size.width / 100
             VStack(spacing: 4) {
                 ForEach(grid.indices, id: \.self) { r in
                     HStack(spacing: 0) {
                         ForEach(grid[r].indices, id: \.self) { k in
-                            cap(grid[r][k], width: grid[r][k].width * unit)
+                            let key = grid[r][k]
+                            cap(key, down: pressed(key)).frame(width: key.width * unit, height: rowHeight)
+                            if key.gapAfter > 0 { Color.clear.frame(width: key.gapAfter * unit) }
                         }
                     }
                     .frame(maxWidth: .infinity)
                 }
             }
+            .overlay { swipeTrail(unit: unit) }
         }
-        .frame(height: CGFloat(grid.count) * 40 - 4)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: layout.name))
+        .frame(height: CGFloat(grid.count) * (rowHeight + 4) - 4)
     }
 
     @ViewBuilder
-    private func cap(_ key: Key, width: CGFloat) -> some View {
+    private func swipeTrail(unit: CGFloat) -> some View {
+        if let swipe, swipe.progress > 0 {
+            let points = swipe.letters.compactMap { center(of: $0) }.map { CGPoint(x: $0.x * unit, y: $0.y) }
+            // Walk the polyline until `progress` of its length is drawn.
+            let lengths = zip(points, points.dropFirst()).map { hypot($1.x - $0.x, $1.y - $0.y) }
+            let target = lengths.reduce(0, +) * swipe.progress
+            let path = Path { path in
+                guard let first = points.first else { return }
+                path.move(to: first)
+                var left = target
+                for (i, length) in lengths.enumerated() {
+                    let a = points[i], b = points[i + 1]
+                    let t = min(left / max(length, 1), 1)
+                    path.addLine(to: CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t))
+                    left -= length
+                    if left <= 0 { break }
+                }
+            }
+            path.stroke(Color.accentColor, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+            if let head = path.currentPoint {
+                Circle().fill(Color.primary.opacity(0.3)).frame(width: 26, height: 26).position(head)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func cap(_ key: Key, down: Bool) -> some View {
         Group {
             if let icon = key.icon {
                 // The keyboard draws its own grin; at this size the SF face reads the same.
@@ -250,7 +308,12 @@ struct LayoutPreview: View {
         .background(RoundedRectangle(cornerRadius: 5)
             .fill(key.isSpecial ? Color(.tertiarySystemFill) : Color(.secondarySystemFill)))
         .padding(1.5)
-        .frame(width: width, height: 36)
+        .scaleEffect(down ? 0.9 : 1)
+        .overlay {
+            Circle().fill(Color.primary.opacity(0.3)).frame(width: 26, height: 26)
+                .offset(finger).opacity(down ? 1 : 0)
+        }
+        .zIndex(down ? 1 : 0)
     }
 }
 
