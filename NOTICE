@@ -68,6 +68,14 @@ Modifications made in this fork
     P. Lison and J. Tiedemann, "OpenSubtitles2016: Extracting Large
     Parallel Corpora from Movie and TV Subtitles", LREC 2016.
   - Tatoeba English sentences (https://tatoeba.org), CC BY 2.0 FR.
+  - Written English, so words rare in dialogue (implement, database)
+    are not under-counted:
+    - A shard of C4 (https://huggingface.co/datasets/allenai/c4), Google's
+      cleaned Common Crawl text; the Allen Institute for AI distributes it
+      under ODC-By 1.0, and the underlying pages are subject to Common
+      Crawl's terms of use.
+    - Simple English Wikipedia (https://simple.wikipedia.org), CC BY-SA 4.0,
+      by its contributors; only word counts derived from it are included.
   Words on the LDNOOBW English list (CC BY 4.0) are never predicted as
   the next word; they can still be typed and corrected.
 - French was added as a Latin-layout language (lang = 2 in the n-gram

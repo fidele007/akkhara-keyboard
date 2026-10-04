@@ -138,6 +138,7 @@ def main():
     p.add_argument("--text", required=True)
     p.add_argument("--cases", type=int, default=300)
     p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--only", help="run just the variants whose name contains this")
     args = p.parse_args()
 
     rng = random.Random(args.seed)
@@ -157,6 +158,7 @@ def main():
     variants += [Variant(f"opt2 w={w}", model, bench, weight=w) for w in (0.5, 0.7, 0.9)]
     variants += [Variant(f"opt1+opt2 w={w}", model, bench, weight=w, prefix_guard=True) for w in (0.5, 0.7)]
 
+    variants = [v for v in variants if not args.only or args.only in v.name]
     print(f"{'variant':20} {'top1':>6} {'top2':>6} {'hijack':>7} | {'fixed':>6} {'wrong':>6} | {'changed':>7}")
     for v in variants:
         top1 = top2 = hijack = 0
