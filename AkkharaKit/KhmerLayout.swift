@@ -102,7 +102,7 @@ extension KhmerLayout {
         KeySpec(label: label, shift: shift, alternates: alternates)
     }
 
-    static let builtIns: [KhmerLayout] = [nida, nida.withDigitRow, nida11, nida11.withDigitRow, khmerlang]
+    static let builtIns: [KhmerLayout] = [nida, nida.withDigitRow, nida11, nida11.withDigitRow, khmerlang, khmerism]
 
     var hasDigitRow: Bool { rows.count == 4 }
 
@@ -164,5 +164,17 @@ extension KhmerLayout {
          k("ទ", "អ", ["ឦ"]), k("្", "ះ", ["៊"]), k("ញ", "ហ"), k("ក", "គ", ["៖"]), k("ល", "ឡ", ["ៗ"])],
         [k("ើ", "ឋ", ["ុះ"]), k("ច", "ឍ", ["ិះ"]), k("ជ", "ខ", ["ៈ"]),
          k("ព", "ឃ", ["ឭ"]), k("ប", "វ", ["ឪ"]), k("ន", "ណ", ["ឰ"]), k("ម", "ឲ", ["ឭ"])],
+    ])
+
+    /// The layout of the Khmerism keyboard: its 44 character keys in the order
+    /// its rules file lists them, with its shift characters on flick and hold.
+    /// Twelve columns, so the keys are the narrowest of any built-in layout;
+    /// the last row's eight keys sit between shift and delete. The ៉ key
+    /// holds ៏ and ៍ too, so TypingRules.adaptingDiacritic can offer them.
+    static let khmerism = KhmerLayout(name: "Khmerism", rows: [
+        [k("ហ", "១"), k("ណ", "២"), k("ញ", "៣"), k("យ", "៤"), k("វ", "៥"), k("៉", "៊", ["៏", "៍"]), k("ៅ", "ៈ"), k("ៃ", "៏"), k("ើ", "៍"), k("ឿ", "័"), k("ៀ", "៌"), k("ដ", "៦")],
+        [k("ត", "៧"), k("ប", "៨"), k("ក", "៩"), k("ច", "០"), k("ោ", "ថ"), k("ែ", "ធ"), k("ិ", "ខ"), k("ី", "ឃ"), k("ឹ", "៎"), k("ឺ", "."), k("ស", "ឬ"), k("ន", "ឮ")],
+        [k("ម", "ឯ"), k("ង", "ឥ"), k("ល", "ឧ"), k("េ", "ឡ"), k("រ", "ឲ"), k("្", "ផ"), k("ា", "ភ"), k("ះ", "ឆ"), k("ៗ", "ឈ"), k("ឌ", "ឫ"), k("ទ", "ឭ"), k("ព", "ឰ")],
+        [k("គ", "ឦ"), k("ជ", "ឪ"), k("អ", "ឱ"), k("ុ", "ឋ"), k("ូ", "ឍ"), k("ួ", "៛"), k("ំ", "។"), k("់", "?")],
     ])
 }

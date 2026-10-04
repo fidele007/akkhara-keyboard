@@ -395,12 +395,12 @@
         }
       }
     },
-    "Choose NiDA or NiDA with 11 columns, each with or without a digit row, or the Khmerlang layout, or make, import and export your own." : {
+    "Choose NiDA or NiDA with 11 columns, each with or without a digit row, or the Khmerlang or Khmerism layout, or make, import and export your own." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ជ្រើសរើស NiDA ឬ NiDA ១១ ជួរឈរ ដែលមាន ឬគ្មានជួរលេខ ឬប្លង់ Khmerlang ឬបង្កើត នាំចូល និងនាំចេញប្លង់ផ្ទាល់ខ្លួន។"
+            "value" : "ជ្រើសរើស NiDA ឬ NiDA ១១ ជួរឈរ ដែលមាន ឬគ្មានជួរលេខ ឬប្លង់ Khmerlang ឬ Khmerism ឬបង្កើត នាំចូល និងនាំចេញប្លង់ផ្ទាល់ខ្លួន។"
           }
         }
       }

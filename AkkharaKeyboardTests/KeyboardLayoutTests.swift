@@ -115,7 +115,7 @@ final class KeyboardLayoutTests: XCTestCase {
 
     func testNiDALayoutsComeWithAndWithoutADigitRow() {
         XCTAssertEqual(KhmerLayout.builtIns.map(\.name),
-                       ["NiDA", "NiDA + digits", "NiDA (11 columns)", "NiDA (11 columns) + digits", "Khmerlang"])
+                       ["NiDA", "NiDA + digits", "NiDA (11 columns)", "NiDA (11 columns) + digits", "Khmerlang", "Khmerism"])
         for layout in [KhmerLayout.nida, .nida11] {
             let digits = KhmerLayout.builtIns.first { $0.name == layout.name + " + digits" }
             XCTAssertEqual(digits?.rows.dropFirst().map { $0 }, layout.rows, layout.name)
@@ -139,6 +139,15 @@ final class KeyboardLayoutTests: XCTestCase {
     func testElevenColumnLayoutHasElevenKeysInTheTopRows() {
         XCTAssertEqual(KhmerLayout.nida11.rows.map(\.count), [11, 11, 9])
         XCTAssertEqual(KhmerLayout.nida11.keyWidth, 100 / 11, accuracy: 0.001)
+    }
+
+    func testKhmerismLayoutKeepsItsKeyOrder() {
+        let keys = KhmerLayout.khmerism.rows.flatMap { $0 }
+        XCTAssertEqual(KhmerLayout.khmerism.rows.map(\.count), [12, 12, 12, 8])
+        XCTAssertEqual(keys.count, 44)
+        XCTAssertEqual(keys[5].label, "៉")           // the diacritic key, sixth in the rules file
+        XCTAssertEqual(keys[5].shift, "៊")
+        XCTAssertEqual(keys.suffix(2).map(\.label), ["ំ", "់"])
     }
 
     /// A key with no shift character shows its own label on the SHIFT page.
