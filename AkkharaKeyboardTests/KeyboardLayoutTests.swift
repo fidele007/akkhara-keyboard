@@ -141,13 +141,21 @@ final class KeyboardLayoutTests: XCTestCase {
         XCTAssertEqual(KhmerLayout.nida11.keyWidth, 100 / 11, accuracy: 0.001)
     }
 
-    func testKhmerismLayoutKeepsItsKeyOrder() {
-        let keys = KhmerLayout.khmerism.rows.flatMap { $0 }
-        XCTAssertEqual(KhmerLayout.khmerism.rows.map(\.count), [12, 12, 12, 8])
-        XCTAssertEqual(keys.count, 44)
-        XCTAssertEqual(keys[5].label, "៉")           // the diacritic key, sixth in the rules file
+    func testKhmerismLayoutKeepsItsKeyOrder() throws {
+        let layout = KhmerLayout.khmerism
+        try layout.validate()
+        let keys = layout.rows.flatMap { $0 }
+        XCTAssertEqual(layout.rows.map(\.count), [11, 11, 11, 9])
+        XCTAssertEqual(layout.keyWidth, 100 / 11, accuracy: 0.001)
+        XCTAssertEqual(layout.sideKeyWidth, layout.keyWidth, accuracy: 0.001)
+        XCTAssertEqual(keys[5].label, "៉")           // the diacritic key
         XCTAssertEqual(keys[5].shift, "៊")
-        XCTAssertEqual(keys.suffix(2).map(\.label), ["ំ", "់"])
+        // ំ ់ replace ។ beside the space bar; the row still fills the width.
+        let bottom = KeyboardLayouts.khmerAlphabet(layout, shifted: false).last!
+        XCTAssertEqual(bottom.compactMap { if case .character(let c) = $0.action { return c } else { return nil } }, ["ំ", "់"])
+        XCTAssertEqual(bottom.map(\.width).reduce(0, +), 100, accuracy: 0.001)
+        let shifted = KeyboardLayouts.khmerAlphabet(layout, shifted: true).last!
+        XCTAssertEqual(shifted.compactMap { if case .character(let c) = $0.action { return c } else { return nil } }, ["។", "?"])
     }
 
     /// A key with no shift character shows its own label on the SHIFT page.

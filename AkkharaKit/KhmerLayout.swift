@@ -28,6 +28,8 @@ struct KhmerLayout: Codable, Equatable, Identifiable {
     /// Three rows, or four with a digit row on top. The last row sits
     /// between shift and delete.
     var rows: [[KeySpec]]
+    /// Keys between space and return in place of ។, at most two. Nil keeps ។.
+    var bottomKeys: [KeySpec]?
 
     var id: String { name }
 
@@ -39,6 +41,7 @@ struct KhmerLayout: Codable, Equatable, Identifiable {
         case wrongRowCount
         case badRow(Int)
         case emptyKey(row: Int)
+        case tooManyBottomKeys
 
         var errorDescription: String? {
             switch self {
@@ -50,6 +53,8 @@ struct KhmerLayout: Codable, Equatable, Identifiable {
                 return String(localized: "Row \(row + 1) must have 1 to \(KhmerLayout.maxKeysPerRow) keys, or 2 fewer on the last row.")
             case .emptyKey(let row):
                 return String(localized: "Row \(row + 1) has a key without a character.")
+            case .tooManyBottomKeys:
+                return String(localized: "Only 2 keys fit beside the space bar.")
             }
         }
     }
@@ -62,6 +67,8 @@ struct KhmerLayout: Codable, Equatable, Identifiable {
             guard (1...limit).contains(row.count) else { throw ValidationError.badRow(index) }
             guard row.allSatisfy({ !$0.label.isEmpty }) else { throw ValidationError.emptyKey(row: index) }
         }
+        guard (bottomKeys?.count ?? 0) <= 2 else { throw ValidationError.tooManyBottomKeys }
+        guard bottomKeys?.allSatisfy({ !$0.label.isEmpty }) ?? true else { throw ValidationError.emptyKey(row: rows.count) }
     }
 
     // MARK: - JSON
@@ -166,15 +173,14 @@ extension KhmerLayout {
          k("ព", "ឃ", ["ឭ"]), k("ប", "វ", ["ឪ"]), k("ន", "ណ", ["ឰ"]), k("ម", "ឲ", ["ឭ"])],
     ])
 
-    /// The layout of the Khmerism keyboard: its 44 character keys in the order
-    /// its rules file lists them, with its shift characters on flick and hold.
-    /// Twelve columns, so the keys are the narrowest of any built-in layout;
-    /// the last row's eight keys sit between shift and delete. The ៉ key
-    /// holds ៏ and ៍ too, so TypingRules.adaptingDiacritic can offer them.
+    /// The layout of the Khmerism keyboard: 11 columns, its last row's nine
+    /// keys between shift and delete, and ំ ់ beside the space bar in place
+    /// of ។ (their shift characters ។ and ?). The ៉ key holds ៏ and ៍ too,
+    /// so TypingRules.adaptingDiacritic can offer them.
     static let khmerism = KhmerLayout(name: "Khmerism", rows: [
-        [k("ហ", "១"), k("ណ", "២"), k("ញ", "៣"), k("យ", "៤"), k("វ", "៥"), k("៉", "៊", ["៏", "៍"]), k("ៅ", "ៈ"), k("ៃ", "៏"), k("ើ", "៍"), k("ឿ", "័"), k("ៀ", "៌"), k("ដ", "៦")],
-        [k("ត", "៧"), k("ប", "៨"), k("ក", "៩"), k("ច", "០"), k("ោ", "ថ"), k("ែ", "ធ"), k("ិ", "ខ"), k("ី", "ឃ"), k("ឹ", "៎"), k("ឺ", "."), k("ស", "ឬ"), k("ន", "ឮ")],
-        [k("ម", "ឯ"), k("ង", "ឥ"), k("ល", "ឧ"), k("េ", "ឡ"), k("រ", "ឲ"), k("្", "ផ"), k("ា", "ភ"), k("ះ", "ឆ"), k("ៗ", "ឈ"), k("ឌ", "ឫ"), k("ទ", "ឭ"), k("ព", "ឰ")],
-        [k("គ", "ឦ"), k("ជ", "ឪ"), k("អ", "ឱ"), k("ុ", "ឋ"), k("ូ", "ឍ"), k("ួ", "៛"), k("ំ", "។"), k("់", "?")],
-    ])
+        [k("ហ", "១"), k("ណ", "២"), k("ញ", "៣"), k("យ", "៤"), k("វ", "៥"), k("៉", "៊", ["៏", "៍"]), k("ៅ", "ៈ"), k("ៃ", "៏"), k("ើ", "៍"), k("ឿ", "័"), k("ៀ", "៌")],
+        [k("ដ", "៦"), k("ត", "៧"), k("ប", "៨"), k("ក", "៩"), k("ច", "០"), k("ោ", "ថ"), k("ែ", "ធ"), k("ិ", "ខ"), k("ី", "ឃ"), k("ឹ", "៎"), k("ឺ", ".")],
+        [k("ស", "ឬ"), k("ន", "ឮ"), k("ម", "ឯ"), k("ង", "ឥ"), k("ល", "ឧ"), k("េ", "ឡ"), k("រ", "ឲ"), k("្", "ផ"), k("ា", "ភ"), k("ះ", "ឆ"), k("ៗ", "ឈ")],
+        [k("ឌ", "ឫ"), k("ទ", "ឭ"), k("ព", "ឰ"), k("គ", "ឦ"), k("ជ", "ឪ"), k("អ", "ឱ"), k("ុ", "ឋ"), k("ូ", "ឍ"), k("ួ", "៛")],
+    ], bottomKeys: [k("ំ", "។", ["៕"]), k("់", "?")])
 }

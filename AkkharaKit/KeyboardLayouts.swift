@@ -82,10 +82,14 @@ enum KeyboardLayouts {
             + grid[last]
             + [Key(label: "", action: .backspace, width: side, icon: "delete.left",
                    isSpecial: true, isRepeatable: true)]
-        grid.append([fn(.symbols, label: "១២៣", w: 11, fontScale: 0.6), modeChangeKey, emojiKey,
-                     spaceKey(.khmer),
-                     shifted ? c("?", w: 9) : c("។", sub: "?", alt: ["៕", "ៗ"], w: 9),
-                     returnKey])
+        let extras = layout.bottomKeys?.map { spec in
+            shifted ? c(spec.shift ?? spec.label, w: 9)
+                    : c(spec.label, sub: spec.shift, alt: spec.alternates ?? [], w: 9)
+        } ?? [shifted ? c("?", w: 9) : c("។", sub: "?", alt: ["៕", "ៗ"], w: 9)]
+        var space = spaceKey(.khmer)
+        space.width -= 9 * CGFloat(extras.count - 1)
+        grid.append([fn(.symbols, label: "១២៣", w: 11, fontScale: 0.6), modeChangeKey, emojiKey, space]
+                    + extras + [returnKey])
         return grid
     }
 

@@ -142,7 +142,7 @@ struct KeyboardLayoutsView: View {
     }
 
     private func copy(of layout: KhmerLayout) -> KhmerLayout {
-        KhmerLayout(name: uniqueName(layout.name), rows: layout.rows)
+        KhmerLayout(name: uniqueName(layout.name), rows: layout.rows, bottomKeys: layout.bottomKeys)
     }
 
     private func commitEdit(_ layout: KhmerLayout, originalName: String?) {
@@ -345,12 +345,15 @@ struct LayoutEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
     @State private var rows: [[DraftKey]]
+    /// Not editable here; kept so editing a copy of Khmerism keeps ំ ់.
+    private let bottomKeys: [KhmerLayout.KeySpec]?
     private let takenNames: Set<String>
     private let onSave: (KhmerLayout) -> Void
 
     init(layout: KhmerLayout, takenNames: Set<String>, onSave: @escaping (KhmerLayout) -> Void) {
         _name = State(initialValue: layout.name)
         _rows = State(initialValue: layout.rows.map { $0.map(DraftKey.init) })
+        bottomKeys = layout.bottomKeys
         self.takenNames = takenNames
         self.onSave = onSave
     }
@@ -358,7 +361,7 @@ struct LayoutEditorView: View {
     private var hasDigitRow: Bool { rows.count == 4 }
 
     private var result: KhmerLayout {
-        KhmerLayout(name: name.trimmingCharacters(in: .whitespaces), rows: rows.map { $0.map(\.spec) })
+        KhmerLayout(name: name.trimmingCharacters(in: .whitespaces), rows: rows.map { $0.map(\.spec) }, bottomKeys: bottomKeys)
     }
 
     /// Why Save is disabled, or nil when the layout is usable.
