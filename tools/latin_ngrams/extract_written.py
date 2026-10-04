@@ -35,7 +35,7 @@ def prose_lines(text):
     """Lines of `text` that read as sentences: enough words, ending in punctuation."""
     for line in text.splitlines():
         line = " ".join(line.split())
-        if len(line.split()) >= MIN_WORDS and line[-1] in ".!?\"')”":
+        if len(line.split()) >= MIN_WORDS and line[-1] in ".!?\"')”»…":
             yield line
 
 
@@ -54,7 +54,7 @@ TABLE = re.compile(r"\{\|.*?\|\}", re.S)
 COMMENT = re.compile(r"<!--.*?-->", re.S)
 REF = re.compile(r"<ref[^>]*?/>|<ref[^>]*>.*?</ref>", re.S)
 TAG = re.compile(r"<[^>]+>")
-FILE_LINK = re.compile(r"\[\[(?:File|Image|Category|[a-z]{2,3}):[^\[\]]*(?:\[\[[^\]]*\]\][^\[\]]*)*\]\]", re.I)
+FILE_LINK = re.compile(r"\[\[(?:File|Image|Category|Fichier|Catégorie|[a-z]{2,3}):[^\[\]]*(?:\[\[[^\]]*\]\][^\[\]]*)*\]\]", re.I)
 LINK = re.compile(r"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]")
 URL = re.compile(r"\[https?://\S+(?: ([^\]]*))?\]")
 

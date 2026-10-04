@@ -83,6 +83,10 @@ Modifications made in this fork
   - OpenSubtitles2018 French (OPUS, https://opus.nlpl.eu/OpenSubtitles),
     every 5th line; same citation as above.
   - Tatoeba French sentences (https://tatoeba.org), CC BY 2.0 FR.
+  - Written French, as for English: a shard of the multilingual C4
+    (https://huggingface.co/datasets/allenai/c4, ODC-By 1.0) and a slice
+    of French Wikipedia (https://fr.wikipedia.org, CC BY-SA 4.0, by its
+    contributors; only word counts derived from it are included).
   Words on the LDNOOBW French list (CC BY 4.0), less some everyday words
   (baiser, folle, péter, ...), are never predicted as the next word.
   Several Latin languages can be on at once; suggestions and
