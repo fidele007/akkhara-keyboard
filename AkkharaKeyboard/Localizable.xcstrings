@@ -1212,6 +1212,46 @@
           }
         }
       }
+    },
+    "Type a vowel twice to add its final sign: ា ា gives ាំ, and ុ ុ gives ុះ." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "វាយស្រៈពីរដង ដើម្បីបន្ថែមសញ្ញាចុង៖ ា ា ទៅជា ាំ ហើយ ុ ុ ទៅជា ុះ។"
+          }
+        }
+      }
+    },
+    "Type ញ then ំ to get ខ្ញុំ in one go." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "វាយ ញ រួចវាយ ំ ដើម្បីបាន ខ្ញុំ ភ្លាមៗ។"
+          }
+        }
+      }
+    },
+    "Type ។ twice to get ៕, the end-of-text mark." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "វាយ ។ ពីរដង ដើម្បីបាន ៕ ជាសញ្ញាបញ្ចប់អត្ថបទ។"
+          }
+        }
+      }
+    },
+    "Hold ់ to get the mark that suits the letter before it, such as ៏ after ក." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "សង្កត់ ់ ដើម្បីបានសញ្ញាដែលត្រូវនឹងព្យញ្ជនៈមុន ដូចជា ៏ ក្រោយ ក។"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

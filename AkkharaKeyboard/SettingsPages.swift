@@ -219,6 +219,10 @@ struct TipsView: View {
             Section("Khmer keyboard") {
                 tip("Flick a consonant up to type its subscript, such as ្រ.", "arrow.up", .flick)
                 tip("Flick a consonant down to type its shifted character, such as គ on ក.", "arrow.down", .flickDown)
+                tip("Hold ់ to get the mark that suits the letter before it, such as ៏ after ក.", "hand.point.up.left", .diacritic)
+                tip("Type a vowel twice to add its final sign: ា ា gives ាំ, and ុ ុ gives ុះ.", "repeat", .doubleVowel)
+                tip("Type ញ then ំ to get ខ្ញុំ in one go.", "text.insert", .khnhom)
+                tip("Type ។ twice to get ៕, the end-of-text mark.", "arrow.2.squarepath", .doubleStop)
             }
 
             Section("English keyboard") {
@@ -238,7 +242,8 @@ struct TipsView: View {
 
 /// A looping animation on the real key layouts, driven purely by the clock so it needs no state.
 struct TipDemo: View {
-    enum Kind { case switchLanguage, longPress, spaceSlide, swipe, flick, flickDown, roman, teach, logo, paste, hideKeyboard }
+    enum Kind { case switchLanguage, longPress, spaceSlide, swipe, flick, flickDown, roman, teach, logo, paste, hideKeyboard,
+         doubleVowel, khnhom, doubleStop, diacritic }
 
     let kind: Kind
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -268,7 +273,9 @@ struct TipDemo: View {
         switch kind {
         case .switchLanguage: return KeyboardLayouts.grid(language: p < 0.45 ? .khmer : .english, page: .normal)
         case .longPress, .swipe: return KeyboardLayouts.grid(language: .khmer, page: .normal)
-        case .flick, .flickDown: return KeyboardLayouts.grid(language: .khmer, page: .normal)
+        case .flick, .flickDown, .doubleVowel, .doubleStop, .diacritic: return KeyboardLayouts.grid(language: .khmer, page: .normal)
+        // ញ and ំ are shift characters on NiDA.
+        case .khnhom: return KeyboardLayouts.grid(language: .khmer, page: .shift)
         case .teach: return KeyboardLayouts.grid(language: p < 0.4 ? .english : .khmer, page: .normal)
         default: return KeyboardLayouts.grid(language: .english, page: .normal)
         }
@@ -290,6 +297,17 @@ struct TipDemo: View {
             return { (within(p, 0.05, 0.45) && t - t.rounded(.down) < 0.7 && $0.action == .character(letter))
                 || (within(p, 0.5, 0.6) && $0.action == .space) }
         case .logo, .paste, .hideKeyboard: return { _ in false }
+        case .doubleVowel:
+            return { (within(p, 0.05, 0.15) && $0.action == .character("ក"))
+                || ((within(p, 0.3, 0.4) || within(p, 0.5, 0.6)) && $0.action == .character("ា")) }
+        case .khnhom:
+            return { (within(p, 0.15, 0.3) && $0.action == .character("ញ"))
+                || (within(p, 0.45, 0.6) && $0.action == .character("ំ")) }
+        case .doubleStop:
+            return { (within(p, 0.15, 0.25) || within(p, 0.35, 0.45)) && $0.action == .character("។") }
+        case .diacritic:
+            return { (within(p, 0.05, 0.15) && $0.action == .character("ក"))
+                || (within(p, 0.3, 0.8) && $0.action == .character("់")) }
         }
     }
 
@@ -330,6 +348,27 @@ struct TipDemo: View {
         case .swipe: Text(verbatim: p < 0.65 ? "" : "ខ្មែរ")
         case .flick: Text(verbatim: p > 0.65 ? "ក្រ" : "ក")
         case .flickDown: Text(verbatim: p > 0.65 ? "គ" : "ក")
+        case .doubleVowel: Text(verbatim: p < 0.05 ? "" : p < 0.3 ? "ក" : p < 0.5 ? "កា" : "កាំ")
+        case .khnhom: Text(verbatim: p < 0.15 ? "" : p < 0.45 ? "ញ" : "ខ្ញុំ")
+        case .doubleStop: Text(verbatim: p < 0.15 ? "" : p < 0.35 ? "។" : "៕")
+        case .diacritic:
+            if within(p, 0.4, 0.8) {
+                // The key's popup as the real keyboard builds it after ក: the adapted mark first.
+                let key = KeyboardLayouts.grid(language: .khmer, page: .normal).joined().first { $0.action == .character("់") }
+                let items = key.map { KeyAlternates.items(for: TypingRules.adaptingDiacritic($0, to: "៏")) } ?? []
+                HStack(spacing: 0) {
+                    HStack(spacing: 0) {
+                        ForEach(items, id: \.self) { c in
+                            Text(verbatim: c).font(.system(size: 20)).frame(width: 34, height: 34)
+                                .background(c == "៏" ? Color.secondary.opacity(0.6) : .clear, in: RoundedRectangle(cornerRadius: 6))
+                        }
+                    }
+                    .background(Color.secondary.opacity(0.3), in: RoundedRectangle(cornerRadius: 8))
+                    Spacer(minLength: 0)
+                }
+            } else {
+                Text(verbatim: p < 0.05 ? "" : p < 0.8 ? "ក" : "ក៏")
+            }
         case .teach:
             if p < 0.4 {
                 HStack(spacing: 4) {
