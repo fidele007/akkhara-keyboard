@@ -31,6 +31,15 @@ enum LatinRanker {
     /// 0.5 fixed wrong-key and swapped-letter typos more often and cost
     /// few missing-letter ones; 0.25 and below lost more than they won.
     static let weightPerLengthChange = 0.5
+    /// Channel weight per letter a word adds to what was typed, when the typed
+    /// text is the start of it (implem → implement): no typos, so it can beat
+    /// a common word two typos away (simple). tools/latin_ngrams/prefix_bench.py:
+    /// 0.7 put the intended word first for 62% of cut-off words, up from 39%
+    /// at the typo penalty alone, and left typo fixes where they were.
+    static let weightPerExtraLetter = 0.7
+    /// Shortest typed text, and most added letters, read as a word cut off.
+    static let minCompletionLength = 3
+    static let maxExtraLetters = 6
     /// Floor of an accent- or apostrophe-only match's score. Every typo
     /// scores under `weightPerTypo` (0.02), and the typed word itself over 1.
     static let accentBand = 0.9
@@ -118,6 +127,12 @@ enum LatinRanker {
             let typos = Levenshtein.typoDistance(typedScalars, Array(word.unicodeScalars))
             let lengthChange = abs(word.unicodeScalars.count - typedScalars.count)
             let score = pow(weightPerTypo, Double(typos)) * pow(weightPerLengthChange, Double(lengthChange)) * probability
+            // The typed text is the start of the word: it may just be unfinished.
+            if typedScalars.count >= minCompletionLength, lengthChange <= maxExtraLetters,
+               word.hasPrefix(typed) {
+                let completion = pow(weightPerExtraLetter, Double(lengthChange)) * probability
+                if completion > score { return Candidate(word: word, score: completion, typos: 0) }
+            }
             return Candidate(word: word, score: score, typos: typos)
         }
         // Ties alphabetical, so the order is deterministic.
@@ -156,8 +171,14 @@ enum LatinRanker {
         // Swapped letters are one typo, but the tree counts them as two
         // edits, so short words (ot → to) need them added to its results.
         let swaps = CorrectionRanker.adjacentSwaps(of: misspelling)
-        var words = Array(Set(tree.search(Array(misspelling.unicodeScalars), tolerance: tolerance)
-            .map { $0.word.lowercased() }).union(swaps))
+        var found = Set(tree.search(Array(misspelling.unicodeScalars), tolerance: tolerance)
+            .map { $0.word.lowercased() }).union(swaps)
+        // Words the typed text starts, which the tree misses past its tolerance.
+        if misspelling.unicodeScalars.count >= minCompletionLength {
+            found.formUnion(dictionary.completions(prefix: misspelling, prevOne: one, prevTwo: two,
+                                                   lang: lang, limit: 8).map { $0.lowercased() })
+        }
+        var words = Array(found)
         let counts = dictionary.counts(for: keys(for: words, prevOne: one, prevTwo: two), lang: lang)
         words.removeAll { swaps.contains($0) && counts[$0] == nil }
         guard !words.isEmpty else { return [] }

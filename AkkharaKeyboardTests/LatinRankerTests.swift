@@ -83,4 +83,22 @@ final class LatinRankerTests: XCTestCase {
         XCTAssertEqual(try correct("tbjnk", "<s>", "you"), "think")
         XCTAssertEqual(try correct("wirk", "to", "go"), "work")
     }
+
+    func testAnUnfinishedWordBeatsACommonWordTwoTyposAway() {
+        // implem is two typos from simple, but only the start of implement.
+        let counts = ["<s>": 1_000_000, "simple": 500, "implement": 10]
+        let ranked = LatinRanker.rank("implem", words: ["simple", "implement"], prevOne: "<s>", prevTwo: "<s>",
+                                        counts: counts)
+        XCTAssertEqual(ranked.map(\.word), ["implement", "simple"])
+        XCTAssertEqual(ranked.first?.typos, 0)
+    }
+
+    func testImplementIsOfferedForImplem() throws {
+        let dictionary = try XCTUnwrap(Self.dictionary)
+        let words = LatinRanker.corrections(dictionary: dictionary, tree: Self.tree, misspelling: "implem",
+                                            lang: AkkharaDictionary.langEnglish, tolerance: 3,
+                                            prevOne: "we", prevTwo: "already", isStartSentence: false,
+                                            specialCases: [:])
+        XCTAssertEqual(words.first, "implement")
+    }
 }

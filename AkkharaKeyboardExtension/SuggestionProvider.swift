@@ -119,17 +119,23 @@ final class SuggestionProvider {
         let prefixCompletions = langCodes.map {
             dictionary?.completions(prefix: word, prevOne: prevOne, prevTwo: prevTwo, lang: $0, limit: 8) ?? []
         }.reduce([]) { interleave($0, $1) }
+        // Latin corrections already rank the words the typed text starts
+        // (LatinRanker.weightPerExtraLetter), so the prefix completions only
+        // fill in behind them, and stand in until the trees are built.
+        // Khmer corrections don't, so there the two share the slots.
         // Roman→Khmer, when on, leads the Latin bar: its candidates come two
-        // at a time ahead of the Latin completions and corrections, rather
-        // than behind a Latin completion. A sentence already kept in Latin
-        // leaves the Latin languages leading (AkkharaCorrector.correct).
+        // at a time ahead of the Latin ones, rather than behind a Latin
+        // completion. A sentence already kept in Latin leaves the Latin
+        // languages leading (AkkharaCorrector.correct).
         if SharedStore.romanCorrectionEnabled, !KeyboardViewController.containsKhmer(word),
            !TypingRules.isLatinContext(previous: [prevOne, prevTwo]) {
             let roman = corrections.filter { KeyboardViewController.containsKhmer($0) }
             let latin = corrections.filter { !KeyboardViewController.containsKhmer($0) }
-            results.append(contentsOf: interleave(roman, interleave(prefixCompletions, latin), taking: 2))
-        } else {
+            results.append(contentsOf: interleave(roman, latin, taking: 2) + prefixCompletions)
+        } else if language == .khmer {
             results.append(contentsOf: interleave(prefixCompletions, corrections))
+        } else {
+            results.append(contentsOf: corrections + prefixCompletions)
         }
 
         // 4. Augment with the system spell checker's completions + guesses.
@@ -224,6 +230,13 @@ final class SuggestionProvider {
             if guess?.caseInsensitiveCompare(word) == .orderedSame {
                 guess = corrector.realWordCorrection(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo)
                     ?? guess
+            }
+            // Two typos away from a word the typed text only begins (implem
+            // → simple, not implement) is an unfinished word more than a
+            // misspelled one: left as typed. tools/latin_ngrams/prefix_bench.py
+            if let pick = guess, typos(pick) >= 2,
+               languages.contains(where: { dictionary?.completions(prefix: word.lowercased(), lang: $0.dbLang, limit: 1).isEmpty == false }) {
+                guess = nil
             }
         } else if isValid(word, in: lead, isLead: true) {
             // The neural model judges an English real word once the next
