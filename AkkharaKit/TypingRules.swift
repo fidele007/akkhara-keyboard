@@ -56,6 +56,57 @@ enum TypingRules {
         }
     }
 
+    // MARK: - Khmer typing shortcuts
+
+    /// Typing a dependent vowel twice adds the final consonant sign: no Khmer
+    /// word repeats a vowel, so the second press is free to mean more.
+    private static let doubledVowels: [Unicode.Scalar: String] = [
+        "ា": "ាំ", "េ": "េះ", "ោ": "ោះ", "ែ": "ែះ", "ិ": "ិះ", "ុ": "ុះ",
+    ]
+
+    /// Khmer shortcuts for a key about to be typed: a doubled vowel (ា ា →
+    /// ាំ), ញ + ំ → ខ្ញុំ (but not ្ញ, a subscript), and ។ twice → ៕.
+    /// Returns how many scalars before the cursor to replace and the text to
+    /// put there, or nil to type `key` as is.
+    static func khmerShortcut(_ key: String, before: String) -> (replacing: Int, with: String)? {
+        let scalars = before.unicodeScalars
+        guard let last = scalars.last, let typed = key.unicodeScalars.first,
+              key.unicodeScalars.count == 1 else { return nil }
+        if typed == last, let expanded = doubledVowels[typed] { return (1, expanded) }
+        if typed == "ំ", last == "ញ", scalars.dropLast().last != "្" { return (1, "ខ្ញុំ") }
+        if typed == "។", last == "។" { return (1, "៕") }
+        return nil
+    }
+
+    /// The mark the diacritic key should offer after `before`, per Khmer
+    /// orthography: ៊ after អ ហ ស, ៏ after ក ដ, ៍ after ន, and the other of
+    /// each pair when a mark was just typed (ក៏ ⇄ ក៍, ៉ → ៊). ៉ otherwise.
+    static func diacriticMark(before: String) -> String {
+        let scalars = Array(before.unicodeScalars.suffix(2))
+        guard let last = scalars.last else { return "៉" }
+        let beforeLast = scalars.count == 2 ? scalars[0] : nil
+        switch last {
+        case "អ", "ហ", "ស": return "៊"
+        case "ក", "ដ": return "៏"
+        case "ន": return "៍"
+        case "៉": return "៊"
+        case "៏" where beforeLast == "ក" || beforeLast == "ដ": return "៍"
+        case "៍" where beforeLast == "ក" || beforeLast == "ដ": return "៏"
+        default: return "៉"
+        }
+    }
+
+    /// `key` with `mark` as its sub-label (typed by flick and the first hold
+    /// item), when `key` is the diacritic key (sub-label ៉) and offers `mark`.
+    /// What was the sub-label moves into the hold popup.
+    static func adaptingDiacritic(_ key: Key, to mark: String) -> Key {
+        guard key.subLabel == "៉", mark != "៉", key.alternates.contains(mark) else { return key }
+        var adapted = key
+        adapted.subLabel = mark
+        adapted.alternates = ["៉"] + key.alternates.filter { $0 != mark }
+        return adapted
+    }
+
     /// Move the cursor `steps` whole characters from index `from` in `text`
     /// (the context before and after the cursor, joined), clamped to `text`.
     /// Returns the new index and the UTF-16 offset for

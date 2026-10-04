@@ -81,4 +81,44 @@ final class TypingRulesTests: XCTestCase {
         XCTAssertFalse(TypingRules.isLatinContext(previous: ["<s>", "<s>"]))
         XCTAssertTrue(TypingRules.isLatinContext(previous: ["<s>", "Hi"]))
     }
+
+    func testDoubledVowelAddsTheFinalSign() {
+        for (vowel, expanded) in [("ា", "ាំ"), ("េ", "េះ"), ("ោ", "ោះ"), ("ែ", "ែះ"), ("ិ", "ិះ"), ("ុ", "ុះ")] {
+            let hit = TypingRules.khmerShortcut(vowel, before: "ក" + vowel)
+            XCTAssertEqual(hit?.replacing, 1, vowel)
+            XCTAssertEqual(hit?.with, expanded, vowel)
+        }
+        XCTAssertNil(TypingRules.khmerShortcut("ា", before: "ក"))
+        XCTAssertNil(TypingRules.khmerShortcut("ី", before: "កី"))   // not a doubling vowel
+    }
+
+    func testNyoThenAnusvaraIsKhnhom() {
+        XCTAssertEqual(TypingRules.khmerShortcut("ំ", before: "ញ")?.with, "ខ្ញុំ")
+        XCTAssertEqual(TypingRules.khmerShortcut("ំ", before: "ទៅញ")?.with, "ខ្ញុំ")
+        XCTAssertNil(TypingRules.khmerShortcut("ំ", before: "ក្ញ"))     // a subscript ញ
+        XCTAssertNil(TypingRules.khmerShortcut("ំ", before: "ក"))
+    }
+
+    func testDoubleDaunPenhBecomesKhanSign() {
+        XCTAssertEqual(TypingRules.khmerShortcut("។", before: "ខ្ញុំទៅ។")?.with, "៕")
+        XCTAssertNil(TypingRules.khmerShortcut("។", before: "ទៅ"))
+    }
+
+    func testDiacriticMarkFollowsTheLetterBeforeTheCursor() {
+        for (before, mark) in [("", "៉"), ("ក", "៏"), ("ដ", "៏"), ("ន", "៍"), ("ស", "៊"), ("ហ", "៊"),
+                               ("អ", "៊"), ("ម", "៉"), ("ប៉", "៊"), ("ក៏", "៍"), ("ក៍", "៏"), ("ន៍", "៉")] {
+            XCTAssertEqual(TypingRules.diacriticMark(before: before), mark, before)
+        }
+    }
+
+    func testAdaptingTheDiacriticKeyMovesTheOldSubLabelIntoThePopup() {
+        let key = Key(label: "់", subLabel: "៉", alternates: ["៊", "ៈ", "៍", "៏"], action: .character("់"))
+        let adapted = TypingRules.adaptingDiacritic(key, to: "៏")
+        XCTAssertEqual(adapted.subLabel, "៏")
+        XCTAssertEqual(KeyAlternates.items(for: adapted), ["៏", "៉", "៊", "ៈ", "៍"])
+        // Unchanged when the key doesn't offer the mark, or isn't the diacritic key.
+        XCTAssertEqual(KeyAlternates.items(for: TypingRules.adaptingDiacritic(key, to: "៌")), KeyAlternates.items(for: key))
+        let other = Key(label: "ល", subLabel: "ឡ", alternates: ["៖"], action: .character("ល"))
+        XCTAssertEqual(KeyAlternates.items(for: TypingRules.adaptingDiacritic(other, to: "៏")), ["ឡ", "៖"])
+    }
 }

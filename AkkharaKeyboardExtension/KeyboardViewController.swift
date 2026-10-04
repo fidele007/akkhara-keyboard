@@ -23,6 +23,8 @@ class KeyboardViewController: UIInputViewController {
     private var typedOnSymbolPage = false
     /// Shift held on by a double tap; typing no longer reverts it.
     private var isCapsLocked = false
+    /// The mark the diacritic key currently offers (TypingRules.diacriticMark).
+    private var diacriticMark = "៉"
     /// When shift was last tapped, to spot the double tap that locks it.
     private var lastShiftTap: CFTimeInterval = 0
 
@@ -362,7 +364,7 @@ class KeyboardViewController: UIInputViewController {
     /// Cache key for the current layout; must change whenever the grid's
     /// content would (the return-key label varies with the host field).
     private func gridCacheKey() -> String {
-        "\(language)-\(page)-\(isCapsLocked)-\(lastReturnKeyType.rawValue)-\(KeyboardFont.current.rawValue)"
+        "\(language)-\(page)-\(isCapsLocked)-\(lastReturnKeyType.rawValue)-\(KeyboardFont.current.rawValue)-\(diacriticMark)"
     }
 
     /// The grid for the current language/page, with the return key relabelled
@@ -370,6 +372,10 @@ class KeyboardViewController: UIInputViewController {
     /// IME-action dispatch.
     private func currentGrid() -> KeyboardGrid {
         var grid = KeyboardLayouts.grid(language: language, page: page)
+        diacriticMark = TypingRules.diacriticMark(before: textDocumentProxy.documentContextBeforeInput ?? "")
+        if language == .khmer, page == .normal, diacriticMark != "៉" {
+            grid = grid.map { $0.map { TypingRules.adaptingDiacritic($0, to: diacriticMark) } }
+        }
         if isCapsLocked {
             for (r, row) in grid.enumerated() {
                 for (k, key) in row.enumerated() where key.action == .unshift {
@@ -997,6 +1003,15 @@ extension KeyboardViewController: KeyButtonDelegate {
         // the suggestion bar explicitly.
         switch action {
         case .character(let text):
+            if language == .khmer,
+               let shortcut = TypingRules.khmerShortcut(text, before: proxy.documentContextBeforeInput ?? "") {
+                pendingAutocorrection = nil
+                replaceBeforeCursor(scalarCount: shortcut.replacing, with: shortcut.with)
+                noteSymbolTyped()
+                updateShift()
+                updateSuggestions()
+                return
+            }
             if pickSpace, SharedStore.autoCorrectionEnabled, Self.autocorrectTriggers.contains(text),
                proxy.documentContextBeforeInput?.last == " " {
                 proxy.deleteBackward()
@@ -1184,6 +1199,11 @@ extension KeyboardViewController: KeyButtonDelegate {
     /// capitalise (sentence start, per the host field's setting). Caps lock
     /// holds it on.
     private func updateShift() {
+        // The diacritic key follows the letter before the cursor.
+        if language == .khmer, page == .normal,
+           TypingRules.diacriticMark(before: textDocumentProxy.documentContextBeforeInput ?? "") != diacriticMark {
+            reloadGrid()
+        }
         guard !isCapsLocked, !isSearchingEmoji, page == .normal || page == .shift else { return }
         let proxy = textDocumentProxy
         let wanted = language == .english && SharedStore.autoCapitalizationEnabled
