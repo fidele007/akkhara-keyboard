@@ -480,8 +480,10 @@ final class AkkharaCorrector {
         let trees = treeSet
         stateLock.unlock()
         guard let trees, let dictionary else { return nil }
+        let segments = trees.segmenter.dictionarySegments(of: run)
+        if let known = KhmerAutocorrect.knownMisspelling(in: segments) { return (known.span, known.correction) }
         let analysis = KhmerAutocorrect.analyze(
-            run: run, segments: trees.segmenter.dictionarySegments(of: run),
+            run: run, segments: segments,
             prevOne: prevOne, prevTwo: prevTwo,
             maxWordScalars: trees.segmenter.maxWordScalars,
             isVariantOfKnown: { trees.foldedKhmer.contains($0) },

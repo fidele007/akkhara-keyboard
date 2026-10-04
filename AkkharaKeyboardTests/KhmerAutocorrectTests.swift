@@ -36,6 +36,16 @@ final class KhmerAutocorrectTests: XCTestCase {
             })
     }
 
+    // MARK: - Known misspellings
+
+    func testKnownMisspellingIsCorrectedAsWholeWord() {
+        let hit = KhmerAutocorrect.knownMisspelling(in: [.init(text: "ទៅ", isUnknown: false), .init(text: "សំរាប់", isUnknown: false)])
+        XCTAssertEqual(hit?.span, "សំរាប់")
+        XCTAssertEqual(hit?.correction, "សម្រាប់")
+        // Part of a longer word, not the word itself.
+        XCTAssertNil(KhmerAutocorrect.knownMisspelling(in: [.init(text: "ចំនាយល", isUnknown: true)]))
+    }
+
     // MARK: - Left as typed
 
     func testCorrectlyTypedWordIsLeftAlone() {

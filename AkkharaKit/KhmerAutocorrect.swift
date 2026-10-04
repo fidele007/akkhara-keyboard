@@ -119,6 +119,29 @@ enum KhmerAutocorrect {
         return index
     }
 
+    // MARK: - Known misspellings
+
+    /// Old or wrong spellings that are dictionary words (so `analyze` leaves
+    /// them alone) but have a standard form far more common in the corpus.
+    /// Whole words only; the standard form must itself be a safe correction.
+    static let knownMisspellings: [String: String] = [
+        "សំរាប់": "សម្រាប់", "សំរេច": "សម្រេច", "សំរួល": "សម្រួល", "សំរាល": "សម្រាល",
+        "សំរាក": "សម្រាក", "សំរស់": "សម្រស់", "ជំរើស": "ជម្រើស", "ជំរះ": "ជម្រះ",
+        "ទំរង់": "ទម្រង់", "ទំរាំ": "ទម្រាំ", "គំរោង": "គម្រោង", "ចំនាយ": "ចំណាយ",
+        "ចំនាំ": "ចំណាំ", "ចំនី": "ចំណី", "អនុញាតិ": "អនុញ្ញាត",
+    ]
+
+    /// The correction when the run ends in a known misspelling, as whole
+    /// segments (so ចំនាយ inside a longer unknown word is left alone).
+    static func knownMisspelling(in segments: [Segment]) -> (span: String, correction: String)? {
+        var span = ""
+        for segment in segments.reversed().prefix(maxMerged) {
+            span = segment.text + span
+            if let fix = knownMisspellings[span] { return (span, fix) }
+        }
+        return nil
+    }
+
     // MARK: - Decision
 
     /// The correction candidates for the end of `run`, or nil when the tail
