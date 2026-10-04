@@ -116,6 +116,11 @@ final class TypingRulesTests: XCTestCase {
         let adapted = TypingRules.adaptingDiacritic(key, to: "៏")
         XCTAssertEqual(adapted.subLabel, "៏")
         XCTAssertEqual(KeyAlternates.items(for: adapted), ["៏", "៉", "៊", "ៈ", "៍"])
+        // The Khmerism layout's ៉ key: ៊ is already its sub-label, ៏ and ៍ take its place.
+        let khmerism = Key(label: "៉", subLabel: "៊", alternates: ["៏", "៍"], action: .character("៉"))
+        XCTAssertEqual(TypingRules.adaptingDiacritic(khmerism, to: "៍").subLabel, "៍")
+        XCTAssertEqual(KeyAlternates.items(for: TypingRules.adaptingDiacritic(khmerism, to: "៍")), ["៍", "៊", "៏"])
+        XCTAssertEqual(TypingRules.adaptingDiacritic(khmerism, to: "៊").subLabel, "៊")
         // Unchanged when the key doesn't offer the mark, or isn't the diacritic key.
         XCTAssertEqual(KeyAlternates.items(for: TypingRules.adaptingDiacritic(key, to: "៌")), KeyAlternates.items(for: key))
         let other = Key(label: "ល", subLabel: "ឡ", alternates: ["៖"], action: .character("ល"))

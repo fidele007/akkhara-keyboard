@@ -97,13 +97,15 @@ enum TypingRules {
     }
 
     /// `key` with `mark` as its sub-label (typed by flick and the first hold
-    /// item), when `key` is the diacritic key (sub-label ៉) and offers `mark`.
-    /// What was the sub-label moves into the hold popup.
+    /// item), when `key` is a diacritic key (NiDA's ់ has sub-label ៉, the
+    /// Khmerism layout's key is ៉) and offers `mark`. The old sub-label moves
+    /// into the hold popup.
     static func adaptingDiacritic(_ key: Key, to mark: String) -> Key {
-        guard key.subLabel == "៉", mark != "៉", key.alternates.contains(mark) else { return key }
+        guard key.subLabel == "៉" || key.label == "៉", let sub = key.subLabel,
+              mark != "៉", mark != sub, key.alternates.contains(mark) else { return key }
         var adapted = key
         adapted.subLabel = mark
-        adapted.alternates = ["៉"] + key.alternates.filter { $0 != mark }
+        adapted.alternates = [sub] + key.alternates.filter { $0 != mark }
         return adapted
     }
 
