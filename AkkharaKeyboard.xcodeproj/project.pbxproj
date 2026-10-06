@@ -62,11 +62,22 @@
 			);
 			target = D9CDBB7A300280D400B82913 /* AkkharaKeyboard */;
 		};
+		AAAA0002AAAA0002AAAA0002 /* Exceptions for "AkkharaKit" folder in "AkkharaKeyboard" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				NeuralLM/EnglishWordLSTM.mlpackage,
+				NeuralLM/EnglishWordLSTM_vocab.txt,
+			);
+			target = D9CDBB7A300280D400B82913 /* AkkharaKeyboard */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		AAAA0001AAAA0001AAAA0001 /* AkkharaKit */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				AAAA0002AAAA0002AAAA0002 /* Exceptions for "AkkharaKit" folder in "AkkharaKeyboard" target */,
+			);
 			path = AkkharaKit;
 			sourceTree = "<group>";
 		};

@@ -71,6 +71,12 @@ enum Levenshtein {
         return map
     }
 
+    /// The keys next to `character` (one slip away), in a fixed order.
+    static func neighbours(of character: Character) -> [Character] {
+        guard character.unicodeScalars.count == 1, let scalar = character.unicodeScalars.first else { return [] }
+        return (neighbors[scalar] ?? []).map(Character.init).sorted()
+    }
+
     private static func costOfSubstitution(_ a: Unicode.Scalar, _ b: Unicode.Scalar) -> Int {
         if a == b { return 0 }
         if neighbors[a]?.contains(b) == true { return 1 }

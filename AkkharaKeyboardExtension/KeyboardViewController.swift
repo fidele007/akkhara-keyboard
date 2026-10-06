@@ -584,7 +584,8 @@ class KeyboardViewController: UIInputViewController {
     }
 
     /// The auto-correction of the word before `word` that `word` settles,
-    /// as the two words (typed span, correction) — "Dont know" → "Don't know".
+    /// as the two words (typed span, correction) — "Dont know" → "Don't know",
+    /// and with the neural model, "form the" → "from the".
     private func lookbackAutocorrection(before: String, word: String) -> (word: String, correction: String)? {
         let head = String(before.dropLast(word.count))
         guard head.hasSuffix(" "), case let rest = String(head.dropLast()),
@@ -596,7 +597,11 @@ class KeyboardViewController: UIInputViewController {
         (one, two) = (one.lowercased(), two.lowercased())
         if two.isEmpty { (one, two) = ("<s>", "<s>") } else if one.isEmpty { one = "<s>" }
         guard let fixed = suggestionProvider.lookbackCorrection(previous: previous, word: word,
-                                                                prevOne: one, prevTwo: two) else { return nil }
+                                                                prevOne: one, prevTwo: two)
+                ?? suggestionProvider.neuralLookbackCorrection(
+                    previous: previous, word: word, left: NeuralLM.tokens(in: Self.currentSentence(in: earlier)),
+                    prevOne: one, prevTwo: two)
+        else { return nil }
         return ("\(previous) \(word)", "\(fixed) \(word)")
     }
 

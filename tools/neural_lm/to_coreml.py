@@ -23,8 +23,17 @@ b = ct.RangeDim(1, 64, default=B)
 ml = ct.convert(tr, inputs=[ct.TensorType("token", shape=(b, 1), dtype=np.int32),
                             ct.TensorType("h", shape=(1, b, H)), ct.TensorType("c", shape=(1, b, H))],
                 outputs=[ct.TensorType("logprobs"), ct.TensorType("h_out"), ct.TensorType("c_out")],
-                minimum_deployment_target=ct.target.iOS17, compute_precision=ct.precision.FLOAT16)
+                minimum_deployment_target=ct.target.iOS16, compute_precision=ct.precision.FLOAT16)
 out = f"{W}/coreml"; os.makedirs(out, exist_ok=True)
 ml.save(f"{out}/{tag}_fp16.mlpackage")
 q = cto.linear_quantize_weights(ml, cto.OptimizationConfig(global_config=cto.OpLinearQuantizerConfig(mode="linear_symmetric", dtype="int8", granularity="per_channel")))
 q.save(f"{out}/{tag}_int8.mlpackage")
+# What the keyboard bundles (AkkharaKit/NeuralLM): the 8-bit model and its
+# vocabulary, one word per line, line n = token id n.
+if args.get("ship") == "1":
+    kit = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../AkkharaKit/NeuralLM")
+    os.makedirs(kit, exist_ok=True)
+    import shutil
+    shutil.rmtree(f"{kit}/EnglishWordLSTM.mlpackage", ignore_errors=True)
+    q.save(f"{kit}/EnglishWordLSTM.mlpackage")
+    open(f"{kit}/EnglishWordLSTM_vocab.txt", "w").write("\n".join(words) + "\n")

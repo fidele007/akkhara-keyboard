@@ -226,7 +226,10 @@ final class SuggestionProvider {
                     ?? guess
             }
         } else if isValid(word, in: lead, isLead: true) {
-            guess = corrector.realWordCorrection(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo)
+            // The neural model judges an English real word once the next
+            // word is typed (neuralLookbackCorrection), not here.
+            guess = usesNeuralModel(for: lead) ? nil
+                : corrector.realWordCorrection(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo)
         } else {
             // A word of another enabled language only (French dont, "of
             // which") gives way to the sentence language's apostrophe or
@@ -268,6 +271,45 @@ final class SuggestionProvider {
               var guess = candidates.first(where: { (counts["\($0.lowercased()) \(next)"] ?? 0) >= CorrectionRanker.realWordMinCount })
         else { return nil }
         if previous.first?.isUppercase == true, guess.first?.isLowercase == true {
+            guess = guess.prefix(1).uppercased() + guess.dropFirst()
+        }
+        return guess
+    }
+
+    /// Whether real words of `language` are judged by the neural model: the
+    /// user chose it, it's English, and the model loaded.
+    private func usesNeuralModel(for language: LatinLanguage) -> Bool {
+        language == .english && SharedStore.realWordModel == .neural && NeuralLM.bundled != nil
+    }
+
+    /// The neural model's correction of the real word `previous`, the word
+    /// before the one being typed, now that `word` follows it: "I came form
+    /// the" → from (NeuralLM). `left` is the sentence before `previous`, as
+    /// the model's tokens; prevOne, prevTwo are its last two words. Only in
+    /// an English sentence with the neural model chosen. Left alone, as by
+    /// `autocorrection`: a capitalised word mid-sentence (a name), an
+    /// acronym, a word the user kept, a possible roman spelling outside an
+    /// English sentence, and a word well known in another enabled language.
+    func neuralLookbackCorrection(previous: String, word: String, left: [String],
+                                  prevOne: String, prevTwo: String) -> String? {
+        let languages = latinLanguages(prevOne: prevOne, prevTwo: prevTwo)
+        guard let lead = languages.first, usesNeuralModel(for: lead), let model = NeuralLM.bundled,
+              let dictionary, let next = NeuralLM.tokens(in: word).first,
+              previous.count > 1, previous.allSatisfy(\.isLetter),
+              left.isEmpty ? previous != previous.uppercased() : previous == previous.lowercased(),
+              case let lower = previous.lowercased(), model.knows(lower),
+              !corrector.isKept(previous),
+              !corrector.mayBeRoman(previous)
+                || corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: languages) != nil,
+              !languages.dropFirst().contains(where: { corrector.count(of: lower, in: $0) >= CorrectionRanker.wellKnownElsewhere }),
+              isValid(previous, in: lead, isLead: true)
+        else { return nil }
+        let neighbours = NeuralLM.oneSlips(of: lower).filter(model.knows).sorted()
+        let counts = dictionary.counts(for: neighbours, gram: 1, lang: lead.dbLang)
+        guard var guess = model.replacement(for: lower, candidates: neighbours.filter { (counts[$0] ?? 0) > 0 },
+                                            left: left, next: next)
+        else { return nil }
+        if previous.first?.isUppercase == true {
             guess = guess.prefix(1).uppercased() + guess.dropFirst()
         }
         return guess

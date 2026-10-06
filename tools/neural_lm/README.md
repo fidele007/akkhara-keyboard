@@ -3,7 +3,7 @@
 Can a small on-device neural language model fix real-word slips (form → from,
 ate → are) more safely than n-gram sentence scoring? This folder trains a word
 LSTM, scores it against n-gram baselines on held-out English, and converts it
-to Core ML. Nothing here is wired into the keyboard yet.
+to Core ML. The keyboard can use it for English (see "In the keyboard").
 
 ## Run
 
@@ -18,6 +18,8 @@ tools/neural_lm/fetch_corpus.sh                 # -> build/neural_lm/corpus
 THREADS=1 .venv/bin/python tools/neural_lm/latency.py tag=lstm512
 .venv/bin/python tools/neural_lm/prep_email.py  # unseen-source test text -> build/neural_lm/email.txt
 .venv/bin/python tools/neural_lm/bench_email.py ngram && .venv/bin/python tools/neural_lm/bench_email.py neural
+.venv/bin/python tools/neural_lm/bench_ahead.py # 0 or 1 words ahead instead of 2
+.venv/bin/python tools/neural_lm/to_coreml.py tag=lstm512 ship=1 # -> AkkharaKit/NeuralLM, what the keyboard bundles
 ```
 
 Set `NEURAL_LM_DIR` to keep data and models somewhere other than `build/neural_lm`.
@@ -168,9 +170,51 @@ about as many as Apple's keyboard with nothing learned.
 
 (percent of slip cases fixed / wrongly changed, percent of correct words changed)
 
+### How many words ahead
+
+When the user presses space there is no word after the one just typed. On the
+email cases, with fewer words ahead (`bench_ahead.py`):
+
+| threshold | LSTM, 0 ahead | LSTM, 1 ahead | LSTM, 2 ahead | shipped, 0 ahead |
+|---|---|---|---|---|
+| 1000× | 22.7 / 5.8 / 0.08 | 29.9 / 4.8 / 0.09 | 31.1 / 5.0 / 0.08 | 19.7 / 8.5 / 0.16 |
+| 3000× | 16.4 / 3.4 / 0.04 | 25.8 / 3.0 / 0.04 | 26.7 / 3.0 / 0.02 | 14.3 / 4.6 / 0.08 |
+| 10000× | 11.2 / 1.4 / 0.01 | 19.9 / 1.3 / 0.01 | 21.1 / 1.5 / 0.01 | 9.7 / 2.0 / 0.03 |
+
+One word ahead gets nearly all of the gain. Judging at space as well (at
+3000× or 30000×) adds no fixes over judging only once the next word is typed.
+On the 600 side-by-side sentences, judged that way (the last word of a
+sentence is never judged), the LSTM fixes 78 of 300 slips at 3000× and
+changes no correct word; at 1000×, 90 slips and 1 correct word.
+
+## In the keyboard
+
+Settings → Typing → Real-word correction picks the model: *Word statistics*
+(the n-gram rule, `CorrectionRanker.realWordCorrection`, the default) or
+*Neural model*. With the neural model, an English word the spell checker
+accepts is no longer judged at space; once the next word is typed, the word
+before it is (`SuggestionProvider.neuralLookbackCorrection`) and replaced
+when a one-slip neighbour and the next word are 3000× likelier, the way a
+dropped apostrophe is fixed a word late ("Dont know" → "Don't know").
+As with other corrections, backspace then offers the words as typed in the
+bar, and picking them keeps them.
+
+- `AkkharaKit/NeuralLM/NeuralLM.swift` loads the model CPU-only on first use
+  and keeps the LSTM state of the sentence, so each word costs one step plus
+  one batched step for the candidates, reused while the next word is typed.
+- The model and its vocabulary are bundled with the keyboard extension (and
+  the tests), not the app.
+- Left alone, as by the n-gram rule: capitalised words mid-sentence, acronyms,
+  kept words, possible roman Khmer outside an English sentence, and words
+  well known in another enabled language. Candidates are words the model and
+  the English dictionary both know.
+- `NeuralLMTests` replays the 600 side-by-side sentences through the Swift
+  path and expects the Python numbers above.
+
 ## Not done
 
 - Khmer: there is no running Khmer text in the repo (`akkhara.sqlite` holds
   pruned n-gram counts only), so no Khmer model was trained.
-- Measuring the Core ML model on a device, and wiring it into
-  `SuggestionProvider` behind the spell checker.
+- Measuring speed and memory on a device.
+- A model trained on text licensed for the App Store build; the bundled one
+  is the measurement model.
