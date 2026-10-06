@@ -444,7 +444,7 @@ final class AkkharaCorrector {
         guard let trees else { return [] }
         return LatinRanker.corrections(dictionary: dictionary, tree: trees.tree, misspelling: word.lowercased(),
                                        lang: language.dbLang,
-                                       tolerance: tolerance ?? min(Self.tolerance(for: word), 2),
+                                       tolerance: tolerance ?? LatinRanker.autocorrectMaxTypos(for: word),
                                        maxTypos: tolerance == nil ? LatinRanker.autocorrectMaxTypos(for: word) : nil,
                                        margin: tolerance == nil ? LatinRanker.autocorrectMargin : nil,
                                        prevOne: prevOne, prevTwo: prevTwo,

@@ -152,7 +152,7 @@ MARGIN = 3.0
 
 def max_typos_for(typed):
     """LatinRanker.autocorrectMaxTypos."""
-    return 1 if len(typed) <= 2 else 2
+    return 1 if len(typed) <= 2 else 2 if len(typed) <= 8 else 3
 
 
 def score_candidates(model, one, two, typed, words):

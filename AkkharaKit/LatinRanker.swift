@@ -82,9 +82,17 @@ enum LatinRanker {
     static let autocorrectMargin = 3.0
 
     /// The most typos auto-correction bridges: one for a two-letter word,
-    /// whose neighbours two typos away run to hundreds (ot, fo), else two.
+    /// whose neighbours two typos away run to hundreds (ot, fo), three for a
+    /// word of nine letters or more (indivusally), which so few words sit
+    /// that near, else two. tools/latin_ngrams/typo_bench.py: three from nine
+    /// letters fixes 38% of three-slip long words, up from 12%, for about
+    /// two points more wrong.
     static func autocorrectMaxTypos(for word: String) -> Int {
-        word.unicodeScalars.count <= 2 ? 1 : 2
+        switch word.unicodeScalars.count {
+        case ...2: return 1
+        case ...8: return 2
+        default:   return 3
+        }
     }
 
     /// Stupid-backoff discount per dropped context word.

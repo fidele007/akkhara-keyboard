@@ -45,7 +45,7 @@ final class CorrectionRankerTests: XCTestCase {
             let candidates = LatinRanker.corrections(
                 dictionary: dictionary, tree: tree, misspelling: typed.lowercased(),
                 lang: AkkharaDictionary.langEnglish,
-                tolerance: typed.unicodeScalars.count <= 2 ? 1 : 2,
+                tolerance: LatinRanker.autocorrectMaxTypos(for: typed),
                 maxTypos: LatinRanker.autocorrectMaxTypos(for: typed), margin: LatinRanker.autocorrectMargin,
                 prevOne: "<s>", prevTwo: "<s>", isStartSentence: false, specialCases: special)
             return LatinRanker.misspelledTwin(of: typed, among: candidates, count: count)
@@ -63,6 +63,17 @@ final class CorrectionRankerTests: XCTestCase {
         XCTAssertNil(twin("shell"))     // a real word: its twin is only 7x commoner
         XCTAssertNil(twin("dads"))      // 12x
         XCTAssertNil(twin("bonjour"))   // no twin at all
+    }
+
+    /// A long word three typos out is still corrected (indivusally), a short
+    /// one is not, and a word the typed text merely begins is left alone.
+    func testLongWordsBridgeThreeTypos() throws {
+        let (dictionary, tree, special) = try shippedEnglish()
+        XCTAssertEqual(autocorrection("indivusally", prevOne: "it", prevTwo: "correct", lang: AkkharaDictionary.langEnglish,
+                                      dictionary: dictionary, tree: tree, special: special)?.lowercased(), "individually")
+        XCTAssertEqual(LatinRanker.autocorrectMaxTypos(for: "individual"), 3)
+        XCTAssertEqual(LatinRanker.autocorrectMaxTypos(for: "individua"), 3)
+        XCTAssertEqual(LatinRanker.autocorrectMaxTypos(for: "individu"), 2)
     }
 
     /// Real words the context rules out, on the shipped dictionary.
@@ -155,7 +166,7 @@ final class CorrectionRankerTests: XCTestCase {
     private func autocorrection(_ typed: String, prevOne: String, prevTwo: String, lang: Int32,
                                 dictionary: AkkharaDictionary, tree: BKTree, special: [String: String]) -> String? {
         let top = LatinRanker.corrections(dictionary: dictionary, tree: tree, misspelling: typed, lang: lang,
-                                          tolerance: typed.unicodeScalars.count <= 2 ? 1 : 2,
+                                          tolerance: LatinRanker.autocorrectMaxTypos(for: typed),
                                           maxTypos: LatinRanker.autocorrectMaxTypos(for: typed),
                                           margin: LatinRanker.autocorrectMargin,
                                           prevOne: prevOne, prevTwo: prevTwo, isStartSentence: false,
