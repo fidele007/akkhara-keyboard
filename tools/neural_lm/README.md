@@ -116,6 +116,30 @@ sharing a source with their training text; the LSTM's did not.
 | 10000× | 19.1 / 1.9 / 0.10 | 16.8 / 1.1 / 0.05 | 23.0 / 1.6 / 0.06 | 21.1 / 1.5 / 0.01 |
 | 100000× | 10.2 / 0.3 / 0.03 | 8.2 / 0.2 / 0.02 | 12.6 / 0.2 / 0.01 | 10.8 / 0.3 / 0.00 |
 
+### Side by side with Apple's keyboard
+
+`side_by_side/keyboard_cases.tsv`: 300 email sentences with one real-word
+slip (common words only) and 300 clean ones (3,491 words), from a part of the
+email text no benchmark above drew from. Apple's keyboard was driven in an
+iPhone 17 simulator (iOS 26.5, English US, Auto-Correction and Predictive on)
+by tapping the keys, since `typeText` skips auto-correction. The keyboard's
+learned words were wiped before every sentence, so this is Apple's keyboard
+with nothing learned. Ours is `side_by_side/score_ours.py`, offline, judging
+every dictionary word with 2 words ahead.
+
+| | Slips fixed | Slip changed to a third word | Other words broken in slip sentences | Clean words changed |
+|---|---|---|---|---|
+| Apple keyboard | 90 / 300 | 11 | 65 | 47 / 3,491 |
+| Shipped tables, 1000× | 90 / 300 | | 5 | 5 / 3,491 |
+| LSTM 8-bit, 1000× | 96 / 300 | | 3 | 4 / 3,491 |
+| LSTM 8-bit, 3000× | 81 / 300 | | 1 | 0 / 3,491 |
+
+Not a like-for-like comparison: most of Apple's changes to clean words are
+fixes it attempts on words outside its dictionary (distro → distributed,
+bugtraq → bug trap, Fitzsimons → Fritz Simon's), which this real-word test
+never asks ours to judge. On the real-word slips themselves, the LSTM fixes
+about as many as Apple's keyboard with nothing learned.
+
 ### Size, latency, memory
 
 - Word LSTM: embedding 128 (tied input/output), 1 layer of 512, projection
