@@ -16,6 +16,8 @@ tools/neural_lm/fetch_corpus.sh                 # -> build/neural_lm/corpus
 .venv/bin/python tools/neural_lm/neural_bench.py tag=lstm512     # fp32 and 8-bit
 .venv/bin/python tools/neural_lm/to_coreml.py tag=lstm512        # -> build/neural_lm/coreml/*.mlpackage
 THREADS=1 .venv/bin/python tools/neural_lm/latency.py tag=lstm512
+.venv/bin/python tools/neural_lm/prep_email.py  # unseen-source test text -> build/neural_lm/email.txt
+.venv/bin/python tools/neural_lm/bench_email.py ngram && .venv/bin/python tools/neural_lm/bench_email.py neural
 ```
 
 Set `NEURAL_LM_DIR` to keep data and models somewhere other than `build/neural_lm`.
@@ -79,8 +81,40 @@ that comparison flatters the shipped tables.
 
 Caveat: the test text comes from the same four sources as the training text,
 while the shipped tables were built from other text, so the first row is
-disadvantaged by domain. The rows below it share training text and are a
-fair comparison with each other.
+disadvantaged by domain. The next section repeats the comparison on text
+from a source none of them saw.
+
+### Text from a source no model trained on
+
+The test text above shares its sources with the training text. To check
+what that flatters, `prep_email.py` takes 16.5k sentences (250k words) from
+the SpamAssassin ham emails: 2002 mailing-list and personal mail, informal,
+and in neither the training text nor, as far as is known, the shipped
+tables. Sentences seen in training are dropped. Same rule and vocabulary;
+2,000 slip cases and 18,573 keep words (one changed word is 0.005%).
+
+| System | Fixed @ ~0.02% changed | Fixed @ ~0.08% changed | Fixed @ ~0.2% changed |
+|---|---|---|---|
+| Shipped English tables | ~10% (at 0.03%) | ~17% | 25% |
+| KN, 100k bigrams / 50k trigrams (~4 MB) | ~8% | ~21% | 27% |
+| KN, unpruned (3.7M rows) | ~15% | ~25% | 33% |
+| **LSTM, 8-bit (3.9 MB)** | **27%** | **31%** | **36%** |
+
+On unseen text every trained model loses ground and the shipped tables hold
+steady, but the LSTM loses the least: at a 0.08% false-change rate it fixes
+31% of slips against 17% for the shipped tables and 21% for a same-size
+n-gram, and at its strictest setting it fixes 27% while changing 4 correct
+words in 18,573. The n-grams' advantage on the earlier test came mostly from
+sharing a source with their training text; the LSTM's did not.
+
+| threshold | shipped fixed / wrong / changed | KN 100k/50k | KN unpruned | LSTM 8-bit |
+|---|---|---|---|---|
+| 100× | 37.5 / 13.4 / 1.49 | 37.8 / 9.6 / 0.69 | 42.0 / 10.0 / 0.74 | 40.2 / 9.7 / 0.43 |
+| 300× | 34.2 / 10.7 / 0.71 | 33.3 / 6.3 / 0.38 | 38.5 / 6.8 / 0.44 | 36.4 / 7.3 / 0.20 |
+| 1000× | 29.7 / 7.8 / 0.33 | 27.4 / 3.8 / 0.19 | 33.1 / 3.9 / 0.20 | 31.1 / 5.0 / 0.08 |
+| 3000× | 24.5 / 4.1 / 0.19 | 22.0 / 2.2 / 0.09 | 28.4 / 2.5 / 0.12 | 26.7 / 3.0 / 0.02 |
+| 10000× | 19.1 / 1.9 / 0.10 | 16.8 / 1.1 / 0.05 | 23.0 / 1.6 / 0.06 | 21.1 / 1.5 / 0.01 |
+| 100000× | 10.2 / 0.3 / 0.03 | 8.2 / 0.2 / 0.02 | 12.6 / 0.2 / 0.01 | 10.8 / 0.3 / 0.00 |
 
 ### Size, latency, memory
 
