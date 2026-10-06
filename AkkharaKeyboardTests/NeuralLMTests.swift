@@ -29,7 +29,6 @@ final class NeuralLMTests: XCTestCase {
             ("i came home", "form", "the", "from"),
             ("i am going", "too", "the", "to"),
             ("i would like", "yo", "go", "to"),
-            ("i want", "ot", "go", "to"),
             ("i will", "bee", "there", "be"),
             // Correct words stay.
             ("i came home", "from", "the", nil),
@@ -37,6 +36,8 @@ final class NeuralLMTests: XCTestCase {
             ("the meeting is", "on", "monday", nil),
             ("you can", "ask", "him", nil),
             ("i don't", "know", "what", nil),
+            // A word the model doesn't know is the spell checker's (ot → to).
+            ("i want", "ot", "go", nil),
         ]
         for c in cases {
             let candidates = NeuralLM.oneSlips(of: c.word).filter(model.knows).sorted()
