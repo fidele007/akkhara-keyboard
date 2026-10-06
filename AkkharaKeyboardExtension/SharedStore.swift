@@ -80,6 +80,21 @@ enum SharedStore {
     /// Khmer auto-correction once had its own toggle.
     private static let legacyKhmerAutoCorrectionKey = "key_khmer_auto_correction"
 
+    /// What judges a correctly spelled English word against its sentence
+    /// (I came form the office → from): the dictionary's n-gram counts
+    /// (default) or the neural language model (AkkharaKit/NeuralLM).
+    static var realWordModel: RealWordModel {
+        get {
+            defaults?.synchronize()
+            return defaults?.string(forKey: realWordModelKey).flatMap(RealWordModel.init(rawValue:)) ?? .ngram
+        }
+        set {
+            defaults?.set(newValue.rawValue, forKey: realWordModelKey)
+            defaults?.synchronize()
+        }
+    }
+    private static let realWordModelKey = "key_real_word_model"
+
     /// iOS's "." shortcut: a double space on the English layout types a
     /// period and a space (default on, as on iOS).
     static var periodShortcutEnabled: Bool {

@@ -131,6 +131,7 @@ struct TypingSettingsView: View {
     @State private var autoCapitalization = SharedStore.autoCapitalizationEnabled
     @State private var periodShortcut = SharedStore.periodShortcutEnabled
     @State private var smartPunctuation = SharedStore.smartPunctuationEnabled
+    @State private var realWordModel = SharedStore.realWordModel
 
     var body: some View {
         List {
@@ -153,6 +154,20 @@ struct TypingSettingsView: View {
                     }
             } footer: {
                 Text("Auto-Correction fixes an obvious typo when you press space or punctuation, in English and in Khmer. With Roman → Khmer on, it also converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. A Khmer word the keyboard doesn't know, such as a name, is left as you typed it. Backspace right after a correction puts your word back, and the keyboard won't correct that word again. Auto-Capitalization and the “.” shortcut work on the English keyboard: double tapping the space bar inserts a period followed by a space. Smart Punctuation types curly quotes and turns -- into —.")
+            }
+
+            Section {
+                Picker("Context model", selection: $realWordModel) {
+                    Text("Word statistics").tag(RealWordModel.ngram)
+                    Text("Neural model").tag(RealWordModel.neural)
+                }
+                .onChange(of: realWordModel) { value in
+                    SharedStore.realWordModel = value
+                }
+            } header: {
+                Text("Real-word correction")
+            } footer: {
+                Text("Fixes a slip that makes another real English word, such as “I came form the office” → “from”. Word statistics checks the two words before it as soon as you press space. The neural model reads the whole sentence and fixes the word once you’ve typed the next one; it changes fewer correct words but is new, so it’s off by default.")
             }
         }
         .navigationTitle("Typing")

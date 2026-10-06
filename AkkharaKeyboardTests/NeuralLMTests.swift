@@ -1,0 +1,101 @@
+import CoreML
+import XCTest
+@testable import AkkharaKeyboard
+
+final class NeuralLMTests: XCTestCase {
+
+    private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+
+    func testOneSlipsMatchTheBenchmarkEdits() {
+        let slips = NeuralLM.oneSlips(of: "form")
+        for word in ["from", "for", "firm", "fork", "dorm", "formn", "fofm"] {
+            XCTAssertTrue(slips.contains(word), word)
+        }
+        // a and o aren't neighbouring keys, and the word itself isn't a slip.
+        XCTAssertFalse(slips.contains("farm"))
+        XCTAssertFalse(slips.contains("form"))
+        XCTAssertEqual(NeuralLM.oneSlips(of: "a"), ["q", "w", "s", "z", "aa", "aq", "qa", "aw", "wa", "as", "sa", "az", "za"])
+    }
+
+    func testTokensFollowTheTrainingText() {
+        XCTAssertEqual(NeuralLM.tokens(in: "Don’t buy 3.5 kg of long-term stock, OK? "),
+                       ["don't", "buy", "<num>", "kg", "of", "long-term", "stock", "ok"])
+        XCTAssertEqual(NeuralLM.tokens(in: ""), [])
+    }
+
+    func testFixesRealWordSlipsGivenTheNextWord() throws {
+        let model = try loadModel()
+        let cases: [(sentence: String, word: String, next: String, expected: String?)] = [
+            ("i came home", "form", "the", "from"),
+            ("i am going", "too", "the", "to"),
+            ("i would like", "yo", "go", "to"),
+            ("i will", "bee", "there", "be"),
+            // Correct words stay.
+            ("i came home", "from", "the", nil),
+            ("please fill in the", "form", "and", nil),
+            ("the meeting is", "on", "monday", nil),
+            ("you can", "ask", "him", nil),
+            ("i don't", "know", "what", nil),
+            // A word the model doesn't know is the spell checker's (ot → to).
+            ("i want", "ot", "go", nil),
+        ]
+        for c in cases {
+            let candidates = NeuralLM.oneSlips(of: c.word).filter(model.knows).sorted()
+            let fixed = model.replacement(for: c.word, candidates: candidates,
+                                          left: NeuralLM.tokens(in: c.sentence), next: c.next)
+            XCTAssertEqual(fixed, c.expected, "\(c.sentence) [\(c.word)] \(c.next)")
+        }
+    }
+
+    /// The 600 sentences of tools/neural_lm/side_by_side, judged as the
+    /// keyboard does (each word once the next is typed, at 3000×), give what
+    /// the Python benchmark gives: 78 of 300 slips fixed, no correct word
+    /// changed. Core ML computes in 16-bit floats, so a borderline case or
+    /// two may land the other way.
+    func testMatchesThePythonBenchmarkOnWholeSentences() throws {
+        let model = try loadModel()
+        let path = Self.root.appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path
+        let dictionary = try XCTUnwrap(AkkharaDictionary(path: path), "akkhara.sqlite not readable at \(path)")
+        let cases = try String(contentsOf: Self.root.appendingPathComponent(
+            "tools/neural_lm/side_by_side/keyboard_cases.tsv"), encoding: .utf8)
+        func known(_ word: String) -> Bool { model.knows(word) && (dictionary.counts(for: [word], gram: 1,
+            lang: AkkharaDictionary.langEnglish)[word] ?? 0) > 0 }
+
+        var fixed = 0, broken = 0, changed = 0
+        for line in cases.split(separator: "\n").dropFirst() {
+            let fields = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            let (kind, slip, typed, expected) = (fields[1], Int(fields[2]) ?? -1,
+                                                 fields[3].split(separator: " ").map(String.init),
+                                                 fields[4].split(separator: " ").map(String.init))
+            let lower = typed.map { $0.lowercased() }
+            for j in 0..<(typed.count - 1) {
+                let word = typed[j]
+                // Capitalised words mid-sentence (names) are never touched.
+                guard j == 0 || word == lower[j], word.allSatisfy(\.isLetter), known(lower[j]) else { continue }
+                let candidates = NeuralLM.oneSlips(of: lower[j]).filter(known).sorted()
+                guard let fix = model.replacement(for: lower[j], candidates: candidates,
+                                                  left: Array(lower[..<j]), next: lower[j + 1]) else { continue }
+                if kind == "slip", j == slip {
+                    if fix == expected[j].lowercased() { fixed += 1 }
+                } else if kind == "slip" {
+                    broken += 1
+                } else {
+                    changed += 1
+                }
+            }
+        }
+        XCTAssert((74...82).contains(fixed), "fixed \(fixed) of 300")
+        XCTAssertLessThanOrEqual(broken, 2)
+        XCTAssertLessThanOrEqual(changed, 2)
+    }
+
+    /// The bundled model, or, if the test bundle lacks it, the package in
+    /// the source tree compiled here.
+    private func loadModel() throws -> NeuralLM {
+        if let model = NeuralLM.bundled { return model }
+        let folder = Self.root.appendingPathComponent("AkkharaKit/NeuralLM")
+        let compiled = try MLModel.compileModel(at: folder.appendingPathComponent("EnglishWordLSTM.mlpackage"))
+        return try XCTUnwrap(NeuralLM(model: compiled,
+                                      vocabulary: folder.appendingPathComponent("EnglishWordLSTM_vocab.txt")))
+    }
+}
