@@ -165,12 +165,16 @@ final class NeuralLM {
             "h": try Self.array(h, shape: [1, batch, hidden]),
             "c": try Self.array(c, shape: [1, batch, hidden]),
         ])
-        let output = try model.prediction(from: input)
-        guard let logProbs = output.featureValue(for: "logprobs")?.multiArrayValue,
-              let hOut = output.featureValue(for: "h_out")?.multiArrayValue,
-              let cOut = output.featureValue(for: "c_out")?.multiArrayValue
-        else { throw CocoaError(.coderValueNotFound) }
-        return (Self.floats(logProbs), Self.floats(hOut), Self.floats(cOut))
+        // Each prediction's output buffers are autoreleased: drained per step,
+        // or a sentence's worth of steps exhausts Core ML's buffer pool.
+        return try autoreleasepool {
+            let output = try model.prediction(from: input)
+            guard let logProbs = output.featureValue(for: "logprobs")?.multiArrayValue,
+                  let hOut = output.featureValue(for: "h_out")?.multiArrayValue,
+                  let cOut = output.featureValue(for: "c_out")?.multiArrayValue
+            else { throw CocoaError(.coderValueNotFound) }
+            return (Self.floats(logProbs), Self.floats(hOut), Self.floats(cOut))
+        }
     }
 
     private static func array(_ values: [Float], shape: [Int]) throws -> MLMultiArray {

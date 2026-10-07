@@ -167,7 +167,7 @@ struct TypingSettingsView: View {
             } header: {
                 Text("Real-word correction")
             } footer: {
-                Text("Fixes a slip that makes another real English word, such as “I came form the office” → “from”. Word statistics checks the two words before it as soon as you press space. The neural model reads the whole sentence and fixes the word once you’ve typed the next one; it changes fewer correct words but is new, so it’s off by default.")
+                Text("Fixes a slip that makes another real English word, such as “I came form the office” → “from”. Word statistics checks the two words before it as soon as you press space. The neural model reads the whole sentence and fixes the word once you’ve typed the next one; it changes fewer correct words, but it is experimental: it was trained on text licensed for testing only, so it’s off by default.")
             }
         }
         .navigationTitle("Typing")
