@@ -25,8 +25,8 @@ final class SwipeGestureTests: XCTestCase {
     }
 
     func testHorizontalDragLeavingTheKeyBecomesASwipe() {
-        XCTAssertFalse(Key.isFlick(dx: 40, dy: 4, keyHeight: bounds.height))
-        XCTAssertTrue(promote(dx: 40, dy: 4))
+        XCTAssertFalse(Key.isFlick(dx: 55, dy: 4, keyHeight: bounds.height))
+        XCTAssertTrue(promote(dx: 55, dy: 4))
     }
 
     func testDragStillInsideTheKeyIsNotYetASwipe() {
@@ -42,7 +42,7 @@ final class SwipeGestureTests: XCTestCase {
     func testKeysWithoutASubLabelSwipeOnAnyDirectionThatLeavesTheKey() {
         // English keys have no sub-label, so nothing is reserved for the flick
         // and a downward drag off the key is a swipe.
-        XCTAssertTrue(promote(dx: 2, dy: 40, hasSubLabel: false))
+        XCTAssertTrue(promote(dx: 2, dy: 55, hasSubLabel: false))
     }
 
     func testTapRollingJustOffTheKeyEdgeIsNotASwipe() {
@@ -51,6 +51,13 @@ final class SwipeGestureTests: XCTestCase {
         let nearEdge = CGPoint(x: 34, y: 24)
         XCTAssertFalse(Key.shouldPromoteToSwipe(point: CGPoint(x: 39, y: 25), start: nearEdge,
                                                 bounds: bounds, hasSubLabel: false))
+    }
+
+    func testSlideOfOneKeyWidthIsStillATap() {
+        // A fast tap that slides a key's width on lift-off leaves the key but
+        // has not travelled far enough to be a word gesture.
+        XCTAssertFalse(promote(dx: 40, dy: 4))
+        XCTAssertFalse(promote(dx: 2, dy: 40, hasSubLabel: false))
     }
 
     func testFastFlickOvershootingTheKeyStaysAFlick() {

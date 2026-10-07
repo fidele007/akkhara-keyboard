@@ -110,6 +110,11 @@ extension Key {
         max(keyHeight * 0.35, 14)
     }
 
+    /// How far, in key widths (the key's shorter side), a drag must travel
+    /// before it can become a swipe. One key width still misread fast taps
+    /// that slid on lift-off as swipes, so it was raised to 1.4.
+    static let swipeTravelFactor: CGFloat = 1.4
+
     /// Whether a drag has become a swipe rather than a tap or a flick.
     ///
     /// Two gestures start identically — the vertical flick that inserts a
@@ -124,12 +129,13 @@ extension Key {
     /// Leaving the bounds alone is not enough: a tap near a key's edge that
     /// rolls a few points over the gap is still a tap on the system keyboard,
     /// and promoting it retracted the letter mid-typing. So the finger must
-    /// also have travelled at least a key's width.
+    /// also have travelled `swipeTravelFactor` key widths.
     static func shouldPromoteToSwipe(point: CGPoint, start: CGPoint,
                                      bounds: CGRect, hasSubLabel: Bool) -> Bool {
         let dx = point.x - start.x, dy = point.y - start.y
         guard !bounds.contains(point),
-              hypot(dx, dy) >= min(bounds.width, bounds.height) else { return false }
+              hypot(dx, dy) >= min(bounds.width, bounds.height) * swipeTravelFactor
+        else { return false }
         guard hasSubLabel else { return true }
         return abs(dx) >= abs(dy) || abs(dy) > bounds.height * 2
     }
