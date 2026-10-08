@@ -116,8 +116,9 @@ enum LatinRanker {
     /// How much likelier `word` makes the taps behind `typed` than `typed`
     /// itself does, in place of `weightPerTypo` per typo: the best
     /// alignment, where a tap read as another key costs its squared
-    /// distance from that key over the typed one's, over 2 sigma², and a
-    /// dropped, extra or swapped letter costs `weightPerTypo` as before.
+    /// distance from that key over the typed one's, over 2 sigma² (at most
+    /// one typo's cost), and a dropped, extra or swapped letter costs
+    /// `weightPerTypo` as before.
     static func tapChannel(typed: [Unicode.Scalar], word: [Unicode.Scalar], taps: Taps) -> Double {
         let slip = -log(weightPerTypo)
         let sigma = tapSpread * Double(taps.pitch)
@@ -129,8 +130,11 @@ enum LatinRanker {
             guard let intended = taps.centres[letter], let hit = taps.centres[key] else { return 2 * slip }
             let tap = taps.points[i]
             func squared(_ c: CGPoint) -> Double { Double((tap.x - c.x) * (tap.x - c.x) + (tap.y - c.y) * (tap.y - c.y)) }
-            // Never below zero: the key the tap hit explains it best.
-            return max(0, (squared(intended) - squared(hit)) / (2 * sigma * sigma))
+            // Never below zero: the key the tap hit explains it best. Never
+            // above a slip: a tap aimed at the wrong key lands squarely on it
+            // (thr for the), which tools/latin_ngrams/tap_bench.py --aimed
+            // shows the bare Gaussian over-penalising.
+            return min(slip, max(0, (squared(intended) - squared(hit)) / (2 * sigma * sigma)))
         }
         var table = Array(repeating: Array(repeating: Double.infinity, count: word.count + 1), count: typed.count + 1)
         table[0][0] = 0

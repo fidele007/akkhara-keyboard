@@ -201,10 +201,10 @@ final class LatinRankerTests: XCTestCase {
         let typed = Array("tesy".unicodeScalars), test = Array("test".unicodeScalars)
         // y tapped on its edge next to t: as likely as not meant for t.
         let edge = LatinRanker.tapChannel(typed: typed, word: test, taps: taps("tesy", [3: CGVector(dx: -0.45, dy: 0)]))
-        // y tapped dead centre: t is unlikely, below the flat one-typo weight.
+        // y tapped dead centre: aimed at the wrong key, the flat one-typo weight.
         let centre = LatinRanker.tapChannel(typed: typed, word: test, taps: taps("tesy"))
         XCTAssertGreaterThan(edge, 0.5)
-        XCTAssertLessThan(centre, LatinRanker.weightPerTypo)
+        XCTAssertEqual(centre, LatinRanker.weightPerTypo, accuracy: 1e-9)
         // Other slips cost the flat weight: a dropped letter.
         XCTAssertEqual(LatinRanker.tapChannel(typed: Array("tst".unicodeScalars), word: test, taps: taps("tst")),
                        LatinRanker.weightPerTypo, accuracy: 1e-9)

@@ -7,7 +7,8 @@
 Simulates typing: each letter of a word is a tap scattered around its key's
 centre (Gaussian, `--spread` key widths), and the letter typed is the key the
 tap lands in; a quarter of the words also get a slip no tap position explains
-(a dropped, doubled or swapped letter). Words that come out as non-words are
+(a dropped, doubled or swapped letter), and `--aimed` of them a tap aimed at a
+neighbouring key, landing as squarely on it as any tap on its own key. Words that come out as non-words are
 auto-corrected twice: by the keyboard's ranker as it is (every slip costs
 LatinRanker.weightPerTypo), and with the taps (a substitution costs what the
 tap's distance from the intended key makes it unlikely; other slips cost as
@@ -37,11 +38,14 @@ def d2(p, c):
     return (p[0] - CENTRES[c][0]) ** 2 + (p[1] - CENTRES[c][1]) ** 2
 
 
-def type_word(word, spread, rng):
+def type_word(word, spread, rng, aimed=0.0):
     """(typed, taps) for `word`, or None when it has a letter off the keys."""
     if not all(c in CENTRES for c in word):
         return None
     keys = list(word)
+    if rng.random() < aimed:
+        i = rng.randrange(len(keys))
+        keys[i] = rng.choice([k for k in tb.KEYS.get(keys[i], []) if k in CENTRES] or [keys[i]])
     if rng.random() < 0.25:
         kind = rng.choice(["drop", "double", "swap"])
         i = rng.randrange(len(keys))
@@ -55,7 +59,7 @@ def type_word(word, spread, rng):
     return "".join(key_at(*p) for p in taps), taps
 
 
-def tap_channel(typed, taps, word, sigma):
+def tap_channel(typed, taps, word, sigma, floor=False):
     """P(taps | word) over P(taps | typed): the best alignment, where a tap
     read as another letter costs its extra squared distance over 2 sigma²
     and every other slip costs as LatinRanker's weightPerTypo."""
@@ -73,6 +77,8 @@ def tap_channel(typed, taps, word, sigma):
                 p, w = taps[i - 1], word[j - 1]
                 sub = 0 if w == typed[i - 1] else SLIP if ev.fold(w) == typed[i - 1] else \
                     max(0, (d2(p, w) - d2(p, typed[i - 1])) / (2 * sigma ** 2)) if w in CENTRES else 2 * SLIP
+                if floor:
+                    sub = min(sub, SLIP)  # a tap aimed at the wrong key: no worse than a typo
                 cost[i][j] = min(cost[i][j], cost[i - 1][j - 1] + sub)
             if i > 1 and j > 1 and typed[i - 1] == word[j - 2] and typed[i - 2] == word[j - 1] \
                     and typed[i - 1] != typed[i - 2]:
@@ -80,13 +86,13 @@ def tap_channel(typed, taps, word, sigma):
     return math.exp(-cost[n][m])
 
 
-def decide(bench, one, two, typed, taps, sigma, margin=ev.MARGIN):
+def decide(bench, one, two, typed, taps, sigma, margin=ev.MARGIN, floor=False):
     """SuggestionProvider.autocorrection for a non-word, as typo_bench's
     Bench.decide, with the tap channel in place of weightPerTypo when
     `sigma` is given."""
     scored = [s for s in bench.scored(one, two, typed) if s[2] <= ev.max_typos_for(typed)]
     if sigma:
-        scored = sorted(((tap_channel(typed, taps, w, sigma) * ev.WEIGHT_PER_LENGTH_CHANGE ** abs(len(w) - len(typed))
+        scored = sorted(((tap_channel(typed, taps, w, sigma, floor) * ev.WEIGHT_PER_LENGTH_CHANGE ** abs(len(w) - len(typed))
                           * ev.probability(bench.model, w, one, two) if s < 1 else s, w, t) for s, w, t in scored),
                         key=lambda s: (-s[0], s[1]))
     if not scored:
@@ -107,27 +113,29 @@ def main(argv=None):
                         help="tap scatter to simulate, in key widths")
     parser.add_argument("--sigma", type=float, nargs="+", default=[0.2, 0.3, 0.4],
                         help="tap scatter the ranker assumes")
+    parser.add_argument("--aimed", type=float, nargs="+", default=[0.0, 0.25],
+                        help="share of words with a tap aimed at a neighbouring key")
     parser.add_argument("--seed", type=int, default=1)
     args = parser.parse_args(argv)
 
     model = ev.Model(args.db, args.lang)
     bench = tb.Bench(model)
     contexts = tb.pick_cases(model, args.text, args.cases * 4, random.Random(args.seed))
-    for spread in args.spread:
+    for spread, aimed in [(s, a) for a in args.aimed for s in args.spread]:
         rng = random.Random(args.seed)
         cases = []
         for one, two, word in contexts:
-            typed = type_word(word, spread, rng)
+            typed = type_word(word, spread, rng, aimed)
             if typed and typed[0] != word and typed[0] not in model.unigrams:
                 cases.append((one, two, word) + typed)
             if len(cases) == args.cases:
                 break
-        print(f"\ntaps scattered {spread} key widths: {len(cases)} typo cases")
-        for sigma in [None] + args.sigma:
-            out = [decide(bench, one, two, typed, taps, sigma) for one, two, word, typed, taps in cases]
+        print(f"\ntaps scattered {spread} key widths, {aimed:.0%} aimed at a neighbour: {len(cases)} typo cases")
+        for sigma, floor in [(None, False)] + [(s, f) for s in args.sigma for f in (False, True)]:
+            out = [decide(bench, one, two, typed, taps, sigma, floor=floor) for one, two, word, typed, taps in cases]
             fixed = sum(o is not None and o.lower() == c[2] for o, c in zip(out, cases)) / len(cases)
             wrong = sum(o is not None and o.lower() not in (c[2], c[3]) for o, c in zip(out, cases)) / len(cases)
-            label = "letters only (current)" if sigma is None else f"with taps, sigma {sigma}"
+            label = "letters only" if sigma is None else f"taps, sigma {sigma}" + (", floored" if floor else "")
             print(f"  {label:28} fixed {fixed:6.1%}  wrong {wrong:5.1%}")
 
 
