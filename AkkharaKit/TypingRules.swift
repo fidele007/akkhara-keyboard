@@ -178,4 +178,16 @@ enum TypingRules {
 
     /// Sentence-start token in the n-gram tables.
     static let sentenceStart = "<s>"
+
+    /// The word typed twice running, as (the doubled text, the word with ៗ):
+    /// `word` is the one being composed and `previous` the word before it,
+    /// joined or spaced. Khmer writes a repeat as ក្រុមៗ.
+    static func repeatedKhmerWord(before: String, word: String, previous: String) -> (span: String, suggestion: String)? {
+        guard !word.isEmpty, word == previous, !word.hasSuffix("ៗ"),
+              word.unicodeScalars.allSatisfy({ (0x1780...0x17FF).contains($0.value) }) else { return nil }
+        let head = before.dropLast(word.count)
+        let gap = head.reversed().prefix { $0.isWhitespace || $0 == "\u{200B}" }
+        guard head.dropLast(gap.count).hasSuffix(previous) else { return nil }
+        return (previous + String(gap.reversed()) + word, word + "ៗ")
+    }
 }

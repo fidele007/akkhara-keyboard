@@ -562,14 +562,22 @@ class KeyboardViewController: UIInputViewController {
             return (suggestions, true, nil)
         }
         let isStartSentence = Self.isSentenceStart(String(before.dropLast(word.count)))
-        let suggestions = suggestionProvider.completions(for: word, language: language,
+        var suggestions = suggestionProvider.completions(for: word, language: language,
                                                          prevOne: prevOne, prevTwo: prevTwo,
                                                          isStartSentence: isStartSentence,
                                                          isCancelled: isCancelled)
+        // A Khmer word typed twice leads with the word and ៗ, which space or
+        // punctuation applies like any auto-correction.
+        let doubled = SharedStore.khmerRepeatEnabled
+            ? TypingRules.repeatedKhmerWord(before: before, word: word, previous: prevTwo) : nil
+        if let doubled {
+            suggestions = [doubled.suggestion] + suggestions.filter { $0 != doubled.suggestion }
+        }
         if isCancelled() { return (suggestions, false, nil) }
         let correction: (word: String, correction: String)?
         if Self.containsKhmer(word) {
-            correction = autocorrects.khmer ? khmerAutocorrection(before: before) : nil
+            correction = !autocorrects.khmer ? nil
+                : doubled.map { ($0.span, $0.suggestion) } ?? khmerAutocorrection(before: before)
         } else if autocorrects.roman,
                   let khmer = romanAutocorrection(word: word, suggestions: suggestions, prevOne: prevOne,
                                                   prevTwo: prevTwo, isStartSentence: isStartSentence) {
@@ -1340,7 +1348,14 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             pending = (word: revert.correction, correction: revert.word)
         }
         revertOffer = nil
-        let replacing = suggestion == pending?.word || suggestion == pending?.correction ? pending?.word : nil
+        var replacing = suggestion == pending?.word || suggestion == pending?.correction ? pending?.word : nil
+        // The word with ៗ stands for the doubled word before the cursor.
+        if replacing == nil, !suggestionsAreNextWords, SharedStore.khmerRepeatEnabled, suggestion.hasSuffix("ៗ") {
+            let before = textDocumentProxy.documentContextBeforeInput ?? ""
+            let context = composingContext(before: before)
+            replacing = TypingRules.repeatedKhmerWord(before: before, word: context.word, previous: context.prevTwo)?
+                .span
+        }
         commit(suggestion: suggestion, replacing: replacing)
     }
 

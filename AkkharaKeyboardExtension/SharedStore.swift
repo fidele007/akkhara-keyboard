@@ -32,6 +32,7 @@ enum SharedStore {
 
     // Preference keys (named after the Android KeyboardPreferences equivalents).
     private static let romanCorrectionKey = "key_rm_correction_mode"
+    private static let khmerRepeatKey = "key_km_repeat_sign"
     /// The old English on/off switch, read only to seed `latinLanguages`.
     private static let englishCorrectionKey = "key_en_correction_mode"
     private static let customMappingsKey = "key_custom_mappings"
@@ -41,6 +42,12 @@ enum SharedStore {
     static var romanCorrectionEnabled: Bool {
         get { defaults?.object(forKey: romanCorrectionKey) as? Bool ?? true }
         set { defaults?.set(newValue, forKey: romanCorrectionKey) }
+    }
+
+    /// A Khmer word typed twice is offered as the word with ៗ (default on).
+    static var khmerRepeatEnabled: Bool {
+        get { defaults?.object(forKey: khmerRepeatKey) as? Bool ?? true }
+        set { defaults?.set(newValue, forKey: khmerRepeatKey) }
     }
 
     /// The languages the Latin layout suggests and corrects in, in the

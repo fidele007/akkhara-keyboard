@@ -56,6 +56,7 @@ struct LayoutAndFontView: View {
 struct SuggestionsSettingsView: View {
     @State private var romanEnabled = SharedStore.romanCorrectionEnabled
     @State private var swipeEnabled = SharedStore.swipeEnabled
+    @State private var repeatEnabled = SharedStore.khmerRepeatEnabled
 
     var body: some View {
         List {
@@ -67,12 +68,16 @@ struct SuggestionsSettingsView: View {
                 NavigationLink("Latin keyboard languages") {
                     LatinLanguagesView()
                 }
+                Toggle("Repeat sign ៗ", isOn: $repeatEnabled)
+                    .onChange(of: repeatEnabled) { value in
+                        SharedStore.khmerRepeatEnabled = value
+                    }
                 Toggle("Swipe typing", isOn: $swipeEnabled)
                     .onChange(of: swipeEnabled) { value in
                         SharedStore.swipeEnabled = value
                     }
             } footer: {
-                Text("“Roman → Khmer suggestions” and the Latin keyboard languages control what appears when typing with Latin letters. With Auto-Correction on, space converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. “Swipe typing” works on both the Khmer and Latin layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens.")
+                Text("“Roman → Khmer suggestions” and the Latin keyboard languages control what appears when typing with Latin letters. With Auto-Correction on, space converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. “Repeat sign ៗ” turns ក្រុម typed twice into ក្រុមៗ when you press space or punctuation; with Auto-Correction off it only offers ក្រុមៗ. “Swipe typing” works on both the Khmer and Latin layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens.")
             }
         }
         .navigationTitle("Suggestions")

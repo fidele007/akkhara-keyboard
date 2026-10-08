@@ -829,6 +829,16 @@
         }
       }
     },
+    "Repeat sign ៗ" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "សញ្ញាស្ទួន ៗ"
+          }
+        }
+      }
+    },
     "Roman → Khmer suggestions" : {
       "localizations" : {
         "km" : {
@@ -1153,12 +1163,12 @@
         }
       }
     },
-    "“Roman → Khmer suggestions” and the Latin keyboard languages control what appears when typing with Latin letters. With Auto-Correction on, space converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. “Swipe typing” works on both the Khmer and Latin layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens." : {
+    "“Roman → Khmer suggestions” and the Latin keyboard languages control what appears when typing with Latin letters. With Auto-Correction on, space converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. “Repeat sign ៗ” turns ក្រុម typed twice into ក្រុមៗ when you press space or punctuation; with Auto-Correction off it only offers ក្រុមៗ. “Swipe typing” works on both the Khmer and Latin layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«ការណែនាំពីឡាតាំង → ខ្មែរ» និងភាសាក្ដារចុចឡាតាំង គ្រប់គ្រងអ្វីដែលបង្ហាញពេលវាយដោយអក្សរឡាតាំង។ ពេលបើក «កែអក្ខរាវិរុទ្ធស្វ័យប្រវត្តិ» ដកឃ្លានឹងប្ដូរពាក្យឡាតាំងទៅជាខ្មែរ ពេលពាក្យនោះមានអក្ខរាវិរុទ្ធខ្មែរច្បាស់លាស់តែមួយ ដូចក្ដារចុចពិនយិន។ «ការវាយដោយអូស» ដំណើរការលើប្លង់ខ្មែរ និងឡាតាំង៖ អូសលើគ្រាប់ចុច ដើម្បីវាយពាក្យទាំងមូល រួចចុចការណែនាំដើម្បីកែ។ ការផ្លាស់ប្ដូរនឹងមានប្រសិទ្ធភាពនៅពេលបើកក្ដារចុចលើកក្រោយ។"
+            "value" : "«ការណែនាំពីឡាតាំង → ខ្មែរ» និងភាសាក្ដារចុចឡាតាំង គ្រប់គ្រងអ្វីដែលបង្ហាញពេលវាយដោយអក្សរឡាតាំង។ ពេលបើក «កែអក្ខរាវិរុទ្ធស្វ័យប្រវត្តិ» ដកឃ្លានឹងប្ដូរពាក្យឡាតាំងទៅជាខ្មែរ ពេលពាក្យនោះមានអក្ខរាវិរុទ្ធខ្មែរច្បាស់លាស់តែមួយ ដូចក្ដារចុចពិនយិន។ «សញ្ញាស្ទួន ៗ» ប្ដូរ ក្រុម ដែលវាយពីរដង ទៅជា ក្រុមៗ ពេលចុចដកឃ្លា ឬវណ្ណយុត្តិ ហើយបើបិទការកែស្វ័យប្រវត្តិ វាគ្រាន់តែណែនាំ ក្រុមៗ។ «ការវាយដោយអូស» ដំណើរការលើប្លង់ខ្មែរ និងឡាតាំង៖ អូសលើគ្រាប់ចុច ដើម្បីវាយពាក្យទាំងមូល រួចចុចការណែនាំដើម្បីកែ។ ការផ្លាស់ប្ដូរនឹងមានប្រសិទ្ធភាពនៅពេលបើកក្ដារចុចលើកក្រោយ។"
           }
         }
       }

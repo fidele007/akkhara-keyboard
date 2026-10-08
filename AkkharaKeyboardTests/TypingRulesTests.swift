@@ -126,4 +126,13 @@ final class TypingRulesTests: XCTestCase {
         let other = Key(label: "ល", subLabel: "ឡ", alternates: ["៖"], action: .character("ល"))
         XCTAssertEqual(KeyAlternates.items(for: TypingRules.adaptingDiacritic(other, to: "៏")), ["ឡ", "៖"])
     }
+
+    func testRepeatedKhmerWordOffersTheSign() {
+        let joined = TypingRules.repeatedKhmerWord(before: "ក្រុមក្រុម", word: "ក្រុម", previous: "ក្រុម")
+        XCTAssertEqual(joined?.span, "ក្រុមក្រុម")
+        XCTAssertEqual(joined?.suggestion, "ក្រុមៗ")
+        XCTAssertEqual(TypingRules.repeatedKhmerWord(before: "ក្រុម ក្រុម", word: "ក្រុម", previous: "ក្រុម")?.span, "ក្រុម ក្រុម")
+        XCTAssertNil(TypingRules.repeatedKhmerWord(before: "ក្រុមទៅ", word: "ទៅ", previous: "ក្រុម"))
+        XCTAssertNil(TypingRules.repeatedKhmerWord(before: "go go", word: "go", previous: "go"))
+    }
 }
