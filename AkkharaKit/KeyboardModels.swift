@@ -112,8 +112,8 @@ extension Key {
 
     /// How far, in key widths (the key's shorter side), a drag must travel
     /// before it can become a swipe. One key width still misread fast taps
-    /// that slid on lift-off as swipes, so it was raised to 1.4.
-    static let swipeTravelFactor: CGFloat = 1.4
+    /// that slid on lift-off as swipes, so it was raised to 1.4, then to 2.
+    static let swipeTravelFactor: CGFloat = 2
 
     /// Whether a drag has become a swipe rather than a tap or a flick.
     ///

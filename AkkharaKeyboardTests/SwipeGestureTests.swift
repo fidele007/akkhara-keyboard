@@ -25,8 +25,8 @@ final class SwipeGestureTests: XCTestCase {
     }
 
     func testHorizontalDragLeavingTheKeyBecomesASwipe() {
-        XCTAssertFalse(Key.isFlick(dx: 55, dy: 4, keyHeight: bounds.height))
-        XCTAssertTrue(promote(dx: 55, dy: 4))
+        XCTAssertFalse(Key.isFlick(dx: 80, dy: 4, keyHeight: bounds.height))
+        XCTAssertTrue(promote(dx: 80, dy: 4))
     }
 
     func testDragStillInsideTheKeyIsNotYetASwipe() {
@@ -36,13 +36,13 @@ final class SwipeGestureTests: XCTestCase {
 
     func testDiagonalDragLeavingTheKeyBecomesASwipe() {
         // |dx| > |dy| so isFlick is false; it leaves the key, so it swipes.
-        XCTAssertTrue(promote(dx: 45, dy: 30))
+        XCTAssertTrue(promote(dx: 70, dy: 45))
     }
 
     func testKeysWithoutASubLabelSwipeOnAnyDirectionThatLeavesTheKey() {
         // English keys have no sub-label, so nothing is reserved for the flick
         // and a downward drag off the key is a swipe.
-        XCTAssertTrue(promote(dx: 2, dy: 55, hasSubLabel: false))
+        XCTAssertTrue(promote(dx: 2, dy: 80, hasSubLabel: false))
     }
 
     func testTapRollingJustOffTheKeyEdgeIsNotASwipe() {
