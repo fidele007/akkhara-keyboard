@@ -65,6 +65,10 @@ class KeyboardViewController: UIInputViewController {
     /// the moment the lookup ends. A space typed before the bar catches up
     /// waits for it (settledAutocorrection). Guarded by `generationLock`.
     private var settled: (before: String, correction: Autocorrection?)?
+    /// Each letter key tapped, lowercase, with where the tap landed in the
+    /// keyboard view, latest last; backspace takes the last one back. Read
+    /// against the word before the cursor, which it must spell (`taps(for:)`).
+    private var letterTaps: [(letter: Unicode.Scalar, point: CGPoint)] = []
 
     /// True while the bar shows next-word predictions (nothing being composed):
     /// picking one must append, not replace the previous word.
@@ -441,10 +445,11 @@ class KeyboardViewController: UIInputViewController {
         let fieldAllows = fieldAllowsCorrection && SharedStore.autoCorrectionEnabled
         let autocorrects = (english: fieldAllows && language == .english, khmer: fieldAllows,
                             roman: fieldAllows && SharedStore.romanCorrectionEnabled)
+        let taps = autocorrects.english ? taps(for: composingContext(before: before).word) : nil
         scheduleSuggestions(for: before) { [weak self] isCancelled in
             guard let self else { return ([], false, nil) }
             return self.computeSuggestions(before: before, language: language,
-                                           autocorrects: autocorrects, isCancelled: isCancelled)
+                                           autocorrects: autocorrects, taps: taps, isCancelled: isCancelled)
         }
     }
 
@@ -540,6 +545,7 @@ class KeyboardViewController: UIInputViewController {
     /// The candidate lookup itself; runs on `suggestionQueue`.
     private func computeSuggestions(before: String, language: KeyboardLanguage,
                                     autocorrects: (english: Bool, khmer: Bool, roman: Bool),
+                                    taps: LatinRanker.Taps? = nil,
                                     isCancelled: () -> Bool) -> ([String], Bool, Autocorrection?) {
         let (word, prevOne, prevTwo) = composingContext(before: before)
         if isCancelled() { return ([], word.isEmpty, nil) }
@@ -577,7 +583,9 @@ class KeyboardViewController: UIInputViewController {
             let tailOfWord = (head.last == "'" || head.last == "’")
                 && !LatinText.isElision(Self.trailingWord(in: String(head.dropLast())) + "'")
             correction = autocorrects.english && !tailOfWord
-                ? suggestionProvider.autocorrection(for: word, prevOne: prevOne, prevTwo: prevTwo).map { (word, $0) }
+                ? suggestionProvider.autocorrection(
+                    for: word, prevOne: prevOne, prevTwo: prevTwo, taps: taps,
+                    left: NeuralLM.tokens(in: Self.currentSentence(in: head))).map { (word, $0) }
                     ?? lookbackAutocorrection(before: before, word: word) : nil
         }
         return (suggestions, false, correction.map { ($0.word, $0.correction, before) })
@@ -834,7 +842,27 @@ class KeyboardViewController: UIInputViewController {
 extension KeyboardViewController: KeyButtonDelegate {
 
     func keyButton(_ button: KeyButton, didTap key: Key) {
+        if case .character(let text) = key.action, case let scalars = text.lowercased().unicodeScalars,
+           scalars.count == 1, let letter = scalars.first, CharacterSet.letters.contains(letter) {
+            letterTaps.append((letter, button.convert(button.touchStart, to: keyboardView)))
+            if letterTaps.count > 64 { letterTaps.removeFirst(32) }
+        } else if key.action == .backspace {
+            _ = letterTaps.popLast()
+        }
         handle(action: key.action)
+    }
+
+    /// Where each letter of `word` was tapped, when the latest letter taps
+    /// spell it; nil when it was typed some other way (a pick, a swipe,
+    /// moving the cursor into an old word).
+    private func taps(for word: String) -> LatinRanker.Taps? {
+        let scalars = Array(word.lowercased().unicodeScalars)
+        guard !scalars.isEmpty, letterTaps.count >= scalars.count,
+              case let recent = letterTaps.suffix(scalars.count), recent.map(\.letter) == scalars,
+              let keyboardView, case let centres = keyboardView.letterKeyCentres(), !centres.isEmpty
+        else { return nil }
+        return LatinRanker.Taps(points: recent.map(\.point), centres: centres,
+                                pitch: SwipeDecoder.pitch(of: Array(centres.values)))
     }
 
     var isSwipeEnabled: Bool { SharedStore.swipeEnabled && !isSearchingEmoji && teaching == nil }

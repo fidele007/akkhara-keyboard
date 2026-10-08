@@ -55,7 +55,8 @@ final class KeyButton: UIView {
     private var repeatTimer: Timer?
     private var didFireLongPress = false
     private var didCommitOnDown = false
-    private var touchStart: CGPoint = .zero
+    /// Where the current touch began, in the key's coordinates.
+    private(set) var touchStart: CGPoint = .zero
     private var swipePath: [CGPoint] = []
     private var isSwiping = false
     /// Cached at touch-down; see `KeyButtonDelegate.isSwipeEnabled`.

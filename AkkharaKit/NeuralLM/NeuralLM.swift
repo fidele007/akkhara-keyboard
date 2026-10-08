@@ -109,6 +109,20 @@ final class NeuralLM {
         return candidates[best - 1]
     }
 
+    /// P(word | left) for each of `words` the model knows, after the words
+    /// `left` (this sentence's, lowercase tokens): how well each candidate
+    /// for a misspelled word fits the sentence. Nil if the model fails.
+    func probabilities(of words: [String], after left: [String]) -> [String: Double]? {
+        let context = [Self.sentenceStart] + left.suffix(Self.maxContext).map { ids[$0] ?? Self.unknown }
+        lock.lock(); defer { lock.unlock() }
+        guard (try? advance(to: context)) != nil else { return nil }
+        var out: [String: Double] = [:]
+        for word in words {
+            if let id = ids[word], id > Self.unknown { out[word] = exp(Double(prefixLogProbs[Int(id)])) }
+        }
+        return out
+    }
+
     /// log P(hypothesis | context) + log P(following | context, hypothesis)
     /// for each hypothesis. Lock held.
     private func scores(of hypotheses: [Int32], after context: [Int32], followedBy following: Int32) throws -> [Float] {

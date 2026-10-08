@@ -91,6 +91,32 @@ final class NeuralLMTests: XCTestCase {
 
     /// The bundled model, or, if the test bundle lacks it, the package in
     /// the source tree compiled here.
+    /// Misspelled words, ranked as LatinRanker.corrections does with the
+    /// neural model chosen: its P(word | sentence) in place of the n-gram's.
+    func testJudgesMisspelledWordsByTheSentence() throws {
+        let model = try loadModel()
+        let path = Self.root.appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path
+        let dictionary = try XCTUnwrap(AkkharaDictionary(path: path))
+        let tree = BKTree()
+        dictionary.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, _, _ in tree.add(word, other: "") }
+        func correct(_ typed: String, after sentence: String) -> String? {
+            let left = NeuralLM.tokens(in: sentence)
+            let padded = ["<s>", "<s>"] + left
+            let (one, two) = (padded[padded.count - 2], padded[padded.count - 1])
+            return LatinRanker.corrections(dictionary: dictionary, tree: tree, misspelling: typed,
+                                           lang: AkkharaDictionary.langEnglish, tolerance: 2, maxTypos: 2,
+                                           margin: LatinRanker.autocorrectMargin, prevOne: one, prevTwo: two,
+                                           isStartSentence: false, specialCases: [:],
+                                           fit: { model.probabilities(of: $0, after: left) ?? [:] }).first
+        }
+        let probabilities = try XCTUnwrap(model.probabilities(of: ["the", "zzzq"], after: ["i", "saw"]))
+        XCTAssertNil(probabilities["zzzq"], "unknown words are left to the n-gram")
+        XCTAssertGreaterThan(probabilities["the"] ?? 0, 0.01)
+        XCTAssertEqual(correct("thr", after: "i went to"), "the")
+        XCTAssertEqual(correct("becuase", after: "i stayed home"), "because")
+        XCTAssertEqual(correct("wnat", after: "do you"), "want")
+    }
+
     private func loadModel() throws -> NeuralLM {
         if let model = NeuralLM.bundled { return model }
         let folder = Self.root.appendingPathComponent("AkkharaKit/NeuralLM")

@@ -93,6 +93,54 @@ final class LatinRankerTests: XCTestCase {
         XCTAssertEqual(ranked.first?.typos, 0)
     }
 
+    // MARK: - Taps
+
+    /// QWERTY key centres in key widths, rows 1.37 widths apart.
+    private static let qwerty: [Unicode.Scalar: CGPoint] = {
+        var centres: [Unicode.Scalar: CGPoint] = [:]
+        for (row, (keys, offset)) in [("qwertyuiop", 0.0), ("asdfghjkl", 0.5), ("zxcvbnm", 1.5)].enumerated() {
+            for (i, key) in keys.unicodeScalars.enumerated() {
+                centres[key] = CGPoint(x: offset + Double(i) + 0.5, y: Double(row) * 1.37)
+            }
+        }
+        return centres
+    }()
+
+    /// Taps for `typed`: on each key's centre, but `offsets` moved by (dx, dy).
+    private func taps(_ typed: String, _ offsets: [Int: CGVector] = [:]) -> LatinRanker.Taps {
+        let points = typed.unicodeScalars.enumerated().map { i, key in
+            Self.qwerty[key].map { CGPoint(x: $0.x + (offsets[i]?.dx ?? 0), y: $0.y + (offsets[i]?.dy ?? 0)) } ?? .zero
+        }
+        return LatinRanker.Taps(points: points, centres: Self.qwerty, pitch: 1)
+    }
+
+    func testATapOnTheEdgeOfAKeyMakesItsNeighbourLikely() {
+        let typed = Array("tesy".unicodeScalars), test = Array("test".unicodeScalars)
+        // y tapped on its edge next to t: as likely as not meant for t.
+        let edge = LatinRanker.tapChannel(typed: typed, word: test, taps: taps("tesy", [3: CGVector(dx: -0.45, dy: 0)]))
+        // y tapped dead centre: t is unlikely, below the flat one-typo weight.
+        let centre = LatinRanker.tapChannel(typed: typed, word: test, taps: taps("tesy"))
+        XCTAssertGreaterThan(edge, 0.5)
+        XCTAssertLessThan(centre, LatinRanker.weightPerTypo)
+        // Other slips cost the flat weight: a dropped letter.
+        XCTAssertEqual(LatinRanker.tapChannel(typed: Array("tst".unicodeScalars), word: test, taps: taps("tst")),
+                       LatinRanker.weightPerTypo, accuracy: 1e-9)
+    }
+
+    func testTapsSettleTesyAsTest() throws {
+        let dictionary = try XCTUnwrap(Self.dictionary)
+        func correct(_ taps: LatinRanker.Taps?) -> String? {
+            LatinRanker.corrections(dictionary: dictionary, tree: Self.tree, misspelling: "tesy",
+                                    lang: AkkharaDictionary.langEnglish, tolerance: 2, maxTypos: 2,
+                                    margin: LatinRanker.autocorrectMargin, prevOne: "should", prevTwo: "i",
+                                    isStartSentence: false, specialCases: [:], taps: taps).first
+        }
+        // Letters alone: test barely ahead of they, so left as typed.
+        XCTAssertEqual(correct(nil), "tesy")
+        // y hit near t: test.
+        XCTAssertEqual(correct(taps("tesy", [3: CGVector(dx: -0.4, dy: 0)])), "test")
+    }
+
     func testImplementIsOfferedForImplem() throws {
         let dictionary = try XCTUnwrap(Self.dictionary)
         let words = LatinRanker.corrections(dictionary: dictionary, tree: Self.tree, misspelling: "implem",

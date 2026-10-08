@@ -436,7 +436,8 @@ final class AkkharaCorrector {
     /// passes its own wider `tolerance`. Empty until that language's tree is
     /// built.
     func latinCorrections(word: String, language: LatinLanguage, prevOne: String, prevTwo: String,
-                          isStartSentence: Bool, tolerance: Int? = nil) -> [String] {
+                          isStartSentence: Bool, tolerance: Int? = nil, taps: LatinRanker.Taps? = nil,
+                          fit: (([String]) -> [String: Double])? = nil) -> [String] {
         guard let dictionary else { return [] }
         stateLock.lock()
         let trees = latin[language]
@@ -448,7 +449,8 @@ final class AkkharaCorrector {
                                        maxTypos: tolerance == nil ? LatinRanker.autocorrectMaxTypos(for: word) : nil,
                                        margin: tolerance == nil ? LatinRanker.autocorrectMargin : nil,
                                        prevOne: prevOne, prevTwo: prevTwo,
-                                       isStartSentence: isStartSentence, specialCases: trees.specialCases)
+                                       isStartSentence: isStartSentence, specialCases: trees.specialCases,
+                                       taps: taps, fit: fit)
     }
 
     /// The word in `language` to replace the real word `word` with, when the

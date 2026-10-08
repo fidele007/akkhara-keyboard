@@ -177,7 +177,12 @@ final class SuggestionProvider {
     /// bundled dictionary doesn't know it.
     /// ponytail: trusts the top candidate; add a confidence margin
     /// (e.g. n-gram counts) if it corrects too eagerly.
-    func autocorrection(for word: String, prevOne: String, prevTwo: String) -> String? {
+    /// `taps`, where each letter of `word` was tapped, sharpen the misspelled
+    /// word's picks (LatinRanker.tapChannel). `left`, the sentence before
+    /// `word` as the neural model's tokens, lets it judge the English pick
+    /// in place of the n-gram counts when the user chose it.
+    func autocorrection(for word: String, prevOne: String, prevTwo: String,
+                        taps: LatinRanker.Taps? = nil, left: [String]? = nil) -> String? {
         let range = NSRange(location: 0, length: (word as NSString).length)
         let languages = latinLanguages(prevOne: prevOne, prevTwo: prevTwo)
         let isMisspelled = { !languages.contains { self.isValid(word, in: $0, isLead: $0 == languages.first) } }
@@ -205,9 +210,12 @@ final class SuggestionProvider {
             // Each language's pick; the one fewest typos from the word wins
             // (an apostrophe or accent twin counts as none: doesnt is
             // doesn't, not French dont), the sentence's language on a tie.
-            let picks = languages.compactMap {
-                corrector.latinCorrections(word: word, language: $0, prevOne: prevOne, prevTwo: prevTwo,
-                                           isStartSentence: false).first
+            let picks = languages.compactMap { language in
+                let fit = left.flatMap { left in
+                    usesNeuralModel(for: language) ? { NeuralLM.bundled?.probabilities(of: $0, after: left) ?? [:] } : nil
+                }
+                return corrector.latinCorrections(word: word, language: language, prevOne: prevOne, prevTwo: prevTwo,
+                                                  isStartSentence: false, taps: taps, fit: fit).first
             }
             let typed = Array(word.lowercased().unicodeScalars)
             // A pick that's the word itself, when no dictionary knows it, is

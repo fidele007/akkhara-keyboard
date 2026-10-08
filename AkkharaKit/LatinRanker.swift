@@ -10,9 +10,12 @@
 //  word one typo away beats a far more common word two typos away
 //  ("sfill" → still, not will). Among equally close words, one the typed
 //  word's length is preferred. A word that differs only in its accents
-//  (etait → était, ca → ça) ranks above every real typo.
+//  (etait → était, ca → ça) ranks above every real typo. With the taps
+//  behind the typed word, a key read as another costs what the tap's
+//  distance from that key makes it unlikely, as the system keyboard does.
 //
 
+import CoreGraphics
 import Foundation
 
 enum LatinRanker {
@@ -95,6 +98,57 @@ enum LatinRanker {
         }
     }
 
+    /// Where each letter of the typed word was tapped, and the centres of the
+    /// letter keys, in one coordinate space; `pitch` is the distance between
+    /// neighbouring key centres.
+    struct Taps {
+        let points: [CGPoint]
+        let centres: [Unicode.Scalar: CGPoint]
+        let pitch: CGFloat
+    }
+
+    /// How far taps scatter around a key's centre, in key widths (the
+    /// Gaussian's sigma). tools/latin_ngrams/tap_bench.py: 0.3 fixed 3.5 to
+    /// 6 points more simulated typos than letters alone, with fewer wrong
+    /// corrections, whether taps scattered 0.2, 0.3 or 0.4 key widths.
+    static let tapSpread = 0.3
+
+    /// How much likelier `word` makes the taps behind `typed` than `typed`
+    /// itself does, in place of `weightPerTypo` per typo: the best
+    /// alignment, where a tap read as another key costs its squared
+    /// distance from that key over the typed one's, over 2 sigma², and a
+    /// dropped, extra or swapped letter costs `weightPerTypo` as before.
+    static func tapChannel(typed: [Unicode.Scalar], word: [Unicode.Scalar], taps: Taps) -> Double {
+        let slip = -log(weightPerTypo)
+        let sigma = tapSpread * Double(taps.pitch)
+        func misread(_ i: Int, as letter: Unicode.Scalar) -> Double {
+            let key = typed[i]
+            if letter == key { return 0 }
+            // A missing accent is one slip, as in Levenshtein.
+            if LatinText.fold(String(letter)) == String(key) { return slip }
+            guard let intended = taps.centres[letter], let hit = taps.centres[key] else { return 2 * slip }
+            let tap = taps.points[i]
+            func squared(_ c: CGPoint) -> Double { Double((tap.x - c.x) * (tap.x - c.x) + (tap.y - c.y) * (tap.y - c.y)) }
+            // Never below zero: the key the tap hit explains it best.
+            return max(0, (squared(intended) - squared(hit)) / (2 * sigma * sigma))
+        }
+        var table = Array(repeating: Array(repeating: Double.infinity, count: word.count + 1), count: typed.count + 1)
+        table[0][0] = 0
+        for i in 0...typed.count {
+            for j in 0...word.count {
+                var best = table[i][j]
+                if i > 0 { best = min(best, table[i - 1][j] + slip) }
+                if j > 0 { best = min(best, table[i][j - 1] + slip) }
+                if i > 0, j > 0 { best = min(best, table[i - 1][j - 1] + misread(i - 1, as: word[j - 1])) }
+                if i > 1, j > 1, typed[i - 1] == word[j - 2], typed[i - 2] == word[j - 1], typed[i - 1] != typed[i - 2] {
+                    best = min(best, table[i - 2][j - 2] + slip)
+                }
+                table[i][j] = best
+            }
+        }
+        return exp(-table[typed.count][word.count])
+    }
+
     /// Stupid-backoff discount per dropped context word.
     static let backoff = 0.4
     /// Sentence-start token in the n-gram tables. Its unigram count is the
@@ -114,14 +168,21 @@ enum LatinRanker {
     /// `words` (lowercased dictionary words near the lowercased `typed`),
     /// best first. `counts` holds the stored counts of `keys(for:...)`.
     /// The typed word itself, when it's a dictionary word, always leads.
+    /// `taps`, one per scalar of `typed`, weigh each word's typos by where
+    /// the keys were hit (`tapChannel`). `fit` holds P(word | sentence) from
+    /// the neural model, used in place of the n-gram estimate for the words
+    /// it has.
     static func rank(_ typed: String, words: [String], prevOne: String, prevTwo: String,
-                     counts: [String: Int]) -> [Candidate] {
+                     counts: [String: Int], taps: Taps? = nil, fit: [String: Double] = [:]) -> [Candidate] {
         let typedScalars = Array(typed.unicodeScalars)
+        let taps = taps.flatMap { $0.points.count == typedScalars.count ? $0 : nil }
         let plainTyped = plain(typed)
-        let typedProbability = words.contains(typed)
-            ? probability(of: typed, prevOne: prevOne, prevTwo: prevTwo, counts: counts) : nil
+        func probability(of word: String) -> Double {
+            fit[word] ?? self.probability(of: word, prevOne: prevOne, prevTwo: prevTwo, counts: counts)
+        }
+        let typedProbability = words.contains(typed) ? probability(of: typed) : nil
         return words.map { word -> Candidate in
-            let probability = self.probability(of: word, prevOne: prevOne, prevTwo: prevTwo, counts: counts)
+            let probability = probability(of: word)
             if word == typed { return Candidate(word: word, score: 1 + probability, typos: 0) }
             // Only accents or an apostrophe differ (etait → était, ca → ça,
             // dont → don't): no typo at all. Above every typo, and above the
@@ -134,7 +195,10 @@ enum LatinRanker {
             }
             let typos = Levenshtein.typoDistance(typedScalars, Array(word.unicodeScalars))
             let lengthChange = abs(word.unicodeScalars.count - typedScalars.count)
-            let score = pow(weightPerTypo, Double(typos)) * pow(weightPerLengthChange, Double(lengthChange)) * probability
+            let wordScalars = Array(word.unicodeScalars)
+            let channel = taps.map { tapChannel(typed: typedScalars, word: wordScalars, taps: $0) }
+                ?? pow(weightPerTypo, Double(typos))
+            let score = channel * pow(weightPerLengthChange, Double(lengthChange)) * probability
             // The typed text is the start of the word: it may just be unfinished.
             if typedScalars.count >= minCompletionLength, lengthChange <= maxExtraLetters,
                word.hasPrefix(typed) {
@@ -168,11 +232,13 @@ enum LatinRanker {
     /// given), best first, in the dictionary's capitalisation or capitalised
     /// at a sentence start. At most 10. With a `margin`, a pick that doesn't
     /// beat the runner-up by that factor gives just `misspelling`: not sure
-    /// enough to replace it.
+    /// enough to replace it. `fit` gives the neural model's P(word | sentence)
+    /// for the candidates it knows (`rank`).
     static func corrections(dictionary: AkkharaDictionary, tree: BKTree, misspelling: String,
                             lang: Int32, tolerance: Int, maxTypos: Int? = nil, margin: Double? = nil,
                             prevOne: String, prevTwo: String, isStartSentence: Bool,
-                            specialCases: [String: String]) -> [String] {
+                            specialCases: [String: String], taps: Taps? = nil,
+                            fit: (([String]) -> [String: Double])? = nil) -> [String] {
         // The Latin tables are lowercase ("i am", not "I am").
         let one = CorrectionRanker.tokenize(prevOne, lang: lang).lowercased()
         let two = CorrectionRanker.tokenize(prevTwo, lang: lang).lowercased()
@@ -190,7 +256,8 @@ enum LatinRanker {
         let counts = dictionary.counts(for: keys(for: words, prevOne: one, prevTwo: two), lang: lang)
         words.removeAll { swaps.contains($0) && counts[$0] == nil }
         guard !words.isEmpty else { return [] }
-        let ranked = rank(misspelling, words: words, prevOne: one, prevTwo: two, counts: counts)
+        let ranked = rank(misspelling, words: words, prevOne: one, prevTwo: two, counts: counts, taps: taps,
+                          fit: fit?(words) ?? [:])
             .filter { candidate in maxTypos.map { candidate.typos <= $0 } ?? true }
         // Variants and the typed word itself score over 1: always sure.
         if let margin, ranked.count > 1, ranked[0].score < 1, ranked[0].score < margin * ranked[1].score {

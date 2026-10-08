@@ -150,6 +150,18 @@ final class KeyboardView: UIView {
             .map(\.center)
     }
 
+    /// The centre of each single-letter key, by its lowercase letter.
+    func letterKeyCentres() -> [Unicode.Scalar: CGPoint] {
+        var centres: [Unicode.Scalar: CGPoint] = [:]
+        for button in buttonRows.joined() {
+            if case .character(let text) = button.key.action, case let scalars = text.lowercased().unicodeScalars,
+               scalars.count == 1, let letter = scalars.first, CharacterSet.letters.contains(letter) {
+                centres[letter] = button.center
+            }
+        }
+        return centres
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         swipeTrail.frame = bounds

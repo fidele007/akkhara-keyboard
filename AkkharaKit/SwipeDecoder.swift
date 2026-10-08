@@ -61,7 +61,7 @@ struct SwipeDecoder {
 
     /// Median nearest-neighbour distance among the key centres. Median, not
     /// mean: row ends and the wide keys would drag a mean around.
-    private static func pitch(of centres: [CGPoint]) -> CGFloat {
+    static func pitch(of centres: [CGPoint]) -> CGFloat {
         guard centres.count > 1 else { return 1 }
         let nearest = centres.map { point in
             centres.filter { $0 != point }
