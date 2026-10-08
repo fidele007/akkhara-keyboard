@@ -239,6 +239,24 @@ final class SuggestionProvider {
                 guess = corrector.realWordCorrection(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo)
                     ?? guess
             }
+            // Two words run together (thisis → this is): a split whose
+            // bigram is common beats any pick that needed a typo fix; two
+            // common words with no bigram only one that needed two.
+            if word.allSatisfy(\.isLetter), let dictionary {
+                let lower = word.lowercased(), pickTypos = guess.map(typos) ?? .max
+                let splits = LatinRanker.splits(of: lower)
+                if pickTypos >= 1,
+                   let split = LatinRanker.bestSplit(
+                    of: lower, bigramCounts: dictionary.counts(for: splits, gram: 2, lang: lead.dbLang)) {
+                    guess = split
+                } else if pickTypos >= 2,
+                          let split = LatinRanker.bestUnigramSplit(
+                            of: lower, unigramCounts: dictionary.counts(
+                                for: Set(splits.flatMap { $0.split(separator: " ").map(String.init) }).sorted(),
+                                gram: 1, lang: lead.dbLang)) {
+                    guess = split
+                }
+            }
             // Two typos away from a word the typed text only begins (implem
             // → simple, not implement) is an unfinished word more than a
             // misspelled one: left as typed. tools/latin_ngrams/prefix_bench.py

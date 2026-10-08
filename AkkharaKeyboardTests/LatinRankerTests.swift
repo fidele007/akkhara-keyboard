@@ -72,6 +72,89 @@ final class LatinRankerTests: XCTestCase {
             .first { $0.typos <= maxTypos }?.word
     }
 
+    /// The split of `typed` the shipped bigrams support, as autocorrection finds it.
+    private func split(_ typed: String) throws -> String? {
+        let dictionary = try XCTUnwrap(Self.dictionary)
+        return LatinRanker.bestSplit(of: typed, bigramCounts: dictionary.counts(
+            for: LatinRanker.splits(of: typed), gram: 2, lang: AkkharaDictionary.langEnglish))
+    }
+
+    func testWordsRunTogetherSplit() throws {
+        XCTAssertEqual(try split("thisis"), "this is")
+        XCTAssertEqual(try split("inthe"), "in the")
+        XCTAssertEqual(try split("ofthe"), "of the")
+        XCTAssertEqual(try split("alot"), "a lot")
+        XCTAssertEqual(try split("iwas"), "i was")
+    }
+
+    func testUnigramSplitFindsPairsTheBigramsLack() throws {
+        let dictionary = try XCTUnwrap(Self.dictionary)
+        func split(_ typed: String) -> String? {
+            let halves = Set(LatinRanker.splits(of: typed).flatMap { $0.split(separator: " ").map(String.init) }).sorted()
+            return LatinRanker.bestUnigramSplit(of: typed, unigramCounts: dictionary.counts(
+                for: halves, gram: 1, lang: AkkharaDictionary.langEnglish))
+        }
+        XCTAssertEqual(split("understandthat"), "understand that")
+        XCTAssertEqual(split("yourwelcome"), "your welcome")
+        XCTAssertNil(split("thisis"), "too short")
+        XCTAssertNil(split("recieveing"))
+    }
+
+    func testMisspelledWordsDoNotSplit() throws {
+        for word in ["thier", "becuase", "sfill", "corrext", "teh", "recieve"] {
+            XCTAssertNil(try split(word), word)
+        }
+    }
+
+    /// Over the shipped dictionary: gluing the commonest bigrams recovers
+    /// them, and one-slip typos of common words (not words themselves) hardly
+    /// ever read as a split.
+    func testSplitRecallAndFalsePositives() throws {
+        let dictionary = try XCTUnwrap(Self.dictionary)
+        var unigrams: [(String, Int)] = []
+        dictionary.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, _, count in unigrams.append((word, count)) }
+        let known = Set(unigrams.map(\.0))
+        let common = unigrams.sorted { $0.1 > $1.1 }.prefix(5000).map(\.0).filter { $0.count >= 5 && $0.allSatisfy(\.isLetter) }
+
+        var falsePositives: [String] = [], typoCount = 0
+        for word in common {
+            let l = Array(word)
+            for i in 0..<(l.count - 1) {
+                var swapped = l; swapped.swapAt(i, i + 1)
+                let typo = String(swapped)
+                guard !known.contains(typo), typo != word else { continue }
+                typoCount += 1
+                if try split(typo) != nil { falsePositives.append("\(typo)→\(try split(typo)!)") }
+            }
+        }
+        print("split false positives: \(falsePositives.count)/\(typoCount)", falsePositives.prefix(25))
+        XCTAssertLessThan(Double(falsePositives.count) / Double(typoCount), 0.01)
+
+        // Three-letter typos (swaps and dropped letters of short common words).
+        let short = unigrams.sorted { $0.1 > $1.1 }.prefix(5000).map(\.0).filter { (3...4).contains($0.count) && $0.allSatisfy(\.isLetter) }
+        var shortFalse: [String] = [], shortCount = 0
+        for word in short {
+            let l = Array(word)
+            var typos = Set<String>()
+            for i in 0..<l.count { var d = l; d.remove(at: i); typos.insert(String(d)) }
+            for i in 0..<(l.count - 1) { var w = l; w.swapAt(i, i + 1); typos.insert(String(w)) }
+            for typo in typos where typo.count == 3 && !known.contains(typo) {
+                shortCount += 1
+                if let found = try split(typo) { shortFalse.append("\(typo)→\(found)") }
+            }
+        }
+        print("3-letter split false positives: \(shortFalse.count)/\(shortCount)", shortFalse.prefix(25))
+        XCTAssertLessThan(Double(shortFalse.count) / Double(shortCount), 0.01)
+        XCTAssertEqual(try split("iam"), "i am")
+
+        for pair in ["in the", "of the", "to be", "i was", "it is", "you are", "we have", "they were", "going to", "want to",
+                     "have been", "do not", "at the", "on the", "for the", "with the", "this is", "that is"] {
+            let glued = pair.replacingOccurrences(of: " ", with: "")
+            guard glued.count >= 4 else { continue }
+            XCTAssertEqual(try split(glued), pair, glued)
+        }
+    }
+
     func testCommonTyposOverTheShippedDictionary() throws {
         XCTAssertEqual(try correct("sfill"), "still")
         XCTAssertEqual(try correct("sfill", "<s>", "i"), "still")

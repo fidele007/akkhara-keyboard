@@ -211,6 +211,51 @@ enum LatinRanker {
         .sorted { ($0.score, $1.word) > ($1.score, $0.word) }
     }
 
+    /// Bigram count a split needs to count as two words typed without the
+    /// space (thisis → this is). The bundled bigrams are only the commonest
+    /// 30k, so a hit is real evidence.
+    static let minSplitCount = 50
+
+    /// The two-word readings "left right" of the lowercase `word`: halves of
+    /// two letters or more, or the single letters a and i (first only, in three letters).
+    static func splits(of word: String) -> [String] {
+        let letters = Array(word)
+        guard letters.count >= 3 else { return [] }
+        return (1..<letters.count).compactMap { i in
+            let left = String(letters[..<i]), right = String(letters[i...])
+            let ok = { (half: String) in half.count >= 2 || half == "a" || half == "i" }
+            // In three letters a trailing a or i (mea → me a) is likelier a typo.
+            return ok(left) && ok(right) && (letters.count > 3 || right.count == 2) ? "\(left) \(right)" : nil
+        }
+    }
+
+    /// The commonest split of `word` that `bigramCounts` (counts of
+    /// `splits(of:)`) holds at least `minSplitCount` times.
+    static func bestSplit(of word: String, bigramCounts: [String: Int]) -> String? {
+        bigramCounts.filter { $0.value >= minSplitCount }
+            .max { ($0.value, $1.key) < ($1.value, $0.key) }?.key
+    }
+
+    /// Shortest word, and fewest uses of each half, for a split on unigrams
+    /// alone: no common bigram, but two common words. Over one-slip typos of
+    /// the 8,000 commonest words this reads 0.5% as a split (they keep their
+    /// typo fix, see AkkharaCorrector) and finds 81% of pairs the bigrams lack.
+    static let minUnigramSplitLength = 8
+    static let minHalfCount = 200
+
+    /// The split of `word` into two words each used `minHalfCount` times
+    /// (`unigramCounts`, of the halves of `splits(of:)`), the likeliest by
+    /// the product of their counts.
+    static func bestUnigramSplit(of word: String, unigramCounts: [String: Int]) -> String? {
+        guard word.count >= minUnigramSplitLength else { return nil }
+        return splits(of: word).compactMap { split -> (String, Int)? in
+            let halves = split.split(separator: " ").map(String.init)
+            guard let left = unigramCounts[halves[0]], let right = unigramCounts[halves[1]],
+                  left >= minHalfCount, right >= minHalfCount else { return nil }
+            return (split, left * right)
+        }.max { ($0.1, $1.0) < ($1.1, $0.0) }?.0
+    }
+
     /// P(word | prevOne prevTwo), by stupid backoff: the trigram's share of
     /// its context, else the bigram's (discounted), else the unigram's
     /// (discounted twice).
