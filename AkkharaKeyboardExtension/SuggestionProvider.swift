@@ -241,19 +241,20 @@ final class SuggestionProvider {
             }
             // Two words run together (thisis → this is): a split whose
             // bigram is common beats any pick that needed a typo fix; two
-            // common words with no bigram only one that needed two.
+            // common words with no bigram only one that needed two. Any
+            // enabled language's words: a new sentence leads with the last
+            // one seen, so English thisis may come with French leading.
             if word.allSatisfy(\.isLetter), let dictionary {
                 let lower = word.lowercased(), pickTypos = guess.map(typos) ?? .max
                 let splits = LatinRanker.splits(of: lower)
-                if pickTypos >= 1,
-                   let split = LatinRanker.bestSplit(
-                    of: lower, bigramCounts: dictionary.counts(for: splits, gram: 2, lang: lead.dbLang)) {
+                let halves = Set(splits.flatMap { $0.split(separator: " ").map(String.init) }).sorted()
+                if pickTypos >= 1, let split = languages.lazy.compactMap({
+                    LatinRanker.bestSplit(of: lower, bigramCounts: dictionary.counts(for: splits, gram: 2, lang: $0.dbLang))
+                }).first {
                     guess = split
-                } else if pickTypos >= 2,
-                          let split = LatinRanker.bestUnigramSplit(
-                            of: lower, unigramCounts: dictionary.counts(
-                                for: Set(splits.flatMap { $0.split(separator: " ").map(String.init) }).sorted(),
-                                gram: 1, lang: lead.dbLang)) {
+                } else if pickTypos >= 2, let split = languages.lazy.compactMap({
+                    LatinRanker.bestUnigramSplit(of: lower, unigramCounts: dictionary.counts(for: halves, gram: 1, lang: $0.dbLang))
+                }).first {
                     guess = split
                 }
             }
