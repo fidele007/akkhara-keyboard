@@ -198,6 +198,9 @@ final class KeyButton: UIView {
         swipeEnabled = key.action != .space && delegate?.isSwipeEnabled == true
             && trailView?.hasTouch(besides: self) != true
         swipePath = []
+        maxTravel = 0
+        sawSecondFinger = false
+        retracted = false
         isTracking = true
         touchStart = touches.first?.location(in: self) ?? .zero
         setHighlighted(true)
@@ -272,6 +275,7 @@ final class KeyButton: UIView {
         guard !key.isRepeatable else { return }
 
         let point = touch.location(in: self)
+        maxTravel = max(maxTravel, hypot(point.x - touchStart.x, point.y - touchStart.y))
         if key.action == .space {
             if !isMovingCursor, abs(point.x - touchStart.x) >= Self.cursorDragThreshold {
                 beginCursorMove(atX: point.x)
@@ -284,6 +288,7 @@ final class KeyButton: UIView {
         // touch, so it can't turn into one once the other finger lifts.
         if swipeEnabled, trailView?.hasTouch(besides: self) == true {
             swipeEnabled = false
+            sawSecondFinger = true
         }
         if swipeEnabled,
            Key.shouldPromoteToSwipe(point: point, start: touchStart,
@@ -377,6 +382,7 @@ final class KeyButton: UIView {
             didCommitOnDown = false
             didFireLongPress = false
             delegate?.keyButton(self, didRetract: inserted)
+            retracted = true
         }
         swipePath = [convert(touchStart, to: container), touch.location(in: container)]
         trailView?.extendSwipeTrail(with: swipePath)
@@ -481,7 +487,25 @@ final class KeyButton: UIView {
         finishTouch(deliverTap: false)
     }
 
+    private var maxTravel: CGFloat = 0
+    private var sawSecondFinger = false
+    private var retracted = false
+
+    /// Records any touch that travelled half a key or ended as more than a
+    /// tap, for diagnosing mis-swipes (see `SharedStore.gestureLog`).
+    private func logGesture() {
+        guard SharedStore.swipeEnabled, key.action != .space else { return }
+        let outcome = isSwiping ? "swipe" : isMovingCursor ? "cursor" : flickText != nil ? "flick"
+            : didFireLongPress ? "hold" : "tap"
+        let keys = maxTravel / max(min(bounds.width, bounds.height), 1)
+        guard outcome != "tap" || keys >= 0.5 else { return }
+        SharedStore.logGesture(String(format: "%@ key=%@ travel=%.2fkw %@%@%@",
+            ISO8601DateFormatter().string(from: Date()), String(describing: key.action), keys, outcome,
+            retracted ? " retracted" : "", sawSecondFinger ? " 2fingers" : ""))
+    }
+
     private func finishTouch(deliverTap: Bool) {
+        logGesture()
         isTracking = false
         cancelTimers()
         hidePreview()

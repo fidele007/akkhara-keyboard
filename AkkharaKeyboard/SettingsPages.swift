@@ -79,6 +79,15 @@ struct SuggestionsSettingsView: View {
             } footer: {
                 Text("“Roman → Khmer suggestions” and the Latin keyboard languages control what appears when typing with Latin letters. With Auto-Correction on, space converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. “Repeat sign ៗ” turns ក្រុម typed twice into ក្រុមៗ when you press space or punctuation; with Auto-Correction off it only offers ក្រុមៗ. “Swipe typing” works on both the Khmer and Latin layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens.")
             }
+            Section {
+                NavigationLink("View swipe log") { SwipeLogView() }
+                Button("Copy swipe log") {
+                    UIPasteboard.general.string = SharedStore.gestureLog.joined(separator: "\n")
+                }
+                Button("Clear swipe log", role: .destructive) { SharedStore.gestureLog = [] }
+            } footer: {
+                Text("While Swipe typing is on, the keyboard keeps the last 200 touches that moved half a key or more, with the key and distance, to help diagnose mis-swipes.")
+            }
         }
         .navigationTitle("Suggestions")
     }
@@ -474,5 +483,27 @@ struct TipDemo: View {
         .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 11))
         .scaleEffect(down ? 0.95 : 1)
         .overlay { Circle().fill(Color.primary.opacity(0.3)).frame(width: 26, height: 26).opacity(down ? 1 : 0) }
+    }
+}
+
+/// The extension's recent touch log, newest first.
+struct SwipeLogView: View {
+    @State private var lines = SharedStore.gestureLog.reversed() as [String]
+
+    var body: some View {
+        List {
+            if lines.isEmpty {
+                Text("Nothing logged yet. Turn on Swipe typing and type for a while.")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                Text(line).font(.caption.monospaced())
+            }
+        }
+        .navigationTitle("Swipe log")
+        .refreshable { lines = SharedStore.gestureLog.reversed() }
+        .toolbar {
+            Button("Clear") { SharedStore.gestureLog = []; lines = [] }
+        }
     }
 }

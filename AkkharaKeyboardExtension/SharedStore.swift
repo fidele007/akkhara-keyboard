@@ -136,6 +136,19 @@ enum SharedStore {
     }
     private static let swipeKey = "key_swipe_mode"
 
+    /// Rolling log of gestures that moved or became something other than a
+    /// plain tap, so mis-swipes can be diagnosed from a real device. Written
+    /// by the extension, copied out from Settings. Holds the key label.
+    static var gestureLog: [String] {
+        get { defaults?.synchronize(); return defaults?.stringArray(forKey: gestureLogKey) ?? [] }
+        set { defaults?.set(newValue, forKey: gestureLogKey); defaults?.synchronize() }
+    }
+    private static let gestureLogKey = "key_gesture_log"
+
+    static func logGesture(_ line: String) {
+        gestureLog = Array((gestureLog + [line]).suffix(200))
+    }
+
     /// Learn from typing: Khmer words the user types or picks rank higher in
     /// suggestions next time, and picking a Khmer suggestion for a roman
     /// spelling the dictionary doesn't know saves it as a custom mapping
