@@ -223,8 +223,13 @@ final class SuggestionProvider {
             // (an apostrophe or accent twin counts as none: doesnt is
             // doesn't, not French dont), the sentence's language on a tie.
             let picks = languages.compactMap { language in
+                // The neural model's fit, mixed with how the user writes.
+                let personal = corrector.latinPersonal[language], previous = prevTwo.lowercased()
                 let fit = left.flatMap { left in
-                    usesNeuralModel(for: language) ? { NeuralLM.bundled?.probabilities(of: $0, after: left) ?? [:] } : nil
+                    usesNeuralModel(for: language) ? { words in
+                        let model = NeuralLM.bundled?.probabilities(of: words, after: left) ?? [:]
+                        return personal?.adapted(model, prevTwo: previous) ?? model
+                    } : nil
                 }
                 return corrector.latinCorrections(word: word, language: language, prevOne: prevOne, prevTwo: prevTwo,
                                                   isStartSentence: false, taps: taps, fit: fit).first

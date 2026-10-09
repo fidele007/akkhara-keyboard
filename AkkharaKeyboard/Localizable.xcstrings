@@ -1079,12 +1079,12 @@
         }
       }
     },
-    "“Learn from my typing” ranks the Khmer words you use higher in suggestions, remembers the words you keep over an auto-correction so they aren't corrected again, and saves the roman spellings you pick for Khmer words to your custom dictionary. What it learns stays on this device. “Forget learned words” keeps saved spellings; delete those in the custom dictionary." : {
+    "“Learn from my typing” ranks the words you use, in Khmer, English and French, higher in suggestions and corrections. It remembers the words you keep over an auto-correction so they aren't corrected again, and the word you pick for a misspelling so it's corrected that way next time. It saves the roman spellings you pick for Khmer words to your custom dictionary. What it learns stays on this device. “Forget learned words” keeps saved spellings; delete those in the custom dictionary." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«រៀនពីការវាយរបស់ខ្ញុំ» ដាក់ពាក្យខ្មែរដែលអ្នកប្រើញឹកញាប់ឲ្យនៅខាងមុខក្នុងការណែនាំ ចងចាំពាក្យដែលអ្នករក្សាទុកជំនួសការកែស្វ័យប្រវត្តិ ដើម្បីកុំឲ្យកែវាទៀត ហើយរក្សាទុកអក្ខរាវិរុទ្ធឡាតាំងដែលអ្នកជ្រើសរើសសម្រាប់ពាក្យខ្មែរ ទៅក្នុងវចនានុក្រមផ្ទាល់ខ្លួនរបស់អ្នក។ អ្វីដែលវារៀននៅតែលើឧបករណ៍នេះ។ «លុបពាក្យដែលបានរៀន» មិនលុបអក្ខរាវិរុទ្ធដែលបានរក្សាទុកទេ សូមលុបវានៅក្នុងវចនានុក្រមផ្ទាល់ខ្លួន។"
+            "value" : "«រៀនពីការវាយរបស់ខ្ញុំ» ដាក់ពាក្យដែលអ្នកប្រើញឹកញាប់ ជាភាសាខ្មែរ អង់គ្លេស និងបារាំង ឲ្យនៅខាងមុខក្នុងការណែនាំ និងការកែ។ វាចងចាំពាក្យដែលអ្នករក្សាទុកជំនួសការកែស្វ័យប្រវត្តិ ដើម្បីកុំឲ្យកែវាទៀត និងពាក្យដែលអ្នកជ្រើសរើសសម្រាប់ពាក្យសរសេរខុស ដើម្បីកែវាដូច្នោះនៅលើកក្រោយ។ វារក្សាទុកអក្ខរាវិរុទ្ធឡាតាំងដែលអ្នកជ្រើសរើសសម្រាប់ពាក្យខ្មែរ ទៅក្នុងវចនានុក្រមផ្ទាល់ខ្លួនរបស់អ្នក។ អ្វីដែលវារៀននៅតែលើឧបករណ៍នេះ។ «លុបពាក្យដែលបានរៀន» មិនលុបអក្ខរាវិរុទ្ធដែលបានរក្សាទុកទេ សូមលុបវានៅក្នុងវចនានុក្រមផ្ទាល់ខ្លួន។"
           }
         }
       }

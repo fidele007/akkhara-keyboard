@@ -29,6 +29,15 @@ final class AkkharaDictionary {
     /// The user's learned Khmer counts, blended into every Khmer query. Set
     /// once, before the first query.
     var personal: PersonalNgrams?
+    /// The user's learned counts per Latin language (by `lang`), blended
+    /// into that language's queries like `personal` into Khmer's. Set
+    /// once, before the first query.
+    var latinPersonal: [Int32: PersonalNgrams] = [:]
+
+    /// The learned counts for `lang`, if the user has any.
+    func personal(for lang: Int32) -> PersonalNgrams? {
+        lang == Self.langKhmer ? personal : latinPersonal[lang]
+    }
 
     /// Opens the bundled database, or the one at `path` (tests pass the
     /// source tree's copy).
@@ -98,11 +107,12 @@ final class AkkharaDictionary {
                 guard let keyword = column(stmt, 0) else { return }
                 rows.append((String(keyword.dropFirst(contextPrefix.count)), Int(sqlite3_column_int(stmt, 1))))
             }
+            // The user's learned counts, from the stores of the languages asked for.
             var learned: [(word: String, count: Int)] = []
-            // The user's learned counts are Khmer: blend them into Khmer only.
-            if langs?.contains(Self.langKhmer) ?? true, let personal {
-                learned = context.isEmpty ? personal.completions(prefix: prefix)
-                    : personal.continuations(of: context).filter { $0.word.hasPrefix(prefix) }
+            for lang in langs ?? [Self.langKhmer] + latinPersonal.keys.sorted() {
+                guard let store = personal(for: lang) else { continue }
+                learned += context.isEmpty ? store.completions(prefix: prefix)
+                    : store.continuations(of: context).filter { $0.word.hasPrefix(prefix) }
             }
             for word in Self.blend(rows, learned: learned, limit: limit * 3)
             where results.count < limit && !word.isEmpty && word != "<s>" && word != prefix
@@ -240,17 +250,20 @@ final class AkkharaDictionary {
     }
 
     /// What one learned use adds to a raw count, per n-gram order: about ten
-    /// average Khmer entries of that order (averages 269 / 155 / 89).
+    /// average entries of that order. Khmer averages 261 / 150 / 81, the
+    /// Latin languages about 178 / 95 / 38.
     /// ponytail: fixed weights; derive them from context totals if learned
     /// words rank too high or too low in corrections.
     static let learnedWeight = [1: 2500, 2: 1500, 3: 1000]
+    static let latinLearnedWeight = [1: 1800, 2: 900, 3: 350]
 
     /// Adds the user's counts for `keys` (of order `gram`, or any) to `out`.
     private func addLearned(to out: inout [String: Int], keys: [String], gram: Int?, lang: Int32) {
-        guard lang == Self.langKhmer, let personal else { return }
-        for (key, count) in personal.counts(for: keys) {
+        guard let store = personal(for: lang) else { return }
+        let weights = lang == Self.langKhmer ? Self.learnedWeight : Self.latinLearnedWeight
+        for (key, count) in store.counts(for: keys) {
             let order = key.split(separator: " ").count
-            guard gram == nil || gram == order, let weight = Self.learnedWeight[order] else { continue }
+            guard gram == nil || gram == order, let weight = weights[order] else { continue }
             out[key, default: 0] += count * weight
         }
     }

@@ -80,6 +80,32 @@ final class PersonalNgrams {
         return out
     }
 
+    /// The share of a word's probability the user's own counts supply when
+    /// mixed into a model's (`adapted`), as a cache language model does.
+    /// ponytail: fixed; measure it on one writer's held-out text if learned
+    /// habits are too weak or too strong against the neural model.
+    static let adaptationWeight = 0.15
+
+    /// `probabilities` (P(word | sentence) from a model) mixed with the
+    /// user's own P(word | `prevTwo`), by `adaptationWeight`: their pair's
+    /// share of the pairs after `prevTwo`, else their word's share of all
+    /// their words, discounted by 0.4. Unchanged while nothing is learned.
+    func adapted(_ probabilities: [String: Double], prevTwo: String) -> [String: Double] {
+        lock.lock(); defer { lock.unlock() }
+        let total = counts.filter { !$0.key.contains(" ") }.values.reduce(0, +)
+        guard total > 0 else { return probabilities }
+        // Pairs after `prevTwo`, whose count alone may never have been learned.
+        let pairPrefix = prevTwo + " "
+        let context = counts.reduce(0) { sum, entry in
+            entry.key.hasPrefix(pairPrefix) && !entry.key.dropFirst(pairPrefix.count).contains(" ") ? sum + entry.value : sum
+        }
+        return Dictionary(uniqueKeysWithValues: probabilities.map { word, p in
+            let pair = context > 0 ? counts["\(prevTwo) \(word)"] : nil
+            let mine = pair.map { Double($0) / Double(context) } ?? 0.4 * Double(counts[word] ?? 0) / Double(total)
+            return (word, (1 - Self.adaptationWeight) * p + Self.adaptationWeight * mine)
+        })
+    }
+
     /// Learned words (unigrams) starting with `prefix`, other than `prefix`
     /// itself.
     /// ponytail: linear scan of up to `maxEntries` keys per keystroke; keep a

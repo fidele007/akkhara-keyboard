@@ -32,6 +32,20 @@ final class AutocorrectionUITests: XCTestCase {
         for _ in 0..<4 where !app.textViews["tryOut"].isHittable { app.swipeDown() }
     }
 
+    /// Settings › Learning & dictionary › Forget learned words, so a test
+    /// starts from nothing learned (the keyboard applies it as it appears).
+    private func forgetLearnedWords() {
+        let row = app.buttons["Learning & dictionary"]
+        for _ in 0..<4 where !row.exists { app.swipeUp() }
+        row.tap()
+        let forget = app.buttons["Forget learned words"]
+        for _ in 0..<4 where !forget.isHittable { app.swipeUp() }
+        forget.tap()
+        app.buttons["Forget"].firstMatch.tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        for _ in 0..<4 where !app.textViews["tryOut"].isHittable { app.swipeDown() }
+    }
+
     /// Open the try-out box on the Akkhara keyboard's Latin layout: the
     /// globe key until it's Akkhara's (only it has a Next Layout key), then
     /// Next Layout until it shows q.
@@ -126,6 +140,20 @@ final class AutocorrectionUITests: XCTestCase {
         ("This is thr", "This is the"),
         ("Thisis", "This is"),
     ]
+
+    /// A name the dictionary lacks, kept by tapping it as typed in the bar,
+    /// is learned: a typo of it is then corrected to it.
+    func testAKeptWordIsLearnedAndTyposOfItAreCorrectedToIt() {
+        forgetLearnedWords()
+        openKeyboard()
+        clear()
+        type("I love sokha")
+        let typed = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sokha'")).firstMatch
+        XCTAssertTrue(typed.waitForExistence(timeout: 3), "bar: \(barLabels())")
+        typed.tap()
+        XCTAssertEqual(text.trimmingCharacters(in: .whitespaces), "I love sokha")
+        assertTyping([("I love sokhs", "I love sokha")])
+    }
 
     func testMisspellingsAreCorrectedWithWordStatistics() {
         chooseContextModel("Word statistics")

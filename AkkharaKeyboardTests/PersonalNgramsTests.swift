@@ -85,6 +85,52 @@ final class PersonalNgramsTests: XCTestCase {
                      "English lookups are untouched")
     }
 
+    /// English learns like Khmer, in its own store: learned pairs lead the
+    /// predictions and completions, a learned word becomes a correction
+    /// candidate the dictionary lacks, and other languages are untouched.
+    func testLatinLearningAdaptsEnglishOnly() throws {
+        let path = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path
+        let dictionary = try XCTUnwrap(AkkharaDictionary(path: path))
+        let english = AkkharaDictionary.langEnglish, french = AkkharaDictionary.langFrench
+        XCTAssertNotEqual(dictionary.nextWords(prevOne: "<s>", prevTwo: "akkhara", langs: [english], limit: 3).first,
+                          "keyboard")
+
+        let store = PersonalNgrams()
+        dictionary.latinPersonal = [english: store]
+        for _ in 0..<2 {
+            store.learn("akkhara", prevOne: "<s>", prevTwo: "<s>")
+            store.learn("keyboard", prevOne: "<s>", prevTwo: "akkhara")
+            store.learn("sokha", prevOne: "i", prevTwo: "love")
+        }
+        XCTAssertEqual(dictionary.nextWords(prevOne: "<s>", prevTwo: "akkhara", langs: [english], limit: 3).first,
+                       "keyboard")
+        XCTAssertEqual(dictionary.completions(prefix: "akk", lang: english, limit: 3).first, "akkhara")
+        XCTAssertEqual(dictionary.counts(for: ["sokha"], gram: 1, lang: english)["sokha"],
+                       2 * AkkharaDictionary.latinLearnedWeight[1]!)
+        XCTAssertNil(dictionary.counts(for: ["sokha"], gram: 1, lang: french)["sokha"], "French is untouched")
+
+        let tree = BKTree()
+        dictionary.forEachUnigram(lang: english) { word, _, _ in tree.add(word, other: "") }
+        let fixes = LatinRanker.corrections(dictionary: dictionary, tree: tree, misspelling: "sokhs", lang: english,
+                                            tolerance: 2, maxTypos: 2, margin: LatinRanker.autocorrectMargin,
+                                            prevOne: "i", prevTwo: "love", isStartSentence: false, specialCases: [:])
+        XCTAssertEqual(fixes.first, "sokha")
+    }
+
+    /// The user's own counts take a share of a model's probabilities: a
+    /// word they write after this one gains, the rest lose a little.
+    func testAdaptedMixesTheUsersHabitsIn() {
+        let store = PersonalNgrams()
+        XCTAssertEqual(store.adapted(["test": 0.2, "try": 0.8], prevTwo: "i"), ["test": 0.2, "try": 0.8],
+                       "nothing learned: unchanged")
+        for _ in 0..<4 { store.learn("test", prevOne: "should", prevTwo: "i") }
+        let mixed = store.adapted(["test": 0.2, "try": 0.8], prevTwo: "i")
+        let w = PersonalNgrams.adaptationWeight
+        XCTAssertEqual(mixed["test"]!, (1 - w) * 0.2 + w * 1, accuracy: 1e-9)
+        XCTAssertEqual(mixed["try"]!, (1 - w) * 0.8, accuracy: 1e-9)
+    }
+
     func testExactRomanSpellingLookup() throws {
         let path = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path

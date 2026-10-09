@@ -318,6 +318,16 @@ enum LatinRanker {
         let swaps = CorrectionRanker.adjacentSwaps(of: misspelling)
         var found = Set(tree.search(Array(misspelling.unicodeScalars), tolerance: tolerance)
             .map { $0.word.lowercased() }).union(swaps)
+        // Words the user taught by using them, which the tree doesn't hold.
+        // ponytail: a scan of every learned word per lookup (at most
+        // PersonalNgrams.maxEntries); index them if it shows in a profile.
+        if let learned = dictionary.personal(for: lang)?.wordCounts().keys {
+            let typed = Array(misspelling.lowercased().unicodeScalars)
+            found.formUnion(learned.filter {
+                abs($0.unicodeScalars.count - typed.count) <= tolerance
+                    && Levenshtein.distance(typed, Array($0.unicodeScalars)) <= tolerance
+            })
+        }
         // Words the typed text starts, which the tree misses past its tolerance.
         if misspelling.unicodeScalars.count >= minCompletionLength {
             found.formUnion(dictionary.completions(prefix: misspelling, prevOne: one, prevTwo: two,

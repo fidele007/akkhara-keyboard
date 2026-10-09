@@ -837,6 +837,28 @@ class KeyboardViewController: UIInputViewController {
         }
     }
 
+    /// Learn the Latin word a space, return or punctuation mark just ended,
+    /// as it reads after any auto-correction, in its sentence's context.
+    private func learnFinishedLatinWord() {
+        guard learnsFromTyping, textDocumentProxy.isSecureTextEntry != true else { return }
+        var text = textDocumentProxy.documentContextBeforeInput ?? ""
+        while let last = text.last, Self.isBoundary(last) { text.removeLast() }
+        let word = Self.trailingWord(in: text)
+        guard word.count > 1 || word.lowercased() == "a" || word.lowercased() == "i",
+              word.allSatisfy({ $0.isLetter || $0 == "'" }), !Self.containsKhmer(word) else { return }
+        learnLatin([word], after: text.dropLast(word.count))
+    }
+
+    /// Learn the Latin `words`, in order, after the text `head` of their sentence.
+    private func learnLatin(_ words: [String], after head: Substring) {
+        var (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: String(head)))
+        if two.isEmpty { (one, two) = ("<s>", "<s>") } else if one.isEmpty { one = "<s>" }
+        for word in words {
+            AkkharaCorrector.shared.learnLatinWord(word, prevOne: one, prevTwo: two)
+            (one, two) = (two, word)
+        }
+    }
+
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
         super.viewWillTransition(to: size, with: coordinator)
         coordinator.animate(alongsideTransition: { _ in
@@ -1035,9 +1057,13 @@ extension KeyboardViewController: KeyButtonDelegate {
         case .character(let text): finishesRun = text.allSatisfy(Self.isBoundary)
         default: finishesRun = false
         }
-        let endsInKhmer = (proxy.documentContextBeforeInput ?? "").last
-            .map { !Self.isBoundary($0) && Self.containsKhmer(String($0)) } ?? false
-        defer { if finishesRun && endsInKhmer { learnFinishedRun() } }
+        let last = (proxy.documentContextBeforeInput ?? "").last
+        let endsInKhmer = last.map { !Self.isBoundary($0) && Self.containsKhmer(String($0)) } ?? false
+        let endsInLatin = last.map { $0.isLetter && !Self.containsKhmer(String($0)) } ?? false
+        defer {
+            if finishesRun && endsInKhmer { learnFinishedRun() }
+            if finishesRun && endsInLatin { learnFinishedLatinWord() }
+        }
 
         // Note: iOS does not reliably call textDidChange for edits the keyboard
         // itself makes via the proxy, so every mutating case below refreshes
@@ -1520,6 +1546,12 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // that follow — exactly, rather than re-segmenting the joined run.
         let context = pickContext()
         if isKhmerPick { learnPick(suggestion, after: context) }
+        // A Latin word picked from the bar is a finished word too ("this is": two).
+        if !isKhmerPick, learnsFromTyping, proxy.isSecureTextEntry != true, EmojiCatalog.byText[suggestion] == nil,
+           suggestion.allSatisfy({ $0.isLetter || $0 == "'" || $0 == " " }) {
+            let before = proxy.documentContextBeforeInput ?? ""
+            learnLatin(suggestion.split(separator: " ").map(String.init), after: before.dropLast(word?.count ?? 0))
+        }
         if let word {
             // Replace the composing word (scalar-accurate for Khmer clusters).
             replaceBeforeCursor(scalarCount: word.unicodeScalars.count, with: insertion)

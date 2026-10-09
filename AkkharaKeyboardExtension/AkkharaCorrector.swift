@@ -29,6 +29,14 @@ final class AkkharaCorrector {
     /// Kept in the extension's own container: without Full Access the
     /// keyboard can't count on writing to the App Group.
     let personal: PersonalNgrams
+    /// The user's learned counts per Latin language, saved beside Khmer's.
+    let latinPersonal: [LatinLanguage: PersonalNgrams]
+    /// Words no dictionary knows, seen once this session: learned from
+    /// their second use, so a one-off slip the keyboard couldn't correct
+    /// isn't accepted as a word from then on. Main thread only.
+    /// ponytail: in memory, so a word used once per session is never
+    /// learned; persist it if that turns out to matter.
+    private var seenOnce: Set<String> = []
     private var unsavedLearns = 0
     /// Words the user kept over an auto-correction, by lowercased form.
     /// Guarded by `keptLock`: kept on the main thread, read from the
@@ -114,9 +122,11 @@ final class AkkharaCorrector {
 
     private init() {
         personal = Self.loadPersonal()
+        latinPersonal = Dictionary(uniqueKeysWithValues: LatinLanguage.allCases.map { ($0, Self.loadPersonal($0)) })
         keptWords = Self.loadKept()
         learnedCorrections = Self.loadCorrections()
         dictionary?.personal = personal
+        dictionary?.latinPersonal = Dictionary(uniqueKeysWithValues: latinPersonal.map { ($0.key.dbLang, $0.value) })
         // Latin first: auto-correction needs only it.
         buildLatinTreesInBackground()
         buildTreesInBackground()
@@ -167,8 +177,13 @@ final class AkkharaCorrector {
             .appendingPathComponent("learned-words.json")
     }
 
-    private static func loadPersonal() -> PersonalNgrams {
-        guard let url = personalURL, let data = try? Data(contentsOf: url),
+    /// Where `language`'s learned counts are saved (Khmer's: `personalURL`).
+    private static func personalURL(_ language: LatinLanguage) -> URL? {
+        personalURL?.deletingLastPathComponent().appendingPathComponent("learned-words-\(language.rawValue).json")
+    }
+
+    private static func loadPersonal(_ language: LatinLanguage? = nil) -> PersonalNgrams {
+        guard let url = language.map(personalURL) ?? personalURL, let data = try? Data(contentsOf: url),
               let store = PersonalNgrams(data: data) else { return PersonalNgrams() }
         return store
     }
@@ -186,20 +201,47 @@ final class AkkharaCorrector {
     /// Write learned counts to disk if anything changed, and mirror the words
     /// into the App Group for the container app's list. Main thread only.
     func savePersonal() {
-        guard unsavedLearns > 0, let url = Self.personalURL, let data = personal.data() else { return }
+        guard unsavedLearns > 0 else { return }
         unsavedLearns = 0
         mirrorLearnedWords()
+        let files = [(Self.personalURL, personal.data())]
+            + latinPersonal.map { (Self.personalURL($0.key), $0.value.data()) }
         saveQueue.async {
-            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
-                                                     withIntermediateDirectories: true)
-            try? data.write(to: url, options: .atomic)
+            for case let (url?, data?) in files {
+                try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                                         withIntermediateDirectories: true)
+                try? data.write(to: url, options: .atomic)
+            }
         }
+    }
+
+    /// Count one use of the Latin `word`, which a space or punctuation mark
+    /// just finished (after any correction), after `prevOne prevTwo`, in
+    /// the enabled language whose dictionary knows it best, else the
+    /// sentence's. A word no dictionary knows is learned from its second
+    /// use (`seenOnce`). Off when the user disabled learning. Main thread only.
+    func learnLatinWord(_ word: String, prevOne: String, prevTwo: String) {
+        guard SharedStore.wordLearningEnabled else { return }
+        let lower = word.lowercased(), one = prevOne.lowercased(), two = prevTwo.lowercased()
+        let enabled = SharedStore.latinLanguages
+        guard !enabled.isEmpty else { return }
+        let known = enabled.map { ($0, count(of: lower, in: $0)) }.max { $0.1 < $1.1 }
+        if known?.1 == 0, !isKept(word), seenOnce.insert(lower).inserted { return }
+        guard let language = known.flatMap({ $0.1 > 0 ? $0.0 : nil })
+                ?? contextLanguage(prevOne: one, prevTwo: two, enabled: enabled) ?? enabled.first,
+              let store = latinPersonal[language] else { return }
+        store.learn(lower, prevOne: one, prevTwo: two)
+        unsavedLearns += 1
+        if unsavedLearns >= 10 { savePersonal() }
     }
 
     /// Publish the learned words (and the kept ones, which the app lists
     /// alongside them) so the container app can show and remove them.
     private func mirrorLearnedWords() {
         var words = personal.wordCounts()
+        for store in latinPersonal.values {
+            words.merge(store.wordCounts()) { $0 + $1 }
+        }
         keptLock.lock()
         for word in keptWords.values where words[word] == nil { words[word] = 0 }
         keptLock.unlock()
@@ -215,6 +257,8 @@ final class AkkharaCorrector {
         if UserDefaults.standard.integer(forKey: appliedKey) != requested {
             UserDefaults.standard.set(requested, forKey: appliedKey)
             personal.removeAll()
+            latinPersonal.values.forEach { $0.removeAll() }
+            seenOnce = []
             unsavedLearns = 1
             keptLock.lock()
             let forgotten = Array(keptWords.values)
@@ -229,6 +273,7 @@ final class AkkharaCorrector {
         if !removals.isEmpty {
             SharedStore.learnedWordRemovals = []
             personal.remove(Set(removals))
+            latinPersonal.values.forEach { $0.remove(Set(removals.map { $0.lowercased() })) }
             unsavedLearns = 1
             removals.forEach(UITextChecker.unlearnWord)
             keptLock.lock()

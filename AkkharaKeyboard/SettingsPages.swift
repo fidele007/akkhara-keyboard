@@ -207,7 +207,7 @@ struct LearningSettingsView: View {
                         Text("The keyboard clears them the next time it opens.")
                     }
             } footer: {
-                Text("“Learn from my typing” ranks the Khmer words you use higher in suggestions, remembers the words you keep over an auto-correction so they aren't corrected again, and saves the roman spellings you pick for Khmer words to your custom dictionary. What it learns stays on this device. “Forget learned words” keeps saved spellings; delete those in the custom dictionary.")
+                Text("“Learn from my typing” ranks the words you use, in Khmer, English and French, higher in suggestions and corrections. It remembers the words you keep over an auto-correction so they aren't corrected again, and the word you pick for a misspelling so it's corrected that way next time. It saves the roman spellings you pick for Khmer words to your custom dictionary. What it learns stays on this device. “Forget learned words” keeps saved spellings; delete those in the custom dictionary.")
             }
 
             Section {
