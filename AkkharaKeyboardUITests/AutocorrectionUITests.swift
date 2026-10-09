@@ -10,24 +10,41 @@ final class AutocorrectionUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        // English labels, whatever the simulator's language.
+        // Force English in the app so the Settings screens and the keyboard under test
+        // use the same English labels the UI assertions expect.
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
+        sleep(2)
+    }
+
+    private func button(named candidates: [String], timeout: TimeInterval = 5) -> XCUIElement {
+        for candidate in candidates {
+            let button = app.buttons[candidate]
+            if button.waitForExistence(timeout: timeout) {
+                return button
+            }
+        }
+
+        let labels = allButtonLabels()
+        XCTFail("No matching button found. Tried: \(candidates). Actual labels: \(labels)")
+        return app.buttons.element(boundBy: 0)
     }
 
     /// Choose the real-word context model in Settings › Typing.
     private func chooseContextModel(_ name: String) {
-        let typing = app.buttons["Typing"]
+        let typing = button(named: ["Typing"])
         // The list builds rows as they scroll into view.
         for _ in 0..<4 where !typing.exists { app.swipeUp() }
         XCTAssertTrue(typing.waitForExistence(timeout: 5), "no Typing row; buttons: \(allButtonLabels())")
         typing.tap()
         // Its label carries the current choice ("Context model, Word statistics").
-        let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Context model'")).firstMatch
+        let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Context model' OR label CONTAINS 'Context model' OR label CONTAINS 'Context' ")).firstMatch
         for _ in 0..<4 where !picker.exists { app.swipeUp() }
         XCTAssertTrue(picker.waitForExistence(timeout: 5), "no Context model picker; buttons: \(allButtonLabels())")
         picker.tap()
-        app.buttons[name].tap()
+        let model = app.buttons[name]
+        XCTAssertTrue(model.waitForExistence(timeout: 5), "no model \(name); buttons: \(allButtonLabels())")
+        model.tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         for _ in 0..<4 where !app.textViews["tryOut"].isHittable { app.swipeDown() }
     }
@@ -35,11 +52,12 @@ final class AutocorrectionUITests: XCTestCase {
     /// Settings › Learning & dictionary › Forget learned words, so a test
     /// starts from nothing learned (the keyboard applies it as it appears).
     private func forgetLearnedWords() {
-        let row = app.buttons["Learning & dictionary"]
+        let row = button(named: ["Learning & dictionary", "Learning and dictionary"])
         for _ in 0..<4 where !row.exists { app.swipeUp() }
         row.tap()
-        let forget = app.buttons["Forget learned words"]
+        let forget = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Forget learned words' OR label CONTAINS 'Forget' ")).firstMatch
         for _ in 0..<4 where !forget.isHittable { app.swipeUp() }
+        XCTAssertTrue(forget.waitForExistence(timeout: 5), "no Forget learned words row; buttons: \(allButtonLabels())")
         forget.tap()
         app.buttons["Forget"].firstMatch.tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -148,7 +166,7 @@ final class AutocorrectionUITests: XCTestCase {
         openKeyboard()
         clear()
         type("I love sokha")
-        let typed = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sokha'")).firstMatch
+        let typed = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sokha' OR label CONTAINS[c] 'sokha' ")).firstMatch
         XCTAssertTrue(typed.waitForExistence(timeout: 3), "bar: \(barLabels())")
         typed.tap()
         XCTAssertEqual(text.trimmingCharacters(in: .whitespaces), "I love sokha")
