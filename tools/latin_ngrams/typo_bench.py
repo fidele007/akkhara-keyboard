@@ -41,7 +41,7 @@ KEYS = {k: sorted(c for c in v if c.isascii()) for k, v in ev.NEIGHBOURS.items()
 # Typo caps: the fewest letters a word needs before two typos are allowed.
 RULES = {"2 typos from 3 letters (current)": 3, "2 typos from 4 letters": 4, "2 typos from 5 letters": 5}
 # Confidence margins: the top candidate must score this many times the next.
-MARGINS = [3, 1, 2, 5]  # current (LatinRanker.autocorrectMargin) first
+MARGINS = [1, 2, 3, 5]  # current (LatinRanker.autocorrectMargin) first
 # Three typos: the fewest letters a word needs before three are allowed
 # (None: never, the keyboard's current rule), measured on long words only.
 THREE_TYPOS = [None, 8, 9, 10, 12]

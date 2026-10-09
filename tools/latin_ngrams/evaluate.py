@@ -147,7 +147,7 @@ def probability(model, word, one, two):
 
 
 # LatinRanker.autocorrectMargin.
-MARGIN = 3.0
+MARGIN = 1.0
 
 
 def max_typos_for(typed):

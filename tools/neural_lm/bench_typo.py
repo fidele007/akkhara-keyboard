@@ -19,7 +19,7 @@ coreml_bench.py) instead of the PyTorch weights: no training needed, macOS only.
 typo cap (LatinRanker.autocorrectMaxTypos), scored weightPerTypo^typos x
 weightPerLengthChange^length change x P(word), where P is the n-gram
 estimate, or the LSTM's for the words it knows (SuggestionProvider with the
-neural model chosen); fixed / wrong at the keyboard's 3x margin.
+neural model chosen); fixed / wrong at the keyboard's margin (evaluate.MARGIN).
 """
 import sys, os, math, random, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -67,7 +67,7 @@ def run(scorer, cases):
         out.append((gap, cands[order[0]], orig))
     return out
 
-def run_full(cases, neural, same_length=None):
+def run_full(cases, neural, same_length=None, margin=None):
     """(fixed, wrong) fractions, ranked as LatinRanker.corrections does."""
     import evaluate as ev
     ngram = StupidBackoff(shipped)
@@ -101,7 +101,7 @@ def run_full(cases, neural, same_length=None):
                 if same_length == "strict-sure":
                     t = ev.typo_distance(typed, scored[0][1])
                     scored = scored[:1] + [x for x in scored[1:] if ev.typo_distance(typed, x[1]) <= t]
-        if len(scored) > 1 and scored[0][0] < ev.MARGIN * scored[1][0]: continue
+        if len(scored) > 1 and scored[0][0] < (ev.MARGIN if margin is None else margin) * scored[1][0]: continue
         if scored[0][1] == orig: fixed += 1
         else: wrong += 1
     return fixed / len(cases), wrong / len(cases)
@@ -110,12 +110,13 @@ if __name__ == "__main__":
     cases = make_typo_cases()
     if args.get("full") == "1":
         import collections
+        import evaluate as ev
         nb.fake_quant(nb.model, 8)
-        print(len(cases), "typo cases, ranked as the keyboard does, 3x margin")
+        print(len(cases), f"typo cases, ranked as the keyboard does, {ev.MARGIN:g}x margin")
         for name, neural in [("shipped tables", False), ("LSTM 8-bit", True)]:
-            for rule in [None, "strict", "strict-sure"]:
-                fixed, wrong = run_full(cases, neural, rule)
-                label = name + ("" if rule is None else f", same length first ({rule})")
+            for rule, margin in [(None, None), ("strict", None), ("strict-sure", None)] + [("strict-sure", m) for m in (3, 2, 1.5)]:
+                fixed, wrong = run_full(cases, neural, rule, margin)
+                label = name + ("" if rule is None else f", same length first ({rule})") + ("" if margin is None else f", margin {margin}x")
                 print(f"{label:44s} fixed {fixed*100:5.1f}%  wrong {wrong*100:4.1f}%", flush=True)
         sys.exit()
     print(len(cases), "typo cases,", ahead, "words ahead")

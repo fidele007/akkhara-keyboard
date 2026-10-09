@@ -210,7 +210,7 @@ final class LatinRankerTests: XCTestCase {
                        LatinRanker.weightPerTypo, accuracy: 1e-9)
     }
 
-    func testTapsSettleTesyAsTest() throws {
+    func testTesyIsCorrectedToTestWithOrWithoutTaps() throws {
         let dictionary = try XCTUnwrap(Self.dictionary)
         func correct(_ taps: LatinRanker.Taps?) -> String? {
             LatinRanker.corrections(dictionary: dictionary, tree: Self.tree, misspelling: "tesy",
@@ -218,9 +218,10 @@ final class LatinRankerTests: XCTestCase {
                                     margin: LatinRanker.autocorrectMargin, prevOne: "should", prevTwo: "i",
                                     isStartSentence: false, specialCases: [:], taps: taps).first
         }
-        // Letters alone: test barely ahead of they, so left as typed.
-        XCTAssertEqual(correct(nil), "tesy")
-        // y hit near t: test.
+        // A word no language knows goes to its best candidate, even one only
+        // just ahead (test over they): the bar's first slot keeps it as typed.
+        XCTAssertEqual(correct(nil), "test")
+        XCTAssertEqual(correct(taps("tesy")), "test")
         XCTAssertEqual(correct(taps("tesy", [3: CGVector(dx: -0.4, dy: 0)])), "test")
     }
 

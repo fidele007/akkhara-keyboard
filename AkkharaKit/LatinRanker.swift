@@ -80,9 +80,14 @@ enum LatinRanker {
     }
 
     /// How many times the runner-up's score auto-correction's pick must
-    /// score, else the word is left for the bar (tools/latin_ngrams/typo_bench.py:
-    /// 3× halves wrong corrections for about a point of fixes in English).
-    static let autocorrectMargin = 3.0
+    /// score, else the word is left for the bar. 1: a word no enabled
+    /// language knows is always corrected to its best candidate, since the
+    /// bar's first slot types it as is and a pick there is learned
+    /// (AkkharaCorrector.keep). tools/neural_lm/bench_typo.py full=1
+    /// coreml=1: 96.0% fixed, 3.8% wrong with the neural model, from
+    /// 91.8% / 1.6% at 3×; 94.2% / 5.4% with the n-gram tables. The rivals
+    /// a same-length pick must beat are still limited (sameLengthFirst).
+    static let autocorrectMargin = 1.0
 
     /// The most typos auto-correction bridges: one for a two-letter word,
     /// whose neighbours two typos away run to hundreds (ot, fo), three for a
