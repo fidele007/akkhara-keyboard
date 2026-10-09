@@ -792,10 +792,21 @@ class KeyboardViewController: UIInputViewController {
     // MARK: - Learning
 
     /// Fields that turn autocorrection off (codes, usernames, URLs) teach
-    /// nothing.
+    /// nothing, and nor do ones that hold credentials, addresses or
+    /// searches whatever they allow: what's typed there isn't the user's
+    /// writing, and may be private.
     private var learnsFromTyping: Bool {
-        SharedStore.wordLearningEnabled && fieldAllowsCorrection
+        let proxy = textDocumentProxy
+        return SharedStore.wordLearningEnabled && fieldAllowsCorrection && proxy.isSecureTextEntry != true
+            && ![.emailAddress, .URL, .webSearch, .twitter].contains(proxy.keyboardType ?? .default)
+            && !Self.privateContentTypes.contains { $0 == proxy.textContentType }
     }
+
+    private static let privateContentTypes: [UITextContentType] = [
+        .username, .password, .newPassword, .oneTimeCode, .emailAddress, .URL,
+        .creditCardNumber, .telephoneNumber, .postalCode, .fullStreetAddress,
+        .streetAddressLine1, .streetAddressLine2, .addressCity, .addressState, .location,
+    ]
 
     /// The two words a pick from the bar follows (older first). A
     /// prediction follows the whole run; a completion replaces its end.
@@ -840,7 +851,7 @@ class KeyboardViewController: UIInputViewController {
     /// Learn the Latin word a space, return or punctuation mark just ended,
     /// as it reads after any auto-correction, in its sentence's context.
     private func learnFinishedLatinWord() {
-        guard learnsFromTyping, textDocumentProxy.isSecureTextEntry != true else { return }
+        guard learnsFromTyping else { return }
         var text = textDocumentProxy.documentContextBeforeInput ?? ""
         while let last = text.last, Self.isBoundary(last) { text.removeLast() }
         let word = Self.trailingWord(in: text)
@@ -1547,7 +1558,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         let context = pickContext()
         if isKhmerPick { learnPick(suggestion, after: context) }
         // A Latin word picked from the bar is a finished word too ("this is": two).
-        if !isKhmerPick, learnsFromTyping, proxy.isSecureTextEntry != true, EmojiCatalog.byText[suggestion] == nil,
+        if !isKhmerPick, learnsFromTyping, EmojiCatalog.byText[suggestion] == nil,
            suggestion.allSatisfy({ $0.isLetter || $0 == "'" || $0 == " " }) {
             let before = proxy.documentContextBeforeInput ?? ""
             learnLatin(suggestion.split(separator: " ").map(String.init), after: before.dropLast(word?.count ?? 0))
