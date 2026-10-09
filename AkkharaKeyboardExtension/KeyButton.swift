@@ -93,6 +93,10 @@ final class KeyButton: UIView {
     // MARK: - Setup
 
     private func setupView() {
+        // VoiceOver reads each key, and UI tests find it, by what it types.
+        isAccessibilityElement = true
+        accessibilityTraits = .keyboardKey
+        accessibilityLabel = Self.accessibilityName(of: key)
         // Continuous ("squircle") corners, sized in layoutSubviews.
         layer.cornerCurve = .continuous
         backgroundColor = restingBackground
@@ -182,6 +186,19 @@ final class KeyButton: UIView {
             }
             flickLabel.bounds = mainLabel.bounds
             flickLabel.center = mainLabel.center
+        }
+    }
+
+    /// What VoiceOver calls `key`: its label, or for an icon key what it does.
+    private static func accessibilityName(of key: Key) -> String {
+        switch key.action {
+        case .backspace: return SharedStore.localized("Delete")
+        case .shift, .unshift: return SharedStore.localized("Shift")
+        case .space: return SharedStore.localized("Space")
+        case .enter: return SharedStore.localized("Return")
+        case .emoji: return SharedStore.localized("Emoji")
+        case .modeChange: return SharedStore.localized("Next Layout")
+        default: return key.label.isEmpty ? (key.icon ?? "") : key.label
         }
     }
 
