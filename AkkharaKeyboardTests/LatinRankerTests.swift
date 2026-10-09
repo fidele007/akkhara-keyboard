@@ -224,6 +224,18 @@ final class LatinRankerTests: XCTestCase {
         XCTAssertEqual(correct(taps("tesy", [3: CGVector(dx: -0.4, dy: 0)])), "test")
     }
 
+    /// A word of the typed length goes first only when it's fewer typos
+    /// away than the top pick: tesy is test over try, but tst stays test,
+    /// not the same-length tat at as many typos.
+    func testSameLengthWordsFewerTyposAwayGoFirst() {
+        typealias C = LatinRanker.Candidate
+        let tesy = LatinRanker.sameLengthFirst([C(word: "try", score: 1e-6, typos: 2), C(word: "test", score: 8e-7, typos: 1)],
+                                               typedLength: 4)
+        XCTAssertEqual(tesy.map(\.word), ["test", "try"])
+        let tst = [C(word: "test", score: 1e-5, typos: 1), C(word: "tat", score: 1e-6, typos: 1)]
+        XCTAssertEqual(LatinRanker.sameLengthFirst(tst, typedLength: 3).map(\.word), ["test", "tat"])
+    }
+
     func testImplementIsOfferedForImplem() throws {
         let dictionary = try XCTUnwrap(Self.dictionary)
         let words = LatinRanker.corrections(dictionary: dictionary, tree: Self.tree, misspelling: "implem",

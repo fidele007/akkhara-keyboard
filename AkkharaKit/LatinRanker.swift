@@ -276,6 +276,23 @@ enum LatinRanker {
         return backoff * backoff * Double(count) / Double(total)
     }
 
+    /// `ranked` with the words of `typedLength` letters that are fewer
+    /// typos away than its top pick moved ahead of it, in order: a word
+    /// typed with a letter count most likely keeps it, so tesy is test
+    /// (1 typo), not try (2), however much likelier the sentence makes try.
+    /// Only fewer typos: at as many, a dropped letter (tst → test) would
+    /// lose to a same-length word (tat). With the margin over only the
+    /// rivals as near as it (corrections), tools/neural_lm/bench_typo.py
+    /// full=1 coreml=1 fixes 91.8% with 1.6% wrong, from 91.5% / 1.7%, and
+    /// the n-gram tables 89.5% / 1.9%, from 88.9% / 2.3%.
+    static func sameLengthFirst(_ ranked: [Candidate], typedLength: Int) -> [Candidate] {
+        guard let top = ranked.first, top.score < 1 else { return ranked }
+        let first = ranked.filter {
+            $0.word.unicodeScalars.count == typedLength && $0.typos < top.typos && $0.score > 0
+        }
+        return first + ranked.filter { candidate in !first.contains { $0.word == candidate.word } }
+    }
+
     /// Words of the Latin language `lang` near the lowercased `misspelling`
     /// (within the tree's `tolerance`, and at most `maxTypos` typos when
     /// given), best first, in the dictionary's capitalisation or capitalised
@@ -305,11 +322,17 @@ enum LatinRanker {
         let counts = dictionary.counts(for: keys(for: words, prevOne: one, prevTwo: two), lang: lang)
         words.removeAll { swaps.contains($0) && counts[$0] == nil }
         guard !words.isEmpty else { return [] }
-        let ranked = rank(misspelling, words: words, prevOne: one, prevTwo: two, counts: counts, taps: taps,
+        var ranked = rank(misspelling, words: words, prevOne: one, prevTwo: two, counts: counts, taps: taps,
                           fit: fit?(words) ?? [:])
             .filter { candidate in maxTypos.map { candidate.typos <= $0 } ?? true }
+        let promoted = sameLengthFirst(ranked, typedLength: misspelling.unicodeScalars.count)
+        // A word moved ahead must beat only the rivals no more typos away
+        // than itself (test over rest, not over try).
+        let rivals = promoted.first?.word == ranked.first?.word ? Array(promoted.dropFirst())
+            : promoted.dropFirst().filter { $0.typos <= promoted[0].typos }
+        ranked = promoted
         // Variants and the typed word itself score over 1: always sure.
-        if let margin, ranked.count > 1, ranked[0].score < 1, ranked[0].score < margin * ranked[1].score {
+        if let margin, let runnerUp = rivals.first, ranked[0].score < 1, ranked[0].score < margin * runnerUp.score {
             return [misspelling]
         }
         var seen = Set<String>()

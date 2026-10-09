@@ -115,6 +115,9 @@ final class NeuralLMTests: XCTestCase {
         XCTAssertEqual(correct("thr", after: "i went to"), "the")
         XCTAssertEqual(correct("becuase", after: "i stayed home"), "because")
         XCTAssertEqual(correct("wnat", after: "do you"), "want")
+        // The model makes try likelier, but test keeps the typed length
+        // and is a typo nearer (LatinRanker.sameLengthFirst).
+        XCTAssertEqual(correct("tesy", after: "how should i"), "test")
     }
 
     private func loadModel() throws -> NeuralLM {
