@@ -1,0 +1,141 @@
+import XCTest
+
+/// Types on the real keyboard extension in the simulator, key by key, and
+/// checks what space turns each word into. The simulator must have the
+/// Akkhara keyboard added (Settings › General › Keyboard › Keyboards).
+final class AutocorrectionUITests: XCTestCase {
+
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        // English labels, whatever the simulator's language.
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+    }
+
+    /// Choose the real-word context model in Settings › Typing.
+    private func chooseContextModel(_ name: String) {
+        let typing = app.buttons["Typing"]
+        // The list builds rows as they scroll into view.
+        for _ in 0..<4 where !typing.exists { app.swipeUp() }
+        XCTAssertTrue(typing.waitForExistence(timeout: 5), "no Typing row; buttons: \(allButtonLabels())")
+        typing.tap()
+        // Its label carries the current choice ("Context model, Word statistics").
+        let picker = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Context model'")).firstMatch
+        for _ in 0..<4 where !picker.exists { app.swipeUp() }
+        XCTAssertTrue(picker.waitForExistence(timeout: 5), "no Context model picker; buttons: \(allButtonLabels())")
+        picker.tap()
+        app.buttons[name].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        for _ in 0..<4 where !app.textViews["tryOut"].isHittable { app.swipeDown() }
+    }
+
+    /// Open the try-out box on the Akkhara keyboard's Latin layout: the
+    /// globe key until it's Akkhara's (only it has a Next Layout key), then
+    /// Next Layout until it shows q.
+    private func openKeyboard() {
+        let field = app.textViews["tryOut"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        let ours = app.keys["Next Layout"]
+        for _ in 0..<4 where !ours.waitForExistence(timeout: 3) {
+            let globe = app.buttons["Next keyboard"]
+            guard globe.exists else { break }
+            globe.tap()
+        }
+        XCTAssertTrue(ours.waitForExistence(timeout: 5), "the Akkhara keyboard isn't showing")
+        for _ in 0..<3 where !(app.keys["q"].exists || app.keys["Q"].exists) { ours.tap() }
+        XCTAssertTrue(app.keys["q"].exists || app.keys["Q"].exists,
+                      "no Latin layout; keys: \(app.keys.allElementsBoundByIndex.map(\.label))")
+        // Its first launch builds the correction trees; give them a moment.
+        sleep(3)
+    }
+
+    /// Tap the keys for `text`: letters by their label (either case, as the
+    /// shift state shows them), " " as the space bar.
+    private func type(_ text: String) {
+        for character in text {
+            if character == " " {
+                app.keys["Space"].tap()
+            } else {
+                let lower = app.keys[String(character).lowercased()], upper = app.keys[String(character).uppercased()]
+                (lower.exists ? lower : upper).tap()
+            }
+        }
+        // The bar's lookup runs off the main thread; let it settle.
+        Thread.sleep(forTimeInterval: 0.6)
+    }
+
+    private var text: String { app.textViews["tryOut"].value as? String ?? "" }
+
+    private func clear() {
+        let delete = app.keys["Delete"]
+        while !text.isEmpty { delete.tap() }
+    }
+
+    private func allButtonLabels() -> [String] {
+        guard let root = try? app.snapshot() else { return [] }
+        var labels: [String] = []
+        func walk(_ node: XCUIElementSnapshot) {
+            if node.elementType == .button { labels.append(node.label) }
+            node.children.forEach(walk)
+        }
+        walk(root)
+        return labels
+    }
+
+    /// The suggestion bar's buttons, from one snapshot (it redraws as
+    /// lookups land, so walking live elements races it).
+    private func barLabels() -> [String] {
+        guard let root = try? app.snapshot() else { return [] }
+        var labels: [String] = []
+        func walk(_ node: XCUIElementSnapshot) {
+            if node.elementType == .button, !node.label.isEmpty { labels.append(node.label) }
+            node.children.forEach(walk)
+        }
+        walk(root)
+        if let logo = labels.firstIndex(of: "akkhara logo") { labels.removeFirst(logo + 1) }
+        return Array(labels.prefix(8))
+    }
+
+    /// Each sentence typed, then space: what it reads as.
+    private func assertTyping(_ cases: [(typed: String, expected: String)],
+                              file: StaticString = #filePath, line: UInt = #line) {
+        var failures: [String] = []
+        for (typed, expected) in cases {
+            clear()
+            type(typed)
+            let bar = barLabels()
+            type(" ")
+            let got = text.trimmingCharacters(in: .whitespaces)
+            if got != expected { failures.append("\(typed) → \(got), expected \(expected) (bar: \(bar))") }
+        }
+        XCTAssert(failures.isEmpty, failures.joined(separator: "\n"), file: file, line: line)
+    }
+
+    private let misspellings = [
+        ("How should I tesy", "How should I test"),
+        ("How should I test thr", "How should I test the"),
+        ("I went to thr", "I went to the"),
+        ("Thr", "The"),
+        ("Thr best way", "The best way"),
+        ("What is thr", "What is the"),
+        ("Open thr door", "Open the door"),
+        ("This is thr", "This is the"),
+        ("Thisis", "This is"),
+    ]
+
+    func testMisspellingsAreCorrectedWithWordStatistics() {
+        chooseContextModel("Word statistics")
+        openKeyboard()
+        assertTyping(misspellings)
+    }
+
+    func testMisspellingsAreCorrectedWithTheNeuralModel() {
+        chooseContextModel("Neural model")
+        openKeyboard()
+        assertTyping(misspellings)
+    }
+}

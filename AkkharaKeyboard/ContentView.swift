@@ -46,6 +46,7 @@ struct ContentView: View {
                     // it opens the keyboard (a vertical TextField only takes
                     // taps on its text line).
                     TextEditor(text: $tryOutText)
+                        .accessibilityIdentifier("tryOut")
                         .frame(minHeight: 88)
                         .scrollContentBackground(.hidden)
                         .overlay(alignment: .topLeading) {

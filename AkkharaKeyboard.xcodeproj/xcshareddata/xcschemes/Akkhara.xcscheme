@@ -55,6 +55,16 @@
                ReferencedContainer = "container:AkkharaKeyboard.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "F2B0B008300280F900B82913"
+               BuildableName = "AkkharaKeyboardUITests.xctest"
+               BlueprintName = "AkkharaKeyboardUITests"
+               ReferencedContainer = "container:AkkharaKeyboard.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction
