@@ -52,6 +52,13 @@ final class SuggestionProvider {
         return LatinLanguage.ordered(enabled, leading: lastLanguage)
     }
 
+    /// Whether the Latin `word` is a word of none of the enabled languages
+    /// (tesy), judged as `autocorrection` judges it after `prevOne prevTwo`.
+    func isMisspelled(_ word: String, prevOne: String, prevTwo: String) -> Bool {
+        let languages = latinLanguages(prevOne: prevOne, prevTwo: prevTwo)
+        return !languages.isEmpty && !languages.contains { isValid(word, in: $0, isLead: $0 == languages.first) }
+    }
+
     /// Whether `word` is a word of `language`: its spell checker accepts it,
     /// or, without one, its dictionary has it. Spell checkers accept a lot
     /// (French tjr for toujours, English heres), so beyond the checker:
@@ -195,6 +202,11 @@ final class SuggestionProvider {
             return replacement
         }
         if word == "i", languages.contains(.english) { return "I" }
+        // What the user picked from the bar for this misspelling before.
+        if var learned = corrector.learnedCorrection(of: word), !corrector.isKept(word) {
+            if word.first?.isUppercase == true { learned = learned.prefix(1).uppercased() + learned.dropFirst() }
+            return learned == word ? nil : learned
+        }
         // Letters only, and not an all-caps acronym.
         guard let lead = languages.first, word.count > 1, word.allSatisfy({ $0.isLetter || $0 == "'" }),
               word != word.uppercased(),

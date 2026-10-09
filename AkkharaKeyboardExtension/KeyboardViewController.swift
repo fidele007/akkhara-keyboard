@@ -1332,6 +1332,21 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         if suggestion == pendingAutocorrection?.word {
             suggestion.split(separator: " ").forEach { AkkharaCorrector.shared.keep(String($0)) }
         }
+        // Picking a word for a misspelling teaches the keyboard to correct
+        // it that way (tesy → test). Not a completion of the typed letters
+        // (tes → test), which is a word unfinished, not misspelled.
+        if !suggestionsAreNextWords, learnsFromTyping, !Self.containsKhmer(suggestion) {
+            let context = composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "")
+            let typed = context.word, lower = typed.lowercased(), picked = suggestion.lowercased()
+            if typed.count > 1, !Self.containsKhmer(typed), typed.allSatisfy({ $0.isLetter || $0 == "'" }),
+               picked != lower, !picked.hasPrefix(lower), EmojiCatalog.byText[suggestion] == nil,
+               // A word kept before (and so spell-checked as fine) counts:
+               // picking something else for it takes the keep back.
+               AkkharaCorrector.shared.isKept(typed)
+                || suggestionProvider.isMisspelled(typed, prevOne: context.prevOne, prevTwo: context.prevTwo) {
+                AkkharaCorrector.shared.learnCorrection(of: typed, as: suggestion)
+            }
+        }
         // Picking Khmer for a roman word teaches the keyboard that spelling.
         if !suggestionsAreNextWords, SharedStore.romanCorrectionEnabled, Self.containsKhmer(suggestion) {
             let word = composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "").word

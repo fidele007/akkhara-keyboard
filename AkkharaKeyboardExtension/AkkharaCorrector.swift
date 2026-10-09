@@ -34,6 +34,9 @@ final class AkkharaCorrector {
     /// Guarded by `keptLock`: kept on the main thread, read from the
     /// suggestion queue.
     private var keptWords: [String: String]
+    /// The word the user picked from the bar for a misspelling, by the
+    /// misspelling lowercased (tesy → test). Guarded by `keptLock` too.
+    private var learnedCorrections: [String: String]
     private let keptLock = NSLock()
     private let saveQueue = DispatchQueue(label: "akkhara.learned-words.save", qos: .utility)
 
@@ -112,6 +115,7 @@ final class AkkharaCorrector {
     private init() {
         personal = Self.loadPersonal()
         keptWords = Self.loadKept()
+        learnedCorrections = Self.loadCorrections()
         dictionary?.personal = personal
         // Latin first: auto-correction needs only it.
         buildLatinTreesInBackground()
@@ -215,9 +219,11 @@ final class AkkharaCorrector {
             keptLock.lock()
             let forgotten = Array(keptWords.values)
             keptWords = [:]
+            learnedCorrections = [:]
             keptLock.unlock()
             forgotten.forEach(UITextChecker.unlearnWord)
             saveKept([])
+            saveCorrections([:])
         }
         let removals = SharedStore.learnedWordRemovals
         if !removals.isEmpty {
@@ -228,8 +234,12 @@ final class AkkharaCorrector {
             keptLock.lock()
             for word in removals { keptWords[word.lowercased()] = nil }
             let kept = Array(keptWords.values)
+            let gone = Set(removals.map { $0.lowercased() })
+            learnedCorrections = learnedCorrections.filter { !gone.contains($0.key) && !gone.contains($0.value.lowercased()) }
+            let corrections = learnedCorrections
             keptLock.unlock()
             saveKept(kept)
+            saveCorrections(corrections)
         }
         savePersonal()
         mirrorLearnedWords()
@@ -270,8 +280,61 @@ final class AkkharaCorrector {
         let isNew = keptWords[word.lowercased()] != word
         keptWords[word.lowercased()] = word
         let words = Array(keptWords.values)
+        let unlearned = learnedCorrections.removeValue(forKey: word.lowercased()) != nil
+        let corrections = learnedCorrections
         keptLock.unlock()
         if isNew { saveKept(words) }
+        if unlearned { saveCorrections(corrections) }
+    }
+
+    // MARK: - Learned corrections
+
+    private static var correctionsURL: URL? {
+        personalURL?.deletingLastPathComponent().appendingPathComponent("learned-corrections.json")
+    }
+
+    private static func loadCorrections() -> [String: String] {
+        guard let url = correctionsURL, let data = try? Data(contentsOf: url),
+              let corrections = try? JSONDecoder().decode([String: String].self, from: data) else { return [:] }
+        return corrections
+    }
+
+    private func saveCorrections(_ corrections: [String: String]) {
+        guard let url = Self.correctionsURL, let data = try? JSONEncoder().encode(corrections) else { return }
+        saveQueue.async {
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                                     withIntermediateDirectories: true)
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+
+    /// Remember that the user picked `word` from the bar for the misspelling
+    /// `typed`, so auto-correction turns `typed` into it from now on (tesy →
+    /// test after one pick). A misspelling they had kept is kept no longer.
+    /// Off when the user disables learning. Main thread only.
+    func learnCorrection(of typed: String, as word: String) {
+        guard SharedStore.wordLearningEnabled, !typed.isEmpty, !word.isEmpty else { return }
+        let key = typed.lowercased()
+        // A capital the sentence start gave both (Tesy → Test) isn't the word's.
+        let stored = typed.first?.isUppercase == true ? word.prefix(1).lowercased() + word.dropFirst() : word
+        keptLock.lock()
+        let unkept = keptWords.removeValue(forKey: key)
+        let words = Array(keptWords.values)
+        let isNew = learnedCorrections[key] != stored
+        learnedCorrections[key] = stored
+        let corrections = learnedCorrections
+        keptLock.unlock()
+        if let unkept {
+            UITextChecker.unlearnWord(unkept)
+            saveKept(words)
+        }
+        if isNew { saveCorrections(corrections) }
+    }
+
+    /// The word the user picked for the misspelling `typed`, if any.
+    func learnedCorrection(of typed: String) -> String? {
+        keptLock.lock(); defer { keptLock.unlock() }
+        return learnedCorrections[typed.lowercased()]
     }
 
     /// Whether the user kept `word` (in any capitalisation) over an
@@ -432,7 +495,7 @@ final class AkkharaCorrector {
     /// Corrections of the Latin `word` in `language`, best first by the
     /// preceding words. By default this is auto-correction's pool: at most
     /// two typos away (one for a two-letter word), and just `word` when the
-    /// pick isn't clearly ahead (LatinRanker.autocorrectMargin); the bar
+    /// pick isn't ahead (LatinRanker.autocorrectMargin); the bar
     /// passes its own wider `tolerance`. Empty until that language's tree is
     /// built.
     func latinCorrections(word: String, language: LatinLanguage, prevOne: String, prevTwo: String,
