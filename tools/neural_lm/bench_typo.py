@@ -12,6 +12,9 @@ keyboard has at the space after a typo). `nobigram=1` keeps only cases where the
 original has no shipped bigram with the word before it: the n-gram falls back to unigram frequency. There is no keep side: a word the dictionary
 accepts never reaches this path.
 
+``coreml=1` scores with the shipped Core ML model (AkkharaKit/NeuralLM, via
+coreml_bench.py) instead of the PyTorch weights: no training needed, macOS only.
+
 `full=1` ranks as the keyboard does instead: every shipped word within the
 typo cap (LatinRanker.autocorrectMaxTypos), scored weightPerTypo^typos x
 weightPerLengthChange^length change x P(word), where P is the n-gram
@@ -21,13 +24,16 @@ neural model chosen); fixed / wrong at the keyboard's 3x margin.
 import sys, os, math, random, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bench import *
-import neural_bench as nb
-
 args = dict(a.split("=") for a in sys.argv[1:] if "=" in a)
+if args.get("coreml") == "1":
+    import coreml_bench as nb
+else:
+    import neural_bench as nb
 ahead = int(args.get("ahead", 0))
 nobigram = args.get("nobigram") == "1"  # only cases whose original word has no shipped bigram with the word before it
 shipped = shipped_counts()
-vocab = set(w for w in json.load(open(f"{W}/lstm512_vocab.json"))[3:] if w in shipped and w.isalpha())  # as run_ngram.py
+vocab = set(w for w in (nb.words if args.get("coreml") == "1" else json.load(open(f"{W}/lstm512_vocab.json")))[3:]
+            if w in shipped and w.isalpha())  # as run_ngram.py
 
 def make_typo_cases(n=2000, seed=1):
     rng = random.Random(seed)
@@ -61,7 +67,7 @@ def run(scorer, cases):
         out.append((gap, cands[order[0]], orig))
     return out
 
-def run_full(cases, neural):
+def run_full(cases, neural, same_length=None):
     """(fixed, wrong) fractions, ranked as LatinRanker.corrections does."""
     import evaluate as ev
     ngram = StupidBackoff(shipped)
@@ -81,6 +87,20 @@ def run_full(cases, neural):
             if known: p.update({w: math.exp(s) for w, s in zip(known, nb.Neural().window(left, known, []))})
         scored = sorted(((ev.WEIGHT_PER_TYPO ** ev.typo_distance(typed, w)
                           * ev.WEIGHT_PER_LENGTH_CHANGE ** abs(len(w) - len(typed)) * p[w], w) for w in cands), reverse=True)
+        # Same-length words first: "all" whatever their typos, "fewer" only
+        # those no more typos away than the top pick, "strict" only fewer.
+        if same_length:
+            top_typos = ev.typo_distance(typed, scored[0][1])
+            first = [x for x in scored if len(x[1]) == len(typed) and x[0] > 0
+                     and (same_length == "all" or ev.typo_distance(typed, x[1]) <= top_typos)
+                     and (not same_length.startswith("strict") or ev.typo_distance(typed, x[1]) < top_typos)]
+            if first:
+                scored = first + [x for x in scored if x not in first]
+                # strict-sure: the promoted word needs the margin only over
+                # rivals no more typos away than itself.
+                if same_length == "strict-sure":
+                    t = ev.typo_distance(typed, scored[0][1])
+                    scored = scored[:1] + [x for x in scored[1:] if ev.typo_distance(typed, x[1]) <= t]
         if len(scored) > 1 and scored[0][0] < ev.MARGIN * scored[1][0]: continue
         if scored[0][1] == orig: fixed += 1
         else: wrong += 1
@@ -93,8 +113,10 @@ if __name__ == "__main__":
         nb.fake_quant(nb.model, 8)
         print(len(cases), "typo cases, ranked as the keyboard does, 3x margin")
         for name, neural in [("shipped tables", False), ("LSTM 8-bit", True)]:
-            fixed, wrong = run_full(cases, neural)
-            print(f"{name:16s} fixed {fixed*100:5.1f}%  wrong {wrong*100:4.1f}%")
+            for rule in [None, "strict", "strict-sure"]:
+                fixed, wrong = run_full(cases, neural, rule)
+                label = name + ("" if rule is None else f", same length first ({rule})")
+                print(f"{label:44s} fixed {fixed*100:5.1f}%  wrong {wrong*100:4.1f}%", flush=True)
         sys.exit()
     print(len(cases), "typo cases,", ahead, "words ahead")
     nb.fake_quant(nb.model, 8)

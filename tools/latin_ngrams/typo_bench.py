@@ -145,7 +145,7 @@ class Bench:
             return True
         return not any(w != typed and ev.plain(w) == ev.plain(typed) for w in self.candidates(typed))
 
-    def decide(self, one, two, typed, accepted, two_typos_from, margin, three_typos_from=None):
+    def decide(self, one, two, typed, accepted, two_typos_from, margin, three_typos_from=None, same_length=None):
         """What auto-correction turns `typed` into, or None to leave it."""
         if self.is_word(typed, accepted):
             return ev.real_word_correction(self.model, one, two, typed)
@@ -155,6 +155,18 @@ class Bench:
         scored = [s for s in self.scored(one, two, typed) if s[2] <= cap]
         if not scored:
             return None
+        # Same-length words first: "all" whatever their typos, "fewer" only
+        # those no more typos away than the top pick, "strict" only fewer.
+        if same_length and scored[0][0] < 1:
+            first = [x for x in scored if len(x[1]) == len(typed) and x[0] > 0
+                     and (same_length == "all" or x[2] <= scored[0][2])
+                     and (not same_length.startswith("strict") or x[2] < scored[0][2])]
+            if first:
+                scored = first + [x for x in scored if x not in first]
+                # strict-sure: the promoted word needs the margin only over
+                # rivals no more typos away than itself.
+                if same_length == "strict-sure":
+                    scored = scored[:1] + [x for x in scored[1:] if x[2] <= scored[0][2]]
         top = scored[0]
         # Not sure enough, or the typed word itself: only real-word correction
         # may change it. Variants (score over 1) are sure.
@@ -164,17 +176,17 @@ class Bench:
         return self.model.unigrams[top[1]] or top[1]
 
 
-def run(bench, typo_cases, keep_cases, accepted, two_typos_from, margin, three_typos_from=None):
+def run(bench, typo_cases, keep_cases, accepted, two_typos_from, margin, three_typos_from=None, same_length=None):
     """(fixed, wrong, changed) as fractions of their cases."""
     fixed = wrong = 0
     for one, two, word, typo in typo_cases:
-        out = bench.decide(one, two, typo, accepted[typo], two_typos_from, margin, three_typos_from)
+        out = bench.decide(one, two, typo, accepted[typo], two_typos_from, margin, three_typos_from, same_length)
         if out is not None and out.lower() == word:
             fixed += 1
         elif out is not None and out.lower() != typo:
             wrong += 1
     changed = sum(1 for one, two, word in keep_cases
-                  if (out := bench.decide(one, two, word, accepted[word], two_typos_from, margin, three_typos_from)) is not None
+                  if (out := bench.decide(one, two, word, accepted[word], two_typos_from, margin, three_typos_from, same_length)) is not None
                   and out.lower() != word)
     return fixed / len(typo_cases), wrong / len(typo_cases), changed / len(keep_cases)
 
@@ -207,6 +219,11 @@ def main(argv=None):
                 fixed, wrong, changed = run(bench, typo_cases, keep_cases, accepted, two_typos_from, margin)
                 label = f"{name}, margin {margin}x" if margin > 1 else f"{name}, no margin"
                 print(f"{label:44} {fixed:6.1%} {wrong:6.1%} {changed:8.1%}")
+
+        for rule in ["strict", "strict-sure", "fewer", "all"]:
+            fixed, wrong, changed = run(bench, typo_cases, keep_cases, accepted, 3, MARGINS[0], same_length=rule)
+            label = f"current, same length first ({rule})"
+            print(f"{label:44} {fixed:6.1%} {wrong:6.1%} {changed:8.1%}")
 
     # Long words with three slips each (and the same words typed right, for
     # the harm), at the current cap and margin: does allowing a third typo pay?
