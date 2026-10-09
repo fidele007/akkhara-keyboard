@@ -126,6 +126,16 @@ final class KeyboardLayoutTests: XCTestCase {
         XCTAssertEqual(KhmerLayout.digitRow.flatMap { $0.alternates ?? [] }.joined(), "1234567890")
     }
 
+    func testFlickDownOnLatinDigitTypesKhmerDigit() {
+        let row = KeyboardLayouts.grid(language: .english, page: .symbol)[0]
+        XCTAssertEqual(row.compactMap { $0.flickText(downward: true, subscripts: true) }.joined(), "១២៣៤៥៦៧៨៩០")
+    }
+
+    func testEnglishNumberRowHoldsKhmerDigits() {
+        let row = KeyboardLayouts.grid(language: .english, page: .symbol)[0]
+        XCTAssertEqual(row.compactMap(\.alternates.first).joined(), "១២៣៤៥៦៧៨៩០")
+    }
+
     /// Digit keys are not swipe keys, so adding the row must leave every
     /// character decoding to the same key index.
     func testDigitRowLeavesSwipeKeysUnchanged() {

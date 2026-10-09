@@ -226,7 +226,9 @@ enum KeyboardLayouts {
 
     private static var englishSymbol: KeyboardGrid {
         [
-            "1234567890".map { l(String($0)) },
+            zip("1234567890", "១២៣៤៥៦៧៨៩០").map { d, kh in
+                l(String(d), alt: [String(kh)] + (latinSymbolAlternates[String(d)] ?? []))
+            },
             ["-", "/", ":", ";", "(", ")", "$", "&", "@", "\""].map { l($0) },
             englishSymbolRow3(fn(.symbolsShift, label: "#+=", w: 12.5, fontScale: 0.9)),
             englishBottomRow(page: fn(.alphabet, label: "ABC", w: 11, fontScale: 0.9))

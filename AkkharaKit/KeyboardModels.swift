@@ -89,6 +89,11 @@ extension Key {
     /// instead of ្ then the consonant. Down types the sub-label, as pulling
     /// down types a key's SHIFT character on the iPadOS keyboard.
     func flickText(downward: Bool, subscripts: Bool) -> String? {
+        // Down on a Latin digit types the Khmer digit.
+        if downward, case .character(let text) = action, text.count == 1,
+           let d = text.first?.wholeNumberValue, text.first!.isASCII {
+            return String(UnicodeScalar(0x17E0 + UInt32(d))!)
+        }
         if !downward, subscripts, case .character(let text) = action,
            let coeng = Self.subscriptForm(of: text) {
             return coeng
