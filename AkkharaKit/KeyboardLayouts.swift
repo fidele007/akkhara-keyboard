@@ -226,8 +226,11 @@ enum KeyboardLayouts {
 
     private static var englishSymbol: KeyboardGrid {
         [
+            // The Khmer digit is the sub-label: shown on the key, flicked down or held.
             zip("1234567890", "១២៣៤៥៦៧៨៩០").map { d, kh in
-                l(String(d), alt: [String(kh)] + (latinSymbolAlternates[String(d)] ?? []))
+                var key = l(String(d))
+                key.subLabel = String(kh)
+                return key
             },
             ["-", "/", ":", ";", "(", ")", "$", "&", "@", "\""].map { l($0) },
             englishSymbolRow3(fn(.symbolsShift, label: "#+=", w: 12.5, fontScale: 0.9)),
