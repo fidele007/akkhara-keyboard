@@ -35,6 +35,9 @@ if which == "ngram":
                ("KN 30k/30k", PrunedKN(kn, 30000, 30000)),
                ("KN 100k/50k", PrunedKN(kn, 100000, 50000)),
                ("KN unpruned", kn)]
+elif which == "coreml":
+    import coreml_bench as nb  # the shipped model, no PyTorch weights needed
+    systems = [("LSTM 8-bit", nb.Neural())]
 else:
     sys.argv = [sys.argv[0], "tag=lstm512"]
     import neural_bench as nb

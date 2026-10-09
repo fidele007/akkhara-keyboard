@@ -164,6 +164,10 @@ final class AutocorrectionUITests: XCTestCase {
     func testMisspellingsAreCorrectedWithTheNeuralModel() {
         chooseContextModel("Neural model")
         openKeyboard()
-        assertTyping(misspellings)
+        assertTyping(misspellings + [
+            // Real words the next word rules out.
+            ("I came form the office", "I came from the office"),
+            ("I would like yo go home", "I would like to go home"),
+        ])
     }
 }

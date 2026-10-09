@@ -27,9 +27,12 @@ enum RealWordModel: String, CaseIterable {
 final class NeuralLM {
 
     /// How much likelier (in log) the replacement and the word after it must
-    /// be than what was typed: 3000×. On held-out email text that fixes 26%
-    /// of real-word slips while changing 0.04% of correct words.
-    static let threshold = log(3000.0)
+    /// be than what was typed: 300×. On held-out email text, judged once the
+    /// next word is typed (tools/neural_lm/bench_ahead.py coreml=1, the
+    /// shipped model), that fixes 38.1% of real-word slips, turns 6.7% into
+    /// a third word and changes 0.19% of correct words, against 27.6% /
+    /// 2.9% / 0.04% at 3000×: more fixes, as long as the context backs them.
+    static let threshold = log(300.0)
 
     /// The model in the app's bundle, loaded on first use; nil if missing.
     static let bundled: NeuralLM? = {

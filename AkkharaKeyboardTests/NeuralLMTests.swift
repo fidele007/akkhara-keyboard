@@ -48,10 +48,10 @@ final class NeuralLMTests: XCTestCase {
     }
 
     /// The 600 sentences of tools/neural_lm/side_by_side, judged as the
-    /// keyboard does (each word once the next is typed, at 3000×), give what
-    /// the Python benchmark gives: 78 of 300 slips fixed, no correct word
-    /// changed. Core ML computes in 16-bit floats, so a borderline case or
-    /// two may land the other way.
+    /// keyboard does (each word once the next is typed, at 300×): 109 of
+    /// 300 slips fixed, 3 other words broken in them and 7 of 3,491 clean
+    /// words changed (Apple's keyboard: 90, 65 and 47). Core ML computes in
+    /// 16-bit floats, so a borderline case or two may land the other way.
     func testMatchesThePythonBenchmarkOnWholeSentences() throws {
         let model = try loadModel()
         let path = Self.root.appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path
@@ -84,9 +84,9 @@ final class NeuralLMTests: XCTestCase {
                 }
             }
         }
-        XCTAssert((74...82).contains(fixed), "fixed \(fixed) of 300")
-        XCTAssertLessThanOrEqual(broken, 2)
-        XCTAssertLessThanOrEqual(changed, 2)
+        XCTAssert((105...113).contains(fixed), "fixed \(fixed) of 300")
+        XCTAssertLessThanOrEqual(broken, 5)
+        XCTAssertLessThanOrEqual(changed, 10)
     }
 
     /// The bundled model, or, if the test bundle lacks it, the package in

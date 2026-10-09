@@ -4,10 +4,13 @@ keyboard's rule of judging a word once the next is typed, optionally also at
 space with none ahead."""
 import sys, os, pickle, json, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-sys.argv = [sys.argv[0], "tag=lstm512"]
-import neural_bench as nb
+if "coreml=1" in sys.argv:
+    import coreml_bench as nb  # the shipped model, no PyTorch weights needed
+else:
+    sys.argv = [sys.argv[0], "tag=lstm512"]
+    import neural_bench as nb
+    nb.fake_quant(nb.model, 8)
 from bench import *
-nb.fake_quant(nb.model, 8)
 vocab, slips, keeps = pickle.load(open(f"{W}/cases_email.pkl", "rb"))
 systems = [("LSTM 8-bit", nb.Neural()), ("shipped tables", StupidBackoff(shipped_counts()))]
 out, res = [], {}

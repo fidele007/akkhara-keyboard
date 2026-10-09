@@ -185,7 +185,20 @@ One word ahead gets nearly all of the gain. Judging at space as well (at
 3000× or 30000×) adds no fixes over judging only once the next word is typed.
 On the 600 side-by-side sentences, judged that way (the last word of a
 sentence is never judged), the LSTM fixes 78 of 300 slips at 3000× and
-changes no correct word; at 1000×, 90 slips and 1 correct word.
+changes no correct word; at 1000×, 90 slips and 1 correct word; at 300×,
+what the keyboard uses, 109 slips, 3 other words in slip sentences and 7
+correct words (Apple's keyboard: 90, 65 and 47).
+
+The shipped Core ML model, scored with `bench_ahead.py coreml=1` on the same
+email cases (`coreml_bench.py` stands in for the PyTorch weights), one word
+ahead:
+
+| threshold | fixed / wrong / changed |
+|---|---|
+| 100× | 42.4 / 9.4 / 0.42 |
+| 300× | 38.1 / 6.7 / 0.19 |
+| 1000× | 32.8 / 4.5 / 0.09 |
+| 3000× | 27.6 / 2.9 / 0.04 |
 
 ## In the keyboard
 
@@ -194,7 +207,7 @@ Settings → Typing → Real-word correction picks the model: *Word statistics*
 *Neural model*. With the neural model, an English word the spell checker
 accepts is no longer judged at space; once the next word is typed, the word
 before it is (`SuggestionProvider.neuralLookbackCorrection`) and replaced
-when a one-slip neighbour and the next word are 3000× likelier, the way a
+when a one-slip neighbour and the next word are 300× likelier, the way a
 dropped apostrophe is fixed a word late ("Dont know" → "Don't know").
 As with other corrections, backspace then offers the words as typed in the
 bar, and picking them keeps them.
