@@ -1550,7 +1550,10 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // zero-width space before predicted words, but it cost an invisible
         // backspace and broke search; text engines segment Khmer themselves.
         // An emoji stands in for the word it was offered for, spaced like it.
-        let spaced = EmojiCatalog.byText[suggestion] != nil ? !Self.containsKhmer(word ?? "") : !isKhmerPick
+        // A word already followed by whitespace (cursor placed on it) needs no second one.
+        let spaceFollows = proxy.documentContextAfterInput?.first?.isWhitespace == true
+        let spaced = !spaceFollows
+            && (EmojiCatalog.byText[suggestion] != nil ? !Self.containsKhmer(word ?? "") : !isKhmerPick)
         let insertion = spaced ? suggestion + " " : suggestion
         // The words the pick follows, read before the text changes: they
         // teach the keyboard, and with the pick they seed the predictions
