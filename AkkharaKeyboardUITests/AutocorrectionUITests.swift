@@ -17,11 +17,16 @@ final class AutocorrectionUITests: XCTestCase {
         sleep(2)
     }
 
+    /// The first of `candidates` on screen, scrolling down for it: the
+    /// settings list builds rows only as they scroll into view.
     private func button(named candidates: [String], timeout: TimeInterval = 5) -> XCUIElement {
-        for candidate in candidates {
-            let button = app.buttons[candidate]
-            if button.waitForExistence(timeout: timeout) {
-                return button
+        for attempt in 0...4 {
+            if attempt > 0 { app.swipeUp() }
+            for candidate in candidates {
+                let button = app.buttons[candidate]
+                if button.waitForExistence(timeout: attempt == 0 ? timeout : 1) {
+                    return button
+                }
             }
         }
 
