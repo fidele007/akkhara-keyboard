@@ -114,7 +114,9 @@ if __name__ == "__main__":
         nb.fake_quant(nb.model, 8)
         print(len(cases), f"typo cases, ranked as the keyboard does, {ev.MARGIN:g}x margin")
         for name, neural in [("shipped tables", False), ("LSTM 8-bit", True)]:
-            for rule, margin in [(None, None), ("strict", None), ("strict-sure", None)] + [("strict-sure", m) for m in (3, 2, 1.5)]:
+            variants = [(None, None), ("strict", None), ("strict-sure", None)] + [("strict-sure", m) for m in (3, 2, 1.5)]
+            # quick=1: only the keyboard's own rule.
+            for rule, margin in [("strict-sure", None)] if args.get("quick") == "1" else variants:
                 fixed, wrong = run_full(cases, neural, rule, margin)
                 label = name + ("" if rule is None else f", same length first ({rule})") + ("" if margin is None else f", margin {margin}x")
                 print(f"{label:44s} fixed {fixed*100:5.1f}%  wrong {wrong*100:4.1f}%", flush=True)

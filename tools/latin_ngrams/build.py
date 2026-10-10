@@ -23,11 +23,12 @@ Row conventions the keyboard relies on (AkkharaKit/CorrectionRanker.swift):
 import argparse
 import bz2
 import gzip
+import os
 import sqlite3
+import subprocess
 import sys
 import unicodedata
 from collections import Counter
-from itertools import islice
 
 from text_tokens import NUM, sentences
 
@@ -185,8 +186,34 @@ def prune(tables, max_entries):
         floor += 1
 
 
-def build_rows(words, forms, total, sentence_count, bigrams, trigrams, max_rows):
-    """(keyword, count, gram, other) rows, counts scaled to TARGET_TOTAL."""
+def select_vocab(words, max_words, checked_beyond=None, accepts=None):
+    """The `max_words` commonest words, commonest first. Past the first
+    `checked_beyond`, only words `accepts` (the system spell checker) takes:
+    rare corpus forms are as often typos and run-together words (thr,
+    thisis) as real words, and a typo in the dictionary is never corrected."""
+    ranked = [w for w, _ in words.most_common() if w != NUM]
+    if checked_beyond is None or accepts is None:
+        return ranked[:max_words]
+    head = ranked[:checked_beyond]
+    tail = ranked[checked_beyond:checked_beyond + 3 * (max_words - len(head))]
+    ok = accepts(tail)
+    return head + [w for w in tail if ok[w]][:max_words - len(head)]
+
+
+def spell_checker(lang):
+    """accepts(words) -> {word: bool}, from macOS's spell checker (spellcheck.swift)."""
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "spellcheck.swift")
+
+    def accepts(words):
+        out = subprocess.run(["swift", script, lang], input="\n".join(words) + "\n",
+                             capture_output=True, text=True, check=True).stdout.splitlines()
+        return dict(zip(words, (line == "1" for line in out)))
+    return accepts
+
+
+def build_rows(vocab, words, forms, total, sentence_count, bigrams, trigrams, max_rows):
+    """(keyword, count, gram, other) rows, counts scaled to TARGET_TOTAL;
+    `vocab` the words to keep, commonest first."""
     scale = TARGET_TOTAL / total
 
     def scaled(c):
@@ -195,8 +222,7 @@ def build_rows(words, forms, total, sentence_count, bigrams, trigrams, max_rows)
     rows = [(START, scaled(total), 1, ""),
             (f"{START} {START}", scaled(sentence_count), 2, ""),
             (f"{START} {START} {START}", scaled(sentence_count), 3, "")]
-    top_words = [(w, c) for w, c in words.most_common() if w != NUM][:max_rows]
-    rows += [(w, scaled(c), 1, usual_form(w, forms.get(w))) for w, c in top_words]
+    rows += [(w, scaled(words[w]), 1, usual_form(w, forms.get(w))) for w in vocab]
     rows += [(k, scaled(c), 2, "") for k, c in bigrams.most_common(max_rows)]
     rows += [(k, scaled(c), 3, "") for k, c in trigrams.most_common(max_rows)]
     return [r for r in rows if r[1] >= 1]
@@ -226,7 +252,11 @@ def main(argv=None):
     parser.add_argument("--db", required=True, help="akkhara.sqlite to update in place")
     parser.add_argument("--lang", choices=sorted(LANGS), default="en", help="language of the corpus")
     parser.add_argument("--max-rows", type=int, default=30_000,
-                        help="rows kept per n-gram order; the keyboard's memory is sized for 30000")
+                        help="bigram and trigram rows kept per order (disk only: the keyboard queries them)")
+    parser.add_argument("--max-words", type=int, default=None,
+                        help="words kept (default --max-rows); the keyboard holds them all in memory")
+    parser.add_argument("--checked-beyond", type=int, default=None,
+                        help="keep words ranked past this only if the system spell checker accepts them")
     parser.add_argument("--max-sentences", type=int, default=None,
                         help="stop after this many sentences (per pass)")
     parser.add_argument("--sample-every", type=int, default=1,
@@ -244,11 +274,12 @@ def main(argv=None):
         sys.exit("no words found in the corpus")
     drop_junk(words, args.lang)
     drop_rare_accent_variants(words)
-    vocab = set(islice((w for w, _ in words.most_common() if w != NUM), args.max_rows))
+    ordered = select_vocab(words, args.max_words or args.max_rows, args.checked_beyond,
+                           spell_checker(args.lang) if args.checked_beyond is not None else None)
     print("pass 2: bigrams and trigrams", file=sys.stderr)
-    bigrams, trigrams = count_ngrams(read(), vocab,
+    bigrams, trigrams = count_ngrams(read(), set(ordered),
                                      read_word_list(args.never_predict))
-    rows = build_rows(words, forms, total, sentence_count, bigrams, trigrams, args.max_rows)
+    rows = build_rows(ordered, words, forms, total, sentence_count, bigrams, trigrams, args.max_rows)
     write_language(args.db, rows, LANGS[args.lang])
     per_gram = Counter(g for _, _, g, _ in rows)
     print(f"{sentence_count:,} sentences, {total:,} words -> "

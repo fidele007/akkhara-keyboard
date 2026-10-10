@@ -26,7 +26,8 @@ class BuildTests(unittest.TestCase):
         words, forms, total, sentence_count = build.count_words(corpus())
         vocab = {w for w in words if w != "<num>"}
         bigrams, trigrams = build.count_ngrams(corpus(), vocab)
-        rows = build.build_rows(words, forms, total, sentence_count, bigrams, trigrams, max_rows)
+        rows = build.build_rows(build.select_vocab(words, max_rows), words, forms, total, sentence_count,
+                                bigrams, trigrams, max_rows)
         return {(k, g): (c, o) for k, c, g, o in rows}, total
 
     def test_sentence_start_rows_hold_the_totals(self):
@@ -68,6 +69,13 @@ class BuildTests(unittest.TestCase):
         rows, _ = self.rows(max_rows=2)
         unigrams = {k for k, g in rows if g == 1 and k != "<s>"}
         self.assertEqual(unigrams, {"i", "do"})  # 3× each; every other word ≤ 2×
+
+    def test_words_past_the_checked_head_need_the_spell_checker(self):
+        words = Counter({"the": 9, "and": 8, "thr": 7, "thisis": 6, "lantern": 5, "kettle": 4, "<num>": 99})
+        accepts = lambda ws: {w: w not in ("thr", "thisis") for w in ws}
+        self.assertEqual(build.select_vocab(words, 4, checked_beyond=2, accepts=accepts),
+                         ["the", "and", "lantern", "kettle"])
+        self.assertEqual(build.select_vocab(words, 3), ["the", "and", "thr"], "unchecked: the commonest")
 
     def test_prune_halves_the_tables_dropping_the_rarest(self):
         # Entries seen twice fill the cap: dropping only singletons would leave

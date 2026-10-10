@@ -12,7 +12,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../
 W = os.environ.get("NEURAL_LM_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../build/neural_lm"))
 from evaluate import NEIGHBOURS
 AHEAD = 2
-DB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../AkkharaKeyboardExtension/akkhara.sqlite")
+# AKKHARA_DB: score another build of the tables (tools/latin_ngrams/build.py) instead.
+DB = os.environ.get("AKKHARA_DB") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../AkkharaKeyboardExtension/akkhara.sqlite")
 LETTERS = "abcdefghijklmnopqrstuvwxyz"
 
 def edits1(w):
