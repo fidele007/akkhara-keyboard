@@ -436,21 +436,69 @@ class KeyboardViewController: UIInputViewController {
     /// The document context is captured here (the proxy is main-thread-only);
     /// the expensive lookup runs on `suggestionQueue`.
     private func updateSuggestions() {
-        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        let actualBefore = textDocumentProxy.documentContextBeforeInput ?? ""
+        // The cursor on a word means the whole word: suggestions are for it,
+        // not for the part up to the cursor. Mid-word, nothing is corrected
+        // (a space there would split the word, not finish it).
+        let tail = cursorWordTail()
+        let before = actualBefore + tail
+        let midWord = !tail.isEmpty
         let language = self.language
         // The host can opt a field out (URLs, usernames, code), as it can for
         // the system keyboard.
         // Khmer text autocorrects whichever layout is showing, and so does a
         // roman word to Khmer while Roman → Khmer is on.
-        let fieldAllows = fieldAllowsCorrection && SharedStore.autoCorrectionEnabled
+        let fieldAllows = fieldAllowsCorrection && SharedStore.autoCorrectionEnabled && !midWord
         let autocorrects = (english: fieldAllows && language == .english, khmer: fieldAllows,
                             roman: fieldAllows && SharedStore.romanCorrectionEnabled)
         let taps = autocorrects.english ? taps(for: composingContext(before: before).word) : nil
-        scheduleSuggestions(for: before) { [weak self] isCancelled in
+        scheduleSuggestions(for: actualBefore) { [weak self] isCancelled in
             guard let self else { return ([], false, nil) }
-            return self.computeSuggestions(before: before, language: language,
+            return self.computeSuggestions(before: before, language: language, midWord: midWord,
                                            autocorrects: autocorrects, taps: taps, isCancelled: isCancelled)
         }
+    }
+
+    /// The rest of the word the cursor is inside, read from the proxy (main
+    /// thread); empty at a word's end or start, or between words.
+    private func cursorWordTail() -> String {
+        let proxy = textDocumentProxy
+        return Self.wordTail(before: proxy.documentContextBeforeInput ?? "",
+                             after: proxy.documentContextAfterInput ?? "",
+                             segmenter: AkkharaCorrector.shared.segmenter)
+    }
+
+    /// The composing word as a whole, including what follows the cursor.
+    private func composingContextAtCursor() -> (word: String, prevOne: String, prevTwo: String) {
+        composingContext(before: (textDocumentProxy.documentContextBeforeInput ?? "") + cursorWordTail())
+    }
+
+    /// The characters after the cursor that finish the word it is inside
+    /// (`before` ends in a word character and `after` starts with one). A
+    /// Latin word runs to the next boundary. A spaceless Khmer run is cut by
+    /// the segmenter: only a cursor inside one of its words counts, between
+    /// two words it keeps ending the first. Mixed scripts are left alone.
+    static func wordTail(before: String, after: String, segmenter: KhmerSegmenter? = nil) -> String {
+        let head = trailingWord(in: before)
+        let rest = String(after.prefix { !isBoundary($0) })
+        guard !head.isEmpty, !rest.isEmpty else { return "" }
+        let isKhmer: (String) -> Bool = { $0.unicodeScalars.allSatisfy { (0x1780...0x17FF).contains($0.value) } }
+        guard containsKhmer(head + rest) else { return rest }
+        guard let segmenter, isKhmer(head), isKhmer(rest) else { return "" }
+        let run = head + rest
+        let words = segmenter.words(in: run)
+        guard run.hasSuffix(words.joined()) else { return "" }
+        // Walk the words from the end of the run to the one holding the cursor.
+        let cursorFromEnd = rest.unicodeScalars.count
+        var wordEnd = 0
+        for word in words.reversed() {
+            let wordStart = wordEnd + word.unicodeScalars.count
+            if cursorFromEnd > wordEnd && cursorFromEnd < wordStart {
+                return String(String.UnicodeScalarView(rest.unicodeScalars.prefix(cursorFromEnd - wordEnd)))
+            }
+            wordEnd = wordStart
+        }
+        return ""
     }
 
     /// Run `compute` on the suggestion queue and apply its (candidates,
@@ -487,7 +535,7 @@ class KeyboardViewController: UIInputViewController {
                 // The Latin word as typed leads the bar, like iOS, so it can
                 // always be kept over whatever space would turn it into.
                 let typed = areNextWords ? ""
-                    : self.composingContext(before: self.textDocumentProxy.documentContextBeforeInput ?? "").word
+                    : self.composingContextAtCursor().word
                 let offersTyped = !Self.containsKhmer(typed) && typed.contains(where: \.isLetter)
                 // A roman word can be taught even when Khmer is on offer: the
                 // one the user wants may not be among the candidates.
@@ -543,7 +591,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     /// The candidate lookup itself; runs on `suggestionQueue`.
-    private func computeSuggestions(before: String, language: KeyboardLanguage,
+    private func computeSuggestions(before: String, language: KeyboardLanguage, midWord: Bool = false,
                                     autocorrects: (english: Bool, khmer: Bool, roman: Bool),
                                     taps: LatinRanker.Taps? = nil,
                                     isCancelled: () -> Bool) -> ([String], Bool, Autocorrection?) {
@@ -568,7 +616,7 @@ class KeyboardViewController: UIInputViewController {
                                                          isCancelled: isCancelled)
         // A Khmer word typed twice leads with the word and ៗ, which space or
         // punctuation applies like any auto-correction.
-        let doubled = SharedStore.khmerRepeatEnabled
+        let doubled = SharedStore.khmerRepeatEnabled && !midWord
             ? TypingRules.repeatedKhmerWord(before: before, word: word, previous: prevTwo) : nil
         if let doubled {
             suggestions = [doubled.suggestion] + suggestions.filter { $0 != doubled.suggestion }
@@ -1373,7 +1421,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // it that way (tesy → test). Not a completion of the typed letters
         // (tes → test), which is a word unfinished, not misspelled.
         if !suggestionsAreNextWords, learnsFromTyping, !Self.containsKhmer(suggestion) {
-            let context = composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "")
+            let context = composingContextAtCursor()
             let typed = context.word, lower = typed.lowercased(), picked = suggestion.lowercased()
             if typed.count > 1, !Self.containsKhmer(typed), typed.allSatisfy({ $0.isLetter || $0 == "'" }),
                picked != lower, !picked.hasPrefix(lower), EmojiCatalog.byText[suggestion] == nil,
@@ -1386,7 +1434,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         }
         // Picking Khmer for a roman word teaches the keyboard that spelling.
         if !suggestionsAreNextWords, SharedStore.romanCorrectionEnabled, Self.containsKhmer(suggestion) {
-            let word = composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "").word
+            let word = composingContextAtCursor().word
             if !Self.containsKhmer(word) {
                 AkkharaCorrector.shared.learn(roman: word, khmer: suggestion)
             }
@@ -1395,7 +1443,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // span, which for Khmer can reach past the composing segment.
         var pending = pendingAutocorrection.map { (word: $0.word, correction: $0.correction) }
         if let revert = revertOffer, suggestion == revert.word,
-           composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "").word == revert.correction {
+           composingContextAtCursor().word == revert.correction {
             AkkharaCorrector.shared.keep(suggestion)
             pending = (word: revert.correction, correction: revert.word)
         }
@@ -1451,7 +1499,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
     // MARK: - Teaching a roman word
 
     func suggestionBarDidRequestTeach(_ bar: SuggestionBarView) {
-        let word = composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "").word
+        let word = composingContextAtCursor().word
         guard teaching == nil, emojiView == nil, !word.isEmpty,
               word.allSatisfy({ $0.isASCII && $0.isLetter }) else { return }
         teaching = (word.lowercased(), "")
@@ -1511,7 +1559,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
     private func acceptTeaching() {
         guard let teach = teaching else { return }
         leaveTeaching()
-        let word = composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "").word
+        let word = composingContextAtCursor().word
         guard !teach.khmer.isEmpty, word.lowercased() == teach.roman else { return updateSuggestions() }
         AkkharaCorrector.shared.teach(roman: teach.roman, khmer: teach.khmer)
         suggestionsAreNextWords = false
@@ -1536,6 +1584,36 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
     /// `replacing` overrides the text replaced, which is otherwise the
     /// composing word.
     private func commit(suggestion: String, replacing: String? = nil, followWithPredictions: Bool = true) {
+        // A pick for a word the cursor is inside replaces all of it: the
+        // cursor first moves to its end, as there is no forward delete.
+        let tail = suggestionsAreNextWords || replacing != nil ? "" : cursorWordTail()
+        guard !tail.isEmpty else {
+            return finishCommit(suggestion: suggestion, replacing: replacing,
+                                followWithPredictions: followWithPredictions)
+        }
+        textDocumentProxy.adjustTextPosition(byCharacterOffset: tail.utf16.count)
+        awaitCursor(past: tail) { [weak self] moved in
+            guard let self else { return }
+            // The host never moved: replacing now would cut the wrong text.
+            guard moved else { return self.updateSuggestions() }
+            self.finishCommit(suggestion: suggestion, replacing: nil,
+                              followWithPredictions: followWithPredictions)
+        }
+    }
+
+    /// Run `then` once the proxy shows the cursor past `tail` (it follows
+    /// adjustTextPosition late), or with false after about a third of a second.
+    private func awaitCursor(past tail: String, attempt: Int = 0, then: @escaping (Bool) -> Void) {
+        let proxy = textDocumentProxy
+        let moved = proxy.documentContextBeforeInput?.hasSuffix(tail) == true
+            && proxy.documentContextAfterInput?.hasPrefix(tail) != true
+        if moved || attempt >= 10 { return then(moved) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
+            self?.awaitCursor(past: tail, attempt: attempt + 1, then: then)
+        }
+    }
+
+    private func finishCommit(suggestion: String, replacing: String?, followWithPredictions: Bool) {
         // Replace the word currently being composed (the trailing segment of a
         // spaceless Khmer run, or the whitespace-delimited word) with the
         // chosen candidate. Khmer is written without spaces, so only Latin
