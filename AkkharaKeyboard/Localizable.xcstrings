@@ -335,6 +335,16 @@
         }
       }
     },
+    "Up to 2 keys between space and return. With none, the space bar gets wider." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "គ្រាប់ចុចរហូតដល់ ២ នៅចន្លោះ space និង return។ បើគ្មាន space bar នឹងធំជាងមុន។"
+          }
+        }
+      }
+    },
     "Version" : {
       "localizations" : {
         "km" : {
@@ -371,6 +381,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "កែអក្ខរាវិរុទ្ធស្វ័យប្រវត្តិ"
+          }
+        }
+      }
+    },
+    "Beside the space bar" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "នៅក្បែរ space bar"
           }
         }
       }

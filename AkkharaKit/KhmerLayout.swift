@@ -113,6 +113,11 @@ extension KhmerLayout {
 
     var hasDigitRow: Bool { rows.count == 4 }
 
+    /// What sits beside the space bar when a layout names nothing: ។.
+    static let defaultBottomKeys: [KeySpec] = [k("។", "?", ["៕", "ៗ"])]
+
+    var spaceBarKeys: [KeySpec] { bottomKeys ?? Self.defaultBottomKeys }
+
     /// NiDA's number row: Khmer digits, NiDA's shifted signs on shift (and
     /// flick), the Latin digit in the hold popup. Swipe skips digit keys
     /// entirely (see SwipeLexicon.isCharacterKey), so ៍ ័ ៏ still decode to

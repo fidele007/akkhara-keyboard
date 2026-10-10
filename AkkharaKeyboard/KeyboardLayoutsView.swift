@@ -345,15 +345,19 @@ struct LayoutEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
     @State private var rows: [[DraftKey]]
-    /// Not editable here; kept so editing a copy of Khmerism keeps ំ ់.
-    private let bottomKeys: [KhmerLayout.KeySpec]?
+    @State private var bottomKeys: [DraftKey]
+    /// The digit row the toggle puts back: the layout's own, or the last one
+    /// switched off, so turning it off and on loses nothing.
+    @State private var digitRow: [DraftKey]
     private let takenNames: Set<String>
     private let onSave: (KhmerLayout) -> Void
 
     init(layout: KhmerLayout, takenNames: Set<String>, onSave: @escaping (KhmerLayout) -> Void) {
         _name = State(initialValue: layout.name)
         _rows = State(initialValue: layout.rows.map { $0.map(DraftKey.init) })
-        bottomKeys = layout.bottomKeys
+        _bottomKeys = State(initialValue: layout.spaceBarKeys.map(DraftKey.init))
+        let digits = layout.hasDigitRow ? layout.rows[0] : layout.withDigitRow.rows[0]
+        _digitRow = State(initialValue: digits.map(DraftKey.init))
         self.takenNames = takenNames
         self.onSave = onSave
     }
@@ -361,7 +365,9 @@ struct LayoutEditorView: View {
     private var hasDigitRow: Bool { rows.count == 4 }
 
     private var result: KhmerLayout {
-        KhmerLayout(name: name.trimmingCharacters(in: .whitespaces), rows: rows.map { $0.map(\.spec) }, bottomKeys: bottomKeys)
+        let spaceBar = bottomKeys.map(\.spec)
+        return KhmerLayout(name: name.trimmingCharacters(in: .whitespaces), rows: rows.map { $0.map(\.spec) },
+                           bottomKeys: spaceBar == KhmerLayout.defaultBottomKeys ? nil : spaceBar)
     }
 
     /// Why Save is disabled, or nil when the layout is usable.
@@ -379,9 +385,9 @@ struct LayoutEditorView: View {
                     TextField("Layout name", text: $name)
                     Toggle("Digit row", isOn: Binding(get: { hasDigitRow }, set: { on in
                         if on {
-                            rows.insert(KhmerLayout.digitRow.map(DraftKey.init), at: 0)
+                            rows.insert(digitRow, at: 0)
                         } else {
-                            rows.removeFirst()
+                            digitRow = rows.removeFirst()
                         }
                     }))
                     LayoutPreview(layout: result).padding(.vertical, 4)
@@ -391,19 +397,7 @@ struct LayoutEditorView: View {
 
                 ForEach(rows.indices, id: \.self) { r in
                     Section {
-                        ForEach($rows[r]) { $key in
-                            HStack {
-                                TextField("Key", text: $key.label)
-                                    .frame(width: 56)
-                                TextField("Shift", text: $key.shift)
-                                    .frame(width: 56)
-                                TextField("Hold", text: $key.alternates)
-                            }
-                            .font(.body)
-                            .textFieldStyle(.roundedBorder)
-                            .autocorrectionDisabled()
-                            .textInputAutocapitalization(.never)
-                        }
+                        ForEach($rows[r]) { $key in keyFields($key) }
                         .onDelete { rows[r].remove(atOffsets: $0) }
                         .onMove { rows[r].move(fromOffsets: $0, toOffset: $1) }
                         Button {
@@ -417,6 +411,22 @@ struct LayoutEditorView: View {
                     } footer: {
                         if r == rows.count - 1 { Text("The last row sits between shift and delete.") }
                     }
+                }
+
+                Section {
+                    ForEach($bottomKeys) { $key in keyFields($key) }
+                        .onDelete { bottomKeys.remove(atOffsets: $0) }
+                        .onMove { bottomKeys.move(fromOffsets: $0, toOffset: $1) }
+                    Button {
+                        bottomKeys.append(DraftKey())
+                    } label: {
+                        Label("Add key", systemImage: "plus")
+                    }
+                    .disabled(bottomKeys.count >= 2)
+                } header: {
+                    Text("Beside the space bar")
+                } footer: {
+                    Text("Up to 2 keys between space and return. With none, the space bar gets wider.")
                 }
 
                 Section {
@@ -439,6 +449,22 @@ struct LayoutEditorView: View {
                 }
             }
         }
+    }
+}
+
+extension LayoutEditorView {
+    private func keyFields(_ key: Binding<DraftKey>) -> some View {
+        HStack {
+            TextField("Key", text: key.label)
+                .frame(width: 56)
+            TextField("Shift", text: key.shift)
+                .frame(width: 56)
+            TextField("Hold", text: key.alternates)
+        }
+        .font(.body)
+        .textFieldStyle(.roundedBorder)
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
     }
 }
 

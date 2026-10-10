@@ -174,6 +174,16 @@ final class KeyboardLayoutTests: XCTestCase {
         XCTAssertEqual(bottom.map(\.width).reduce(0, +), 100, accuracy: 0.001)
     }
 
+    /// A layout naming no space-bar keys gets ។, which the editor shows and saves back as nil.
+    func testDefaultSpaceBarKey() {
+        let bottom = KeyboardLayouts.khmerAlphabet(.nida, shifted: false).last!
+        let full = bottom.first { $0.action == .character("។") }
+        XCTAssertEqual(full?.subLabel, "?")
+        XCTAssertEqual(full?.alternates, ["៕", "ៗ"])
+        XCTAssertEqual(KhmerLayout.nida.spaceBarKeys, KhmerLayout.defaultBottomKeys)
+        XCTAssertEqual(KhmerLayout.apple.spaceBarKeys, [])
+    }
+
     /// A key with no shift character shows its own label on the SHIFT page.
     func testCustomLayoutWithoutShiftCharacters() {
         defer { KeyboardLayouts.khmerLayout = .default }
