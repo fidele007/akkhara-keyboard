@@ -88,16 +88,22 @@ struct KhmerLayout: Codable, Equatable, Identifiable {
     // MARK: - Geometry
 
     /// Width of one character key, as a percentage of the row. The widest row
-    /// sets it, counting shift and delete as one column each on row 3.
+    /// above the last sets it.
     var keyWidth: CGFloat {
-        let columns = max(rows.map(\.count).max() ?? 10, (rows.last?.count ?? 8) + 2, 1)
+        let columns = max(rows.dropLast().map(\.count).max() ?? 10, 1)
         return 100 / CGFloat(columns)
     }
 
-    /// Shift and delete share whatever row 3's characters leave, but are never
-    /// narrower than a character key.
+    /// The last row's character keys: narrower than the rest when its keys plus
+    /// shift and delete outnumber the widest row, so the rows above stay full.
+    var lastRowKeyWidth: CGFloat {
+        min(keyWidth, 100 / CGFloat((rows.last?.count ?? 8) + 2))
+    }
+
+    /// Shift and delete share whatever the last row's characters leave, but are
+    /// never narrower than one of its character keys.
     var sideKeyWidth: CGFloat {
-        max(keyWidth, (100 - CGFloat(rows.last?.count ?? 0) * keyWidth) / 2)
+        max(lastRowKeyWidth, (100 - CGFloat(rows.last?.count ?? 0) * lastRowKeyWidth) / 2)
     }
 }
 
@@ -206,20 +212,20 @@ extension KhmerLayout {
     ], bottomKeys: [])
 
     /// The Khmer Smart Keyboard: NiDA's 10 columns under its own digit row
-    /// (ឯ, ៎ and ៌ on shift where NiDA has " ( )), with ់ ending row 2 and
-    /// ើ row 3. Its ុំ and ៀ keys would leave row 3 too wide for shift and
-    /// delete, so they join NiDA's other keyless characters in hold popups.
+    /// (ឯ, ៌ and ៊ on shift where NiDA has " ( )), with ់ ending row 2 and
+    /// ុំ ៀ ើ the last row, whose keys come out narrower. It has no hold
+    /// popups; these add the characters it leaves out, as in NiDA.
     static let smart = KhmerLayout(name: "Khmer Smart Keyboard", rows: [
         [k("១", "!", ["1"]), k("២", "ៗ", ["2"]), k("៣", "ឯ", ["3", "\""]), k("៤", "៛", ["4"]),
          k("៥", "%", ["5"]), k("៦", "៍", ["6"]), k("៧", "័", ["7"]), k("៨", "៏", ["8"]),
-         k("៩", "៎", ["9", "("]), k("០", "៌", ["0", ")"])],
+         k("៩", "៌", ["9", "("]), k("០", "៊", ["0", ")"])],
         [k("ឆ", "ឈ"), k("ឹ", "ឺ"), k("េ", "ែ"), k("រ", "ឬ", ["ឫ"]),
-         k("ត", "ទ"), k("យ", "ួ"), k("ុ", "ូ", ["ុំ", "ុះ"]), k("ិ", "ី", ["ឦ"]),
-         k("ោ", "ៅ", ["ឱ"]), k("ផ", "ភ", ["ៀ", "ឿ", "ឩ", "ឪ", "ឧ", "ឳ", "ឰ"])],
+         k("ត", "ទ"), k("យ", "ួ"), k("ុ", "ូ"), k("ិ", "ី", ["ឦ"]),
+         k("ោ", "ៅ", ["ឱ"]), k("ផ", "ភ", ["ឩ", "ឪ", "ឧ", "ឳ", "ឰ"])],
         [k("ា", "ាំ"), k("ស", "ៃ"), k("ដ", "ឌ"), k("ថ", "ធ"),
          k("ង", "អ", ["ឥ", "ឲ"]), k("ហ", "ះ"), k("្", "ញ"), k("ក", "គ"),
-         k("ល", "ឡ", ["៖"]), k("់", "៉", ["៊", "ៈ"])],
+         k("ល", "ឡ", ["៖"]), k("់", "៉", ["ៈ", "៎"])],
         [k("ឋ", "ឍ", ["ឮ", "ឭ"]), k("ខ", "ឃ"), k("ច", "ជ"), k("វ", "េះ"),
-         k("ប", "ព"), k("ន", "ណ"), k("ម", "ំ"), k("ើ", "ោះ")],
+         k("ប", "ព"), k("ន", "ណ"), k("ម", "ំ"), k("ុំ", "ុះ"), k("ៀ", "ឿ"), k("ើ", "ោះ")],
     ])
 }

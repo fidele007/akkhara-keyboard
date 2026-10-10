@@ -69,10 +69,10 @@ enum KeyboardLayouts {
 
     /// SHIFT shows each key's shift character in place of its label.
     static func khmerAlphabet(_ layout: KhmerLayout = khmerLayout, shifted: Bool) -> KeyboardGrid {
-        let w = layout.keyWidth
         let side = layout.sideKeyWidth
-        var grid: KeyboardGrid = layout.rows.map { row in
-            row.map { spec in
+        var grid: KeyboardGrid = layout.rows.indices.map { index in
+            let w = index == layout.rows.count - 1 ? layout.lastRowKeyWidth : layout.keyWidth
+            return layout.rows[index].map { spec in
                 shifted ? c(spec.shift ?? spec.label, w: w)
                         : c(spec.label, sub: spec.shift, alt: spec.alternates ?? [], w: w)
             }

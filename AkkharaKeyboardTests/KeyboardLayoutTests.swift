@@ -178,9 +178,13 @@ final class KeyboardLayoutTests: XCTestCase {
         let layout = KhmerLayout.smart
         try layout.validate()
         XCTAssertEqual(layout.rows.map { $0.map(\.label).joined() },
-                       ["១២៣៤៥៦៧៨៩០", "ឆឹេរតយុិោផ", "ាសដថងហ្កល់", "ឋខចវបនមើ"])
+                       ["១២៣៤៥៦៧៨៩០", "ឆឹេរតយុិោផ", "ាសដថងហ្កល់", "ឋខចវបនមុំៀើ"])
         XCTAssertEqual(layout.rows.map { $0.compactMap(\.shift).joined() },
-                       ["!ៗឯ៛%៍័៏៎៌", "ឈឺែឬទួូីៅភ", "ាំៃឌធអះញគឡ៉", "ឍឃជេះពណំោះ"])
+                       ["!ៗឯ៛%៍័៏៌៊", "ឈឺែឬទួូីៅភ", "ាំៃឌធអះញគឡ៉", "ឍឃជេះពណំុះឿោះ"])
+        // Ten keys plus shift and delete: the last row's keys narrow, the rows above stay at 10.
+        XCTAssertEqual(layout.keyWidth, 10, accuracy: 0.001)
+        XCTAssertEqual(layout.lastRowKeyWidth, 100 / 12, accuracy: 0.001)
+        XCTAssertEqual(layout.sideKeyWidth, 100 / 12, accuracy: 0.001)
     }
 
     /// A layout naming no space-bar keys gets ។, which the editor shows and saves back as nil.
