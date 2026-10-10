@@ -109,7 +109,7 @@ extension KhmerLayout {
         KeySpec(label: label, shift: shift, alternates: alternates)
     }
 
-    static let builtIns: [KhmerLayout] = [nida, nida.withDigitRow, nida11, nida11.withDigitRow, khmerlang, khmerism]
+    static let builtIns: [KhmerLayout] = [nida, nida.withDigitRow, nida11, nida11.withDigitRow, khmerlang, khmerism, apple]
 
     var hasDigitRow: Bool { rows.count == 4 }
 
@@ -183,4 +183,20 @@ extension KhmerLayout {
         [k("ស", "ឬ"), k("ន", "ឮ"), k("ម", "ឯ"), k("ង", "ឥ"), k("ល", "ឧ"), k("េ", "ឡ"), k("រ", "ឲ"), k("្", "ផ"), k("ា", "ភ"), k("ះ", "ឆ"), k("ៗ", "ឈ")],
         [k("ឌ", "ឫ"), k("ទ", "ឭ"), k("ព", "ឰ"), k("គ", "ឦ"), k("ជ", "ឪ"), k("អ", "ឱ"), k("ុ", "ឋ"), k("ូ", "ឍ"), k("ួ", "៛")],
     ], bottomKeys: [k("ំ", "។", ["៕"]), k("់", "?")])
+
+    /// Apple's own iPhone Khmer keyboard: 12 columns with the digits on top,
+    /// the desktop's \\ key (ឭ / ឮ) at the end of row 3, and ។ in row 4, so
+    /// nothing sits beside the space bar. Its Option-layer characters are in
+    /// the hold popup. Read from iOS's Khmer.uchr.
+    static let apple = KhmerLayout(name: "Apple", rows: [
+        [k("១", "!", ["1"]), k("២", "ៗ", ["2", "@"]), k("៣", "\"", ["3", "៑"]), k("៤", "៛", ["4", "$"]),
+         k("៥", "%", ["5", "€"]), k("៦", "៍", ["6", "៙"]), k("៧", "័", ["7", "៚"]), k("៨", "៏", ["8", "*"]),
+         k("៩", "ឰ", ["9", "("]), k("០", "ឳ", ["0", ")"]), k("ឥ", "៌", ["+"]), k("ឲ", "៎", ["="])],
+        [k("ឆ", "ឈ"), k("ឹ", "ឺ"), k("េ", "ែ"), k("រ", "ឬ"), k("ត", "ទ", ["ថ"]), k("យ", "ួ"),
+         k("ុ", "ូ"), k("ិ", "ី"), k("ោ", "ៅ"), k("ផ", "ភ"), k("ៀ", "ឿ", ["ឨ"]), k("ឪ", "ឧ", ["ឩ"])],
+        [k("ា", "ឫ", ["ៜ"]), k("ស", "ៃ", ["ឝ"]), k("ដ", "ឌ", ["ឞ"]), k("ថ", "ធ"), k("ង", "អ"), k("ហ", "ះ"),
+         k("្", "ញ"), k("ក", "គ"), k("ល", "ឡ"), k("ើ", "៖"), k("់", "៉"), k("ឭ", "ឮ")],
+        [k("ឋ", "ឍ"), k("ខ", "ឃ"), k("ច", "ជ"), k("វ", "ៈ"), k("ប", "ព"), k("ន", "ណ"),
+         k("ម", "ំ"), k("ឦ", "ឱ"), k("។", "៕", ["?"]), k("៊", "ឯ")],
+    ], bottomKeys: [])
 }

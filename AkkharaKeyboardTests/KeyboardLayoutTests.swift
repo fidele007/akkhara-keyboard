@@ -115,7 +115,7 @@ final class KeyboardLayoutTests: XCTestCase {
 
     func testNiDALayoutsComeWithAndWithoutADigitRow() {
         XCTAssertEqual(KhmerLayout.builtIns.map(\.name),
-                       ["NiDA", "NiDA + digits", "NiDA (11 columns)", "NiDA (11 columns) + digits", "Khmerlang", "Khmerism"])
+                       ["NiDA", "NiDA + digits", "NiDA (11 columns)", "NiDA (11 columns) + digits", "Khmerlang", "Khmerism", "Apple"])
         for layout in [KhmerLayout.nida, .nida11] {
             let digits = KhmerLayout.builtIns.first { $0.name == layout.name + " + digits" }
             XCTAssertEqual(digits?.rows.dropFirst().map { $0 }, layout.rows, layout.name)
@@ -161,6 +161,17 @@ final class KeyboardLayoutTests: XCTestCase {
         XCTAssertEqual(bottom.map(\.width).reduce(0, +), 100, accuracy: 0.001)
         let shifted = KeyboardLayouts.khmerAlphabet(layout, shifted: true).last!
         XCTAssertEqual(shifted.compactMap { if case .character(let c) = $0.action { return c } else { return nil } }, ["។", "?"])
+    }
+
+    func testAppleLayoutMatchesTheSystemKeyboard() {
+        let layout = KhmerLayout.apple
+        XCTAssertEqual(layout.rows.map(\.count), [12, 12, 12, 10])
+        XCTAssertEqual(layout.rows.map { $0.map(\.label).joined() },
+                       ["១២៣៤៥៦៧៨៩០ឥឲ", "ឆឹេរតយុិោផៀឪ", "ាសដថងហ្កលើ់ឭ", "ឋខចវបនមឦ។៊"])
+        // Nothing beside the space bar; it takes the room and the row still fills the width.
+        let bottom = KeyboardLayouts.khmerAlphabet(layout, shifted: false).last!
+        XCTAssertFalse(bottom.contains { if case .character = $0.action { return true } else { return false } })
+        XCTAssertEqual(bottom.map(\.width).reduce(0, +), 100, accuracy: 0.001)
     }
 
     /// A key with no shift character shows its own label on the SHIFT page.
