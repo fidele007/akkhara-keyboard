@@ -60,6 +60,13 @@ final class SwipeGestureTests: XCTestCase {
         XCTAssertFalse(promote(dx: 2, dy: 40, hasSubLabel: false))
     }
 
+    func testLongFlickDownStaysAFlick() {
+        // Logged on a device: Khmer flicks ran 2.9-3.2 key widths (about two
+        // rows) and were promoted to swipes.
+        XCTAssertFalse(promote(dx: 3, dy: 115))
+        XCTAssertFalse(promote(dx: 6, dy: 125))
+    }
+
     func testFastFlickOvershootingTheKeyStaysAFlick() {
         // A quick flick often reports its first move a full key height away,
         // or leaves a key touched near its edge before the flick threshold.
@@ -68,8 +75,8 @@ final class SwipeGestureTests: XCTestCase {
         XCTAssertFalse(promote(dx: 1, dy: -26))
     }
 
-    func testVerticalDragPastTwoRowsBecomesASwipe() {
-        XCTAssertTrue(promote(dx: 2, dy: -100))
-        XCTAssertTrue(promote(dx: 0, dy: 100))
+    func testVerticalDragPastThreeRowsBecomesASwipe() {
+        XCTAssertTrue(promote(dx: 2, dy: -150))
+        XCTAssertTrue(promote(dx: 0, dy: 150))
     }
 }

@@ -120,7 +120,7 @@ extension Key {
     /// Two gestures start identically — the vertical flick that inserts a
     /// key's sub-label, and the first moments of swiping a word — so the order
     /// here is the whole arbitration: a dominantly vertical drag stays a flick
-    /// until it has crossed two rows, and anything else that leaves the key's
+    /// until it has crossed three rows, and anything else that leaves the key's
     /// bounds becomes a swipe. A fast flick easily overshoots one key height
     /// (and often reports its first move already past it), so one row was too
     /// little. A key with no sub-label has no flick to protect, so any exit
@@ -137,7 +137,7 @@ extension Key {
               hypot(dx, dy) >= min(bounds.width, bounds.height) * swipeTravelFactor
         else { return false }
         guard hasSubLabel else { return true }
-        return abs(dx) >= abs(dy) || abs(dy) > bounds.height * 2
+        return abs(dx) >= abs(dy) || abs(dy) > bounds.height * 3
     }
 }
 
