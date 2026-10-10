@@ -14,6 +14,7 @@
 //  word ahead as with two, and next to none with none ahead.
 //
 
+import Accelerate
 import CoreML
 import Foundation
 
@@ -206,13 +207,25 @@ final class NeuralLM {
         let shape = array.shape.map(\.intValue), strides = array.strides.map(\.intValue)
         let count = shape.reduce(1, *)
         var out = [Float](repeating: 0, count: count)
+        var rowMajor = [Int](repeating: 1, count: shape.count)
+        for d in stride(from: shape.count - 2, through: 0, by: -1) { rowMajor[d] = rowMajor[d + 1] * shape[d + 1] }
+        // The model's outputs are 16-bit: converted in one pass, not boxed
+        // element by element (a batch's log-probs are a million of them).
+        if array.dataType == .float16, strides == rowMajor {
+            out.withUnsafeMutableBufferPointer { destination in
+                var source = vImage_Buffer(data: array.dataPointer, height: 1, width: vImagePixelCount(count),
+                                           rowBytes: count * 2)
+                var target = vImage_Buffer(data: destination.baseAddress!, height: 1,
+                                           width: vImagePixelCount(count), rowBytes: count * 4)
+                _ = vImageConvert_Planar16FtoPlanarF(&source, &target, vImage_Flags(kvImageNoFlags))
+            }
+            return out
+        }
         guard array.dataType == .float32 else {
             for i in 0..<count { out[i] = array[i].floatValue }
             return out
         }
         let source = array.dataPointer.bindMemory(to: Float.self, capacity: 1)
-        var rowMajor = [Int](repeating: 1, count: shape.count)
-        for d in stride(from: shape.count - 2, through: 0, by: -1) { rowMajor[d] = rowMajor[d + 1] * shape[d + 1] }
         if strides == rowMajor {
             out.withUnsafeMutableBufferPointer { $0.baseAddress!.update(from: source, count: count) }
             return out
