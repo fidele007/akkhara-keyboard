@@ -109,7 +109,7 @@ extension KhmerLayout {
         KeySpec(label: label, shift: shift, alternates: alternates)
     }
 
-    static let builtIns: [KhmerLayout] = [nida, nida.withDigitRow, nida11, nida11.withDigitRow, khmerlang, khmerism, apple]
+    static let builtIns: [KhmerLayout] = [nida, nida.withDigitRow, nida11, nida11.withDigitRow, khmerlang, khmerism, apple, smart]
 
     var hasDigitRow: Bool { rows.count == 4 }
 
@@ -204,4 +204,22 @@ extension KhmerLayout {
         [k("ឋ", "ឍ"), k("ខ", "ឃ"), k("ច", "ជ"), k("វ", "ៈ"), k("ប", "ព"), k("ន", "ណ"),
          k("ម", "ំ"), k("ឦ", "ឱ"), k("។", "៕", ["?"]), k("៊", "ឯ")],
     ], bottomKeys: [])
+
+    /// The Khmer Smart Keyboard: NiDA's 10 columns under its own digit row
+    /// (ឯ, ៎ and ៌ on shift where NiDA has " ( )), with ់ ending row 2 and
+    /// ើ row 3. Its ុំ and ៀ keys would leave row 3 too wide for shift and
+    /// delete, so they join NiDA's other keyless characters in hold popups.
+    static let smart = KhmerLayout(name: "Khmer Smart Keyboard", rows: [
+        [k("១", "!", ["1"]), k("២", "ៗ", ["2"]), k("៣", "ឯ", ["3", "\""]), k("៤", "៛", ["4"]),
+         k("៥", "%", ["5"]), k("៦", "៍", ["6"]), k("៧", "័", ["7"]), k("៨", "៏", ["8"]),
+         k("៩", "៎", ["9", "("]), k("០", "៌", ["0", ")"])],
+        [k("ឆ", "ឈ"), k("ឹ", "ឺ"), k("េ", "ែ"), k("រ", "ឬ", ["ឫ"]),
+         k("ត", "ទ"), k("យ", "ួ"), k("ុ", "ូ", ["ុំ", "ុះ"]), k("ិ", "ី", ["ឦ"]),
+         k("ោ", "ៅ", ["ឱ"]), k("ផ", "ភ", ["ៀ", "ឿ", "ឩ", "ឪ", "ឧ", "ឳ", "ឰ"])],
+        [k("ា", "ាំ"), k("ស", "ៃ"), k("ដ", "ឌ"), k("ថ", "ធ"),
+         k("ង", "អ", ["ឥ", "ឲ"]), k("ហ", "ះ"), k("្", "ញ"), k("ក", "គ"),
+         k("ល", "ឡ", ["៖"]), k("់", "៉", ["៊", "ៈ"])],
+        [k("ឋ", "ឍ", ["ឮ", "ឭ"]), k("ខ", "ឃ"), k("ច", "ជ"), k("វ", "េះ"),
+         k("ប", "ព"), k("ន", "ណ"), k("ម", "ំ"), k("ើ", "ោះ")],
+    ])
 }

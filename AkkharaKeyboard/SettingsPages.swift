@@ -23,7 +23,7 @@ struct LayoutAndFontView: View {
             } header: {
                 Text("Layout")
             } footer: {
-                Text("Choose NiDA or NiDA with 11 columns, each with or without a digit row, or the Khmerlang, Khmerism or Apple layout, or make, import and export your own.")
+                Text("Choose NiDA or NiDA with 11 columns, each with or without a digit row, or the Khmerlang, Khmerism, Apple or Khmer Smart Keyboard layout, or make, import and export your own.")
             }
 
             Section {

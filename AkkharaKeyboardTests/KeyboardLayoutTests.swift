@@ -115,7 +115,7 @@ final class KeyboardLayoutTests: XCTestCase {
 
     func testNiDALayoutsComeWithAndWithoutADigitRow() {
         XCTAssertEqual(KhmerLayout.builtIns.map(\.name),
-                       ["NiDA", "NiDA + digits", "NiDA (11 columns)", "NiDA (11 columns) + digits", "Khmerlang", "Khmerism", "Apple"])
+                       ["NiDA", "NiDA + digits", "NiDA (11 columns)", "NiDA (11 columns) + digits", "Khmerlang", "Khmerism", "Apple", "Khmer Smart Keyboard"])
         for layout in [KhmerLayout.nida, .nida11] {
             let digits = KhmerLayout.builtIns.first { $0.name == layout.name + " + digits" }
             XCTAssertEqual(digits?.rows.dropFirst().map { $0 }, layout.rows, layout.name)
@@ -172,6 +172,15 @@ final class KeyboardLayoutTests: XCTestCase {
         let bottom = KeyboardLayouts.khmerAlphabet(layout, shifted: false).last!
         XCTAssertFalse(bottom.contains { if case .character = $0.action { return true } else { return false } })
         XCTAssertEqual(bottom.map(\.width).reduce(0, +), 100, accuracy: 0.001)
+    }
+
+    func testSmartLayoutMatchesTheKhmerSmartKeyboard() throws {
+        let layout = KhmerLayout.smart
+        try layout.validate()
+        XCTAssertEqual(layout.rows.map { $0.map(\.label).joined() },
+                       ["១២៣៤៥៦៧៨៩០", "ឆឹេរតយុិោផ", "ាសដថងហ្កល់", "ឋខចវបនមើ"])
+        XCTAssertEqual(layout.rows.map { $0.compactMap(\.shift).joined() },
+                       ["!ៗឯ៛%៍័៏៎៌", "ឈឺែឬទួូីៅភ", "ាំៃឌធអះញគឡ៉", "ឍឃជេះពណំោះ"])
     }
 
     /// A layout naming no space-bar keys gets ។, which the editor shows and saves back as nil.
