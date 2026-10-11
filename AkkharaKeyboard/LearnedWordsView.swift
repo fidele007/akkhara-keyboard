@@ -24,10 +24,15 @@ struct LearnedWordsView: View {
     var body: some View {
         List {
             Section {
+                // Swipe actions, not .onDelete: on iOS 27 .onDelete's swipe
+                // lets UIKit drop the row before SwiftUI diffs the list, and
+                // the two item counts disagree (UICollectionView crash).
                 ForEach(shown, id: \.self) { word in
                     Text(word)
+                        .swipeActions {
+                            Button(role: .destructive) { remove(word) } label: { Label("Delete", systemImage: "trash") }
+                        }
                 }
-                .onDelete(perform: remove)
             } footer: {
                 Text(words.isEmpty
                      ? "Nothing learned yet. As you type Khmer, the words you use appear here."
@@ -36,15 +41,13 @@ struct LearnedWordsView: View {
         }
         .searchable(text: $query, prompt: "Search learned words")
         .navigationTitle("Learned Words")
-        .toolbar { if !words.isEmpty { EditButton() } }
     }
 
-    private func remove(at offsets: IndexSet) {
-        let removed = offsets.map { shown[$0] }
-        words.removeAll(where: removed.contains)
-        SharedStore.learnedWordRemovals += removed
+    private func remove(_ word: String) {
+        words.removeAll { $0 == word }
+        SharedStore.learnedWordRemovals.append(word)
         var mirror = SharedStore.learnedWords
-        for word in removed { mirror[word] = nil }
+        mirror[word] = nil
         SharedStore.learnedWords = mirror
     }
 }
