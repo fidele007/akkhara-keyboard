@@ -596,6 +596,10 @@ final class KeyButton: UIView {
         preview.textColor = theme.keyText
         preview.backgroundColor = theme.popupBackground
         preview.font = KeyboardFont.current.font(for: key.label, size: 30)
+        // A flick swaps in the sub-label, and a two-mark one like ោះ is wider
+        // than the bubble at 30pt: shrink rather than truncate to an ellipsis.
+        preview.adjustsFontSizeToFitWidth = true
+        preview.minimumScaleFactor = 0.5
         preview.layer.cornerCurve = .continuous
         preview.layer.cornerRadius = 12
         preview.layer.masksToBounds = true
