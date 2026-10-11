@@ -203,7 +203,7 @@ struct ClipboardSettingsView: View {
                         SharedStore.clipboardHistoryEnabled = value
                     }
             } footer: {
-                Text("Adds a clipboard button to the keyboard’s quick settings (tap the Akkhara logo). It lists your snippets, then what you copied or pasted in the last day, up to 20 items. The keyboard keeps text you copy while it’s open, and what was copied elsewhere when you open the list. It skips one-time codes. This needs Full Access, and everything stays on this device.")
+                Text("Adds a clipboard button to the keyboard’s quick settings (tap the Akkhara logo). It lists your snippets, then what you copied or pasted in the last day, up to 20 items. The keyboard keeps text you copy while it’s open, and what was copied elsewhere when you open the list. It skips one-time codes, passwords, and anything a password manager marks as private. This needs Full Access, and everything stays on this device.")
             }
 
             Section {

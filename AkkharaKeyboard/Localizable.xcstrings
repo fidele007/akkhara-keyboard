@@ -1303,16 +1303,6 @@
         }
       }
     },
-    "Adds a clipboard button to the keyboard’s quick settings (tap the Akkhara logo). It lists your snippets, then what you copied or pasted in the last day, up to 20 items. The keyboard keeps text you copy while it’s open, and what was copied elsewhere when you open the list. It skips one-time codes. This needs Full Access, and everything stays on this device." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "បន្ថែមប៊ូតុងក្ដារតម្បៀតខ្ទាស់ទៅក្នុងការកំណត់រហ័សរបស់ក្ដារចុច (ចុចរូបសញ្ញាអក្ខរ)។ វាបង្ហាញអត្ថបទខ្លីៗរបស់អ្នក បន្ទាប់មកអ្វីដែលអ្នកបានចម្លង ឬបិទភ្ជាប់ក្នុងមួយថ្ងៃចុងក្រោយ រហូតដល់ ២០ ធាតុ។ ក្ដារចុចរក្សាទុកអត្ថបទដែលអ្នកចម្លងខណៈពេលវាបើក និងអ្វីដែលបានចម្លងនៅកន្លែងផ្សេងនៅពេលអ្នកបើកបញ្ជី។ វារំលងលេខកូដប្រើតែម្ដង។ មុខងារនេះត្រូវការ Full Access ហើយអ្វីៗទាំងអស់នៅតែលើឧបករណ៍នេះ។"
-          }
-        }
-      }
-    },
     "Open the list once, and tap “Allow Paste” when iOS asks." : {
       "localizations" : {
         "km" : {
@@ -1429,6 +1419,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "លុបអ្វីៗទាំងអស់ លើកលែងតែអត្ថបទខ្លីៗរបស់អ្នក។"
+          }
+        }
+      }
+    },
+    "Adds a clipboard button to the keyboard’s quick settings (tap the Akkhara logo). It lists your snippets, then what you copied or pasted in the last day, up to 20 items. The keyboard keeps text you copy while it’s open, and what was copied elsewhere when you open the list. It skips one-time codes, passwords, and anything a password manager marks as private. This needs Full Access, and everything stays on this device." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បន្ថែមប៊ូតុងក្ដារតម្បៀតខ្ទាស់ទៅក្នុងការកំណត់រហ័សរបស់ក្ដារចុច (ចុចរូបសញ្ញាអក្ខរ)។ វាបង្ហាញអត្ថបទខ្លីៗរបស់អ្នក បន្ទាប់មកអ្វីដែលអ្នកបានចម្លង ឬបិទភ្ជាប់ក្នុងមួយថ្ងៃចុងក្រោយ រហូតដល់ ២០ ធាតុ។ ក្ដារចុចរក្សាទុកអត្ថបទដែលអ្នកចម្លងខណៈពេលវាបើក និងអ្វីដែលបានចម្លងនៅកន្លែងផ្សេងនៅពេលអ្នកបើកបញ្ជី។ វារំលងលេខកូដប្រើតែម្ដង ពាក្យសម្ងាត់ និងអ្វីដែលកម្មវិធីគ្រប់គ្រងពាក្យសម្ងាត់សម្គាល់ថាឯកជន។ មុខងារនេះត្រូវការ Full Access ហើយអ្វីៗទាំងអស់នៅតែលើឧបករណ៍នេះ។"
           }
         }
       }

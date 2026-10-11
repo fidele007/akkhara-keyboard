@@ -1786,9 +1786,23 @@ extension KeyboardViewController: ClipboardViewDelegate {
         }
     }
 
+    /// Marks password managers put on what they copy, asking clipboard
+    /// managers not to keep it (nspasteboard.org). Checking the types doesn't
+    /// make iOS ask.
+    private static let privatePasteboardTypes = ["org.nspasteboard.ConcealedType", "org.nspasteboard.TransientType"]
+
+    /// Fields whose text is a secret: never kept, even when not secure-entry.
+    private static let secretContentTypes: Set<UITextContentType> = [
+        .password, .newPassword, .oneTimeCode, .creditCardNumber
+    ]
+
     private func saveToClipboardHistory(_ text: String, change: Int) {
         guard keepsClipboardHistory else { return }
         Self.savedClipboardChange = change
+        guard !UIPasteboard.general.contains(pasteboardTypes: Self.privatePasteboardTypes),
+              !(textDocumentProxy.isSecureTextEntry ?? false),
+              !(textDocumentProxy.textContentType.map { Self.secretContentTypes.contains($0) } ?? false)
+        else { return }
         SharedStore.clipboardItems = ClipboardHistory.adding(text, to: SharedStore.clipboardItems)
         clipboardView?.reload()
     }
