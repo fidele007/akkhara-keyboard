@@ -2,17 +2,19 @@
 //  KhmerAutocorrect.swift
 //  AkkharaKit
 //
-//  Khmer auto-correction: which trailing span of a spaceless Khmer run to
-//  replace when space is pressed, and whether the correction is sure enough
-//  to apply without asking. Precision first. The typed text is left alone
-//  unless the run ends in something the dictionary can't read, one edit from
-//  a clearly most-likely word.
+//  Khmer auto-correction: which spans of a spaceless Khmer run to replace
+//  when space is pressed, and whether each correction is sure enough to
+//  apply without asking. Khmer runs on without spaces, so the whole run is
+//  checked, not just its last word. Precision first. A word is left alone
+//  unless the dictionary can't read it and it is one edit from a clearly
+//  most-likely word.
 //
 //  ml/roman2khmer/comparison/compare_khmer_autocorrect.py mirrors this
 //  step for step and holds it to the ship gate. On 6000 samples it changed
-//  no correctly typed dictionary word, 1.1% of unknown words (names, new
-//  words), and fixed 34% of one-typo words (0.6% to the wrong word). Change
-//  both files together and re-run the script.
+//  no correctly typed dictionary word and 1-1.6% of unknown words (names,
+//  new words), and fixed 31% of one-typo words at the end of the run and
+//  19% inside it (under 0.8% to the wrong word). Change both files together
+//  and re-run the script.
 //
 
 import Foundation
@@ -53,6 +55,9 @@ enum KhmerAutocorrect {
         var twoEditMinScalars = 99
         var editPenalty = 0.1
         var illFormedMargin = 10.0
+        /// Both margins are this many times stricter for a word inside the
+        /// run, where its end is a guess.
+        var midScale = 3.0
 
         static let shipped = Thresholds()
     }
@@ -206,6 +211,60 @@ enum KhmerAutocorrect {
                              count: uni[c.word] ?? 0, contextProbability: probability)
         }
         return Analysis(isIllFormed: isIllFormed, candidates: candidates)
+    }
+
+    /// Every typo in the run fixed at once, as (typed span, correction): the
+    /// span runs from the first fix to the end of the run. Each unknown chunk
+    /// is decided as if space were pressed right after it or after the next
+    /// segment, and left alone when the two disagree. An unknown chunk with
+    /// another within the next `unknownWithin` segments is the same
+    /// misspelled word (ឆ្|នា|ា), decided at its last chunk. A fix never
+    /// reaches back into an earlier one. Nil when nothing changes.
+    /// - Parameters:
+    ///   - segments: the dictionary segmentation of `run`'s tail.
+    ///   - isKept: spans the user kept over a correction, left as typed.
+    ///   - analyze: `analyze` for a prefix of the run and its segments.
+    static func correctRun(run: String, segments: [Segment], thresholds t: Thresholds = .shipped,
+                           isKept: (String) -> Bool,
+                           analyze: (_ prefix: String, _ segments: [Segment]) -> Analysis?)
+        -> (span: String, correction: String)? {
+        let scalars = Array(run.unicodeScalars)
+        func text(_ range: some RangeExpression<Int>) -> String {
+            String(String.UnicodeScalarView(scalars[range]))
+        }
+        var ends: [Int] = []
+        var end = scalars.count - segments.reduce(0) { $0 + $1.text.unicodeScalars.count }
+        for segment in segments {
+            end += segment.text.unicodeScalars.count
+            ends.append(end)
+        }
+        var inside = t
+        inside.margin *= t.midScale
+        inside.illFormedMargin *= t.midScale
+
+        var fixes: [(start: Int, end: Int, word: String)] = []
+        for u in segments.indices where segments[u].isUnknown
+            && !segments[(u + 1)..<min(u + 1 + unknownWithin, segments.count)].contains(where: \.isUnknown) {
+            let done = fixes.last?.end ?? 0
+            var options: [(start: Int, end: Int, word: String)] = []
+            for e in [u, u + 1] where e < segments.count {
+                guard let fix = decide(analyze(text(..<ends[e]), Array(segments[...e])),
+                                       thresholds: ends[e] == scalars.count ? t : inside),
+                      !isKept(fix.span) else { continue }
+                let start = ends[e] - fix.span.unicodeScalars.count
+                if start >= done { options.append((start, ends[e], fix.correction)) }
+            }
+            guard let fix = options.first,
+                  Set(options.map { text(..<$0.start) + $0.word + text($0.end...) }).count == 1 else { continue }
+            fixes.append(fix)
+        }
+        guard let first = fixes.first else { return nil }
+        var correction = "", index = first.start
+        for fix in fixes {
+            correction += text(index..<fix.start) + fix.word
+            index = fix.end
+        }
+        return (text(first.start...), correction + text(index...))
     }
 
     /// The correction to apply, or nil to leave the text as typed. Candidates

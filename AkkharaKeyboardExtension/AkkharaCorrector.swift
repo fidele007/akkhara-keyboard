@@ -389,6 +389,14 @@ final class AkkharaCorrector {
         return keptWords[word.lowercased()] != nil
     }
 
+    /// Whether `span` is part of something the user kept. Khmer runs on
+    /// without spaces, so one kept auto-correction can hold several typos.
+    func isKept(inside span: String) -> Bool {
+        let lower = span.lowercased()
+        keptLock.lock(); defer { keptLock.unlock() }
+        return keptWords.keys.contains { $0.contains(lower) }
+    }
+
     /// Kept words that extend `prefix` (case-insensitively), shortest first.
     func keptCompletions(prefix: String) -> [String] {
         let lower = prefix.lowercased()
@@ -582,27 +590,35 @@ final class AkkharaCorrector {
         return dictionary?.counts(for: [lower], gram: 1, lang: language.dbLang)[lower] ?? 0
     }
 
-    /// The auto-correction for the end of the spaceless Khmer run `run`, as
-    /// (typed span, correction), or nil to leave it as typed. `prevOne` and
-    /// `prevTwo` are the words before the run. Nil until the trees are built.
-    func khmerAutocorrection(run: String, prevOne: String, prevTwo: String) -> (word: String, correction: String)? {
+    /// The auto-correction of the spaceless Khmer run `run`, as (typed span,
+    /// correction), or nil to leave it as typed. `prevOne` and `prevTwo` are
+    /// the words before the run; spans `isKept` are left alone. Nil until the
+    /// trees are built.
+    func khmerAutocorrection(run: String, prevOne: String, prevTwo: String,
+                             isKept: (String) -> Bool) -> (word: String, correction: String)? {
         stateLock.lock()
         let trees = treeSet
         stateLock.unlock()
         guard let trees, let dictionary else { return nil }
         let segments = trees.segmenter.dictionarySegments(of: run)
-        if let known = KhmerAutocorrect.knownMisspelling(in: segments) { return (known.span, known.correction) }
-        let analysis = KhmerAutocorrect.analyze(
-            run: run, segments: segments,
-            prevOne: prevOne, prevTwo: prevTwo,
-            maxWordScalars: trees.segmenter.maxWordScalars,
-            isVariantOfKnown: { trees.foldedKhmer.contains($0) },
-            search: { query in
-                trees.khmer.search(Array(query.unicodeScalars), tolerance: KhmerAutocorrect.searchTolerance)
-                    .map { ($0.word, $0.distance) }
-            },
-            ngramCounts: { dictionary.counts(for: $0, gram: $1, lang: AkkharaDictionary.langKhmer) })
-        return KhmerAutocorrect.decide(analysis).map { ($0.span, $0.correction) }
+        // ponytail: every unknown chunk costs a few tree searches and queries
+        // per keystroke; cache by prefix if long runs of names feel slow.
+        let fixed = KhmerAutocorrect.correctRun(run: run, segments: segments, isKept: isKept) { prefix, segments in
+            KhmerAutocorrect.analyze(
+                run: prefix, segments: segments,
+                prevOne: prevOne, prevTwo: prevTwo,
+                maxWordScalars: trees.segmenter.maxWordScalars,
+                isVariantOfKnown: { trees.foldedKhmer.contains($0) },
+                search: { query in
+                    trees.khmer.search(Array(query.unicodeScalars), tolerance: KhmerAutocorrect.searchTolerance)
+                        .map { ($0.word, $0.distance) }
+                },
+                ngramCounts: { dictionary.counts(for: $0, gram: $1, lang: AkkharaDictionary.langKhmer) })
+        }
+        if let fixed { return (fixed.span, fixed.correction) }
+        return KhmerAutocorrect.knownMisspelling(in: segments).flatMap {
+            isKept($0.span) ? nil : ($0.span, $0.correction)
+        }
     }
 
     /// Whether `candidate` is safe to silently auto-correct the composing

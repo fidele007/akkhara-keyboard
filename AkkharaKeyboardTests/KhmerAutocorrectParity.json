@@ -17,11 +17,30 @@
     true
    ]
   ],
-  "span": "លស",
-  "correction": "លើ"
+  "corrected": "ខ្លាំងទៅលើ"
  },
  {
-  "run": "ស្របពេលូែល",
+  "run": "ខ្លាំងុៅលើ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ខ្លាំង",
+    false
+   ],
+   [
+    "ុៅ",
+    true
+   ],
+   [
+    "លើ",
+    false
+   ]
+  ],
+  "corrected": "ខ្លាំងុៅលើ"
+ },
+ {
+  "run": "ស្របពេលដលែ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -30,15 +49,74 @@
     false
    ],
    [
-    "ូែល",
+    "ដ",
     true
+   ],
+   [
+    "លែ",
+    false
    ]
   ],
-  "span": "ូែល",
-  "correction": "ដែល"
+  "corrected": "ស្របពេលដលែ"
  },
  {
-  "run": "រូបនាះ",
+  "run": "ស្របពេដែល",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ស្រប",
+    false
+   ],
+   [
+    "ពេ",
+    true
+   ],
+   [
+    "ដែល",
+    false
+   ]
+  ],
+  "corrected": "ស្របពេដែល"
+ },
+ {
+  "run": "ក្រោយ្បាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ក្រោយ",
+    false
+   ],
+   [
+    "្",
+    true
+   ],
+   [
+    "បាន",
+    false
+   ]
+  ],
+  "corrected": "ក្រោយ្បាន"
+ },
+ {
+  "run": "ក្ោយបាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ក្ោយ",
+    true
+   ],
+   [
+    "បាន",
+    false
+   ]
+  ],
+  "corrected": "ក្រោយបាន"
+ },
+ {
+  "run": "រូបេនះ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -47,19 +125,30 @@
     false
    ],
    [
-    "នា",
-    false
-   ],
-   [
-    "ះ",
+    "េនះ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "រូបេនះ"
  },
  {
-  "run": "អ្នកនេាំ",
+  "run": "រោូបនេះ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រោូប",
+    true
+   ],
+   [
+    "នេះ",
+    false
+   ]
+  ],
+  "corrected": "រូបនេះ"
+ },
+ {
+  "run": "អ្នកញនាំ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -68,15 +157,34 @@
     false
    ],
    [
-    "នេាំ",
+    "ញ",
     true
+   ],
+   [
+    "នាំ",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "អ្នកញនាំ"
  },
  {
-  "run": "បានចំណាយពំេល",
+  "run": "អ្កនាំ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "អ្ក",
+    true
+   ],
+   [
+    "នាំ",
+    false
+   ]
+  ],
+  "corrected": "អ្កនាំ"
+ },
+ {
+  "run": "បានចំណាយេល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -89,32 +197,58 @@
     false
    ],
    [
-    "ពំេល",
+    "េល",
     true
    ]
   ],
-  "span": "ពំេល",
-  "correction": "ពេល"
+  "corrected": "បានចំណាយពេល"
  },
  {
-  "run": "ាមួយ",
+  "run": "បានំចណាយពេល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ា",
+    "បា",
+    false
+   ],
+   [
+    "នំ",
+    false
+   ],
+   [
+    "ច",
     true
    ],
    [
-    "មួយ",
+    "ណាយ",
+    false
+   ],
+   [
+    "ពេល",
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "បានំចណាយពេល"
  },
  {
-  "run": "យ៉ាងលេចធ្ោ",
+  "run": "ជាួមយ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជា",
+    false
+   ],
+   [
+    "ួមយ",
+    true
+   ]
+  ],
+  "corrected": "ជាួមយ"
+ },
+ {
+  "run": "យ៉ាងីេចធ្លោ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -123,36 +257,54 @@
     false
    ],
    [
-    "លេច",
-    false
+    "ីេច",
+    true
    ],
    [
-    "ធ្ោ",
-    true
+    "ធ្លោ",
+    false
    ]
   ],
-  "span": "ធ្ោ",
-  "correction": "ធ្លោ"
+  "corrected": "យ៉ាងលេចធ្លោ"
  },
  {
-  "run": "មានវិ",
+  "run": "មានះី",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "មាន",
+    "មានះ",
     false
    ],
    [
-    "វិ",
+    "ី",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "មានះី"
  },
  {
-  "run": "ការរប់ស",
+  "run": "ាមនវី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ា",
+    true
+   ],
+   [
+    "មន",
+    false
+   ],
+   [
+    "វី",
+    false
+   ]
+  ],
+  "corrected": "ាមនវី"
+ },
+ {
+  "run": "ការរបែស់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -165,28 +317,42 @@
     false
    ],
    [
-    "់ស",
+    "ែស់",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ការរបែស់"
  },
  {
-  "run": "ិង",
+  "run": "និព",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ិង",
+    "និព",
     true
    ]
   ],
-  "span": "ិង",
-  "correction": "និង"
+  "corrected": "និង"
  },
  {
-  "run": "ហើយវ",
+  "run": "ទលបាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ទល",
+    true
+   ],
+   [
+    "បាន",
+    false
+   ]
+  ],
+  "corrected": "ទលបាន"
+ },
+ {
+  "run": "ហើយា",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -195,15 +361,34 @@
     false
    ],
    [
-    "វ",
+    "ា",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ហើយា"
  },
  {
-  "run": "អ្នកគាំ្ទរ",
+  "run": "ហយើវា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ហយ",
+    false
+   ],
+   [
+    "ើ",
+    true
+   ],
+   [
+    "វា",
+    false
+   ]
+  ],
+  "corrected": "ហយើវា"
+ },
+ {
+  "run": "អ្នកផាំទ្រ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -212,23 +397,18 @@
     false
    ],
    [
-    "គាំ",
-    false
-   ],
-   [
-    "្",
+    "ផាំ",
     true
    ],
    [
-    "ទរ",
+    "ទ្រ",
     false
    ]
   ],
-  "span": "គាំ្ទរ",
-  "correction": "គាំទ្រ"
+  "corrected": "អ្នកគាំទ្រ"
  },
  {
-  "run": "ឱ្យដឹងខថា",
+  "run": "ឱ្យដឹងថ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -241,7 +421,27 @@
     false
    ],
    [
-    "ខ",
+    "ថ",
+    true
+   ]
+  ],
+  "corrected": "ឱ្យដឹងថ"
+ },
+ {
+  "run": "ឱ្យដងឹថា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ឱ្យ",
+    false
+   ],
+   [
+    "ដង",
+    false
+   ],
+   [
+    "ឹ",
     true
    ],
    [
@@ -249,11 +449,10 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ឱ្យដងឹថា"
  },
  {
-  "run": "កាន់តែច្រើ",
+  "run": "កាន់តែចរើន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -262,19 +461,42 @@
     false
    ],
    [
-    "ច្",
+    "ច",
     true
    ],
    [
     "រើ",
     false
+   ],
+   [
+    "ន",
+    true
    ]
   ],
-  "span": "ច្រើ",
-  "correction": "ច្រើន"
+  "corrected": "កាន់តែចរើន"
  },
  {
-  "run": "ចុះកុងត្រាយិក",
+  "run": "កាន់តច្រើន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "កាន់",
+    false
+   ],
+   [
+    "ត",
+    true
+   ],
+   [
+    "ច្រើន",
+    false
+   ]
+  ],
+  "corrected": "កាន់តច្រើន"
+ },
+ {
+  "run": "ចុះកុងយត្រាយក",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -287,19 +509,38 @@
     false
    ],
    [
-    "ត្រាយ",
+    "យ",
+    true
+   ],
+   [
+    "ត្រាយក",
+    false
+   ]
+  ],
+  "corrected": "ចុះកុងយត្រាយក"
+ },
+ {
+  "run": "ចុះកុពត្រាយក",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ចុះ",
     false
    ],
    [
-    "ិក",
+    "កុព",
     true
+   ],
+   [
+    "ត្រាយក",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ចុះកុងត្រាយក"
  },
  {
-  "run": "រូបខាងកលើ",
+  "run": "រូបខាងលស",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -312,19 +553,34 @@
     false
    ],
    [
-    "ក",
+    "លស",
+    true
+   ]
+  ],
+  "corrected": "រូបខាងលើ"
+ },
+ {
+  "run": "រូបឍខាងលើ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រូប",
+    false
+   ],
+   [
+    "ឍ",
     true
    ],
    [
-    "លើ",
+    "ខាងលើ",
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "រូបឍខាងលើ"
  },
  {
-  "run": "ឲ្យមានការភ្ញា់ក",
+  "run": "ឲ្យមានការភ្ញា់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -341,15 +597,38 @@
     false
    ],
    [
-    "ភ្ញា់ក",
+    "ភ្ញា់",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ឲ្យមានការភ្ញាក់"
  },
  {
-  "run": "គោលដៅរទស់",
+  "run": "ឲ្យាមនការភ្ញាក់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ឲ្យ",
+    false
+   ],
+   [
+    "ា",
+    true
+   ],
+   [
+    "មន",
+    false
+   ],
+   [
+    "ការភ្ញាក់",
+    false
+   ]
+  ],
+  "corrected": "ឲ្យាមនការភ្ញាក់"
+ },
+ {
+  "run": "គោលដៅរប់ស",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -358,19 +637,18 @@
     false
    ],
    [
-    "រ",
-    true
+    "រប",
+    false
    ],
    [
-    "ទស់",
-    false
+    "់ស",
+    true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "គោលដៅរប់ស"
  },
  {
-  "run": "សកម្មភាពនៅកិនុង",
+  "run": "សកម្មភាពនៅកនុង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -383,7 +661,7 @@
     false
    ],
    [
-    "កិន",
+    "កន",
     false
    ],
    [
@@ -391,36 +669,194 @@
     true
    ]
   ],
-  "span": "កិនុង",
-  "correction": "ក្នុង"
+  "corrected": "សកម្មភាពនៅក្នុង"
  },
  {
-  "run": "កូនប្រុសរបស",
+  "run": "សកម្មភាពញនៅក្នុង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "កូន",
+    "សកម្មភាព",
     false
    ],
    [
-    "ប្រុស",
-    false
+    "ញ",
+    true
    ],
    [
-    "រប",
+    "នៅក្នុង",
     false
-   ],
+   ]
+  ],
+  "corrected": "សកម្មភាពញនៅក្នុង"
+ },
+ {
+  "run": "៏ក",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
    [
-    "ស",
+    "៏ក",
     true
    ]
   ],
-  "span": "របស",
-  "correction": "របស់"
+  "corrected": "៏ក"
  },
  {
-  "run": "នៅដាច់រដោយ",
+  "run": "ថាដំបូងឡើងយ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ថា",
+    false
+   ],
+   [
+    "ដំបូង",
+    false
+   ],
+   [
+    "ឡើង",
+    false
+   ],
+   [
+    "យ",
+    true
+   ]
+  ],
+  "corrected": "ថាដំបូងឡើយ"
+ },
+ {
+  "run": "ថាដំូបងឡើយ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ថា",
+    false
+   ],
+   [
+    "ដំ",
+    false
+   ],
+   [
+    "ូ",
+    true
+   ],
+   [
+    "បង",
+    false
+   ],
+   [
+    "ឡើយ",
+    false
+   ]
+  ],
+  "corrected": "ថាដំូបងឡើយ"
+ },
+ {
+  "run": "កូនប្រុដរបស់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "កូ",
+    false
+   ],
+   [
+    "នប",
+    false
+   ],
+   [
+    "្រុដ",
+    true
+   ],
+   [
+    "របស់",
+    false
+   ]
+  ],
+  "corrected": "កូនប្រុដរបស់"
+ },
+ {
+  "run": "ដោយើសារ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដោយ",
+    false
+   ],
+   [
+    "ើ",
+    true
+   ],
+   [
+    "សារ",
+    false
+   ]
+  ],
+  "corrected": "ដោយើសារ"
+ },
+ {
+  "run": "ដដោយសារ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដ",
+    true
+   ],
+   [
+    "ដោយ",
+    false
+   ],
+   [
+    "សារ",
+    false
+   ]
+  ],
+  "corrected": "ដដោយសារ"
+ },
+ {
+  "run": "ដែលបនា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដែល",
+    false
+   ],
+   [
+    "ប",
+    true
+   ],
+   [
+    "នា",
+    false
+   ]
+  ],
+  "corrected": "ដែលបនា"
+ },
+ {
+  "run": "ែលបាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ែល",
+    true
+   ],
+   [
+    "បាន",
+    false
+   ]
+  ],
+  "corrected": "ដែលបាន"
+ },
+ {
+  "run": "នៅដាច់ដោង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -433,7 +869,27 @@
     false
    ],
    [
-    "រ",
+    "ដោង",
+    true
+   ]
+  ],
+  "corrected": "នៅដាច់ដោយ"
+ },
+ {
+  "run": "នៅដាដច់ដោយ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នៅ",
+    false
+   ],
+   [
+    "ដា",
+    false
+   ],
+   [
+    "ដច់",
     true
    ],
    [
@@ -441,8 +897,7 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "នៅដាដច់ដោយ"
  },
  {
   "run": "សម្រាប់បងបអូន",
@@ -466,8 +921,27 @@
     false
    ]
   ],
-  "span": "បអូន",
-  "correction": "ប្អូន"
+  "corrected": "សម្រាប់បងប្អូន"
+ },
+ {
+  "run": "សម្រាប់្បងប្អូន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "សម្រាប់",
+    false
+   ],
+   [
+    "្",
+    true
+   ],
+   [
+    "បងប្អូន",
+    false
+   ]
+  ],
+  "corrected": "សម្រាប់្បងប្អូន"
  },
  {
   "run": "តារាប្រសុ",
@@ -487,11 +961,54 @@
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "តារាប្រសុ"
  },
  {
-  "run": "ឱ្យភ្ញាក់ផ្អើ់",
+  "run": "តាាប្រុស",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "តា",
+    false
+   ],
+   [
+    "ា",
+    true
+   ],
+   [
+    "ប្រុស",
+    false
+   ]
+  ],
+  "corrected": "តាាប្រុស"
+ },
+ {
+  "run": "ដែលមនាការ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដែល",
+    false
+   ],
+   [
+    "ម",
+    true
+   ],
+   [
+    "នា",
+    false
+   ],
+   [
+    "ការ",
+    false
+   ]
+  ],
+  "corrected": "ដែលមនាការ"
+ },
+ {
+  "run": "ឱ្យភ្ាញក់ផ្អើល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -500,27 +1017,22 @@
     false
    ],
    [
-    "ភ្ញាក់",
-    false
-   ],
-   [
-    "ផ្",
+    "ភ្ា",
     true
    ],
    [
-    "អើ",
+    "ញក់",
     false
    ],
    [
-    "់",
-    true
+    "ផ្អើល",
+    false
    ]
   ],
-  "span": "ផ្អើ់",
-  "correction": "ផ្អើល"
+  "corrected": "ឱ្យភ្ញាក់ផ្អើល"
  },
  {
-  "run": "យ៉ាងឆាប់រភ័ស",
+  "run": "យ៉ាងឆា្ប់រហ័ស",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -529,19 +1041,22 @@
     false
    ],
    [
-    "ឆាប់",
+    "ឆា",
     false
    ],
    [
-    "រភ័ស",
+    "្ប់",
     true
+   ],
+   [
+    "រហ័ស",
+    false
    ]
   ],
-  "span": "រភ័ស",
-  "correction": "រហ័ស"
+  "corrected": "យ៉ាងឆាប់រហ័ស"
  },
  {
-  "run": "ជាតិដែ់ល",
+  "run": "ជាតិងែល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -550,1611 +1065,11 @@
     false
    ],
    [
-    "ដែ់ល",
+    "ងែល",
     true
    ]
   ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ដោយសារតដ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ដោយ",
-    false
-   ],
-   [
-    "សា",
-    false
-   ],
-   [
-    "រត",
-    false
-   ],
-   [
-    "ដ",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "បាននិយាយូថា",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "បាន",
-    false
-   ],
-   [
-    "និយាយ",
-    false
-   ],
-   [
-    "ូ",
-    true
-   ],
-   [
-    "ថា",
-    false
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ពេលឆ្ានំ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ពេល",
-    false
-   ],
-   [
-    "ឆ្ា",
-    true
-   ],
-   [
-    "នំ",
-    false
-   ]
-  ],
-  "span": "ឆ្ានំ",
-  "correction": "ឆ្នាំ"
- },
- {
-  "run": "ដំណសើរ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ដំ",
-    false
-   ],
-   [
-    "ណ",
-    true
-   ],
-   [
-    "សើ",
-    false
-   ],
-   [
-    "រ",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ទាក់ទង្គនា",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ទាក់ទង",
-    false
-   ],
-   [
-    "្គ",
-    true
-   ],
-   [
-    "នា",
-    false
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "អ្វីដែលាជ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "អ្វី",
-    false
-   ],
-   [
-    "ដែល",
-    false
-   ],
-   [
-    "ាជ",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ចនួន",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ច",
-    true
-   ],
-   [
-    "នួន",
-    false
-   ]
-  ],
-  "span": "ចនួន",
-  "correction": "ចំនួន"
- },
- {
-  "run": "អ្នកទំំង",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "អ្នក",
-    false
-   ],
-   [
-    "ទំ",
-    false
-   ],
-   [
-    "ំង",
-    true
-   ]
-  ],
-  "span": "ទំំង",
-  "correction": "ទាំង"
- },
- {
-  "run": "ខ្លួនឯងផ្តទាល់",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ខ្លួន",
-    false
-   ],
-   [
-    "ឯង",
-    false
-   ],
-   [
-    "ផ្ត",
-    true
-   ],
-   [
-    "ទាល់",
-    false
-   ]
-  ],
-  "span": "ផ្តទាល់",
-  "correction": "ផ្ទាល់"
- },
- {
-  "run": "កន្លងុទៅ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "កន្លង",
-    false
-   ],
-   [
-    "ុ",
-    true
-   ],
-   [
-    "ទៅ",
-    false
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ដើរលេងកម្សាន្",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ដើរ",
-    false
-   ],
-   [
-    "លេង",
-    false
-   ],
-   [
-    "កម",
-    false
-   ],
-   [
-    "្",
-    true
-   ],
-   [
-    "សាន",
-    false
-   ],
-   [
-    "្",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "រាជស្វាយៀរង",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "រាជ",
-    false
-   ],
-   [
-    "ស្វាយ",
-    false
-   ],
-   [
-    "ៀ",
-    true
-   ],
-   [
-    "រង",
-    false
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ព្រមជាមឺយ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ព្រម",
-    false
-   ],
-   [
-    "ជាម",
-    false
-   ],
-   [
-    "ឺយ",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "មិត្តមនឹង",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "មិត្ត",
-    false
-   ],
-   [
-    "ម",
-    true
-   ],
-   [
-    "នឹង",
-    false
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ទាំងសអ់",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ទាំង",
-    false
-   ],
-   [
-    "សអ់",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "មានចំណាប់អារមនមណ៍",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "មាន",
-    false
-   ],
-   [
-    "ចំណាប់",
-    false
-   ],
-   [
-    "អារ",
-    false
-   ],
-   [
-    "មន",
-    false
-   ],
-   [
-    "មណ៍",
-    true
-   ]
-  ],
-  "span": "អារមនមណ៍",
-  "correction": "អារម្មណ៍"
- },
- {
-  "run": "ស្នាលនឹងគ្នៃ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ស្នាល",
-    false
-   ],
-   [
-    "នឹង",
-    false
-   ],
-   [
-    "គ្",
-    true
-   ],
-   [
-    "នៃ",
-    false
-   ]
-  ],
-  "span": "គ្នៃ",
-  "correction": "គ្នា"
- },
- {
-  "run": "អំងី",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "អំងី",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ឆទ្នាំ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ឆទ្",
-    true
-   ],
-   [
-    "នាំ",
-    false
-   ]
-  ],
-  "span": "ឆទ្នាំ",
-  "correction": "ឆ្នាំ"
- },
- {
-  "run": "និងម្នាក់ទតៀ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "និង",
-    false
-   ],
-   [
-    "ម្នាក់",
-    false
-   ],
-   [
-    "ទត",
-    false
-   ],
-   [
-    "ៀ",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ថ្មីចំនូន",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ថ្មី",
-    false
-   ],
-   [
-    "ចំ",
-    false
-   ],
-   [
-    "នូន",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "នាងស្លៀកាក់",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "នាង",
-    false
-   ],
-   [
-    "ស្ល",
-    false
-   ],
-   [
-    "ៀ",
-    true
-   ],
-   [
-    "កាក់",
-    false
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "បង្ហាញខ្លួនក្នងុ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "បង្ហាញ",
-    false
-   ],
-   [
-    "ខ្លួន",
-    false
-   ],
-   [
-    "ក្នងុ",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "លើដងផ្លដូវ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "លើ",
-    false
-   ],
-   [
-    "ដង",
-    false
-   ],
-   [
-    "ផ្លដូវ",
-    true
-   ]
-  ],
-  "span": "ផ្លដូវ",
-  "correction": "ផ្លូវ"
- },
- {
-  "run": "បានកើនល់",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "បាន",
-    false
-   ],
-   [
-    "កើន",
-    false
-   ],
-   [
-    "ល់",
-    true
-   ]
-  ],
-  "span": "ល់",
-  "correction": "ដល់"
- },
- {
-  "run": "ើប",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ើប",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "លេងបណ្ដាញសងិ្គម",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "លេង",
-    false
-   ],
-   [
-    "បណ្ដាញ",
-    false
-   ],
-   [
-    "សង",
-    false
-   ],
-   [
-    "ិ្",
-    true
-   ],
-   [
-    "គម",
-    false
-   ]
-  ],
-  "span": "សងិ្គម",
-  "correction": "សង្គម"
- },
- {
-  "run": "គាត់បានប្រា់ប",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "គាត់",
-    false
-   ],
-   [
-    "បាន",
-    false
-   ],
-   [
-    "ប្រា",
-    false
-   ],
-   [
-    "់ប",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ដែលកម្នម",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ដែល",
-    false
-   ],
-   [
-    "កម",
-    false
-   ],
-   [
-    "្នម",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "បឋមបានហ្យ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "បឋម",
-    false
-   ],
-   [
-    "បាន",
-    false
-   ],
-   [
-    "ហ្យ",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "នៅពេលដល",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "នៅ",
-    false
-   ],
-   [
-    "ពេល",
-    false
-   ],
-   [
-    "ដល",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "នាងហាក់ដចូ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "នាង",
-    false
-   ],
-   [
-    "ហាក់",
-    false
-   ],
-   [
-    "ដចូ",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "លេងនៅី",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "លេង",
-    false
-   ],
-   [
-    "នៅ",
-    false
-   ],
-   [
-    "ី",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "បានរួមរ់",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "បាន",
-    false
-   ],
-   [
-    "រួម",
-    false
-   ],
-   [
-    "រ់",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ទៅកាន់មិដ្ត",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ទៅ",
-    false
-   ],
-   [
-    "កាន់",
-    false
-   ],
-   [
-    "មិដ្ត",
-    true
-   ]
-  ],
-  "span": "មិដ្ត",
-  "correction": "មិត្ត"
- },
- {
-  "run": "ឆ្នាំមកនះេ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ឆ្នាំ",
-    false
-   ],
-   [
-    "មក",
-    false
-   ],
-   [
-    "នះេ",
-    true
-   ]
-  ],
-  "span": "នះេ",
-  "correction": "នេះ"
- },
- {
-  "run": "ថ្មី្នេះ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ថ្មី",
-    false
-   ],
-   [
-    "្",
-    true
-   ],
-   [
-    "នេះ",
-    false
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "នេះតំារា",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "នេះ",
-    false
-   ],
-   [
-    "តំា",
-    true
-   ],
-   [
-    "រា",
-    false
-   ]
-  ],
-  "span": "តំារា",
-  "correction": "តារា"
- },
- {
-  "run": "នៅលើបណដាញ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "នៅ",
-    false
-   ],
-   [
-    "លើ",
-    false
-   ],
-   [
-    "បណ",
-    true
-   ],
-   [
-    "ដា",
-    false
-   ],
-   [
-    "ញ",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "អ្នកគាំទ្រជៃាច្រើន",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "អ្នកគាំទ្រ",
-    false
-   ],
-   [
-    "ជៃា",
-    true
-   ],
-   [
-    "ច្រើន",
-    false
-   ]
-  ],
-  "span": "ជៃាច្រើន",
-  "correction": "ជាច្រើន"
- },
- {
-  "run": "ជាមយួ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ជាម",
-    false
-   ],
-   [
-    "យួ",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ណែនាំងល់",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ណែនាំ",
-    false
-   ],
-   [
-    "ងល់",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ដែលមនា",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ដែល",
-    false
-   ],
-   [
-    "ម",
-    true
-   ],
-   [
-    "នា",
-    false
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "រក្ាន",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "រក",
-    false
-   ],
-   [
-    "្ាន",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "រាល់ពេលដលែ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "រាល់",
-    false
-   ],
-   [
-    "ពេល",
-    false
-   ],
-   [
-    "ដ",
-    true
-   ],
-   [
-    "លែ",
-    false
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "គ្នាបានសទគាល់",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "គ្នា",
-    false
-   ],
-   [
-    "បាន",
-    false
-   ],
-   [
-    "សទ",
-    true
-   ],
-   [
-    "គាល់",
-    false
-   ]
-  ],
-  "span": "សទគាល់",
-  "correction": "ស្គាល់"
- },
- {
-  "run": "ថស",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ថស",
-    true
-   ]
-  ],
-  "span": "ថស",
-  "correction": "ថៃ"
- },
- {
-  "run": "ឡើងនៅួ្ងៃទី",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ឡើង",
-    false
-   ],
-   [
-    "នៅ",
-    false
-   ],
-   [
-    "ួ្ងៃ",
-    true
-   ],
-   [
-    "ទី",
-    false
-   ]
-  ],
-  "span": "ួ្ងៃទី",
-  "correction": "ថ្ងៃទី"
- },
- {
-  "run": "មានមនុស្សម្នាក",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "មាន",
-    false
-   ],
-   [
-    "មនុស្ស",
-    false
-   ],
-   [
-    "ម្នា",
-    false
-   ],
-   [
-    "ក",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ជាទទួលបនា",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ជា",
-    false
-   ],
-   [
-    "ទទួល",
-    false
-   ],
-   [
-    "ប",
-    true
-   ],
-   [
-    "នា",
-    false
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "សម្បត្តិស្រស់រង្ហា",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "សម្បត្តិ",
-    false
-   ],
-   [
-    "ស្រស់",
-    false
-   ],
-   [
-    "រង",
-    false
-   ],
-   [
-    "្",
-    true
-   ],
-   [
-    "ហា",
-    false
-   ]
-  ],
-  "span": "រង្ហា",
-  "correction": "សង្ហា"
- },
- {
-  "run": "និងគួរឲ្",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "និង",
-    false
-   ],
-   [
-    "គួរ",
-    false
-   ],
-   [
-    "ឲ្",
-    true
-   ]
-  ],
-  "span": "ឲ្",
-  "correction": "ឲ្យ"
- },
- {
-  "run": "រូបភាទ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "រូប",
-    false
-   ],
-   [
-    "ភាទ",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ស្ទើរតរែ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ស្ទើរ",
-    false
-   ],
-   [
-    "តរែ",
-    true
-   ]
-  ],
-  "span": "តរែ",
-  "correction": "តែ"
- },
- {
-  "run": "ស្របពេលដលែ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ស្របពេល",
-    false
-   ],
-   [
-    "ដ",
-    true
-   ],
-   [
-    "លែ",
-    false
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "នៅម្នុង",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "នៅ",
-    false
-   ],
-   [
-    "ម្នុង",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "នាងពិតាជ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "នាង",
-    false
-   ],
-   [
-    "ពិត",
-    false
-   ],
-   [
-    "ាជ",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ពី្បាន",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ពី",
-    false
-   ],
-   [
-    "្",
-    true
-   ],
-   [
-    "បាន",
-    false
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "បើកបររថយន្យត",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "បើកបរ",
-    false
-   ],
-   [
-    "រ",
-    true
-   ],
-   [
-    "ថយ",
-    false
-   ],
-   [
-    "ន្យត",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ថម្ី",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ថម្ី",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "និរង",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "និ",
-    true
-   ],
-   [
-    "រង",
-    false
-   ]
-  ],
-  "span": "និរង",
-  "correction": "និង"
- },
- {
-  "run": "អ្នកជាើះ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "អ្នក",
-    false
-   ],
-   [
-    "ជា",
-    false
-   ],
-   [
-    "ើះ",
-    true
-   ]
-  ],
-  "span": "ើះ",
-  "correction": "សះ"
- },
- {
-  "run": "ក្នុងចាំណោម",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ក្នុង",
-    false
-   ],
-   [
-    "ចាំ",
-    false
-   ],
-   [
-    "ណោម",
-    true
-   ]
-  ],
-  "span": "ចាំណោម",
-  "correction": "ចំណោម"
- },
- {
-  "run": "កាលពីវេា",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "កាលពី",
-    false
-   ],
-   [
-    "វេា",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ជាប្រធៃន",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ជា",
-    false
-   ],
-   [
-    "ប្រធៃន",
-    true
-   ]
-  ],
-  "span": "ប្រធៃន",
-  "correction": "ប្រធាន"
- },
- {
-  "run": "ពិធីបុណ្យអុា",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ពិធី",
-    false
-   ],
-   [
-    "បុណ្យ",
-    false
-   ],
-   [
-    "អុា",
-    true
-   ]
-  ],
-  "span": "អុា",
-  "correction": "អុំ"
- },
- {
-  "run": "ជាស្រីសញអាត",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ជា",
-    false
-   ],
-   [
-    "ស្រី",
-    false
-   ],
-   [
-    "សញ",
-    true
-   ],
-   [
-    "អា",
-    false
-   ],
-   [
-    "ត",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "សិង្ហុបរី",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "សិង្ហ",
-    false
-   ],
-   [
-    "ុ",
-    true
-   ],
-   [
-    "បរ",
-    false
-   ],
-   [
-    "ី",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ផងដែរថ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ផងដែរ",
-    false
-   ],
-   [
-    "ថ",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "គួរតែកមាន",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "គួរតែ",
-    false
-   ],
-   [
-    "ក",
-    true
-   ],
-   [
-    "មាន",
-    false
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "នាក់ដែលំកពុង",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "នាក់",
-    false
-   ],
-   [
-    "ដែល",
-    false
-   ],
-   [
-    "ំក",
-    true
-   ],
-   [
-    "ពុង",
-    false
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "អ្នកខ្ះល",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "អ្នក",
-    false
-   ],
-   [
-    "ខ្ះល",
-    true
-   ]
-  ],
-  "span": "ខ្ះល",
-  "correction": "ខ្លះ"
- },
- {
-  "run": "មានាជ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "មានា",
-    false
-   ],
-   [
-    "ជ",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "បានរម្រេច",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "បាន",
-    false
-   ],
-   [
-    "រ",
-    true
-   ],
-   [
-    "ម្រេច",
-    false
-   ]
-  ],
-  "span": "រម្រេច",
-  "correction": "សម្រេច"
- },
- {
-  "run": "ចជង់",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ច",
-    true
-   ],
-   [
-    "ជង់",
-    false
-   ]
-  ],
-  "span": "ចជង់",
-  "correction": "ចង់"
+  "corrected": "ជាតិងែល"
  },
  {
   "run": "ដោយសារតដែ",
@@ -2178,28 +1093,1346 @@
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ដោយសារតដែ"
  },
  {
-  "run": "ថ្ងៃទីែខ",
+  "run": "ដោយសរាតែ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ថ្ងៃទី",
+    "ដោយ",
     false
    ],
    [
-    "ែខ",
+    "ស",
+    true
+   ],
+   [
+    "រា",
+    false
+   ],
+   [
+    "តែ",
+    false
+   ]
+  ],
+  "corrected": "ដោយសរាតែ"
+ },
+ {
+  "run": "បាននិងាយថា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បាន",
+    false
+   ],
+   [
+    "និង",
+    false
+   ],
+   [
+    "ាយ",
+    true
+   ],
+   [
+    "ថា",
+    false
+   ]
+  ],
+  "corrected": "បាននិងាយថា"
+ },
+ {
+  "run": "ពេលឆ្បាំ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ពេល",
+    false
+   ],
+   [
+    "ឆ្",
+    true
+   ],
+   [
+    "បា",
+    false
+   ],
+   [
+    "ំ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ពេលឆ្បាំ"
  },
  {
-  "run": "នេះាបន",
+  "run": "ដំណៃើរ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដំ",
+    false
+   ],
+   [
+    "ណៃើរ",
+    true
+   ]
+  ],
+  "corrected": "ដំណើរ"
+ },
+ {
+  "run": "អ្ក",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "អ្ក",
+    true
+   ]
+  ],
+  "corrected": "អ្នក"
+ },
+ {
+  "run": "ទាក់ទងគ្នំ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ទាក់ទង",
+    false
+   ],
+   [
+    "គ្",
+    true
+   ],
+   [
+    "នំ",
+    false
+   ]
+  ],
+  "corrected": "ទាក់ទងគ្នា"
+ },
+ {
+  "run": "ទាក់ងគ្នា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ទាក់",
+    false
+   ],
+   [
+    "ង",
+    true
+   ],
+   [
+    "គ្នា",
+    false
+   ]
+  ],
+  "corrected": "ទាក់ងគ្នា"
+ },
+ {
+  "run": "អ្វីដែលជៃ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "អ្វី",
+    false
+   ],
+   [
+    "ដែល",
+    false
+   ],
+   [
+    "ជៃ",
+    true
+   ]
+  ],
+  "corrected": "អ្វីដែលជៃ"
+ },
+ {
+  "run": "រួចក",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រួច",
+    false
+   ],
+   [
+    "ក",
+    true
+   ]
+  ],
+  "corrected": "រួចក"
+ },
+ {
+  "run": "រចួមក",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រចួ",
+    true
+   ],
+   [
+    "មក",
+    false
+   ]
+  ],
+  "corrected": "រចួមក"
+ },
+ {
+  "run": "ចំមនួន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ចំ",
+    false
+   ],
+   [
+    "ម",
+    true
+   ],
+   [
+    "នួន",
+    false
+   ]
+  ],
+  "corrected": "ចំនួន"
+ },
+ {
+  "run": "អ្នកទំាង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "អ្នក",
+    false
+   ],
+   [
+    "ទំ",
+    false
+   ],
+   [
+    "ាង",
+    true
+   ]
+  ],
+  "corrected": "អ្នកទំាង"
+ },
+ {
+  "run": "អ្កនទាំង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "អ្",
+    true
+   ],
+   [
+    "កន",
+    false
+   ],
+   [
+    "ទាំង",
+    false
+   ]
+  ],
+  "corrected": "អ្កនទាំង"
+ },
+ {
+  "run": "ខ្លួនឯងផិទាល់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ខ្លួន",
+    false
+   ],
+   [
+    "ឯង",
+    false
+   ],
+   [
+    "ផិ",
+    true
+   ],
+   [
+    "ទាល់",
+    false
+   ]
+  ],
+  "corrected": "ខ្លួនឯងផ្ទាល់"
+ },
+ {
+  "run": "កន្លងៅទ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "កន្លង",
+    false
+   ],
+   [
+    "ៅទ",
+    true
+   ]
+  ],
+  "corrected": "កន្លងៅទ"
+ },
+ {
+  "run": "កន្ីលងទៅ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "កន",
+    false
+   ],
+   [
+    "្ី",
+    true
+   ],
+   [
+    "លង",
+    false
+   ],
+   [
+    "ទៅ",
+    false
+   ]
+  ],
+  "corrected": "កន្ីលងទៅ"
+ },
+ {
+  "run": "ដើរលេងកម្ាន្ត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដើរ",
+    false
+   ],
+   [
+    "លេង",
+    false
+   ],
+   [
+    "កម",
+    false
+   ],
+   [
+    "្ាន្ត",
+    true
+   ]
+  ],
+  "corrected": "ដើរលេងកម្សាន្ត"
+ },
+ {
+  "run": "ដើរីេងកម្សាន្ត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដើរ",
+    false
+   ],
+   [
+    "ីេង",
+    true
+   ],
+   [
+    "កម្សាន្ត",
+    false
+   ]
+  ],
+  "corrected": "ដើរលេងកម្សាន្ត"
+ },
+ {
+  "run": "រាជស្វាយរឆង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រាជ",
+    false
+   ],
+   [
+    "ស្វាយ",
+    false
+   ],
+   [
+    "រឆង",
+    true
+   ]
+  ],
+  "corrected": "រាជស្វាយរៀង"
+ },
+ {
+  "run": "ព្រមជាមឺយ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ព្រម",
+    false
+   ],
+   [
+    "ជាម",
+    false
+   ],
+   [
+    "ឺយ",
+    true
+   ]
+  ],
+  "corrected": "ព្រមជាមឺយ"
+ },
+ {
+  "run": "ពីញមានការ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ពី",
+    false
+   ],
+   [
+    "ញ",
+    true
+   ],
+   [
+    "មាន",
+    false
+   ],
+   [
+    "ការ",
+    false
+   ]
+  ],
+  "corrected": "ពីញមានការ"
+ },
+ {
+  "run": "មិត្តនឌង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មិត្ត",
+    false
+   ],
+   [
+    "នឌង",
+    true
+   ]
+  ],
+  "corrected": "មិត្តនឌង"
+ },
+ {
+  "run": "ទាំងអ់ស",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ទាំង",
+    false
+   ],
+   [
+    "អ់ស",
+    true
+   ]
+  ],
+  "corrected": "ទាំងអ់ស"
+ },
+ {
+  "run": "មានចំណាប់អាងម្មណ៍",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មាន",
+    false
+   ],
+   [
+    "ចំណាប់",
+    false
+   ],
+   [
+    "អាង",
+    false
+   ],
+   [
+    "ម្មណ៍",
+    true
+   ]
+  ],
+  "corrected": "មានចំណាប់អារម្មណ៍"
+ },
+ {
+  "run": "មានចំណា់បអារម្មណ៍",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មាន",
+    false
+   ],
+   [
+    "ចំណា",
+    false
+   ],
+   [
+    "់ប",
+    true
+   ],
+   [
+    "អារម្មណ៍",
+    false
+   ]
+  ],
+  "corrected": "មានចំណា់បអារម្មណ៍"
+ },
+ {
+  "run": "ស្នាលនឹង្គនា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ស្នាល",
+    false
+   ],
+   [
+    "នឹង",
+    false
+   ],
+   [
+    "្គ",
+    true
+   ],
+   [
+    "នា",
+    false
+   ]
+  ],
+  "corrected": "ស្នាលនឹង្គនា"
+ },
+ {
+  "run": "ស្នាលនងឹគ្នា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ស្នា",
+    false
+   ],
+   [
+    "លន",
+    false
+   ],
+   [
+    "ងឹ",
+    true
+   ],
+   [
+    "គ្នា",
+    false
+   ]
+  ],
+  "corrected": "ស្នាលនងឹគ្នា"
+ },
+ {
+  "run": "ំពី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ំ",
+    true
+   ],
+   [
+    "ពី",
+    false
+   ]
+  ],
+  "corrected": "ំពី"
+ },
+ {
+  "run": "ឆ្នាា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ឆ្",
+    true
+   ],
+   [
+    "នា",
+    false
+   ],
+   [
+    "ា",
+    true
+   ]
+  ],
+  "corrected": "ឆ្នាា"
+ },
+ {
+  "run": "និងម្នាក់ៀត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "និង",
+    false
+   ],
+   [
+    "ម្នាក់",
+    false
+   ],
+   [
+    "ៀត",
+    true
+   ]
+  ],
+  "corrected": "និងម្នាក់ទៀត"
+ },
+ {
+  "run": "និងមិ្នាក់ទៀត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "និង",
+    false
+   ],
+   [
+    "មិ្",
+    true
+   ],
+   [
+    "នាក់",
+    false
+   ],
+   [
+    "ទៀត",
+    false
+   ]
+  ],
+  "corrected": "និងម្នាក់ទៀត"
+ },
+ {
+  "run": "ពីអ្នកទាំយង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ពី",
+    false
+   ],
+   [
+    "អ្នក",
+    false
+   ],
+   [
+    "ទាំ",
+    false
+   ],
+   [
+    "យង",
+    true
+   ]
+  ],
+  "corrected": "ពីអ្នកទាំយង"
+ },
+ {
+  "run": "ពីវ្នកទាំង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ពី",
+    false
+   ],
+   [
+    "វ្",
+    true
+   ],
+   [
+    "នក",
+    false
+   ],
+   [
+    "ទាំង",
+    false
+   ]
+  ],
+  "corrected": "ពីអ្នកទាំង"
+ },
+ {
+  "run": "ថ្មីចំនន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ថ្មី",
+    false
+   ],
+   [
+    "ចំ",
+    false
+   ],
+   [
+    "នន",
+    true
+   ]
+  ],
+  "corrected": "ថ្មីចំនន"
+ },
+ {
+  "run": "្មីចំនួន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "្",
+    true
+   ],
+   [
+    "មី",
+    false
+   ],
+   [
+    "ចំនួន",
+    false
+   ]
+  ],
+  "corrected": "្មីចំនួន"
+ },
+ {
+  "run": "នាងស្លៀកពាិ់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នាង",
+    false
+   ],
+   [
+    "ស្លៀក",
+    false
+   ],
+   [
+    "ពាិ់",
+    true
+   ]
+  ],
+  "corrected": "នាងស្លៀកពាក់"
+ },
+ {
+  "run": "នាងសប្លៀកពាក់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នាង",
+    false
+   ],
+   [
+    "សប",
+    false
+   ],
+   [
+    "្លៀក",
+    true
+   ],
+   [
+    "ពាក់",
+    false
+   ]
+  ],
+  "corrected": "នាងស្លៀកពាក់"
+ },
+ {
+  "run": "បង្ហាញខ្លួនកនុង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បង្ហាញ",
+    false
+   ],
+   [
+    "ខ្លួន",
+    false
+   ],
+   [
+    "កន",
+    false
+   ],
+   [
+    "ុង",
+    true
+   ]
+  ],
+  "corrected": "បង្ហាញខ្លួនកនុង"
+ },
+ {
+  "run": "បង្ហាញខ្ួលនក្នុង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បង្ហាញ",
+    false
+   ],
+   [
+    "ខ្ួ",
+    true
+   ],
+   [
+    "លន",
+    false
+   ],
+   [
+    "ក្នុង",
+    false
+   ]
+  ],
+  "corrected": "បង្ហាញខ្ួលនក្នុង"
+ },
+ {
+  "run": "លើដងគ្លូវ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "លើ",
+    false
+   ],
+   [
+    "ដង",
+    false
+   ],
+   [
+    "គ្",
+    true
+   ],
+   [
+    "លូ",
+    false
+   ],
+   [
+    "វ",
+    true
+   ]
+  ],
+  "corrected": "លើដងផ្លូវ"
+ },
+ {
+  "run": "លើងដផ្លូវ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "លើង",
+    false
+   ],
+   [
+    "ដ",
+    true
+   ],
+   [
+    "ផ្លូវ",
+    false
+   ]
+  ],
+  "corrected": "លើងដផ្លូវ"
+ },
+ {
+  "run": "បានកើនូដល់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បាន",
+    false
+   ],
+   [
+    "កើន",
+    false
+   ],
+   [
+    "ូ",
+    true
+   ],
+   [
+    "ដល់",
+    false
+   ]
+  ],
+  "corrected": "បានកើនូដល់"
+ },
+ {
+  "run": "បៃ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បៃ",
+    true
+   ]
+  ],
+  "corrected": "បៃ"
+ },
+ {
+  "run": "លេងបណ្ដាញសង្ភគម",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "លេង",
+    false
+   ],
+   [
+    "បណ្ដាញ",
+    false
+   ],
+   [
+    "សង",
+    false
+   ],
+   [
+    "្ភ",
+    true
+   ],
+   [
+    "គម",
+    false
+   ]
+  ],
+  "corrected": "លេងបណ្ដាញសង្គម"
+ },
+ {
+  "run": "លេងបណ្ដា្ញសង្គម",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "លេង",
+    false
+   ],
+   [
+    "បណ្ដា",
+    false
+   ],
+   [
+    "្ញ",
+    true
+   ],
+   [
+    "សង្គម",
+    false
+   ]
+  ],
+  "corrected": "លេងបណ្ដាញសង្គម"
+ },
+ {
+  "run": "ដែលក្ម",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដែល",
+    false
+   ],
+   [
+    "ក្ម",
+    true
+   ]
+  ],
+  "corrected": "ដែលក្ម"
+ },
+ {
+  "run": "នឹងធ្វើឱយ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នឹង",
+    false
+   ],
+   [
+    "ធ្វើ",
+    false
+   ],
+   [
+    "ឱយ",
+    true
+   ]
+  ],
+  "corrected": "នឹងធ្វើឱយ"
+ },
+ {
+  "run": "នឹងធ្វៃឱ្យ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នឹង",
+    false
+   ],
+   [
+    "ធ្",
+    true
+   ],
+   [
+    "វៃ",
+    false
+   ],
+   [
+    "ឱ្យ",
+    false
+   ]
+  ],
+  "corrected": "នឹងធ្វើឱ្យ"
+ },
+ {
+  "run": "បឋមបាន្យ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បឋម",
+    false
+   ],
+   [
+    "បាន",
+    false
+   ],
+   [
+    "្យ",
+    true
+   ]
+  ],
+  "corrected": "បឋមបាន្យ"
+ },
+ {
+  "run": "បឋមបនាឲ្យ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បឋម",
+    false
+   ],
+   [
+    "ប",
+    true
+   ],
+   [
+    "នា",
+    false
+   ],
+   [
+    "ឲ្យ",
+    false
+   ]
+  ],
+  "corrected": "បឋមបនាឲ្យ"
+ },
+ {
+  "run": "នៅងេលដែល",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នៅ",
+    false
+   ],
+   [
+    "ងេល",
+    true
+   ],
+   [
+    "ដែល",
+    false
+   ]
+  ],
+  "corrected": "នៅពេលដែល"
+ },
+ {
+  "run": "នាងហាក់ដច",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នាង",
+    false
+   ],
+   [
+    "ហាក់",
+    false
+   ],
+   [
+    "ដច",
+    true
+   ]
+  ],
+  "corrected": "នាងហាក់ដូច"
+ },
+ {
+  "run": "នាងហៃក់ដូច",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នាង",
+    false
+   ],
+   [
+    "ហៃ",
+    false
+   ],
+   [
+    "ក់",
+    true
+   ],
+   [
+    "ដូច",
+    false
+   ]
+  ],
+  "corrected": "នាងហៃក់ដូច"
+ },
+ {
+  "run": "លេងនៅីល",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "លេង",
+    false
+   ],
+   [
+    "នៅ",
+    false
+   ],
+   [
+    "ីល",
+    true
+   ]
+  ],
+  "corrected": "លេងនៅីល"
+ },
+ {
+  "run": "បានរួមស់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បាន",
+    false
+   ],
+   [
+    "រួម",
+    false
+   ],
+   [
+    "ស់",
+    true
+   ]
+  ],
+  "corrected": "បានរួមស់"
+ },
+ {
+  "run": "បានួរមរស់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បាន",
+    false
+   ],
+   [
+    "ួ",
+    true
+   ],
+   [
+    "រម",
+    false
+   ],
+   [
+    "រស់",
+    false
+   ]
+  ],
+  "corrected": "បានួរមរស់"
+ },
+ {
+  "run": "ទៅកាន់មិតុ្ត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ទៅ",
+    false
+   ],
+   [
+    "កាន់",
+    false
+   ],
+   [
+    "មិ",
+    true
+   ],
+   [
+    "តុ",
+    false
+   ],
+   [
+    "្ត",
+    true
+   ]
+  ],
+  "corrected": "ទៅកាន់មិត្ត"
+ },
+ {
+  "run": "ទៅកានក់មិត្ត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ទៅ",
+    false
+   ],
+   [
+    "កា",
+    false
+   ],
+   [
+    "នក",
+    false
+   ],
+   [
+    "់",
+    true
+   ],
+   [
+    "មិត្ត",
+    false
+   ]
+  ],
+  "corrected": "ទៅកានក់មិត្ត"
+ },
+ {
+  "run": "ឆ្នាំមកនៃះ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ឆ្នាំ",
+    false
+   ],
+   [
+    "មក",
+    false
+   ],
+   [
+    "នៃ",
+    false
+   ],
+   [
+    "ះ",
+    true
+   ]
+  ],
+  "corrected": "ឆ្នាំមកនេះ"
+ },
+ {
+  "run": "ឆ្នាំមនេះ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ឆ្នាំ",
+    false
+   ],
+   [
+    "ម",
+    true
+   ],
+   [
+    "នេះ",
+    false
+   ]
+  ],
+  "corrected": "ឆ្នាំមនេះ"
+ },
+ {
+  "run": "នៅប្សរទេស",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នៅ",
+    false
+   ],
+   [
+    "ប្",
+    true
+   ],
+   [
+    "សរ",
+    false
+   ],
+   [
+    "ទេស",
+    false
+   ]
+  ],
+  "corrected": "នៅប្សរទេស"
+ },
+ {
+  "run": "នភប្រទេស",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នភ",
+    true
+   ],
+   [
+    "ប្រទេស",
+    false
+   ]
+  ],
+  "corrected": "នៅប្រទេស"
+ },
+ {
+  "run": "ថ្មីនេអះ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ថ្មី",
+    false
+   ],
+   [
+    "នេអះ",
+    true
+   ]
+  ],
+  "corrected": "ថ្មីនេះ"
+ },
+ {
+  "run": "នេះតាសរា",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2208,19 +2441,1406 @@
     false
    ],
    [
-    "ា",
+    "តា",
+    false
+   ],
+   [
+    "ស",
     true
    ],
    [
-    "បន",
+    "រា",
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "នេះតាសរា"
  },
  {
-  "run": "បានយ៉ាងល្ូអ",
+  "run": "េនះតារា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "េនះ",
+    true
+   ],
+   [
+    "តារា",
+    false
+   ]
+  ],
+  "corrected": "េនះតារា"
+ },
+ {
+  "run": "នៅលើណប្ដាញ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នៅ",
+    false
+   ],
+   [
+    "លើ",
+    false
+   ],
+   [
+    "ណប្",
+    true
+   ],
+   [
+    "ដា",
+    false
+   ],
+   [
+    "ញ",
+    true
+   ]
+  ],
+  "corrected": "នៅលើណប្ដាញ"
+ },
+ {
+  "run": "នៅលចបណ្ដាញ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នៅ",
+    false
+   ],
+   [
+    "លច",
+    true
+   ],
+   [
+    "បណ្ដាញ",
+    false
+   ]
+  ],
+  "corrected": "នៅលចបណ្ដាញ"
+ },
+ {
+  "run": "អ្នកគាំទ្រជាដ្រើន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "អ្នកគាំទ្រ",
+    false
+   ],
+   [
+    "ជា",
+    false
+   ],
+   [
+    "ដ្",
+    true
+   ],
+   [
+    "រើ",
+    false
+   ],
+   [
+    "ន",
+    true
+   ]
+  ],
+  "corrected": "អ្នកគាំទ្រជាដ្រើន"
+ },
+ {
+  "run": "ជានមួយ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជា",
+    false
+   ],
+   [
+    "ន",
+    true
+   ],
+   [
+    "មួយ",
+    false
+   ]
+  ],
+  "corrected": "ជានមួយ"
+ },
+ {
+  "run": "ណែនាំដលី់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ណែនាំ",
+    false
+   ],
+   [
+    "ដ",
+    true
+   ],
+   [
+    "លី",
+    false
+   ],
+   [
+    "់",
+    true
+   ]
+  ],
+  "corrected": "ណែនាំដលី់"
+ },
+ {
+  "run": "ណែនេាំដល់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ណែន",
+    false
+   ],
+   [
+    "េាំ",
+    true
+   ],
+   [
+    "ដល់",
+    false
+   ]
+  ],
+  "corrected": "ណែនេាំដល់"
+ },
+ {
+  "run": "ដែលកាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដែល",
+    false
+   ],
+   [
+    "កា",
+    false
+   ],
+   [
+    "ន",
+    true
+   ]
+  ],
+  "corrected": "ដែលកាន"
+ },
+ {
+  "run": "ដលែមាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដ",
+    true
+   ],
+   [
+    "លែ",
+    false
+   ],
+   [
+    "មាន",
+    false
+   ]
+  ],
+  "corrected": "ដលែមាន"
+ },
+ {
+  "run": "រកបនា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រក",
+    false
+   ],
+   [
+    "ប",
+    true
+   ],
+   [
+    "នា",
+    false
+   ]
+  ],
+  "corrected": "រកបនា"
+ },
+ {
+  "run": "រាល់ពេលដល",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រាល់",
+    false
+   ],
+   [
+    "ពេល",
+    false
+   ],
+   [
+    "ដល",
+    true
+   ]
+  ],
+  "corrected": "រាល់ពេលដែល"
+ },
+ {
+  "run": "គ្នាបានស្គា់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "គ្នា",
+    false
+   ],
+   [
+    "បាន",
+    false
+   ],
+   [
+    "ស្គា",
+    false
+   ],
+   [
+    "់",
+    true
+   ]
+  ],
+  "corrected": "គ្នាបានស្គា់"
+ },
+ {
+  "run": "គ្នាបៃានស្គាល់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "គ្នា",
+    false
+   ],
+   [
+    "បៃាន",
+    true
+   ],
+   [
+    "ស្គាល់",
+    false
+   ]
+  ],
+  "corrected": "គ្នាបៃានស្គាល់"
+ },
+ {
+  "run": "ឺថៃ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ឺ",
+    true
+   ],
+   [
+    "ថៃ",
+    false
+   ]
+  ],
+  "corrected": "ឺថៃ"
+ },
+ {
+  "run": "ឡើងនៅថង្ៃទី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ឡើង",
+    false
+   ],
+   [
+    "នៅ",
+    false
+   ],
+   [
+    "ថង",
+    false
+   ],
+   [
+    "្ៃ",
+    true
+   ],
+   [
+    "ទី",
+    false
+   ]
+  ],
+  "corrected": "ឡើងនៅថ្ងៃទី"
+ },
+ {
+  "run": "ឡើងៅនថ្ងៃទី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ឡើង",
+    false
+   ],
+   [
+    "ៅន",
+    true
+   ],
+   [
+    "ថ្ងៃទី",
+    false
+   ]
+  ],
+  "corrected": "ឡើងៅនថ្ងៃទី"
+ },
+ {
+  "run": "អ្នកនឹងទទួ់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "អ្នក",
+    false
+   ],
+   [
+    "នឹង",
+    false
+   ],
+   [
+    "ទ",
+    true
+   ],
+   [
+    "ទួ",
+    false
+   ],
+   [
+    "់",
+    true
+   ]
+  ],
+  "corrected": "អ្នកនឹងទទួល"
+ },
+ {
+  "run": "អ្នក្នឹងទទួល",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "អ្នក",
+    false
+   ],
+   [
+    "្",
+    true
+   ],
+   [
+    "នឹង",
+    false
+   ],
+   [
+    "ទទួល",
+    false
+   ]
+  ],
+  "corrected": "អ្នក្នឹងទទួល"
+ },
+ {
+  "run": "មានមនុស្សញ្នាក់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មាន",
+    false
+   ],
+   [
+    "មនុស្ស",
+    false
+   ],
+   [
+    "ញ្",
+    true
+   ],
+   [
+    "នាក់",
+    false
+   ]
+  ],
+  "corrected": "មានមនុស្សម្នាក់"
+ },
+ {
+  "run": "មាននុស្សម្នាក់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មាន",
+    false
+   ],
+   [
+    "នុស្",
+    true
+   ],
+   [
+    "សម្នាក់",
+    false
+   ]
+  ],
+  "corrected": "មានមនុស្សសម្នាក់"
+ },
+ {
+  "run": "ជាទទួលបនា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជា",
+    false
+   ],
+   [
+    "ទទួល",
+    false
+   ],
+   [
+    "ប",
+    true
+   ],
+   [
+    "នា",
+    false
+   ]
+  ],
+  "corrected": "ជាទទួលបនា"
+ },
+ {
+  "run": "សម្បត្តិស្រស់សង្ា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "សម្បត្តិ",
+    false
+   ],
+   [
+    "ស្រស់",
+    false
+   ],
+   [
+    "សង",
+    false
+   ],
+   [
+    "្ា",
+    true
+   ]
+  ],
+  "corrected": "សម្បត្តិស្រស់សង្ហា"
+ },
+ {
+  "run": "សម្បត្តិសរស់សង្ហា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "សម្បត្តិ",
+    false
+   ],
+   [
+    "ស",
+    true
+   ],
+   [
+    "រស់",
+    false
+   ],
+   [
+    "សង្ហា",
+    false
+   ]
+  ],
+  "corrected": "សម្បត្តិសរស់សង្ហា"
+ },
+ {
+  "run": "ជាងលៃាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជាង",
+    false
+   ],
+   [
+    "លៃ",
+    false
+   ],
+   [
+    "ាន",
+    true
+   ]
+  ],
+  "corrected": "ជាងលៃាន"
+ },
+ {
+  "run": "និងគួរឲិ្យ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "និង",
+    false
+   ],
+   [
+    "គួរ",
+    false
+   ],
+   [
+    "ឲិ្យ",
+    true
+   ]
+  ],
+  "corrected": "និងគួរឲ្យ"
+ },
+ {
+  "run": "រូបាព",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រូបា",
+    false
+   ],
+   [
+    "ព",
+    true
+   ]
+  ],
+  "corrected": "រូបាព"
+ },
+ {
+  "run": "ូបភាព",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ូប",
+    true
+   ],
+   [
+    "ភាព",
+    false
+   ]
+  ],
+  "corrected": "ូបភាព"
+ },
+ {
+  "run": "ស្ទើរទតែ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ស្ទើរ",
+    false
+   ],
+   [
+    "ទ",
+    true
+   ],
+   [
+    "តែ",
+    false
+   ]
+  ],
+  "corrected": "ស្ទើរទតែ"
+ },
+ {
+  "run": "ស្ើទរតែ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ស្ើ",
+    true
+   ],
+   [
+    "ទរ",
+    false
+   ],
+   [
+    "តែ",
+    false
+   ]
+  ],
+  "corrected": "ស្ើទរតែ"
+ },
+ {
+  "run": "ជាច្រើនើ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជាច្រើន",
+    false
+   ],
+   [
+    "ើ",
+    true
+   ]
+  ],
+  "corrected": "ជាច្រើនើ"
+ },
+ {
+  "run": "ស្របពេលែែល",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ស្របពេល",
+    false
+   ],
+   [
+    "ែែល",
+    true
+   ]
+  ],
+  "corrected": "ស្របពេលដែល"
+ },
+ {
+  "run": "ស្របពលេដែល",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ស្រប",
+    false
+   ],
+   [
+    "ពល",
+    false
+   ],
+   [
+    "េ",
+    true
+   ],
+   [
+    "ដែល",
+    false
+   ]
+  ],
+  "corrected": "ស្របពលេដែល"
+ },
+ {
+  "run": "នាងពតិជា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នាង",
+    false
+   ],
+   [
+    "ពតិ",
+    true
+   ],
+   [
+    "ជា",
+    false
+   ]
+  ],
+  "corrected": "នាងពតិជា"
+ },
+ {
+  "run": "តែងងតែមាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "តែង",
+    false
+   ],
+   [
+    "ង",
+    true
+   ],
+   [
+    "តែ",
+    false
+   ],
+   [
+    "មាន",
+    false
+   ]
+  ],
+  "corrected": "តែងងតែមាន"
+ },
+ {
+  "run": "ពីបេាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ពី",
+    false
+   ],
+   [
+    "បេាន",
+    true
+   ]
+  ],
+  "corrected": "ពីបេាន"
+ },
+ {
+  "run": "បើកបររថន្ត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បើកបរ",
+    false
+   ],
+   [
+    "រថ",
+    false
+   ],
+   [
+    "ន្ត",
+    true
+   ]
+  ],
+  "corrected": "បើកបររថន្ត"
+ },
+ {
+  "run": "បនិង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ប",
+    true
+   ],
+   [
+    "និង",
+    false
+   ]
+  ],
+  "corrected": "បនិង"
+ },
+ {
+  "run": "អ្នកជាះស",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "អ្នក",
+    false
+   ],
+   [
+    "ជា",
+    false
+   ],
+   [
+    "ះស",
+    true
+   ]
+  ],
+  "corrected": "អ្នកជាះស"
+ },
+ {
+  "run": "អ្នកាជសះ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "អ្នក",
+    false
+   ],
+   [
+    "ាជ",
+    true
+   ],
+   [
+    "សះ",
+    false
+   ]
+  ],
+  "corrected": "អ្នកាជសះ"
+ },
+ {
+  "run": "ក្នុងចំណមោ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ក្នុង",
+    false
+   ],
+   [
+    "ចំណ",
+    false
+   ],
+   [
+    "មោ",
+    true
+   ]
+  ],
+  "corrected": "ក្នុងចំណមោ"
+ },
+ {
+  "run": "កនុងចំណោម",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "កន",
+    false
+   ],
+   [
+    "ុង",
+    true
+   ],
+   [
+    "ចំណោម",
+    false
+   ]
+  ],
+  "corrected": "កនុងចំណោម"
+ },
+ {
+  "run": "កាលពីវេាល",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "កាលពី",
+    false
+   ],
+   [
+    "វេាល",
+    true
+   ]
+  ],
+  "corrected": "កាលពីវេាល"
+ },
+ {
+  "run": "កាលពិីវេលា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "កាល",
+    false
+   ],
+   [
+    "ពិី",
+    true
+   ],
+   [
+    "វេលា",
+    false
+   ]
+  ],
+  "corrected": "កាលពិីវេលា"
+ },
+ {
+  "run": "ជាប្ែធាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជា",
+    false
+   ],
+   [
+    "ប្ែ",
+    true
+   ],
+   [
+    "ធាន",
+    false
+   ]
+  ],
+  "corrected": "ជាប្រធាន"
+ },
+ {
+  "run": "ាជប្រធាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ាជ",
+    true
+   ],
+   [
+    "ប្រធាន",
+    false
+   ]
+  ],
+  "corrected": "ាជប្រធាន"
+ },
+ {
+  "run": "ត្ដី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ត្",
+    true
+   ],
+   [
+    "ដី",
+    false
+   ]
+  ],
+  "corrected": "ត្ដី"
+ },
+ {
+  "run": "ពិធីបុណ្យុអំ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ពិធី",
+    false
+   ],
+   [
+    "បុណ្យ",
+    false
+   ],
+   [
+    "ុអំ",
+    true
+   ]
+  ],
+  "corrected": "ពិធីបុណ្យុអំ"
+ },
+ {
+  "run": "ពិធីបណុ្យអុំ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ពិធី",
+    false
+   ],
+   [
+    "បណុ្យ",
+    true
+   ],
+   [
+    "អុំ",
+    false
+   ]
+  ],
+  "corrected": "ពិធីបុណ្យអុំ"
+ },
+ {
+  "run": "ជាស្រី្សអាត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជា",
+    false
+   ],
+   [
+    "ស្រី",
+    false
+   ],
+   [
+    "្ស",
+    true
+   ],
+   [
+    "អា",
+    false
+   ],
+   [
+    "ត",
+    true
+   ]
+  ],
+  "corrected": "ជាស្រី្សអាត"
+ },
+ {
+  "run": "ជាស្ីរស្អាត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជាស",
+    false
+   ],
+   [
+    "្ីរ",
+    true
+   ],
+   [
+    "ស្អាត",
+    false
+   ]
+  ],
+  "corrected": "ជាស្ីរស្អាត"
+ },
+ {
+  "run": "សិង្ហបរុី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "សិង្ហ",
+    false
+   ],
+   [
+    "បរ",
+    false
+   ],
+   [
+    "ុី",
+    true
+   ]
+  ],
+  "corrected": "សិង្ហបរុី"
+ },
+ {
+  "run": "េិង្ហបុរី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "េិង្ហ",
+    true
+   ],
+   [
+    "បុរី",
+    false
+   ]
+  ],
+  "corrected": "សិង្ហបុរី"
+ },
+ {
+  "run": "ផងដែរថ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ផងដែរ",
+    false
+   ],
+   [
+    "ថ",
+    true
+   ]
+  ],
+  "corrected": "ផងដែរថ"
+ },
+ {
+  "run": "ផងដែែរថា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ផង",
+    false
+   ],
+   [
+    "ដែែ",
+    true
+   ],
+   [
+    "រថា",
+    false
+   ]
+  ],
+  "corrected": "ផងដែររថា"
+ },
+ {
+  "run": "វត្តមានើ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "វត្ត",
+    false
+   ],
+   [
+    "មាន",
+    false
+   ],
+   [
+    "ើ",
+    true
+   ]
+  ],
+  "corrected": "វត្តមានើ"
+ },
+ {
+  "run": "វត្តនមានលើ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "វត្ត",
+    false
+   ],
+   [
+    "ន",
+    true
+   ],
+   [
+    "មាន",
+    false
+   ],
+   [
+    "លើ",
+    false
+   ]
+  ],
+  "corrected": "វត្តនមានលើ"
+ },
+ {
+  "run": "គួរតែាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "គួរតែ",
+    false
+   ],
+   [
+    "ាន",
+    true
+   ]
+  ],
+  "corrected": "គួរតែបាន"
+ },
+ {
+  "run": "គួរែតមាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "គួរ",
+    false
+   ],
+   [
+    "ែត",
+    true
+   ],
+   [
+    "មាន",
+    false
+   ]
+  ],
+  "corrected": "គួរែតមាន"
+ },
+ {
+  "run": "នាក់ដែលកំុង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នាក់",
+    false
+   ],
+   [
+    "ដែល",
+    false
+   ],
+   [
+    "កំុង",
+    true
+   ]
+  ],
+  "corrected": "នាក់ដែលកំពុង"
+ },
+ {
+  "run": "នាក់ដសលកំពុង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នាក់",
+    false
+   ],
+   [
+    "ដសល",
+    true
+   ],
+   [
+    "កំពុង",
+    false
+   ]
+  ],
+  "corrected": "នាក់ដសលកំពុង"
+ },
+ {
+  "run": "អ្នកខ្លណ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "អ្នក",
+    false
+   ],
+   [
+    "ខ្លណ",
+    true
+   ]
+  ],
+  "corrected": "អ្នកខ្លះ"
+ },
+ {
+  "run": "អ្នខ្លះ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "អ្ន",
+    true
+   ],
+   [
+    "ខ្លះ",
+    false
+   ]
+  ],
+  "corrected": "អ្នកខ្លះ"
+ },
+ {
+  "run": "មានជ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មាន",
+    false
+   ],
+   [
+    "ជ",
+    true
+   ]
+  ],
+  "corrected": "មានជ"
+ },
+ {
+  "run": "ដចង់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដ",
+    true
+   ],
+   [
+    "ចង់",
+    false
+   ]
+  ],
+  "corrected": "ដចង់"
+ },
+ {
+  "run": "កូន្រុស",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "កូន",
+    false
+   ],
+   [
+    "្រុស",
+    true
+   ]
+  ],
+  "corrected": "កូន្រុស"
+ },
+ {
+  "run": "កូមប្រុស",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "កូ",
+    false
+   ],
+   [
+    "ម",
+    true
+   ],
+   [
+    "ប្រុស",
+    false
+   ]
+  ],
+  "corrected": "កូមប្រុស"
+ },
+ {
+  "run": "ដោយសារតៃ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដោយ",
+    false
+   ],
+   [
+    "សា",
+    false
+   ],
+   [
+    "រត",
+    false
+   ],
+   [
+    "ៃ",
+    true
+   ]
+  ],
+  "corrected": "ដោយសារតៃ"
+ },
+ {
+  "run": "ថ្ងៃទីធខែ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ថ្ងៃទី",
+    false
+   ],
+   [
+    "ធ",
+    true
+   ],
+   [
+    "ខែ",
+    false
+   ]
+  ],
+  "corrected": "ថ្ងៃទីធខែ"
+ },
+ {
+  "run": "នេះបំាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នេះ",
+    false
+   ],
+   [
+    "បំាន",
+    true
+   ]
+  ],
+  "corrected": "នេះបាន"
+ },
+ {
+  "run": "បានយ៉ាង្អ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2233,15 +3853,14 @@
     false
    ],
    [
-    "ល្ូអ",
+    "្អ",
     true
    ]
   ],
-  "span": "ល្ូអ",
-  "correction": "ល្អ"
+  "corrected": "បានយ៉ាង្អ"
  },
  {
-  "run": "ចាប់អារម្មណ៍ងច់",
+  "run": "ចាប់អារម្មណ៍ច់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2254,15 +3873,14 @@
     false
    ],
    [
-    "ងច់",
+    "ច់",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ចាប់អារម្មណ៍ច់"
  },
  {
-  "run": "ក៏ដូចជេ",
+  "run": "ក៏ដូចាជ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2275,28 +3893,46 @@
     false
    ],
    [
-    "ជេ",
+    "ាជ",
     true
    ]
   ],
-  "span": "ជេ",
-  "correction": "ជា"
+  "corrected": "ក៏ដូចាជ"
  },
  {
-  "run": "មិង",
+  "run": "ក៏ដចជា",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "មិង",
+    "ក៏",
+    false
+   ],
+   [
+    "ដច",
+    true
+   ],
+   [
+    "ជា",
+    false
+   ]
+  ],
+  "corrected": "ក៏ដចជា"
+ },
+ {
+  "run": "នងិ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នងិ",
     true
    ]
   ],
-  "span": "មិង",
-  "correction": "និង"
+  "corrected": "នងិ"
  },
  {
-  "run": "ដុល្ីារ",
+  "run": "ដុល្ាលរ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2305,15 +3941,14 @@
     false
    ],
    [
-    "្ីារ",
+    "្ាលរ",
     true
    ]
   ],
-  "span": "ដុល្ីារ",
-  "correction": "ដុល្លារ"
+  "corrected": "ដុល្លារ"
  },
  {
-  "run": "បញ្ជាក់ផងដៃែរ",
+  "run": "បញ្ជាក់ផងជែរ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2326,19 +3961,34 @@
     false
    ],
    [
-    "ដៃ",
-    false
-   ],
-   [
-    "ែរ",
+    "ជែរ",
     true
    ]
   ],
-  "span": "ដៃែរ",
-  "correction": "ដែរ"
+  "corrected": "បញ្ជាក់ផងដែរ"
  },
  {
-  "run": "ចូលរួមចំឲណែក",
+  "run": "បញ្ជាក់គផងដែរ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បញ្ជាក់",
+    false
+   ],
+   [
+    "គ",
+    true
+   ],
+   [
+    "ផងដែរ",
+    false
+   ]
+  ],
+  "corrected": "បញ្ជាក់គផងដែរ"
+ },
+ {
+  "run": "ចូលរួមចណំែក",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2347,44 +3997,34 @@
     false
    ],
    [
-    "ចំ",
-    false
-   ],
-   [
-    "ឲ",
-    true
-   ],
-   [
-    "ណែ",
-    false
-   ],
-   [
-    "ក",
+    "ចណំែក",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ចូលរួមចណំែក"
  },
  {
-  "run": "ភ្នំពំញ",
+  "run": "ភទនំពេញ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ភ្នំ",
+    "ភទ",
+    true
+   ],
+   [
+    "នំ",
     false
    ],
    [
-    "ពំញ",
-    true
+    "ពេញ",
+    false
    ]
   ],
-  "span": "ភ្នំពំញ",
-  "correction": "ភ្នំពេញ"
+  "corrected": "ភ្នំពេញ"
  },
  {
-  "run": "របស់កក្ញា",
+  "run": "របស់កុញ្ញា",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2393,7 +4033,7 @@
     false
    ],
    [
-    "កក",
+    "កុញ",
     false
    ],
    [
@@ -2401,11 +4041,86 @@
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "របស់កញ្ញា"
  },
  {
-  "run": "គ្នានេះដរែ",
+  "run": "របេ់កញ្ញា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រប",
+    false
+   ],
+   [
+    "េ់",
+    true
+   ],
+   [
+    "កញ្ញា",
+    false
+   ]
+  ],
+  "corrected": "របេ់កញ្ញា"
+ },
+ {
+  "run": "រាល់ព្រឹត្តិការណ៍ទៃាំង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រាល់",
+    false
+   ],
+   [
+    "ព្រឹត្តិការណ៍",
+    false
+   ],
+   [
+    "ទៃ",
+    false
+   ],
+   [
+    "ាំង",
+    true
+   ]
+  ],
+  "corrected": "រាល់ព្រឹត្តិការណ៍ទាំង"
+ },
+ {
+  "run": "រាល់ព្ឹរត្តិការណ៍ទាំង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រាល់",
+    false
+   ],
+   [
+    "ព្ឹ",
+    true
+   ],
+   [
+    "រត្ត",
+    false
+   ],
+   [
+    "ិ",
+    true
+   ],
+   [
+    "ការណ៍",
+    false
+   ],
+   [
+    "ទាំង",
+    false
+   ]
+  ],
+  "corrected": "រាល់ព្ឹរត្តិការណ៍ទាំង"
+ },
+ {
+  "run": "គ្នានេះដែសរ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2418,40 +4133,54 @@
     false
    ],
    [
-    "ដរ",
-    false
+    "ដែ",
+    true
    ],
    [
-    "ែ",
-    true
+    "សរ",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "គ្នានេះដែសរ"
  },
  {
-  "run": "ជាាករ",
+  "run": "គ្នានេូះដែរ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ជា",
+    "គ្នា",
     false
    ],
    [
-    "ា",
+    "នេូះ",
     true
    ],
    [
-    "ករ",
+    "ដែរ",
     false
    ]
   ],
-  "span": "ាករ",
-  "correction": "ការ"
+  "corrected": "គ្នានេះដែរ"
  },
  {
-  "run": "មានអ្នកចូកល",
+  "run": "ចាការ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ចា",
+    true
+   ],
+   [
+    "ការ",
+    false
+   ]
+  ],
+  "corrected": "ចាការ"
+ },
+ {
+  "run": "មានអ្នកូចល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2464,40 +4193,38 @@
     false
    ],
    [
-    "ចូក",
-    false
-   ],
-   [
-    "ល",
+    "ូចល",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "មានអ្នកូចល"
  },
  {
-  "run": "បណ្ដាលមកពិី",
+  "run": "មានអ្នមកចូល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "បណ្ដាល",
+    "មាន",
     false
+   ],
+   [
+    "អ្ន",
+    true
    ],
    [
     "មក",
     false
    ],
    [
-    "ពិី",
-    true
+    "ចូល",
+    false
    ]
   ],
-  "span": "ពិី",
-  "correction": "ពី"
+  "corrected": "មានអ្នមកចូល"
  },
  {
-  "run": "ប្រុសរូបនេវ",
+  "run": "ប្រុសរូបនេោះ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2514,15 +4241,34 @@
     false
    ],
    [
-    "េវ",
+    "េោះ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ប្រុសរូបនេោះ"
  },
  {
-  "run": "បានែ",
+  "run": "ប្រុសរួូបនេះ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ប្រុស",
+    false
+   ],
+   [
+    "រួូប",
+    true
+   ],
+   [
+    "នេះ",
+    false
+   ]
+  ],
+  "corrected": "ប្រុសរូបនេះ"
+ },
+ {
+  "run": "បានឲណែ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2531,15 +4277,34 @@
     false
    ],
    [
-    "ែ",
+    "ឲ",
     true
+   ],
+   [
+    "ណែ",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "បានឲណែ"
  },
  {
-  "run": "ឥណ្ឌាិាលពី",
+  "run": "បេនណែ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បេន",
+    true
+   ],
+   [
+    "ណែ",
+    false
+   ]
+  ],
+  "corrected": "បានណែ"
+ },
+ {
+  "run": "ឥណ្ឌាកាលព",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2548,19 +4313,18 @@
     false
    ],
    [
-    "ិាល",
-    true
+    "កាល",
+    false
    ],
    [
-    "ពី",
-    false
+    "ព",
+    true
    ]
   ],
-  "span": "ិាលពី",
-  "correction": "កាលពី"
+  "corrected": "ឥណ្ឌាកាលព"
  },
  {
-  "run": "ក្នុងកមម",
+  "run": "ក្នុងកមន្ម",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2569,19 +4333,22 @@
     false
    ],
    [
-    "កម",
+    "ក",
+    true
+   ],
+   [
+    "មន",
     false
    ],
    [
-    "ម",
+    "្ម",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ក្នុងកម្ម"
  },
  {
-  "run": "របស់ល្នុង",
+  "run": "របស់ម្នុង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2590,15 +4357,14 @@
     false
    ],
    [
-    "ល្នុង",
+    "ម្នុង",
     true
    ]
   ],
-  "span": "ល្នុង",
-  "correction": "ក្នុង"
+  "corrected": "របស់ក្នុង"
  },
  {
-  "run": "បន្ទាប់ី",
+  "run": "បន្ទាប់ពិី",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2607,12 +4373,31 @@
     false
    ],
    [
-    "ី",
+    "ពិី",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "បន្ទាប់ពី"
+ },
+ {
+  "run": "នបន្ទាប់ពី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ន",
+    true
+   ],
+   [
+    "បន្ទាប់",
+    false
+   ],
+   [
+    "ពី",
+    false
+   ]
+  ],
+  "corrected": "នបន្ទាប់ពី"
  },
  {
   "run": "ប្រាកាជ",
@@ -2632,11 +4417,10 @@
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ប្រាកាជ"
  },
  {
-  "run": "បានេញ",
+  "run": "បានជេញ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2645,29 +4429,43 @@
     false
    ],
    [
-    "េញ",
+    "ជេញ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "បានចេញ"
  },
  {
-  "run": "ថមែ",
+  "run": "ពបានចេញ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ថ",
+    "ព",
     true
    ],
    [
-    "មែ",
+    "បាន",
+    false
+   ],
+   [
+    "ចេញ",
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ពបានចេញ"
+ },
+ {
+  "run": "ថម",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ថម",
+    true
+   ]
+  ],
+  "corrected": "ថម"
  },
  {
   "run": "ដែលបង្ហាញខលួន",
@@ -2687,11 +4485,38 @@
     true
    ]
   ],
-  "span": "ខលួន",
-  "correction": "ខ្លួន"
+  "corrected": "ដែលបង្ហាញខ្លួន"
  },
  {
-  "run": "បើទោហះ",
+  "run": "ដែលបងហាញខ្លួន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដែល",
+    false
+   ],
+   [
+    "បង",
+    false
+   ],
+   [
+    "ហា",
+    false
+   ],
+   [
+    "ញ",
+    true
+   ],
+   [
+    "ខ្លួន",
+    false
+   ]
+  ],
+  "corrected": "ដែលបងហាញខ្លួន"
+ },
+ {
+  "run": "បើោះ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2700,36 +4525,42 @@
     false
    ],
    [
-    "ទោ",
-    false
-   ],
-   [
-    "ហះ",
+    "ោះ",
     true
    ]
   ],
-  "span": "ទោហះ",
-  "correction": "ទោះ"
+  "corrected": "បើោះ"
  },
  {
-  "run": "ហើទយ",
+  "run": "បទោះ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ហើ",
+    "ប",
     true
    ],
    [
-    "ទយ",
+    "ទោះ",
     false
    ]
   ],
-  "span": "ហើទយ",
-  "correction": "ហើយ"
+  "corrected": "បទោះ"
  },
  {
-  "run": "ទល់បច្ចុប្បន្នេនះ",
+  "run": "ៅើយ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ៅើយ",
+    true
+   ]
+  ],
+  "corrected": "ហើយ"
+ },
+ {
+  "run": "ទល់បច្ចុប្បន្ននែេះ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2742,15 +4573,42 @@
     false
    ],
    [
-    "េនះ",
+    "នែេះ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ទល់បច្ចុប្បន្ននេះ"
  },
  {
-  "run": "ចាប់ី",
+  "run": "ទល់បច្ចុប្បន្មនេះ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ទល់",
+    false
+   ],
+   [
+    "បច្ចុប្",
+    true
+   ],
+   [
+    "បន",
+    false
+   ],
+   [
+    "្ម",
+    true
+   ],
+   [
+    "នេះ",
+    false
+   ]
+  ],
+  "corrected": "ទល់បច្ចុប្បន្ននេះ"
+ },
+ {
+  "run": "ចាប់ីព",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2759,24 +4617,23 @@
     false
    ],
    [
-    "ី",
+    "ីព",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ចាប់ីព"
  },
  {
-  "run": "លើសទពី",
+  "run": "លើចពី",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "លើស",
+    "លើ",
     false
    ],
    [
-    "ទ",
+    "ច",
     true
    ],
    [
@@ -2784,11 +4641,10 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "លើចពី"
  },
  {
-  "run": "យ៉ាងនេះក្ីដ",
+  "run": "យ៉ាងនេះកដ្ី",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2801,28 +4657,102 @@
     false
    ],
    [
-    "ក្ីដ",
+    "កដ្ី",
     true
    ]
   ],
-  "span": "ក្ីដ",
-  "correction": "ក្ដី"
+  "corrected": "យ៉ាងនេះក្ដី"
  },
  {
-  "run": "គួ",
+  "run": "យ៉ាងេះក្ដី",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "គួ",
+    "យ៉ាង",
+    false
+   ],
+   [
+    "េះ",
+    true
+   ],
+   [
+    "ក្ដី",
+    false
+   ]
+  ],
+  "corrected": "យ៉ាងេះក្ដី"
+ },
+ {
+  "run": "ឲួរ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ឲួរ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "គួរ"
  },
  {
-  "run": "សាកសមនញង",
+  "run": "នៅរាជធានីភនំពេញ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នៅ",
+    false
+   ],
+   [
+    "រាជធានី",
+    false
+   ],
+   [
+    "ភ",
+    true
+   ],
+   [
+    "នំ",
+    false
+   ],
+   [
+    "ពេញ",
+    false
+   ]
+  ],
+  "corrected": "នៅរាជធានីភនំពេញ"
+ },
+ {
+  "run": "នៅរាជធនីភ្នំពេញ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នៅ",
+    false
+   ],
+   [
+    "រាជ",
+    false
+   ],
+   [
+    "ធ",
+    true
+   ],
+   [
+    "នី",
+    false
+   ],
+   [
+    "ភ្នំពេញ",
+    false
+   ]
+  ],
+  "corrected": "នៅរាជធានីភ្នំពេញ"
+ },
+ {
+  "run": "សាកសមនងិ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2831,15 +4761,14 @@
     false
    ],
    [
-    "នញង",
+    "នងិ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "សាកសមនងិ"
  },
  {
-  "run": "វានឹងឍធ្វើ",
+  "run": "វានឺងធ្វើ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2848,11 +4777,7 @@
     false
    ],
    [
-    "នឹង",
-    false
-   ],
-   [
-    "ឍ",
+    "នឺង",
     true
    ],
    [
@@ -2860,32 +4785,10 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "វានឺងធ្វើ"
  },
  {
-  "run": "នេះពួកេគ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "នេះ",
-    false
-   ],
-   [
-    "ពួក",
-    false
-   ],
-   [
-    "េគ",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "បានបង្ហាី",
+  "run": "បានចេញៅទ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2894,19 +4797,146 @@
     false
    ],
    [
-    "បង្ហា",
+    "ចេញ",
     false
    ],
    [
-    "ី",
+    "ៅទ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "បានចេញៅទ"
  },
  {
-  "run": "ដើម្បី្បាស់",
+  "run": "បានេញទៅ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បាន",
+    false
+   ],
+   [
+    "េញ",
+    true
+   ],
+   [
+    "ទៅ",
+    false
+   ]
+  ],
+  "corrected": "បានេញទៅ"
+ },
+ {
+  "run": "គ្រាន់តែជេ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "គ្រាន់តែ",
+    false
+   ],
+   [
+    "ជេ",
+    true
+   ]
+  ],
+  "corrected": "គ្រាន់តែជា"
+ },
+ {
+  "run": "គ្រាន់តសជា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "គ្រាន់",
+    false
+   ],
+   [
+    "តស",
+    true
+   ],
+   [
+    "ជា",
+    false
+   ]
+  ],
+  "corrected": "គ្រាន់តែជា"
+ },
+ {
+  "run": "នេះពធួកគេ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នេះ",
+    false
+   ],
+   [
+    "ព",
+    true
+   ],
+   [
+    "ធួ",
+    false
+   ],
+   [
+    "ក",
+    true
+   ],
+   [
+    "គេ",
+    false
+   ]
+  ],
+  "corrected": "នេះពធួកគេ"
+ },
+ {
+  "run": "បានបង្ហេញ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បាន",
+    false
+   ],
+   [
+    "បង",
+    false
+   ],
+   [
+    "្",
+    true
+   ],
+   [
+    "ហេញ",
+    false
+   ]
+  ],
+  "corrected": "បានបង្ហាញ"
+ },
+ {
+  "run": "នបានបង្ហាញ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ន",
+    true
+   ],
+   [
+    "បាន",
+    false
+   ],
+   [
+    "បង្ហាញ",
+    false
+   ]
+  ],
+  "corrected": "នបានបង្ហាញ"
+ },
+ {
+  "run": "ដើម្បីច្បាស",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2915,44 +4945,18 @@
     false
    ],
    [
-    "្",
-    true
-   ],
-   [
-    "បាស",
+    "ច្បា",
     false
    ],
    [
-    "់",
+    "ស",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ដើម្បីច្បាស"
  },
  {
-  "run": "ចាប់ដំើរ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ចាប់",
-    false
-   ],
-   [
-    "ដំ",
-    false
-   ],
-   [
-    "ើរ",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ទំនាក់ំនង",
+  "run": "ទំនាក់ពំនង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2961,15 +4965,38 @@
     false
    ],
    [
-    "ំនង",
+    "ពំនង",
     true
    ]
   ],
-  "span": "ំនង",
-  "correction": "ទំនង"
+  "corrected": "ទំនាក់ទំនង"
  },
  {
-  "run": "ទល់ពេលនះេ",
+  "run": "ទេំនាក់ទំនង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ទេ",
+    false
+   ],
+   [
+    "ំ",
+    true
+   ],
+   [
+    "នាក់",
+    false
+   ],
+   [
+    "ទំនង",
+    false
+   ]
+  ],
+  "corrected": "ទេំនាក់ទំនង"
+ },
+ {
+  "run": "ទល់ពេលនេវ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -2982,15 +5009,34 @@
     false
    ],
    [
-    "នះេ",
+    "នេវ",
     true
    ]
   ],
-  "span": "នះេ",
-  "correction": "នេះ"
+  "corrected": "ទល់ពេលនេះ"
  },
  {
-  "run": "ទៅនៅក្នុ",
+  "run": "ទល់ងេលនេះ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ទល់",
+    false
+   ],
+   [
+    "ងេល",
+    true
+   ],
+   [
+    "នេះ",
+    false
+   ]
+  ],
+  "corrected": "ទល់ងេលនេះ"
+ },
+ {
+  "run": "ទៅនៅក្នុដ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3003,12 +5049,31 @@
     false
    ],
    [
-    "ក្នុ",
+    "ក្នុដ",
     true
    ]
   ],
-  "span": "ក្នុ",
-  "correction": "ក្នុង"
+  "corrected": "ទៅនៅក្នុង"
+ },
+ {
+  "run": "ទៅៅក្នុង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ទៅ",
+    false
+   ],
+   [
+    "ៅ",
+    true
+   ],
+   [
+    "ក្នុង",
+    false
+   ]
+  ],
+  "corrected": "ទៅៅក្នុង"
  },
  {
   "run": "នាងកំពុងកាន",
@@ -3032,36 +5097,34 @@
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "នាងកំពុងកាន"
  },
  {
-  "run": "រូបរាងូតច",
+  "run": "នាងញំពុងមាន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "រូប",
+    "នាង",
     false
    ],
    [
-    "រា",
-    false
-   ],
-   [
-    "ងូត",
-    false
-   ],
-   [
-    "ច",
+    "ញំ",
     true
+   ],
+   [
+    "ពុង",
+    false
+   ],
+   [
+    "មាន",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "នាងកំពុងមាន"
  },
  {
-  "run": "ផ្លាស់មកលំង",
+  "run": "ផ្លាស់មកេង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3070,36 +5133,18 @@
     false
    ],
    [
-    "មក",
-    false
+    "ម",
+    true
    ],
    [
-    "លំ",
+    "កេង",
     false
-   ],
-   [
-    "ង",
-    true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ផ្លាស់មកេង"
  },
  {
-  "run": "ូ៏",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ូ៏",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ខ្លាំងយ៉ាងាណ",
+  "run": "ខ្លាំងយ៉ៃាងណា",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3108,19 +5153,22 @@
     false
    ],
    [
-    "យ៉ាង",
+    "យ៉ៃ",
     false
    ],
    [
-    "ាណ",
+    "ាង",
     true
+   ],
+   [
+    "ណា",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ខ្លាំងយ៉ៃាងណា"
  },
  {
-  "run": "ខែេមសា",
+  "run": "ខែមេាស",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3129,19 +5177,38 @@
     false
    ],
    [
-    "េម",
+    "មេ",
+    false
+   ],
+   [
+    "ាស",
+    true
+   ]
+  ],
+  "corrected": "ខែមេាស"
+ },
+ {
+  "run": "ខសែមេសា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ខ",
     true
    ],
    [
-    "សា",
+    "សែ",
+    false
+   ],
+   [
+    "មេសា",
     false
    ]
   ],
-  "span": "េមសា",
-  "correction": "មេសា"
+  "corrected": "ខសែមេសា"
  },
  {
-  "run": "ជាប់ចំណាត់ថនាក់",
+  "run": "ជាប់ចំណាត់ថ្នាកល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3154,19 +5221,46 @@
     false
    ],
    [
-    "ថ",
+    "ថ្",
     true
    ],
    [
-    "នាក់",
+    "នា",
+    false
+   ],
+   [
+    "កល",
     false
    ]
   ],
-  "span": "ថនាក់",
-  "correction": "ថ្នាក់"
+  "corrected": "ជាប់ចំណាត់ថ្នាកល"
  },
  {
-  "run": "ដោយទធល",
+  "run": "ជាប់ចំាណត់ថ្នាក់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជាប់",
+    false
+   ],
+   [
+    "ចំ",
+    false
+   ],
+   [
+    "ាណត់",
+    true
+   ],
+   [
+    "ថ្នាក់",
+    false
+   ]
+  ],
+  "corrected": "ជាប់ចំាណត់ថ្នាក់"
+ },
+ {
+  "run": "ដោយទថល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3175,45 +5269,38 @@
     false
    ],
    [
-    "ទធល",
+    "ទថល",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ដោយទថល"
  },
  {
-  "run": "ៅន",
+  "run": "នោ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ៅន",
+    "នោ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "នោ"
  },
  {
-  "run": "ួគរ",
+  "run": "គួ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ួ",
+    "គួ",
     true
-   ],
-   [
-    "គរ",
-    false
    ]
   ],
-  "span": "ួគរ",
-  "correction": "គួរ"
+  "corrected": "គួ"
  },
  {
-  "run": "ក៏ញាន",
+  "run": "ក៏ញមាន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3222,28 +5309,34 @@
     false
    ],
    [
-    "ញាន",
+    "ញ",
     true
+   ],
+   [
+    "មាន",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ក៏ញមាន"
  },
  {
-  "run": "ូចល",
+  "run": "កមាន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ូចល",
+    "ក",
     true
+   ],
+   [
+    "មាន",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "កមាន"
  },
  {
-  "run": "សង្កេតឃើញនាន",
+  "run": "សង្កេតឃើញមំន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3256,19 +5349,34 @@
     false
    ],
    [
-    "នា",
-    false
-   ],
-   [
-    "ន",
+    "មំន",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "សង្កេតឃើញមាន"
  },
  {
-  "run": "ដោយសារតែសតម្ថភាព",
+  "run": "សង្កេតឃញើមាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "សង្កេត",
+    false
+   ],
+   [
+    "ឃញើ",
+    true
+   ],
+   [
+    "មាន",
+    false
+   ]
+  ],
+  "corrected": "សង្កេតឃញើមាន"
+ },
+ {
+  "run": "ដោយសារតែសមត្ឺថភាព",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3281,15 +5389,11 @@
     false
    ],
    [
-    "ស",
-    true
-   ],
-   [
-    "តម",
+    "សម",
     false
    ],
    [
-    "្ថ",
+    "ត្ឺថ",
     true
    ],
    [
@@ -3297,11 +5401,38 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ដោយសារតែសមត្ថភាព"
  },
  {
-  "run": "ជាងគេកនុង",
+  "run": "ដោយសំារតែសមត្ថភាព",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដោយ",
+    false
+   ],
+   [
+    "សំ",
+    false
+   ],
+   [
+    "ារ",
+    true
+   ],
+   [
+    "តែ",
+    false
+   ],
+   [
+    "សមត្ថភាព",
+    false
+   ]
+  ],
+  "corrected": "ដោយសំារតែសមត្ថភាព"
+ },
+ {
+  "run": "ជាងគេក្នង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3314,19 +5445,34 @@
     false
    ],
    [
-    "កន",
-    false
-   ],
-   [
-    "ុង",
+    "ក្នង",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ជាងគេក្នុង"
  },
  {
-  "run": "ជួរមុខែរូប",
+  "run": "ជាងឡេក្នុង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជាង",
+    false
+   ],
+   [
+    "ឡេ",
+    true
+   ],
+   [
+    "ក្នុង",
+    false
+   ]
+  ],
+  "corrected": "ជាងឡេក្នុង"
+ },
+ {
+  "run": "ជួរមុខរូព",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3339,7 +5485,31 @@
     false
    ],
    [
-    "ែ",
+    "រូ",
+    false
+   ],
+   [
+    "ព",
+    true
+   ]
+  ],
+  "corrected": "ជួរមុខរូព"
+ },
+ {
+  "run": "ជួរមិខរូប",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជួ",
+    false
+   ],
+   [
+    "រម",
+    false
+   ],
+   [
+    "ិខ",
     true
    ],
    [
@@ -3347,11 +5517,10 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ជួរមិខរូប"
  },
  {
-  "run": "នេះនាំណ្យ",
+  "run": "នេះនាំឲិយ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3364,32 +5533,38 @@
     false
    ],
    [
-    "ណ្យ",
+    "ឲិយ",
     true
    ]
   ],
-  "span": "ណ្យ",
-  "correction": "ឲ្យ"
+  "corrected": "នេះនាំឲ្យ"
  },
  {
-  "run": "ថ្មីក",
+  "run": "នេះមនាំឲ្យ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ថ្មី",
+    "នេះ",
     false
    ],
    [
-    "ក",
+    "ម",
     true
+   ],
+   [
+    "នាំ",
+    false
+   ],
+   [
+    "ឲ្យ",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "នេះមនាំឲ្យ"
  },
  {
-  "run": "រំពឹងថានធង",
+  "run": "រំពឹងថានង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3402,15 +5577,34 @@
     false
    ],
    [
-    "នធង",
+    "នង",
     true
    ]
   ],
-  "span": "នធង",
-  "correction": "នឹង"
+  "corrected": "រំពឹងថានង"
  },
  {
-  "run": "ប្រភពែដល",
+  "run": "រំពឹងាថនឹង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រំពឹង",
+    false
+   ],
+   [
+    "ាថ",
+    true
+   ],
+   [
+    "នឹង",
+    false
+   ]
+  ],
+  "corrected": "រំពឹងាថនឹង"
+ },
+ {
+  "run": "ប្រភពដៃល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3419,15 +5613,18 @@
     false
    ],
    [
-    "ែដល",
+    "ដៃ",
+    false
+   ],
+   [
+    "ល",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ប្រភពដៃល"
  },
  {
-  "run": "គ្នាទៅវិ",
+  "run": "គ្នាទៅវញ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3440,15 +5637,38 @@
     false
    ],
    [
-    "វិ",
+    "វញ",
     true
    ]
   ],
-  "span": "វិ",
-  "correction": "វិញ"
+  "corrected": "គ្នាទៅវិញ"
  },
  {
-  "run": "យ៉ាងណ",
+  "run": "គ្នាពទៅវិញ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "គ្នា",
+    false
+   ],
+   [
+    "ព",
+    true
+   ],
+   [
+    "ទៅ",
+    false
+   ],
+   [
+    "វិញ",
+    false
+   ]
+  ],
+  "corrected": "គ្នាពទៅវិញ"
+ },
+ {
+  "run": "យ៉ាងាណ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3457,15 +5677,14 @@
     false
    ],
    [
-    "ណ",
+    "ាណ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "យ៉ាងាណ"
  },
  {
-  "run": "ក៏ាន",
+  "run": "ក៏បនា",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3474,15 +5693,34 @@
     false
    ],
    [
-    "ាន",
+    "ប",
     true
+   ],
+   [
+    "នា",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ក៏បនា"
  },
  {
-  "run": "លេងបានលអ",
+  "run": "កបាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ក",
+    true
+   ],
+   [
+    "បាន",
+    false
+   ]
+  ],
+  "corrected": "កបាន"
+ },
+ {
+  "run": "លេងបានល្ះអ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3495,15 +5733,34 @@
     false
    ],
    [
-    "លអ",
+    "ល្ះអ",
     true
    ]
   ],
-  "span": "លអ",
-  "correction": "ល្អ"
+  "corrected": "លេងបានល្អ"
  },
  {
-  "run": "ជាមួយរូបផាព",
+  "run": "លេងានល្អ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "លេង",
+    false
+   ],
+   [
+    "ាន",
+    true
+   ],
+   [
+    "ល្អ",
+    false
+   ]
+  ],
+  "corrected": "លេងានល្អ"
+ },
+ {
+  "run": "ជាមួយរូបភាទព",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3516,15 +5773,38 @@
     false
    ],
    [
-    "ផាព",
+    "ភាទព",
     true
    ]
   ],
-  "span": "ផាព",
-  "correction": "ភាព"
+  "corrected": "ជាមួយរូបភាព"
  },
  {
-  "run": "ក្នុងចំណោមអ្នី",
+  "run": "នេះន្លងផុត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នេះ",
+    false
+   ],
+   [
+    "ន្",
+    true
+   ],
+   [
+    "លង",
+    false
+   ],
+   [
+    "ផុត",
+    false
+   ]
+  ],
+  "corrected": "នេះន្លងផុត"
+ },
+ {
+  "run": "ក្នុងចំណោមអ្ន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3537,19 +5817,62 @@
     false
    ],
    [
-    "អ្",
+    "អ្ន",
+    true
+   ]
+  ],
+  "corrected": "ក្នុងចំណោមអ្នក"
+ },
+ {
+  "run": "ក្នុងចំោមអ្នក",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ក្នុង",
+    false
+   ],
+   [
+    "ចំ",
+    false
+   ],
+   [
+    "ោម",
     true
    ],
    [
-    "នី",
+    "អ្នក",
     false
    ]
   ],
-  "span": "អ្នី",
-  "correction": "អ្នក"
+  "corrected": "ក្នុងចំោមអ្នក"
  },
  {
-  "run": "ពិនទ្ុ",
+  "run": "រាយតាក់ទាក់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រាយ",
+    false
+   ],
+   [
+    "តាក",
+    false
+   ],
+   [
+    "់",
+    true
+   ],
+   [
+    "ទាក់",
+    false
+   ]
+  ],
+  "corrected": "រាយតាក់ទាក់"
+ },
+ {
+  "run": "ពិនទុ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3558,15 +5881,14 @@
     false
    ],
    [
-    "ទ្ុ",
+    "ទុ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ពិនទុ"
  },
  {
-  "run": "ជនរងគ្រះោ",
+  "run": "ជនរងឡ្រោះ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3579,19 +5901,34 @@
     false
    ],
    [
-    "គ្រ",
-    false
-   ],
-   [
-    "ះោ",
+    "ឡ្រោះ",
     true
    ]
   ],
-  "span": "គ្រះោ",
-  "correction": "គ្រោះ"
+  "corrected": "ជនរងគ្រោះ"
  },
  {
-  "run": "នេះៅ",
+  "run": "ជនរគ្រោះ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជន",
+    false
+   ],
+   [
+    "រ",
+    true
+   ],
+   [
+    "គ្រោះ",
+    false
+   ]
+  ],
+  "corrected": "ជនរគ្រោះ"
+ },
+ {
+  "run": "នេះៅទ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3600,15 +5937,30 @@
     false
    ],
    [
-    "ៅ",
+    "ៅទ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "នេះៅទ"
  },
  {
-  "run": "នៅខែមការ",
+  "run": "នេោះទៅ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នេោះ",
+    true
+   ],
+   [
+    "ទៅ",
+    false
+   ]
+  ],
+  "corrected": "នេោះទៅ"
+ },
+ {
+  "run": "នៅែខមករា",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3617,23 +5969,18 @@
     false
    ],
    [
-    "ខែ",
-    false
-   ],
-   [
-    "ម",
+    "ែខ",
     true
    ],
    [
-    "ការ",
+    "មករា",
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "នៅែខមករា"
  },
  {
-  "run": "នឹងៅន",
+  "run": "នឹងៅ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3642,15 +5989,14 @@
     false
    ],
    [
-    "ៅន",
+    "ៅ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "នឹងៅ"
  },
  {
-  "run": "ជាថ្ងៃខបួ",
+  "run": "ជាថ្ងៃខឺប",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3663,19 +6009,54 @@
     false
    ],
    [
-    "ខ",
+    "ខឺប",
+    true
+   ]
+  ],
+  "corrected": "ជាថ្ងៃខួប"
+ },
+ {
+  "run": "ជាអថ្ងៃខួប",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជា",
+    false
+   ],
+   [
+    "អ",
     true
    ],
    [
-    "បួ",
+    "ថ្ងៃ",
+    false
+   ],
+   [
+    "ខួប",
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ជាអថ្ងៃខួប"
  },
  {
-  "run": "បានបង្ហាញបពី",
+  "run": "ពីន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ពី",
+    false
+   ],
+   [
+    "ន",
+    true
+   ]
+  ],
+  "corrected": "ពីន"
+ },
+ {
+  "run": "បានបង្ហាញពិី",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3688,7 +6069,35 @@
     false
    ],
    [
-    "ប",
+    "ពិី",
+    true
+   ]
+  ],
+  "corrected": "បានបង្ហាញពី"
+ },
+ {
+  "run": "បានបង្ហៃញពី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បាន",
+    false
+   ],
+   [
+    "បង",
+    false
+   ],
+   [
+    "្",
+    true
+   ],
+   [
+    "ហៃ",
+    false
+   ],
+   [
+    "ញ",
     true
    ],
    [
@@ -3696,8 +6105,7 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "បានបង្ហៃញពី"
  },
  {
   "run": "ជាមួយមចាស់",
@@ -3717,11 +6125,74 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ជាមួយមចាស់"
  },
  {
-  "run": "សែនៃុខ",
+  "run": "ជាមឺយម្ចាស់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជាម",
+    false
+   ],
+   [
+    "ឺយ",
+    true
+   ],
+   [
+    "ម្ចាស់",
+    false
+   ]
+  ],
+  "corrected": "ជាមឺយម្ចាស់"
+ },
+ {
+  "run": "ដែលប្ហាញពី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដែល",
+    false
+   ],
+   [
+    "ប្",
+    true
+   ],
+   [
+    "ហា",
+    false
+   ],
+   [
+    "ញ",
+    true
+   ],
+   [
+    "ពី",
+    false
+   ]
+  ],
+  "corrected": "ដែលប្ហាញពី"
+ },
+ {
+  "run": "សែនសុ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "សែន",
+    false
+   ],
+   [
+    "សុ",
+    true
+   ]
+  ],
+  "corrected": "សែនសុខ"
+ },
+ {
+  "run": "សែ្សុខ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3730,19 +6201,18 @@
     false
    ],
    [
-    "នៃ",
-    false
+    "្",
+    true
    ],
    [
-    "ុខ",
-    true
+    "សុខ",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "សែ្សុខ"
  },
  {
-  "run": "ជាតិបារាំងម្នា់ក",
+  "run": "ជាតិបារាំងមនាក់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3755,19 +6225,42 @@
     false
    ],
    [
-    "ម្នា",
+    "ម",
+    true
+   ],
+   [
+    "នាក់",
+    false
+   ]
+  ],
+  "corrected": "ជាតិបារាំងមនាក់"
+ },
+ {
+  "run": "ជាតិបារាំរម្នាក់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជាតិ",
     false
    ],
    [
-    "់ក",
+    "បារាំ",
+    false
+   ],
+   [
+    "រ",
     true
+   ],
+   [
+    "ម្នាក់",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ជាតិបារាំរម្នាក់"
  },
  {
-  "run": "ក៏កំពុងរែ",
+  "run": "ក៏កំពុងតេែ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3780,15 +6273,38 @@
     false
    ],
    [
-    "រែ",
+    "តេែ",
     true
    ]
   ],
-  "span": "រែ",
-  "correction": "តែ"
+  "corrected": "ក៏កំពុងតែ"
  },
  {
-  "run": "ចូលួម",
+  "run": "ក៏កពុងតែ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ក៏",
+    false
+   ],
+   [
+    "ក",
+    true
+   ],
+   [
+    "ពុង",
+    false
+   ],
+   [
+    "តែ",
+    false
+   ]
+  ],
+  "corrected": "ក៏កពុងតែ"
+ },
+ {
+  "run": "ចូលរមួ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3797,15 +6313,38 @@
     false
    ],
    [
-    "ួម",
+    "រម",
+    false
+   ],
+   [
+    "ួ",
     true
    ]
   ],
-  "span": "ួម",
-  "correction": "រួម"
+  "corrected": "ចូលរមួ"
  },
  {
-  "run": "កំពុងប្រឈមនមុខ",
+  "run": "ចូកលរួម",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ចូក",
+    false
+   ],
+   [
+    "ល",
+    true
+   ],
+   [
+    "រួម",
+    false
+   ]
+  ],
+  "corrected": "ចូកលរួម"
+ },
+ {
+  "run": "កំពុងប្រឈមមិុខ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3818,68 +6357,80 @@
     false
    ],
    [
-    "ន",
+    "មិុខ",
     true
-   ],
-   [
-    "មុខ",
-    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "កំពុងប្រឈមមុខ"
  },
  {
-  "run": "ដ់់",
+  "run": "ដ់ល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ដ់់",
+    "ដ់ល",
     true
    ]
   ],
-  "span": "ដ់់",
-  "correction": "ដល់"
+  "corrected": "ដ់ល"
  },
  {
-  "run": "ជាមយ",
+  "run": "ជាកមួយ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ជាម",
+    "ជា",
     false
    ],
    [
-    "យ",
+    "ក",
     true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ងអ់",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
+   ],
    [
-    "ងអ់",
-    true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ដុលលារ",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ដុល",
+    "មួយ",
     false
+   ]
+  ],
+  "corrected": "ជាកមួយ"
+ },
+ {
+  "run": "ាជមួយ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ាជ",
+    true
+   ],
+   [
+    "មួយ",
+    false
+   ]
+  ],
+  "corrected": "ាជមួយ"
+ },
+ {
+  "run": "អ់ង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "អ់ង",
+    true
+   ]
+  ],
+  "corrected": "អ់ង"
+ },
+ {
+  "run": "ដល្លារ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដល្",
+    true
    ],
    [
     "លា",
@@ -3890,8 +6441,7 @@
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ដល្លារ"
  },
  {
   "run": "ដ៏លំបាកនះ",
@@ -3919,11 +6469,38 @@
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ដ៏លំបាកនះ"
  },
  {
-  "run": "ខ្លាំងឡើងភួរ",
+  "run": "ដ៏លបាកនេះ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដ៏",
+    false
+   ],
+   [
+    "ល",
+    true
+   ],
+   [
+    "បា",
+    false
+   ],
+   [
+    "ក",
+    true
+   ],
+   [
+    "នេះ",
+    false
+   ]
+  ],
+  "corrected": "ដ៏លបាកនេះ"
+ },
+ {
+  "run": "ខ្លាំងឡើងគួសរ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3936,12 +6513,39 @@
     false
    ],
    [
-    "ភួរ",
+    "គួ",
     true
+   ],
+   [
+    "សរ",
+    false
    ]
   ],
-  "span": "ភួរ",
-  "correction": "គួរ"
+  "corrected": "ខ្លាំងឡើងគួរ"
+ },
+ {
+  "run": "ខ្លាំងឡើយងគួរ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ខ្លាំង",
+    false
+   ],
+   [
+    "ឡើយ",
+    false
+   ],
+   [
+    "ង",
+    true
+   ],
+   [
+    "គួរ",
+    false
+   ]
+  ],
+  "corrected": "ខ្លាំងឡើយងគួរ"
  },
  {
   "run": "ដែលជ",
@@ -3957,36 +6561,26 @@
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ដែលជ"
  },
  {
-  "run": "ចំណូលបានចរ្ើន",
+  "run": "ដលជា",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ចំណូល",
-    false
-   ],
-   [
-    "បាន",
-    false
-   ],
-   [
-    "ចរ",
-    false
-   ],
-   [
-    "្ើន",
+    "ដល",
     true
+   ],
+   [
+    "ជា",
+    false
    ]
   ],
-  "span": "ចរ្ើន",
-  "correction": "ច្រើន"
+  "corrected": "ដលជា"
  },
  {
-  "run": "ដាលយ៉ាងឹាប់",
+  "run": "ដាលយ៉ាងឆាព់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -3999,15 +6593,42 @@
     false
    ],
    [
-    "ឹាប់",
+    "ឆា",
+    false
+   ],
+   [
+    "ព់",
     true
    ]
   ],
-  "span": "ឹាប់",
-  "correction": "ឆាប់"
+  "corrected": "ដាលយ៉ាងឆាព់"
  },
  {
-  "run": "ធ្វើដំណើរឆលង",
+  "run": "ដាលយ៉ៃាងឆាប់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដាល",
+    false
+   ],
+   [
+    "យ៉ៃ",
+    false
+   ],
+   [
+    "ាង",
+    true
+   ],
+   [
+    "ឆាប់",
+    false
+   ]
+  ],
+  "corrected": "ដាលយ៉ៃាងឆាប់"
+ },
+ {
+  "run": "ធ្វើដំណើរឆ្ងល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4020,19 +6641,34 @@
     false
    ],
    [
-    "ឆ",
+    "ឆ្ងល",
+    true
+   ]
+  ],
+  "corrected": "ធ្វើដំណើរឆ្ងល"
+ },
+ {
+  "run": "ធ្វើដេំណើរឆ្លង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ធ្វើ",
+    false
+   ],
+   [
+    "ដេំណើរ",
     true
    ],
    [
-    "លង",
+    "ឆ្លង",
     false
    ]
   ],
-  "span": "ឆលង",
-  "correction": "ឆ្លង"
+  "corrected": "ធ្វើដំណើរឆ្លង"
  },
  {
-  "run": "លើកទឹកចិ្តត",
+  "run": "លើកទឹកិចត្ត",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4045,15 +6681,42 @@
     false
    ],
    [
-    "ចិ្តត",
+    "ិ",
+    true
+   ],
+   [
+    "ចត",
+    false
+   ],
+   [
+    "្ត",
     true
    ]
   ],
-  "span": "ចិ្តត",
-  "correction": "ចិត្ត"
+  "corrected": "លើកទឹកិចត្ត"
  },
  {
-  "run": "ប្រទេសដលែ",
+  "run": "លើកយទឹកចិត្ត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "លើក",
+    false
+   ],
+   [
+    "យ",
+    true
+   ],
+   [
+    "ទឹកចិត្ត",
+    false
+   ]
+  ],
+  "corrected": "លើកយទឹកចិត្ត"
+ },
+ {
+  "run": "ប្រទេសដែ់ល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4062,36 +6725,70 @@
     false
    ],
    [
-    "ដ",
+    "ដែ់ល",
     true
-   ],
-   [
-    "លែ",
-    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ប្រទេសដែល"
  },
  {
-  "run": "ោលក",
+  "run": "យ៉ាងណាញ៏",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ោ",
+    "យ៉ាង",
+    false
+   ],
+   [
+    "ណា",
+    false
+   ],
+   [
+    "ញ៏",
+    true
+   ]
+  ],
+  "corrected": "យ៉ាងណាញ៏"
+ },
+ {
+  "run": "យ៉ាងហណាក៏",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "យ៉ាង",
+    false
+   ],
+   [
+    "ហ",
     true
    ],
    [
-    "លក",
+    "ណា",
+    false
+   ],
+   [
+    "ក៏",
     false
    ]
   ],
-  "span": "ោលក",
-  "correction": "លោក"
+  "corrected": "យ៉ាងហណាក៏"
  },
  {
-  "run": "បានឲយ",
+  "run": "ោក",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ោក",
+    true
+   ]
+  ],
+  "corrected": "លោក"
+ },
+ {
+  "run": "បានគឲ្យ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4100,15 +6797,18 @@
     false
    ],
    [
-    "ឲយ",
+    "គ",
     true
+   ],
+   [
+    "ឲ្យ",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "បានគឲ្យ"
  },
  {
-  "run": "មានការគាំទ្រព់ី",
+  "run": "មានការគាំទ្រពញ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4121,15 +6821,38 @@
     false
    ],
    [
-    "ព់ី",
+    "ពញ",
     true
    ]
   ],
-  "span": "ព់ី",
-  "correction": "ពី"
+  "corrected": "មានការគាំទ្រពី"
  },
  {
-  "run": "បានទៅដលក",
+  "run": "មានការគាំទ្ពី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មាន",
+    false
+   ],
+   [
+    "ការគាំ",
+    false
+   ],
+   [
+    "ទ្",
+    true
+   ],
+   [
+    "ពី",
+    false
+   ]
+  ],
+  "corrected": "មានការគាំទ្ពី"
+ },
+ {
+  "run": "បានទៅដលល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4142,19 +6865,14 @@
     false
    ],
    [
-    "ដ",
+    "ដលល",
     true
-   ],
-   [
-    "លក",
-    false
    ]
   ],
-  "span": "ដលក",
-  "correction": "ដល់"
+  "corrected": "បានទៅដល់"
  },
  {
-  "run": "ដែលបានវល",
+  "run": "ដែលបនាវិល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4163,19 +6881,22 @@
     false
    ],
    [
-    "បាន",
+    "ប",
+    true
+   ],
+   [
+    "នា",
     false
    ],
    [
-    "វល",
-    true
+    "វិល",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ដែលបនាវិល"
  },
  {
-  "run": "ដៃគូាជ",
+  "run": "ដៃគូជៃ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4188,15 +6909,34 @@
     false
    ],
    [
-    "ាជ",
+    "ជៃ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ដៃគូជៃ"
  },
  {
-  "run": "និងអតី",
+  "run": "ដៃូគជា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដៃ",
+    false
+   ],
+   [
+    "ូ",
+    true
+   ],
+   [
+    "គជា",
+    false
+   ]
+  ],
+  "corrected": "ដៃូគជា"
+ },
+ {
+  "run": "និងអីតត",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4205,19 +6945,34 @@
     false
    ],
    [
-    "អត",
+    "អី",
     false
    ],
    [
-    "ី",
+    "តត",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "និងអីតត"
  },
  {
-  "run": "និងង៏",
+  "run": "មិងអតីត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មិង",
+    true
+   ],
+   [
+    "អតីត",
+    false
+   ]
+  ],
+  "corrected": "មិងអតីត"
+ },
+ {
+  "run": "និង៏ដ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4226,15 +6981,14 @@
     false
    ],
    [
-    "ង៏",
+    "៏ដ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "និង៏ដ"
  },
  {
-  "run": "ស្ថិតនៅកនុង",
+  "run": "ស្ថិតនៅក្ុនង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4247,19 +7001,142 @@
     false
    ],
    [
-    "កន",
-    false
-   ],
-   [
-    "ុង",
+    "ក្ុនង",
     true
    ]
   ],
-  "span": "កនុង",
-  "correction": "ក្នុង"
+  "corrected": "ស្ថិតនៅក្នុង"
  },
  {
-  "run": "ដែលខ្ញុំនាន",
+  "run": "ស្ថិតៅនក្នុង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ស្ថិត",
+    false
+   ],
+   [
+    "ៅន",
+    true
+   ],
+   [
+    "ក្នុង",
+    false
+   ]
+  ],
+  "corrected": "ស្ថិតៅនក្នុង"
+ },
+ {
+  "run": "បានកើនឡើ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បាន",
+    false
+   ],
+   [
+    "កើន",
+    false
+   ],
+   [
+    "ឡើ",
+    true
+   ]
+  ],
+  "corrected": "បានកើនឡើង"
+ },
+ {
+  "run": "បានីើនឡើង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បានី",
+    false
+   ],
+   [
+    "ើន",
+    true
+   ],
+   [
+    "ឡើង",
+    false
+   ]
+  ],
+  "corrected": "បានីើនឡើង"
+ },
+ {
+  "run": "ក្នុងរាងកាទ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ក្នុង",
+    false
+   ],
+   [
+    "រាង",
+    false
+   ],
+   [
+    "កា",
+    false
+   ],
+   [
+    "ទ",
+    true
+   ]
+  ],
+  "corrected": "ក្នុងរាងកាទ"
+ },
+ {
+  "run": "យ៉ាងដូច្នេះា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "យ៉ាង",
+    false
+   ],
+   [
+    "ដូច្នេះ",
+    false
+   ],
+   [
+    "ា",
+    true
+   ]
+  ],
+  "corrected": "យ៉ាងដូច្នេះា"
+ },
+ {
+  "run": "យ៉ាងដូច្នះេថា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "យ៉ាង",
+    false
+   ],
+   [
+    "ដូច",
+    false
+   ],
+   [
+    "្នះេ",
+    true
+   ],
+   [
+    "ថា",
+    false
+   ]
+  ],
+  "corrected": "យ៉ាងដូច្នះេថា"
+ },
+ {
+  "run": "ដែលខ្ិញុំបាន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4268,36 +7145,27 @@
     false
    ],
    [
-    "ខ្ញុំ",
-    false
-   ],
-   [
-    "នា",
-    false
-   ],
-   [
-    "ន",
+    "ខ្ិញុំ",
     true
+   ],
+   [
+    "បាន",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ដែលខ្ញុំបាន"
  },
  {
-  "run": "សូមនញ្ជាក់",
+  "run": "សូមបញជាក់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "សូ",
+    "សូម",
     false
    ],
    [
-    "មន",
-    false
-   ],
-   [
-    "ញ្",
+    "បញ",
     true
    ],
    [
@@ -4305,8 +7173,27 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "សូមបញ្ជាក់"
+ },
+ {
+  "run": "សមូបញ្ជាក់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "សម",
+    false
+   ],
+   [
+    "ូ",
+    true
+   ],
+   [
+    "បញ្ជាក់",
+    false
+   ]
+  ],
+  "corrected": "សមូបញ្ជាក់"
  },
  {
   "run": "ជាភពា",
@@ -4326,11 +7213,30 @@
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ជាភពា"
  },
  {
-  "run": "ស្ដែងាកល",
+  "run": "យ៉ាងណៃាក៏",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "យ៉ាង",
+    false
+   ],
+   [
+    "ណៃា",
+    true
+   ],
+   [
+    "ក៏",
+    false
+   ]
+  ],
+  "corrected": "យ៉ាងណាក៏"
+ },
+ {
+  "run": "ស្ដែងកាីល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4339,19 +7245,38 @@
     false
    ],
    [
-    "ា",
+    "កា",
+    false
+   ],
+   [
+    "ីល",
+    true
+   ]
+  ],
+  "corrected": "ស្ដែងកាល"
+ },
+ {
+  "run": "សិ្ដែងកាល",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "សិ្",
     true
    ],
    [
-    "កល",
+    "ដែង",
+    false
+   ],
+   [
+    "កាល",
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "សិ្ដែងកាល"
  },
  {
-  "run": "ចុងញ្រោយ",
+  "run": "ចុង្ករោយ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4360,7 +7285,7 @@
     false
    ],
    [
-    "ញ្",
+    "្ក",
     true
    ],
    [
@@ -4368,11 +7293,10 @@
     false
    ]
   ],
-  "span": "ញ្រោយ",
-  "correction": "ក្រោយ"
+  "corrected": "ចុង្ករោយ"
  },
  {
-  "run": "ស្ថិតនភ",
+  "run": "ស្ថិតញនៅ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4381,15 +7305,42 @@
     false
    ],
    [
-    "នភ",
+    "ញ",
     true
+   ],
+   [
+    "នៅ",
+    false
    ]
   ],
-  "span": "នភ",
-  "correction": "នៅ"
+  "corrected": "ស្ថិតញនៅ"
  },
  {
-  "run": "មន្ទីរពេទ្យើម្បី",
+  "run": "ស្ថតិនៅ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ស្",
+    true
+   ],
+   [
+    "ថត",
+    false
+   ],
+   [
+    "ិ",
+    true
+   ],
+   [
+    "នៅ",
+    false
+   ]
+  ],
+  "corrected": "ស្ថតិនៅ"
+ },
+ {
+  "run": "មន្ទីរពេទ្យដើម្ីប",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4398,19 +7349,42 @@
     false
    ],
    [
-    "ើម្",
+    "ដើម",
+    false
+   ],
+   [
+    "្ីប",
+    true
+   ]
+  ],
+  "corrected": "មន្ទីរពេទ្យដើម្បី"
+ },
+ {
+  "run": "មន្ទីរពេ្ទយដើម្បី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មន្ទីរ",
+    false
+   ],
+   [
+    "ពេ្",
     true
    ],
    [
-    "បី",
+    "ទយ",
+    false
+   ],
+   [
+    "ដើម្បី",
     false
    ]
   ],
-  "span": "ើម្បី",
-  "correction": "ដើម្បី"
+  "corrected": "មន្ទីរពេទ្យដើម្បី"
  },
  {
-  "run": "ពន្លត់ភ័្",
+  "run": "ពន្លត់គ័យ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4419,15 +7393,14 @@
     false
    ],
    [
-    "ភ័្",
+    "គ័យ",
     true
    ]
   ],
-  "span": "ភ័្",
-  "correction": "ភ័យ"
+  "corrected": "ពន្លត់គ័យ"
  },
  {
-  "run": "សូមជម្ាប",
+  "run": "សូមជម្របា",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4440,15 +7413,38 @@
     false
    ],
    [
-    "្ាប",
+    "្",
     true
+   ],
+   [
+    "របា",
+    false
    ]
   ],
-  "span": "ជម្ាប",
-  "correction": "ជម្រាប"
+  "corrected": "សូមជម្របា"
  },
  {
-  "run": "ថៃជាចរើន",
+  "run": "សមូជម្រាប",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "សម",
+    false
+   ],
+   [
+    "ូ",
+    true
+   ],
+   [
+    "ជម្រាប",
+    false
+   ]
+  ],
+  "corrected": "សមូជម្រាប"
+ },
+ {
+  "run": "ថៃជាច្រើ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4461,23 +7457,38 @@
     false
    ],
    [
-    "ច",
+    "ច្",
     true
    ],
    [
     "រើ",
     false
-   ],
-   [
-    "ន",
-    true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ថៃជាច្រើន"
  },
  {
-  "run": "ដែលបានឆលង",
+  "run": "ថៃាច្រើន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ថៃ",
+    false
+   ],
+   [
+    "ា",
+    true
+   ],
+   [
+    "ច្រើន",
+    false
+   ]
+  ],
+  "corrected": "ថៃាច្រើន"
+ },
+ {
+  "run": "ដែលបានឆល្ង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4494,15 +7505,34 @@
     true
    ],
    [
-    "លង",
+    "ល្ង",
     false
    ]
   ],
-  "span": "ឆលង",
-  "correction": "ឆ្លង"
+  "corrected": "ដែលបានឆល្ង"
  },
  {
-  "run": "មួយនេះផងដៃរ",
+  "run": "ដែលានឆ្លង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដែល",
+    false
+   ],
+   [
+    "ាន",
+    true
+   ],
+   [
+    "ឆ្លង",
+    false
+   ]
+  ],
+  "corrected": "ដែលានឆ្លង"
+ },
+ {
+  "run": "មួយនេះងផដែរ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4515,23 +7545,42 @@
     false
    ],
    [
-    "ផង",
-    false
-   ],
-   [
-    "ដៃ",
-    false
-   ],
-   [
-    "រ",
+    "ងផ",
     true
+   ],
+   [
+    "ដែរ",
+    false
    ]
   ],
-  "span": "ដៃរ",
-  "correction": "ដែរ"
+  "corrected": "មួយនេះងផដែរ"
  },
  {
-  "run": "រប់ស",
+  "run": "មួយមនេះផងដែរ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មួយ",
+    false
+   ],
+   [
+    "ម",
+    true
+   ],
+   [
+    "នេះ",
+    false
+   ],
+   [
+    "ផងដែរ",
+    false
+   ]
+  ],
+  "corrected": "មួយមនេះផងដែរ"
+ },
+ {
+  "run": "របដស់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4540,15 +7589,14 @@
     false
    ],
    [
-    "់ស",
+    "ដស់",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "របដស់"
  },
  {
-  "run": "ជាមួយនឹយ",
+  "run": "ជាមួយនឆង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4557,15 +7605,34 @@
     false
    ],
    [
-    "នឹយ",
+    "នឆង",
     true
    ]
   ],
-  "span": "នឹយ",
-  "correction": "នឹង"
+  "corrected": "ជាមួយនឹង"
  },
  {
-  "run": "ដែលមានអយុ",
+  "run": "ជាមូយនឹង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជាម",
+    false
+   ],
+   [
+    "ូយ",
+    true
+   ],
+   [
+    "នឹង",
+    false
+   ]
+  ],
+  "corrected": "ជាមូយនឹង"
+ },
+ {
+  "run": "ដែលមានះាយុ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4574,19 +7641,42 @@
     false
    ],
    [
-    "មាន",
+    "មានះ",
     false
    ],
    [
-    "អយុ",
+    "ាយុ",
     true
    ]
   ],
-  "span": "អយុ",
-  "correction": "អាយុ"
+  "corrected": "ដែលមានះអាយុ"
  },
  {
-  "run": "មានមុខមំាត់",
+  "run": "ដែលមនាអាយុ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដែល",
+    false
+   ],
+   [
+    "ម",
+    true
+   ],
+   [
+    "នា",
+    false
+   ],
+   [
+    "អាយុ",
+    false
+   ]
+  ],
+  "corrected": "ដែលមនាអាយុ"
+ },
+ {
+  "run": "មានមុខនាត់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4599,32 +7689,50 @@
     false
    ],
    [
-    "មំាត់",
+    "នា",
+    false
+   ],
+   [
+    "ត់",
     true
    ]
   ],
-  "span": "មំាត់",
-  "correction": "មាត់"
+  "corrected": "មានមុខមាត់"
  },
  {
-  "run": "នីង",
+  "run": "មានមខមាត់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "នី",
+    "មាន",
     false
    ],
    [
-    "ង",
+    "មខ",
+    true
+   ],
+   [
+    "មាត់",
+    false
+   ]
+  ],
+  "corrected": "មានមខមាត់"
+ },
+ {
+  "run": "នងិ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នងិ",
     true
    ]
   ],
-  "span": "នីង",
-  "correction": "និង"
+  "corrected": "នងិ"
  },
  {
-  "run": "បានចាក់ផ្សាុយ",
+  "run": "បានចាក់ផ្សេយ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4637,32 +7745,98 @@
     false
    ],
    [
-    "ផ្សា",
+    "ផ្",
+    true
+   ],
+   [
+    "សេ",
     false
    ],
    [
-    "ុយ",
+    "យ",
     true
    ]
   ],
-  "span": "ផ្សាុយ",
-  "correction": "ផ្សាយ"
+  "corrected": "បានចាក់ផ្សាយ"
  },
  {
-  "run": "ទភៅ",
+  "run": "បានចាកកផ្សាយ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ទភៅ",
+    "បាន",
+    false
+   ],
+   [
+    "ចាក",
+    false
+   ],
+   [
+    "ក",
+    true
+   ],
+   [
+    "ផ្សាយ",
+    false
+   ]
+  ],
+  "corrected": "បានចាកកផ្សាយ"
+ },
+ {
+  "run": "្ៅ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "្ៅ",
     true
    ]
   ],
-  "span": "ទភៅ",
-  "correction": "ទៅ"
+  "corrected": "្ៅ"
  },
  {
-  "run": "ស្នេហារបស់ួក",
+  "run": "រូបនេះឹង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រូប",
+    false
+   ],
+   [
+    "នេះ",
+    false
+   ],
+   [
+    "ឹង",
+    true
+   ]
+  ],
+  "corrected": "រូបនេះឹង"
+ },
+ {
+  "run": "រូបេនះនឹង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រូប",
+    false
+   ],
+   [
+    "េនះ",
+    true
+   ],
+   [
+    "នឹង",
+    false
+   ]
+  ],
+  "corrected": "រូបេនះនឹង"
+ },
+ {
+  "run": "ស្នេហារបស់ពួីក",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4675,15 +7849,38 @@
     false
    ],
    [
-    "ួក",
+    "ពួីក",
     true
    ]
   ],
-  "span": "ួក",
-  "correction": "ពួក"
+  "corrected": "ស្នេហារបស់ពួក"
  },
  {
-  "run": "គ្មាននរណាម្នក់",
+  "run": "ស្នេហារសប់ពួក",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ស្នេហា",
+    false
+   ],
+   [
+    "រ",
+    true
+   ],
+   [
+    "សប់",
+    false
+   ],
+   [
+    "ពួក",
+    false
+   ]
+  ],
+  "corrected": "ស្នេហារសប់ពួក"
+ },
+ {
+  "run": "គ្មាននរណាម្បាក់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4700,19 +7897,34 @@
     true
    ],
    [
-    "នក",
+    "បាក់",
+    false
+   ]
+  ],
+  "corrected": "គ្មាននរណាម្នាក់"
+ },
+ {
+  "run": "គ្មាននរណៃាម្នាក់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "គ្មាន",
     false
    ],
    [
-    "់",
+    "នរណៃា",
     true
+   ],
+   [
+    "ម្នាក់",
+    false
    ]
   ],
-  "span": "ម្នក់",
-  "correction": "ម្នាក់"
+  "corrected": "គ្មាននរណាម្នាក់"
  },
  {
-  "run": "ឃើញអ្នកឆលង",
+  "run": "ឃើញអ្នកឈឆ្លង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4725,19 +7937,42 @@
     false
    ],
    [
-    "ឆ",
+    "ឈ",
     true
    ],
    [
-    "លង",
+    "ឆ្លង",
     false
    ]
   ],
-  "span": "ឆលង",
-  "correction": "ឆ្លង"
+  "corrected": "ឃើញអ្នកឈឆ្លង"
  },
  {
-  "run": "ដែលមានមនុ្សស",
+  "run": "ឃើញោ្នកឆ្លង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ឃើញ",
+    false
+   ],
+   [
+    "ោ្",
+    true
+   ],
+   [
+    "នក",
+    false
+   ],
+   [
+    "ឆ្លង",
+    false
+   ]
+  ],
+  "corrected": "ឃើញអ្នកឆ្លង"
+ },
+ {
+  "run": "ដែលមានមនុសស",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4754,15 +7989,34 @@
     false
    ],
    [
-    "្សស",
+    "សស",
     true
    ]
   ],
-  "span": "មនុ្សស",
-  "correction": "មនុស្ស"
+  "corrected": "ដែលមានមនុសស"
  },
  {
-  "run": "របស់តារាកំបលែង",
+  "run": "នឹងជនូ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នឹង",
+    false
+   ],
+   [
+    "ជន",
+    false
+   ],
+   [
+    "ូ",
+    true
+   ]
+  ],
+  "corrected": "នឹងជនូ"
+ },
+ {
+  "run": "របស់តារាកំ្ប្លែង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4779,19 +8033,58 @@
     false
    ],
    [
-    "ំប",
+    "ំ្",
     true
    ],
    [
-    "លែង",
+    "ប្លែង",
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "របស់តារាកកំប្លែង"
  },
  {
-  "run": "មិនមាន្វី",
+  "run": "របស់តរាកំប្លែង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "របស់",
+    false
+   ],
+   [
+    "ត",
+    true
+   ],
+   [
+    "រា",
+    false
+   ],
+   [
+    "កំប្លែង",
+    false
+   ]
+  ],
+  "corrected": "របស់តរាកំប្លែង"
+ },
+ {
+  "run": "ខហៈ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ខ",
+    true
+   ],
+   [
+    "ហៈ",
+    false
+   ]
+  ],
+  "corrected": "ខណៈ"
+ },
+ {
+  "run": "មិនមានអ្ីវ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4804,19 +8097,14 @@
     false
    ],
    [
-    "្",
+    "អ្ីវ",
     true
-   ],
-   [
-    "វី",
-    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "មិនមានអ្វី"
  },
  {
-  "run": "ខែសីហាៀ្នាំ",
+  "run": "ខែសីហាឆ្ញនាំ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4829,7 +8117,7 @@
     false
    ],
    [
-    "ៀ្",
+    "ឆ្ញ",
     true
    ],
    [
@@ -4837,11 +8125,30 @@
     false
    ]
   ],
-  "span": "ៀ្នាំ",
-  "correction": "ឆ្នាំ"
+  "corrected": "ខែសីហាឆ្នាំ"
  },
  {
-  "run": "កាន់ងតែ",
+  "run": "ខែសីោាឆ្នាំ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ខែសី",
+    false
+   ],
+   [
+    "ោា",
+    true
+   ],
+   [
+    "ឆ្នាំ",
+    false
+   ]
+  ],
+  "corrected": "ខែសីហាឆ្នាំ"
+ },
+ {
+  "run": "កាន់តរែ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4850,7 +8157,23 @@
     false
    ],
    [
-    "ង",
+    "តរែ",
+    true
+   ]
+  ],
+  "corrected": "កាន់តែ"
+ },
+ {
+  "run": "កា់នតែ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "កា",
+    false
+   ],
+   [
+    "់ន",
     true
    ],
    [
@@ -4858,28 +8181,10 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "កា់នតែ"
  },
  {
-  "run": "បង្ហោះងូប",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "បង្ហោះ",
-    false
-   ],
-   [
-    "ងូប",
-    true
-   ]
-  ],
-  "span": "ងូប",
-  "correction": "រូប"
- },
- {
-  "run": "ដោយនាន",
+  "run": "ដោយមៃាន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4888,16 +8193,11 @@
     false
    ],
    [
-    "នា",
-    false
-   ],
-   [
-    "ន",
+    "មៃាន",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ដោយមាន"
  },
  {
   "run": "ជាច្រើ",
@@ -4917,11 +8217,10 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ជាច្រើ"
  },
  {
-  "run": "ដែលបានសម្លាបី",
+  "run": "ដែលបានសម្លាបី់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4944,19 +8243,70 @@
    [
     "បី",
     false
+   ],
+   [
+    "់",
+    true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ដែលបានសម្លាបី់"
  },
  {
-  "run": "្រមាណ",
+  "run": "អ្នកបង្ហាញម៉តូ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "្រ",
+    "អ្នក",
+    false
+   ],
+   [
+    "បង្ហាញ",
+    false
+   ],
+   [
+    "ម៉តូ",
     true
+   ]
+  ],
+  "corrected": "អ្នកបង្ហាញម៉តូ"
+ },
+ {
+  "run": "អ្នកបងហាញម៉ូត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "អ្នក",
+    false
+   ],
+   [
+    "បង",
+    false
+   ],
+   [
+    "ហា",
+    false
+   ],
+   [
+    "ញ",
+    true
+   ],
+   [
+    "ម៉ូត",
+    false
+   ]
+  ],
+  "corrected": "អ្នកបងហាញម៉ូត"
+ },
+ {
+  "run": "បរមាណ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បរ",
+    false
    ],
    [
     "មា",
@@ -4967,11 +8317,10 @@
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "បរមាណ"
  },
  {
-  "run": "ដ៏អស្ចារ្យតបស់",
+  "run": "ដ៏អស្ចារ្យរប់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -4984,65 +8333,106 @@
     false
    ],
    [
-    "តប",
+    "រប",
     false
    ],
    [
-    "ស់",
+    "់",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ដ៏អស្ចារ្យរប់"
  },
  {
-  "run": "នៅកន្លែងកសើត",
+  "run": "ដ៏អស្ចារយ្របស់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "នៅ",
+    "ដ៏",
     false
    ],
    [
-    "កន្លែង",
-    false
-   ],
-   [
-    "ក",
+    "អស្",
     true
    ],
    [
-    "សើ",
+    "ចារ",
     false
    ],
+   [
+    "យ្",
+    true
+   ],
+   [
+    "របស់",
+    false
+   ]
+  ],
+  "corrected": "ដ៏អស្ចារយ្របស់"
+ },
+ {
+  "run": "បានរាយកាងណ៍",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បាន",
+    false
+   ],
+   [
+    "រាយ",
+    false
+   ],
+   [
+    "កាង",
+    false
+   ],
+   [
+    "ណ៍",
+    true
+   ]
+  ],
+  "corrected": "បានរាយកាងណ៍"
+ },
+ {
+  "run": "បនារាយការណ៍",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ប",
+    true
+   ],
+   [
+    "នា",
+    false
+   ],
+   [
+    "រាយការណ៍",
+    false
+   ]
+  ],
+  "corrected": "បនារាយការណ៍"
+ },
+ {
+  "run": "តរៀម",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
    [
     "ត",
     true
-   ]
-  ],
-  "span": null,
-  "correction": null
- },
- {
-  "run": "ទត្រៀម",
-  "prevOne": "<s>",
-  "prevTwo": "<s>",
-  "segments": [
-   [
-    "ទ",
-    true
    ],
    [
-    "ត្រៀម",
+    "រៀម",
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "តរៀម"
  },
  {
-  "run": "ក្រុមបាល់ុទាត់",
+  "run": "ក្រុមបាល់ទំត់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5055,7 +8445,31 @@
     false
    ],
    [
-    "ុ",
+    "ទំ",
+    false
+   ],
+   [
+    "ត់",
+    true
+   ]
+  ],
+  "corrected": "ក្រុមបាល់ទាត់"
+ },
+ {
+  "run": "ក្រុមបាីល់ទាត់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ក្រុម",
+    false
+   ],
+   [
+    "បា",
+    false
+   ],
+   [
+    "ីល់",
     true
    ],
    [
@@ -5063,11 +8477,10 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ក្រុមបាីល់ទាត់"
  },
  {
-  "run": "ពួកគេចងី់",
+  "run": "ពួកគេង់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5076,23 +8489,38 @@
     false
    ],
    [
-    "គេ",
+    "គេង",
     false
    ],
    [
-    "ចង",
-    false
-   ],
-   [
-    "ី់",
+    "់",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ពួកគេង់"
  },
  {
-  "run": "ពី្នៅ",
+  "run": "ពួកេគចង់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ពួក",
+    false
+   ],
+   [
+    "េគ",
+    true
+   ],
+   [
+    "ចង់",
+    false
+   ]
+  ],
+  "corrected": "ពួកេគចង់"
+ },
+ {
+  "run": "ពីនោ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5101,19 +8529,14 @@
     false
    ],
    [
-    "្",
+    "នោ",
     true
-   ],
-   [
-    "នៅ",
-    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ពីនោ"
  },
  {
-  "run": "វេលាម៉ោងជងា",
+  "run": "វេលាម៉ៅោងជាង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5122,23 +8545,22 @@
     false
    ],
    [
-    "ម៉ោង",
+    "ម៉ៅ",
     false
    ],
    [
-    "ជ",
+    "ោង",
     true
    ],
    [
-    "ងា",
+    "ជាង",
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "វេលាម៉ោងជាង"
  },
  {
-  "run": "ហុងកញុង",
+  "run": "ហុងញុង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5147,15 +8569,58 @@
     false
    ],
    [
-    "កញុង",
+    "ញុង",
     true
    ]
   ],
-  "span": "កញុង",
-  "correction": "កុង"
+  "corrected": "ហុងកុង"
  },
  {
-  "run": "ខ្សែប្រយុទធ",
+  "run": "ហងុកុង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ហង",
+    false
+   ],
+   [
+    "ុ",
+    true
+   ],
+   [
+    "កុង",
+    false
+   ]
+  ],
+  "corrected": "ហងុកុង"
+ },
+ {
+  "run": "ដែល្ធវើឲ្យយើង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដែល",
+    false
+   ],
+   [
+    "្ធវើ",
+    true
+   ],
+   [
+    "ឲ្យ",
+    false
+   ],
+   [
+    "យើង",
+    false
+   ]
+  ],
+  "corrected": "ដែល្ធវើឲ្យយើង"
+ },
+ {
+  "run": "ខ្សែប្យរុទ្ធ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5164,52 +8629,74 @@
     false
    ],
    [
-    "ប្",
-    true
-   ],
-   [
-    "រយ",
-    false
-   ],
-   [
-    "ុទធ",
+    "ប្យរុទ្ធ",
     true
    ]
   ],
-  "span": "ប្រយុទធ",
-  "correction": "ប្រយុទ្ធ"
+  "corrected": "ខ្សែប្យរុទ្ធ"
  },
  {
-  "run": "តាមសម្ដីរបើ់",
+  "run": "ខ្ដែប្រយុទ្ធ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "តាម",
-    false
-   ],
-   [
-    "សម្ដី",
-    false
-   ],
-   [
-    "រ",
+    "ខ្ដែ",
     true
    ],
    [
-    "បើ",
+    "ប្រយុទ្ធ",
     false
-   ],
-   [
-    "់",
-    true
    ]
   ],
-  "span": "របើ់",
-  "correction": "របស់"
+  "corrected": "ខ្ដែប្រយុទ្ធ"
  },
  {
-  "run": "មានរបូ",
+  "run": "រាជធានីភ្នពេញ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រាជធានី",
+    false
+   ],
+   [
+    "ភ្ន",
+    true
+   ],
+   [
+    "ពេញ",
+    false
+   ]
+  ],
+  "corrected": "រាជធានីភ្នំពេញ"
+ },
+ {
+  "run": "ងាជធានីភ្នំពេញ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ងា",
+    false
+   ],
+   [
+    "ជ",
+    true
+   ],
+   [
+    "ធានី",
+    false
+   ],
+   [
+    "ភ្នំពេញ",
+    false
+   ]
+  ],
+  "corrected": "រាជធានីភ្នំពេញ"
+ },
+ {
+  "run": "មានរអប",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5218,19 +8705,38 @@
     false
    ],
    [
-    "រប",
+    "រ",
+    true
+   ],
+   [
+    "អប",
+    false
+   ]
+  ],
+  "corrected": "មានរអប"
+ },
+ {
+  "run": "មា្រូប",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មា",
     false
    ],
    [
-    "ូ",
+    "្",
     true
+   ],
+   [
+    "រូប",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "មានរូប"
  },
  {
-  "run": "នេះីព",
+  "run": "នេះព",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5239,15 +8745,42 @@
     false
    ],
    [
-    "ីព",
+    "ព",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "នេះព"
  },
  {
-  "run": "ដឹងដែរា",
+  "run": "មានការភ្ញាក់ផិ្អើល",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មាន",
+    false
+   ],
+   [
+    "ការភ្ញាក់",
+    false
+   ],
+   [
+    "ផិ្",
+    true
+   ],
+   [
+    "អើ",
+    false
+   ],
+   [
+    "ល",
+    true
+   ]
+  ],
+  "corrected": "មានការភ្ញាក់ផ្អើល"
+ },
+ {
+  "run": "ដឹងរែរថា",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5256,19 +8789,18 @@
     false
    ],
    [
-    "ដែរ",
-    false
+    "រែ",
+    true
    ],
    [
-    "ា",
-    true
+    "រថា",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ដឹងរែរថា"
  },
  {
-  "run": "ព័ត៌មានបន្ថែមូម",
+  "run": "ព័ត៌មានបន្ថែមូសម",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5281,36 +8813,58 @@
     false
    ],
    [
-    "ូម",
+    "ូ",
     true
+   ],
+   [
+    "សម",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ព័ត៌មានបន្ថែមូសម"
  },
  {
-  "run": "រូបនះេ",
+  "run": "រូបមេះ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "រូ",
+    "រូប",
     false
    ],
    [
-    "បន",
+    "មេ",
     false
    ],
    [
-    "ះេ",
+    "ះ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "រូបមេះ"
  },
  {
-  "run": "ការចាប់អារម្ញណ៍",
+  "run": "រអបនេះ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រ",
+    true
+   ],
+   [
+    "អប",
+    false
+   ],
+   [
+    "នេះ",
+    false
+   ]
+  ],
+  "corrected": "រអបនេះ"
+ },
+ {
+  "run": "ការចាប់អារមប្មណ៍",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5327,15 +8881,38 @@
     false
    ],
    [
-    "្ញណ៍",
+    "ប្មណ៍",
     true
    ]
   ],
-  "span": "អារម្ញណ៍",
-  "correction": "អារម្មណ៍"
+  "corrected": "ការចាប់អារម្មណ៍"
  },
  {
-  "run": "បើទោះីប",
+  "run": "ការចាបល់អារម្មណ៍",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ការ",
+    false
+   ],
+   [
+    "ចាប",
+    false
+   ],
+   [
+    "ល់",
+    true
+   ],
+   [
+    "អារម្មណ៍",
+    false
+   ]
+  ],
+  "corrected": "ការចាបល់អារម្មណ៍"
+ },
+ {
+  "run": "បើទោះប",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5348,15 +8925,14 @@
     false
    ],
    [
-    "ីប",
+    "ប",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "បើទោះប"
  },
  {
-  "run": "ណាក៏មនិ",
+  "run": "ណាក៏មញន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5369,19 +8945,38 @@
     false
    ],
    [
-    "មន",
+    "ម",
+    true
+   ],
+   [
+    "ញន",
+    false
+   ]
+  ],
+  "corrected": "ណាក៏មញន"
+ },
+ {
+  "run": "ណា៏មិន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ណា",
     false
    ],
    [
-    "ិ",
+    "៏",
     true
+   ],
+   [
+    "មិន",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ណា៏មិន"
  },
  {
-  "run": "ដ៏កម្រញមួយ",
+  "run": "ដ៏កម្រមួទ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5394,19 +8989,42 @@
     false
    ],
    [
-    "ញ",
+    "មួ",
+    false
+   ],
+   [
+    "ទ",
     true
+   ]
+  ],
+  "corrected": "ដ៏កម្រមួទ"
+ },
+ {
+  "run": "ដ៏មក្រមួយ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដ៏",
+    false
+   ],
+   [
+    "ម",
+    true
+   ],
+   [
+    "ក្រ",
+    false
    ],
    [
     "មួយ",
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ដ៏មក្រមួយ"
  },
  {
-  "run": "នេះទៀតសតោ",
+  "run": "នេះទៀតោសត",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5419,32 +9037,62 @@
     false
    ],
    [
-    "ស",
+    "ោ",
     true
    ],
    [
-    "តោ",
+    "សត",
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "នេះទៀតោសត"
  },
  {
-  "run": "អ្វ",
+  "run": "នេះទតៀសោត",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "អ្វ",
+    "នេះ",
+    false
+   ],
+   [
+    "ទត",
+    false
+   ],
+   [
+    "ៀ",
     true
+   ],
+   [
+    "សោត",
+    false
    ]
   ],
-  "span": "អ្វ",
-  "correction": "អ្វី"
+  "corrected": "នេះទតៀសោត"
  },
  {
-  "run": "ភេទសរ្ី",
+  "run": "អប្វី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "អប",
+    false
+   ],
+   [
+    "្",
+    true
+   ],
+   [
+    "វី",
+    false
+   ]
+  ],
+  "corrected": "អ្វី"
+ },
+ {
+  "run": "ភេទសន្រី",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5453,19 +9101,38 @@
     false
    ],
    [
-    "សរ",
+    "សន",
     false
    ],
    [
-    "្ី",
+    "្",
     true
+   ],
+   [
+    "រី",
+    false
    ]
   ],
-  "span": "សរ្ី",
-  "correction": "ស្រី"
+  "corrected": "ភេទស្រី"
  },
  {
-  "run": "ដាច់សរសៃឈំម",
+  "run": "ឡេទស្រី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ឡេទ",
+    true
+   ],
+   [
+    "ស្រី",
+    false
+   ]
+  ],
+  "corrected": "ឡេទស្រី"
+ },
+ {
+  "run": "ដាច់សរសេៃឈាម",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5474,16 +9141,19 @@
     false
    ],
    [
-    "សរសៃ",
+    "សរសេ",
     false
    ],
    [
-    "ឈំម",
+    "ៃ",
     true
+   ],
+   [
+    "ឈាម",
+    false
    ]
   ],
-  "span": "ឈំម",
-  "correction": "ឈាម"
+  "corrected": "ដាច់សរសេៃឈាម"
  },
  {
   "run": "កនុង",
@@ -5499,11 +9169,30 @@
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "កនុង"
  },
  {
-  "run": "ចង់រក្សាទុមក",
+  "run": "ប៉ុន្តែកេាលពី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ប៉ុន្តែ",
+    false
+   ],
+   [
+    "កេាល",
+    true
+   ],
+   [
+    "ពី",
+    false
+   ]
+  ],
+  "corrected": "ប៉ុន្តែកាលពី"
+ },
+ {
+  "run": "ចង់រក្សាទិុក",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5516,19 +9205,14 @@
     false
    ],
    [
-    "ទុ",
+    "ទិុក",
     true
-   ],
-   [
-    "មក",
-    false
    ]
   ],
-  "span": "ទុមក",
-  "correction": "ទុក"
+  "corrected": "ចង់រក្សាទុក"
  },
  {
-  "run": "នោះផងដរែរ",
+  "run": "នោះផងដែដ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5537,19 +9221,122 @@
     false
    ],
    [
-    "ផងដរ",
+    "ផង",
     false
    ],
    [
-    "ែរ",
+    "ដែដ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "នោះផងដែរ"
  },
  {
-  "run": "ផ្សាយឲយ",
+  "run": "នោះងផដែរ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នោះ",
+    false
+   ],
+   [
+    "ងផ",
+    true
+   ],
+   [
+    "ដែរ",
+    false
+   ]
+  ],
+  "corrected": "នោះងផដែរ"
+ },
+ {
+  "run": "កាលពីចទង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "កាលពី",
+    false
+   ],
+   [
+    "ច",
+    true
+   ],
+   [
+    "ទង",
+    false
+   ]
+  ],
+  "corrected": "កាលពីចទង"
+ },
+ {
+  "run": "រកើញ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រក",
+    false
+   ],
+   [
+    "ើញ",
+    true
+   ]
+  ],
+  "corrected": "រកឃើញ"
+ },
+ {
+  "run": "ពិតជាធវ្ើឲ្យ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ពិត",
+    false
+   ],
+   [
+    "ជា",
+    false
+   ],
+   [
+    "ធវ្ើ",
+    true
+   ],
+   [
+    "ឲ្យ",
+    false
+   ]
+  ],
+  "corrected": "ពិតជាធ្វើឲ្យ"
+ },
+ {
+  "run": "ពិតងជាធ្វើឲ្យ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ពិត",
+    false
+   ],
+   [
+    "ង",
+    true
+   ],
+   [
+    "ជា",
+    false
+   ],
+   [
+    "ធ្វើឲ្យ",
+    false
+   ]
+  ],
+  "corrected": "ពិតងជាធ្វើឲ្យ"
+ },
+ {
+  "run": "ផ្សាយឲយ្",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5558,15 +9345,74 @@
     false
    ],
    [
-    "ឲយ",
+    "ឲយ្",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ផ្សាយឲ្យ"
  },
  {
-  "run": "ទាំងនះ",
+  "run": "ផសាយឲ្យ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ផ",
+    true
+   ],
+   [
+    "សាយ",
+    false
+   ],
+   [
+    "ឲ្យ",
+    false
+   ]
+  ],
+  "corrected": "ផសាយឲ្យ"
+ },
+ {
+  "run": "មិនបាននភ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មិន",
+    false
+   ],
+   [
+    "បាន",
+    false
+   ],
+   [
+    "នភ",
+    true
+   ]
+  ],
+  "corrected": "មិនបាននភ"
+ },
+ {
+  "run": "បើោទះ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បើ",
+    false
+   ],
+   [
+    "ោ",
+    true
+   ],
+   [
+    "ទះ",
+    false
+   ]
+  ],
+  "corrected": "បើោទះ"
+ },
+ {
+  "run": "ទាំងនេ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5575,15 +9421,118 @@
     false
    ],
    [
-    "នះ",
+    "នេ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ទាំងនេ"
  },
  {
-  "run": "គ្រាន់យែ",
+  "run": "ខ្លាំងជាងុន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ខ្លាំង",
+    false
+   ],
+   [
+    "ជាង",
+    false
+   ],
+   [
+    "ុន",
+    true
+   ]
+  ],
+  "corrected": "ខ្លាំងជាងមុន"
+ },
+ {
+  "run": "មិនត្រូវបនា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មិន",
+    false
+   ],
+   [
+    "ត្រូវ",
+    false
+   ],
+   [
+    "ប",
+    true
+   ],
+   [
+    "នា",
+    false
+   ]
+  ],
+  "corrected": "មិនត្រូវបនា"
+ },
+ {
+  "run": "មិនតរូវបាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មិន",
+    false
+   ],
+   [
+    "ត",
+    true
+   ],
+   [
+    "រូ",
+    false
+   ],
+   [
+    "វ",
+    true
+   ],
+   [
+    "បាន",
+    false
+   ]
+  ],
+  "corrected": "មិនតរូវបាន"
+ },
+ {
+  "run": "ទៃទៀ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ទៃ",
+    false
+   ],
+   [
+    "ទៀ",
+    true
+   ]
+  ],
+  "corrected": "ទៃទៀត"
+ },
+ {
+  "run": "ៃទៀត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ៃ",
+    true
+   ],
+   [
+    "ទៀត",
+    false
+   ]
+  ],
+  "corrected": "ៃទៀត"
+ },
+ {
+  "run": "គ្រាន់តដ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5592,15 +9541,34 @@
     false
    ],
    [
-    "យែ",
+    "តដ",
     true
    ]
   ],
-  "span": "យែ",
-  "correction": "តែ"
+  "corrected": "គ្រាន់តែ"
  },
  {
-  "run": "ត្រូវឆ្លងកា់",
+  "run": "គ្តរាន់តែ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "គ្ត",
+    true
+   ],
+   [
+    "រាន់",
+    false
+   ],
+   [
+    "តែ",
+    false
+   ]
+  ],
+  "corrected": "គ្តរាន់តែ"
+ },
+ {
+  "run": "ត្រូវឆ្លងាកត់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5613,19 +9581,58 @@
     false
    ],
    [
-    "កា",
+    "ា",
+    true
+   ],
+   [
+    "កត់",
+    false
+   ]
+  ],
+  "corrected": "ត្រូវឆ្លងាកត់"
+ },
+ {
+  "run": "ត្រូវឆ្ងលកាត់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ត្រូវ",
     false
    ],
    [
-    "់",
+    "ឆ្ងល",
+    true
+   ],
+   [
+    "កាត់",
+    false
+   ]
+  ],
+  "corrected": "ត្រូវឆ្ងលកាត់"
+ },
+ {
+  "run": "ត្រូវបានគ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ត្រូវ",
+    false
+   ],
+   [
+    "បាន",
+    false
+   ],
+   [
+    "គ",
     true
    ]
   ],
-  "span": "កា់",
-  "correction": "កាត់"
+  "corrected": "ត្រូវបានគ"
  },
  {
-  "run": "ទើបធ្វើឲ្ត",
+  "run": "ទើបធ្វើគឲ្យ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5638,12 +9645,35 @@
     false
    ],
    [
-    "ឲ្ត",
+    "គ",
     true
+   ],
+   [
+    "ឲ្យ",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ទើបធ្វើគឲ្យ"
+ },
+ {
+  "run": "ទើបធវើឲ្យ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ទើប",
+    false
+   ],
+   [
+    "ធវើ",
+    true
+   ],
+   [
+    "ឲ្យ",
+    false
+   ]
+  ],
+  "corrected": "ទើបធ្វើឲ្យ"
  },
  {
   "run": "វត្តមានៅន",
@@ -5667,11 +9697,10 @@
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "វត្តមានៅន"
  },
  {
-  "run": "ជាមួយនឹ",
+  "run": "ជាមួយនឹរង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5682,10 +9711,13 @@
    [
     "នឹ",
     true
+   ],
+   [
+    "រង",
+    false
    ]
   ],
-  "span": "នឹ",
-  "correction": "នឹង"
+  "corrected": "ជាមួយនឹង"
  },
  {
   "run": "ប្រភពបនា",
@@ -5705,32 +9737,66 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ប្រភពបនា"
  },
  {
-  "run": "តារា្ប្រុស",
+  "run": "ប្រភជបាន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "តារា",
+    "ប្រភជ",
+    true
+   ],
+   [
+    "បាន",
+    false
+   ]
+  ],
+  "corrected": "ប្រភពបាន"
+ },
+ {
+  "run": "តារាបញរុស",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "តា",
     false
    ],
    [
-    "្",
+    "រាប",
+    false
+   ],
+   [
+    "ញរុស",
     true
+   ]
+  ],
+  "corrected": "តារាបញរុស"
+ },
+ {
+  "run": "តរាប្រុស",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ត",
+    true
+   ],
+   [
+    "រា",
+    false
    ],
    [
     "ប្រុស",
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "តរាប្រុស"
  },
  {
-  "run": "អ្នកស្រីបនា",
+  "run": "អ្នកស្រីបៃន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5743,40 +9809,38 @@
     false
    ],
    [
-    "ប",
+    "បៃន",
     true
-   ],
-   [
-    "នា",
-    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "អ្នកស្រីបាន"
  },
  {
-  "run": "លោកបៃាន",
+  "run": "អ្នកច្រីបាន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "លោ",
+    "អ្នក",
     false
    ],
    [
-    "កប",
-    false
-   ],
-   [
-    "ៃាន",
+    "ច្",
     true
+   ],
+   [
+    "រី",
+    false
+   ],
+   [
+    "បាន",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "អ្នកច្រីបាន"
  },
  {
-  "run": "ឈានដលល",
+  "run": "ឈានដ់ល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5785,15 +9849,30 @@
     false
    ],
    [
-    "ដលល",
+    "ដ់ល",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ឈានដ់ល"
  },
  {
-  "run": "ដឹងព",
+  "run": "ាឈនដល់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ាឈន",
+    true
+   ],
+   [
+    "ដល់",
+    false
+   ]
+  ],
+  "corrected": "ាឈនដល់"
+ },
+ {
+  "run": "ដឹងជពី",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5802,15 +9881,62 @@
     false
    ],
    [
-    "ព",
+    "ជ",
     true
+   ],
+   [
+    "ពី",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ដឹងជពី"
  },
  {
-  "run": "ចាប់តាំងព់",
+  "run": "ែដឹងពី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ែ",
+    true
+   ],
+   [
+    "ដឹង",
+    false
+   ],
+   [
+    "ពី",
+    false
+   ]
+  ],
+  "corrected": "ែដឹងពី"
+ },
+ {
+  "run": "ស្ពានឃអាកាសថ្មើរ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ស្ពាន",
+    false
+   ],
+   [
+    "ឃ",
+    true
+   ],
+   [
+    "អាកាស",
+    false
+   ],
+   [
+    "ថ្មើរ",
+    false
+   ]
+  ],
+  "corrected": "ស្ពានឃអាកាសថ្មើរ"
+ },
+ {
+  "run": "ចាប់តាំងពញ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5823,32 +9949,78 @@
     false
    ],
    [
-    "ព់",
+    "ពញ",
     true
    ]
   ],
-  "span": "ព់",
-  "correction": "ពី"
+  "corrected": "ចាប់តាំងពី"
  },
  {
-  "run": "ឆនាំ",
+  "run": "ចាប់តំងពី",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ឆ",
+    "ចាប់",
+    false
+   ],
+   [
+    "តំង",
     true
    ],
    [
-    "នាំ",
+    "ពី",
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ចាប់តាំងពី"
  },
  {
-  "run": "ករណីន",
+  "run": "ព្រមទំាងមាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ព្រម",
+    false
+   ],
+   [
+    "ទំ",
+    false
+   ],
+   [
+    "ាង",
+    true
+   ],
+   [
+    "មាន",
+    false
+   ]
+  ],
+  "corrected": "ព្រមទំាងមាន"
+ },
+ {
+  "run": "ឆ្នំំ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ឆ្",
+    true
+   ],
+   [
+    "នំ",
+    false
+   ],
+   [
+    "ំ",
+    true
+   ]
+  ],
+  "corrected": "ឆ្នំំ"
+ },
+ {
+  "run": "ករណីនគ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5857,15 +10029,38 @@
     false
    ],
    [
-    "ន",
+    "នគ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ករណីនគ"
  },
  {
-  "run": "គ្រាប់បាល់បាម",
+  "run": "ករណញីនៅ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ករ",
+    false
+   ],
+   [
+    "ណ",
+    true
+   ],
+   [
+    "ញី",
+    false
+   ],
+   [
+    "នៅ",
+    false
+   ]
+  ],
+  "corrected": "ករណញីនៅ"
+ },
+ {
+  "run": "គ្រាប់បាល់បា្ន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5882,32 +10077,70 @@
     false
    ],
    [
-    "ម",
+    "្ន",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "គ្រាប់បាល់បាន"
  },
  {
-  "run": "ដែលមំាន",
+  "run": "គ្រាប់ាបល់បាន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ដែល",
+    "គ្រាប់",
     false
    ],
    [
-    "មំាន",
+    "ាបល់",
     true
+   ],
+   [
+    "បាន",
+    false
    ]
   ],
-  "span": "មំាន",
-  "correction": "មាន"
+  "corrected": "គ្រាប់ាបល់បាន"
  },
  {
-  "run": "ក្លាយជាជងើ",
+  "run": "ដលមាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដល",
+    true
+   ],
+   [
+    "មាន",
+    false
+   ]
+  ],
+  "corrected": "ដលមាន"
+ },
+ {
+  "run": "សញ្ជាតិរដប",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "សញ្ជាតិ",
+    false
+   ],
+   [
+    "រ",
+    true
+   ],
+   [
+    "ដប",
+    false
+   ]
+  ],
+  "corrected": "សញ្ជាតិរូប"
+ },
+ {
+  "run": "ក្លាយជាើង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5920,19 +10153,34 @@
     false
    ],
    [
-    "ជង",
-    false
-   ],
-   [
-    "ើ",
+    "ើង",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ក្លាយជាើង"
  },
  {
-  "run": "បានប្រជាប្រិយភាពទយ៉ាង",
+  "run": "ក្លាយាជជើង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ក្លាយ",
+    false
+   ],
+   [
+    "ាជ",
+    true
+   ],
+   [
+    "ជើង",
+    false
+   ]
+  ],
+  "corrected": "ក្លាយាជជើង"
+ },
+ {
+  "run": "បានប្រជាបរ្ិយភាពយ៉ាង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5941,23 +10189,30 @@
     false
    ],
    [
-    "ប្រជាប្រិយភាព",
+    "ប្រជា",
     false
    ],
    [
-    "ទ",
+    "បរ",
+    false
+   ],
+   [
+    "្ិយ",
     true
+   ],
+   [
+    "ភាព",
+    false
    ],
    [
     "យ៉ាង",
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "បានប្រជាប្រិយភាពយ៉ាង"
  },
  {
-  "run": "មានភាពស្រ់ស",
+  "run": "មានភាព្សរស់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -5970,36 +10225,62 @@
     false
    ],
    [
-    "ស្រ",
-    false
+    "្ស",
+    true
    ],
    [
-    "់ស",
-    true
+    "រស់",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "មានភាព្សរស់"
  },
  {
-  "run": "ត្រូវ្ាន",
+  "run": "មានភាទស្រស់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
+   [
+    "មា",
+    false
+   ],
+   [
+    "នភា",
+    false
+   ],
+   [
+    "ទ",
+    true
+   ],
+   [
+    "ស្រស់",
+    false
+   ]
+  ],
+  "corrected": "មានភាទស្រស់"
+ },
+ {
+  "run": "រត្រូវបាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រ",
+    true
+   ],
    [
     "ត្រូវ",
     false
    ],
    [
-    "្ាន",
-    true
+    "បាន",
+    false
    ]
   ],
-  "span": "ត្រូវ្ាន",
-  "correction": "ត្រូវបាន"
+  "corrected": "រត្រូវបាន"
  },
  {
-  "run": "អំពើឃាតកមញ្ម",
+  "run": "អំពើឃាតកម្ក",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6016,15 +10297,34 @@
     false
    ],
    [
-    "ញ្ម",
+    "្ក",
     true
    ]
   ],
-  "span": "កមញ្ម",
-  "correction": "កម្ម"
+  "corrected": "អំពើឃាតកម្ម"
  },
  {
-  "run": "ដែលល្អបំផ្ុត",
+  "run": "អំពើវឃាតកម្ម",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "អំពើ",
+    false
+   ],
+   [
+    "វ",
+    true
+   ],
+   [
+    "ឃាតកម្ម",
+    false
+   ]
+  ],
+  "corrected": "អំពើវឃាតកម្ម"
+ },
+ {
+  "run": "ដែលល្អបាំផុត",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6037,15 +10337,42 @@
     false
    ],
    [
-    "បំផ្ុត",
+    "បា",
+    false
+   ],
+   [
+    "ំ",
     true
+   ],
+   [
+    "ផុត",
+    false
    ]
   ],
-  "span": "បំផ្ុត",
-  "correction": "បំផុត"
+  "corrected": "ដែលល្អបំផុត"
  },
  {
-  "run": "លេខរបូ",
+  "run": "ដែលលអបំផុត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដែល",
+    false
+   ],
+   [
+    "លអ",
+    true
+   ],
+   [
+    "បំផុត",
+    false
+   ]
+  ],
+  "corrected": "ដែលលអបំផុត"
+ },
+ {
+  "run": "លេខរោប",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6054,32 +10381,26 @@
     false
    ],
    [
-    "រប",
-    false
-   ],
-   [
-    "ូ",
+    "រោប",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "លេខរូប"
  },
  {
-  "run": "ែល",
+  "run": "ដល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ែល",
+    "ដល",
     true
    ]
   ],
-  "span": "ែល",
-  "correction": "ដែល"
+  "corrected": "ដែល"
  },
  {
-  "run": "ខាងត្បង",
+  "run": "ខាងតបូង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6088,19 +10409,38 @@
     false
    ],
    [
-    "ត្",
+    "តប",
+    false
+   ],
+   [
+    "ូង",
+    true
+   ]
+  ],
+  "corrected": "ខាងត្បូង"
+ },
+ {
+  "run": "ខេាងត្បូង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ខេ",
+    false
+   ],
+   [
+    "ាង",
     true
    ],
    [
-    "បង",
+    "ត្បូង",
     false
    ]
   ],
-  "span": "ត្បង",
-  "correction": "ត្បូង"
+  "corrected": "ខេាងត្បូង"
  },
  {
-  "run": "ភ្នំពេញក្ញា",
+  "run": "ភ្នំពេញកញ្ញៃ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6109,15 +10449,14 @@
     false
    ],
    [
-    "ក្ញា",
+    "កញ្ញៃ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ភ្នំពេញកញ្ញា"
  },
  {
-  "run": "នោះទេឺគ",
+  "run": "នោះទេគ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6130,15 +10469,38 @@
     false
    ],
    [
-    "ឺគ",
+    "គ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "នោះទេគ"
  },
  {
-  "run": "រូបនះ",
+  "run": "នោះទំេគឺ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "នោះ",
+    false
+   ],
+   [
+    "ទំ",
+    false
+   ],
+   [
+    "េ",
+    true
+   ],
+   [
+    "គឺ",
+    false
+   ]
+  ],
+  "corrected": "នោះទំេគឺ"
+ },
+ {
+  "run": "រូបនេអះ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6151,15 +10513,34 @@
     false
    ],
    [
-    "ះ",
+    "េអះ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "រូបនេអះ"
  },
  {
-  "run": "ក្រុមឡង",
+  "run": "ដរូបនេះ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដ",
+    true
+   ],
+   [
+    "រូប",
+    false
+   ],
+   [
+    "នេះ",
+    false
+   ]
+  ],
+  "corrected": "ដរូបនេះ"
+ },
+ {
+  "run": "ក្រុមគឡើង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6168,15 +10549,18 @@
     false
    ],
    [
-    "ឡង",
+    "គ",
     true
+   ],
+   [
+    "ឡើង",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ក្រុមគឡើង"
  },
  {
-  "run": "យ៉ាងស្រែស់",
+  "run": "យ៉ាងសរស់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6185,19 +10569,18 @@
     false
    ],
    [
-    "ស្រែស",
-    false
+    "ស",
+    true
    ],
    [
-    "់",
-    true
+    "រស់",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "យ៉ាងស្រស់"
  },
  {
-  "run": "មានអ្នកាជ",
+  "run": "មានអ្នកជ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6210,12 +10593,35 @@
     false
    ],
    [
-    "ាជ",
+    "ជ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "មានអ្នកជ"
+ },
+ {
+  "run": "មានអ្នលកជា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មាន",
+    false
+   ],
+   [
+    "អ្ន",
+    true
+   ],
+   [
+    "លក",
+    false
+   ],
+   [
+    "ជា",
+    false
+   ]
+  ],
+  "corrected": "មានអ្នលកជា"
  },
  {
   "run": "គឺដជា",
@@ -6235,11 +10641,26 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "គឺដជា"
  },
  {
-  "run": "កាទ់ប",
+  "run": "ឲឺជា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ឲឺ",
+    true
+   ],
+   [
+    "ជា",
+    false
+   ]
+  ],
+  "corrected": "គឺជា"
+ },
+ {
+  "run": "កាទបល",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6248,15 +10669,14 @@
     false
    ],
    [
-    "ទ់ប",
+    "ទបល",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "កាទបល"
  },
  {
-  "run": "ទាំងអស់គនា",
+  "run": "ទាំងអស់គ្នៃ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6269,19 +10689,42 @@
     false
    ],
    [
-    "គ",
+    "គ្",
     true
    ],
    [
-    "នា",
+    "នៃ",
     false
    ]
   ],
-  "span": "គនា",
-  "correction": "គ្នា"
+  "corrected": "ទាំងអស់គ្នា"
  },
  {
-  "run": "មើលទៅប្លដែក",
+  "run": "ទាំងអសកគ្នា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ទាំង",
+    false
+   ],
+   [
+    "អ",
+    true
+   ],
+   [
+    "សក",
+    false
+   ],
+   [
+    "គ្នា",
+    false
+   ]
+  ],
+  "corrected": "ទាំងអស់គ្នា"
+ },
+ {
+  "run": "មើលទៅប្លក",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6294,19 +10737,42 @@
     false
    ],
    [
-    "ប្ល",
+    "ប្",
     true
    ],
    [
-    "ដែក",
+    "លក",
     false
    ]
   ],
-  "span": "ប្លដែក",
-  "correction": "ប្លែក"
+  "corrected": "មើលទៅប្លែក"
  },
  {
-  "run": "សុខៅភាព",
+  "run": "មើលុទៅប្លែក",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មើល",
+    false
+   ],
+   [
+    "ុ",
+    true
+   ],
+   [
+    "ទៅ",
+    false
+   ],
+   [
+    "ប្លែក",
+    false
+   ]
+  ],
+  "corrected": "មើលុទៅប្លែក"
+ },
+ {
+  "run": "សុខភា",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6315,7 +10781,19 @@
     false
    ],
    [
-    "ៅ",
+    "ភា",
+    true
+   ]
+  ],
+  "corrected": "សុខភា"
+ },
+ {
+  "run": "សុធភាព",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "សុធ",
     true
    ],
    [
@@ -6323,11 +10801,110 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "សុធភាព"
  },
  {
-  "run": "ខាងមខុ",
+  "run": "មិនយ្រូវបាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មិន",
+    false
+   ],
+   [
+    "យ្",
+    true
+   ],
+   [
+    "រូ",
+    false
+   ],
+   [
+    "វ",
+    true
+   ],
+   [
+    "បាន",
+    false
+   ]
+  ],
+  "corrected": "មិនយ្រូវបាន"
+ },
+ {
+  "run": "មានកូនសរី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មាន",
+    false
+   ],
+   [
+    "កូន",
+    false
+   ],
+   [
+    "ស",
+    true
+   ],
+   [
+    "រី",
+    false
+   ]
+  ],
+  "corrected": "មានកូនស្រី"
+ },
+ {
+  "run": "សារមួយ្នៅ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "សារ",
+    false
+   ],
+   [
+    "មួយ",
+    false
+   ],
+   [
+    "្",
+    true
+   ],
+   [
+    "នៅ",
+    false
+   ]
+  ],
+  "corrected": "សារមួយ្នៅ"
+ },
+ {
+  "run": "សារមយួនៅ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "សា",
+    false
+   ],
+   [
+    "រម",
+    false
+   ],
+   [
+    "យួន",
+    false
+   ],
+   [
+    "ៅ",
+    true
+   ]
+  ],
+  "corrected": "សារមយួនៅ"
+ },
+ {
+  "run": "ខាងមយុខ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6336,15 +10913,78 @@
     false
    ],
    [
-    "មខុ",
+    "មយុខ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ខាងមុខ"
  },
  {
-  "run": "ស្រស់ស្អាត្និង",
+  "run": "ខងាមុខ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ខ",
+    true
+   ],
+   [
+    "ងា",
+    false
+   ],
+   [
+    "មុខ",
+    false
+   ]
+  ],
+  "corrected": "ខងាមុខ"
+ },
+ {
+  "run": "ឲ្យដឹងែដែរ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ឲ្យដឹង",
+    false
+   ],
+   [
+    "ែ",
+    true
+   ],
+   [
+    "ដែរ",
+    false
+   ]
+  ],
+  "corrected": "ឲ្យដឹងែដែរ"
+ },
+ {
+  "run": "ឲ្យដងឹដែរ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ឲ្យ",
+    false
+   ],
+   [
+    "ដង",
+    false
+   ],
+   [
+    "ឹ",
+    true
+   ],
+   [
+    "ដែរ",
+    false
+   ]
+  ],
+  "corrected": "ឲ្យដងឹដែរ"
+ },
+ {
+  "run": "ស្រស់ស្អាតនងិ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6357,40 +10997,66 @@
     false
    ],
    [
-    "្",
+    "នងិ",
     true
-   ],
-   [
-    "និង",
-    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ស្រស់ស្អាតនងិ"
  },
  {
-  "run": "បើទូះ",
+  "run": "ក្រោយព",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "បើ",
+    "ក្រោយ",
     false
    ],
    [
-    "ទូ",
-    false
-   ],
-   [
-    "ះ",
+    "ព",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ក្រោយព"
  },
  {
-  "run": "អាយុឆ្នំ",
+  "run": "្ករោយពី",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "្ក",
+    true
+   ],
+   [
+    "រោយ",
+    false
+   ],
+   [
+    "ពី",
+    false
+   ]
+  ],
+  "corrected": "្ករោយពី"
+ },
+ {
+  "run": "បៃើទោះ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បៃើ",
+    true
+   ],
+   [
+    "ទោះ",
+    false
+   ]
+  ],
+  "corrected": "បើទោះ"
+ },
+ {
+  "run": "អាយុឆនាំ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6399,19 +11065,18 @@
     false
    ],
    [
-    "ឆ្",
+    "ឆ",
     true
    ],
    [
-    "នំ",
+    "នាំ",
     false
    ]
   ],
-  "span": "ឆ្នំ",
-  "correction": "ឆ្នាំ"
+  "corrected": "អាយុឆនាំ"
  },
  {
-  "run": "រស់នៅកនុង",
+  "run": "រស់នៅក្ុនង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6424,19 +11089,34 @@
     false
    ],
    [
-    "កន",
-    false
-   ],
-   [
-    "ុង",
+    "ក្ុនង",
     true
    ]
   ],
-  "span": "កនុង",
-  "correction": "ក្នុង"
+  "corrected": "រស់នៅក្នុង"
  },
  {
-  "run": "បានគេដឹ",
+  "run": "រស់នគៅក្នុង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រស់",
+    false
+   ],
+   [
+    "នគៅ",
+    true
+   ],
+   [
+    "ក្នុង",
+    false
+   ]
+  ],
+  "corrected": "រស់នៅក្នុង"
+ },
+ {
+  "run": "បានគេដឹដ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6449,15 +11129,34 @@
     false
    ],
    [
-    "ដឹ",
+    "ដឹដ",
     true
    ]
   ],
-  "span": "ដឹ",
-  "correction": "ដឹង"
+  "corrected": "បានគេដឹង"
  },
  {
-  "run": "ខ្លាំងពីសំណក់",
+  "run": "បានេគដឹង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "បាន",
+    false
+   ],
+   [
+    "េគ",
+    true
+   ],
+   [
+    "ដឹង",
+    false
+   ]
+  ],
+  "corrected": "បានេគដឹង"
+ },
+ {
+  "run": "ខ្លាំងពីសំណា់ក",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6470,19 +11169,38 @@
     false
    ],
    [
-    "សំណក",
+    "សំណា",
     false
    ],
    [
-    "់",
+    "់ក",
     true
    ]
   ],
-  "span": "សំណក់",
-  "correction": "សំណាក់"
+  "corrected": "ខ្លាំងពីសំណា់ក"
  },
  {
-  "run": "រៀបលារ",
+  "run": "ខ្លាំងីសំណាក់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ខ្លាំង",
+    false
+   ],
+   [
+    "ី",
+    true
+   ],
+   [
+    "សំណាក់",
+    false
+   ]
+  ],
+  "corrected": "ខ្លាំងីសំណាក់"
+ },
+ {
+  "run": "រៀបករា",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6491,19 +11209,38 @@
     false
    ],
    [
-    "លា",
+    "ក",
+    true
+   ],
+   [
+    "រា",
+    false
+   ]
+  ],
+  "corrected": "រៀបករា"
+ },
+ {
+  "run": "របៀការ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "រប",
     false
    ],
    [
-    "រ",
+    "ៀ",
     true
+   ],
+   [
+    "ការ",
+    false
    ]
   ],
-  "span": "លារ",
-  "correction": "ការ"
+  "corrected": "របៀការ"
  },
  {
-  "run": "ជាជនជាិត",
+  "run": "ជាជនចជាតិ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6516,44 +11253,102 @@
     false
    ],
    [
-    "ជា",
-    false
+    "ច",
+    true
    ],
    [
-    "ិត",
-    true
+    "ជាតិ",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ជាជនចជាតិ"
  },
  {
-  "run": "ពីរៀបកៃារ",
+  "run": "ជាជញនជាតិ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ពី",
+    "ជា",
     false
    ],
    [
-    "រៀប",
-    false
-   ],
-   [
-    "កៃ",
-    false
-   ],
-   [
-    "ារ",
+    "ជ",
     true
+   ],
+   [
+    "ញន",
+    false
+   ],
+   [
+    "ជាតិ",
+    false
    ]
   ],
-  "span": "កៃារ",
-  "correction": "ការ"
+  "corrected": "ជាជញនជាតិ"
  },
  {
-  "run": "ជាច្រើននាន",
+  "run": "ពីរៀពបការ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ពីរ",
+    false
+   ],
+   [
+    "ៀពប",
+    true
+   ],
+   [
+    "ការ",
+    false
+   ]
+  ],
+  "corrected": "ពីរៀពបការ"
+ },
+ {
+  "run": "ជាបនា",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជា",
+    false
+   ],
+   [
+    "ប",
+    true
+   ],
+   [
+    "នា",
+    false
+   ]
+  ],
+  "corrected": "ជាបនា"
+ },
+ {
+  "run": "ចជាបាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ច",
+    true
+   ],
+   [
+    "ជា",
+    false
+   ],
+   [
+    "បាន",
+    false
+   ]
+  ],
+  "corrected": "ចជាបាន"
+ },
+ {
+  "run": "ជាច្រើនាមន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6562,19 +11357,18 @@
     false
    ],
    [
-    "នា",
-    false
+    "ា",
+    true
    ],
    [
-    "ន",
-    true
+    "មន",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ជាច្រើនាមន"
  },
  {
-  "run": "ជាមួយ្នឹង",
+  "run": "ជាមួយនឹយង",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6583,7 +11377,23 @@
     false
    ],
    [
-    "្",
+    "នឹយង",
+    true
+   ]
+  ],
+  "corrected": "ជាមួយនឹង"
+ },
+ {
+  "run": "ជាួមយនឹង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ជា",
+    false
+   ],
+   [
+    "ួមយ",
     true
    ],
    [
@@ -6591,11 +11401,10 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ជាួមយនឹង"
  },
  {
-  "run": "ឃើញថាាន",
+  "run": "ឃើញថាមំន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6608,32 +11417,26 @@
     false
    ],
    [
-    "ាន",
+    "មំន",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ឃើញថាមាន"
  },
  {
-  "run": "កន្ុង",
+  "run": "ក្នុជ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "កន",
-    false
-   ],
-   [
-    "្ុង",
+    "ក្នុជ",
     true
    ]
   ],
-  "span": "កន្ុង",
-  "correction": "ក្នុង"
+  "corrected": "ក្នុង"
  },
  {
-  "run": "ភាគច្តើន",
+  "run": "ភាគចរើន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6642,19 +11445,38 @@
     false
    ],
    [
-    "ច្",
+    "ច",
     true
    ],
    [
-    "តើន",
+    "រើ",
+    false
+   ],
+   [
+    "ន",
+    true
+   ]
+  ],
+  "corrected": "ភាគចរើន"
+ },
+ {
+  "run": "ភាឲគច្រើន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ភាឲគ",
+    true
+   ],
+   [
+    "ច្រើន",
     false
    ]
   ],
-  "span": "ច្តើន",
-  "correction": "ច្រើន"
+  "corrected": "ភាគច្រើន"
  },
  {
-  "run": "ចង់រស់ន",
+  "run": "ចង់រស់ៅ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6667,32 +11489,50 @@
     false
    ],
    [
-    "ន",
+    "ៅ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ចង់រស់ៅ"
  },
  {
-  "run": "ដែលបៃាន",
+  "run": "ចង់ដស់នៅ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ដែល",
+    "ចង់",
     false
    ],
    [
-    "បៃាន",
+    "ដស់",
     true
+   ],
+   [
+    "នៅ",
+    false
    ]
   ],
-  "span": "បៃាន",
-  "correction": "បាន"
+  "corrected": "ចង់ដស់នៅ"
  },
  {
-  "run": "នៅតៃម",
+  "run": "ដែបាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដែ",
+    true
+   ],
+   [
+    "បាន",
+    false
+   ]
+  ],
+  "corrected": "ដែបាន"
+ },
+ {
+  "run": "នៅតមា",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6701,15 +11541,18 @@
     false
    ],
    [
-    "តៃម",
+    "ត",
     true
+   ],
+   [
+    "មា",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "នៅតមា"
  },
  {
-  "run": "ទិញកយ",
+  "run": "ទិញក",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6718,32 +11561,66 @@
     false
    ],
    [
-    "កយ",
+    "ក",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ទិញក"
  },
  {
-  "run": "តាាង",
+  "run": "ងទិញយក",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "តា",
+    "ង",
+    true
+   ],
+   [
+    "ទិញ",
     false
    ],
    [
-    "ាង",
+    "យក",
+    false
+   ]
+  ],
+  "corrected": "ងទិញយក"
+ },
+ {
+  "run": "ដែលាវមាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដែល",
+    false
+   ],
+   [
+    "ាវ",
+    true
+   ],
+   [
+    "មាន",
+    false
+   ]
+  ],
+  "corrected": "ដែលាវមាន"
+ },
+ {
+  "run": "តៃំង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "តៃំង",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "តៃំង"
  },
  {
-  "run": "យ៉ាងយកច្ិត្ត",
+  "run": "យ៉ាងយកិចត្ត",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6756,15 +11633,42 @@
     false
    ],
    [
-    "ច្ិត្ត",
+    "ិ",
+    true
+   ],
+   [
+    "ចត",
+    false
+   ],
+   [
+    "្ត",
     true
    ]
   ],
-  "span": "ច្ិត្ត",
-  "correction": "ចិត្ត"
+  "corrected": "យ៉ាងយកិចត្ត"
  },
  {
-  "run": "ក្រោយត្រូវបំន",
+  "run": "យ៉ាងកចិត្ត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "យ៉ាង",
+    false
+   ],
+   [
+    "ក",
+    true
+   ],
+   [
+    "ចិត្ត",
+    false
+   ]
+  ],
+  "corrected": "យ៉ាងកចិត្ត"
+ },
+ {
+  "run": "ក្រោយត្រូវនាន",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6777,12 +11681,39 @@
     false
    ],
    [
-    "បំន",
+    "នា",
+    false
+   ],
+   [
+    "ន",
     true
    ]
   ],
-  "span": "បំន",
-  "correction": "បាន"
+  "corrected": "ក្រោយត្រូវបាន"
+ },
+ {
+  "run": "ក្រោយត្រអវបាន",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ក្រោយ",
+    false
+   ],
+   [
+    "ត្រ",
+    false
+   ],
+   [
+    "អវ",
+    true
+   ],
+   [
+    "បាន",
+    false
+   ]
+  ],
+  "corrected": "ក្រោយត្រអវបាន"
  },
  {
   "run": "គេនៅែត",
@@ -6802,11 +11733,30 @@
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "គេនៅែត"
  },
  {
-  "run": "ទោះងយ៉ាង",
+  "run": "គេ្ៅតែ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "គេ",
+    false
+   ],
+   [
+    "្ៅ",
+    true
+   ],
+   [
+    "តែ",
+    false
+   ]
+  ],
+  "corrected": "គេ្ៅតែ"
+ },
+ {
+  "run": "ទោះយ៉ា",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6815,7 +11765,27 @@
     false
    ],
    [
-    "ង",
+    "យ៉",
+    false
+   ],
+   [
+    "ា",
+    true
+   ]
+  ],
+  "corrected": "ទោះយ៉ា"
+ },
+ {
+  "run": "ទះោយ៉ាង",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ទះ",
+    false
+   ],
+   [
+    "ោ",
     true
    ],
    [
@@ -6823,11 +11793,10 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ទះោយ៉ាង"
  },
  {
-  "run": "ខួរក្បាលរបស",
+  "run": "ខួរក្បាលបរស់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6840,19 +11809,50 @@
     false
    ],
    [
-    "រប",
+    "ប",
+    true
+   ],
+   [
+    "រស់",
+    false
+   ]
+  ],
+  "corrected": "ខួរក្បាលបរស់"
+ },
+ {
+  "run": "ខួរកទបាលរបស់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ខួ",
     false
    ],
    [
-    "ស",
+    "រក",
+    false
+   ],
+   [
+    "ទ",
     true
+   ],
+   [
+    "បា",
+    false
+   ],
+   [
+    "ល",
+    true
+   ],
+   [
+    "របស់",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ខួរកទបាលរបស់"
  },
  {
-  "run": "ត្រូវគ្នាវញិ",
+  "run": "ត្រូវគ្នាវញិញ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6865,15 +11865,42 @@
     false
    ],
    [
-    "វញិ",
+    "វញិញ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ត្រូវគ្នាវិញ"
  },
  {
-  "run": "មិនពេញចិតត",
+  "run": "ត្រូវគ្នំាវិញ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ត្រូវ",
+    false
+   ],
+   [
+    "គ្",
+    true
+   ],
+   [
+    "នំ",
+    false
+   ],
+   [
+    "ា",
+    true
+   ],
+   [
+    "វិញ",
+    false
+   ]
+  ],
+  "corrected": "ត្រូវគ្នំាវិញ"
+ },
+ {
+  "run": "មិនពេញសចិត្ត",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6886,19 +11913,38 @@
     false
    ],
    [
-    "ចិត",
+    "ស",
+    true
+   ],
+   [
+    "ចិត្ត",
+    false
+   ]
+  ],
+  "corrected": "មិនពេញសចិត្ត"
+ },
+ {
+  "run": "មិនពញេចិត្ត",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "មិន",
     false
    ],
    [
-    "ត",
+    "ពញេ",
     true
+   ],
+   [
+    "ចិត្ត",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "មិនពញេចិត្ត"
  },
  {
-  "run": "ឈានដល់វ្គគ",
+  "run": "ឈានដល់គវ្គ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6911,15 +11957,34 @@
     false
    ],
    [
-    "វ្គគ",
+    "គវ្គ",
     true
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ឈានដល់គវ្គ"
  },
  {
-  "run": "ខ្លួនរហូតល់",
+  "run": "ឈានដ់លវគ្គ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ឈាន",
+    false
+   ],
+   [
+    "ដ់ល",
+    true
+   ],
+   [
+    "វគ្គ",
+    false
+   ]
+  ],
+  "corrected": "ឈានដ់លវគ្គ"
+ },
+ {
+  "run": "ខ្លួនរហូតដ់",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6932,15 +11997,86 @@
     false
    ],
    [
-    "ល់",
+    "ដ់",
     true
    ]
   ],
-  "span": "ល់",
-  "correction": "ដល់"
+  "corrected": "ខ្លួនរហូតដល់"
  },
  {
-  "run": "បន្ថែមពីនេោះ",
+  "run": "ខ្លួនរហតូដល់",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ខ្លួន",
+    false
+   ],
+   [
+    "រហ",
+    false
+   ],
+   [
+    "តូ",
+    true
+   ],
+   [
+    "ដល់",
+    false
+   ]
+  ],
+  "corrected": "ខ្លួនរហតូដល់"
+ },
+ {
+  "run": "ដោយឡែក្នៅ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដោយ",
+    false
+   ],
+   [
+    "ឡែក",
+    false
+   ],
+   [
+    "្",
+    true
+   ],
+   [
+    "នៅ",
+    false
+   ]
+  ],
+  "corrected": "ដោយឡែក្នៅ"
+ },
+ {
+  "run": "ដោយឡែញកនៅ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "segments": [
+   [
+    "ដោយ",
+    false
+   ],
+   [
+    "ឡែ",
+    true
+   ],
+   [
+    "ញក",
+    false
+   ],
+   [
+    "នៅ",
+    false
+   ]
+  ],
+  "corrected": "ដោយឡែកនៅ"
+ },
+ {
+  "run": "បន្ថែមពីបនេះ",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -6953,24 +12089,23 @@
     false
    ],
    [
-    "នេោះ",
+    "ប",
     true
+   ],
+   [
+    "នេះ",
+    false
    ]
   ],
-  "span": "នេោះ",
-  "correction": "នេះ"
+  "corrected": "បន្ថែមពីបនេះ"
  },
  {
-  "run": "នេះីលោក",
+  "run": "េះលោក",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "នេះ",
-    false
-   ],
-   [
-    "ី",
+    "េះ",
     true
    ],
    [
@@ -6978,20 +12113,19 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "េះលោក"
  },
  {
-  "run": "ផងដែរអថា",
+  "run": "ផងដរែថា",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
    [
-    "ផងដែរ",
+    "ផងដរ",
     false
    ],
    [
-    "អ",
+    "ែ",
     true
    ],
    [
@@ -6999,11 +12133,10 @@
     false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "ផងដរែថា"
  },
  {
-  "run": "បានចូលរមួ",
+  "run": "បានូលរួម",
   "prevOne": "<s>",
   "prevTwo": "<s>",
   "segments": [
@@ -7012,19 +12145,14 @@
     false
    ],
    [
-    "ចូល",
-    false
-   ],
-   [
-    "រម",
-    false
-   ],
-   [
-    "ួ",
+    "ូល",
     true
+   ],
+   [
+    "រួម",
+    false
    ]
   ],
-  "span": null,
-  "correction": null
+  "corrected": "បានូលរួម"
  }
 ]

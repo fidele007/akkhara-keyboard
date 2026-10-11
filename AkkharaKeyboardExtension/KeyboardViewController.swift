@@ -738,19 +738,17 @@ class KeyboardViewController: UIInputViewController {
         return candidate
     }
 
-    /// The auto-correction for the end of the spaceless Khmer run before the
-    /// cursor, as (typed span, correction). Runs mixing in other scripts, and
-    /// spellings the user kept, are left alone.
+    /// The auto-correction of the spaceless Khmer run before the cursor, as
+    /// (typed span, correction). Runs mixing in other scripts, and spellings
+    /// the user kept, are left alone.
     private func khmerAutocorrection(before: String) -> (word: String, correction: String)? {
         let run = Self.trailingWord(in: before)
         guard !run.isEmpty, run.unicodeScalars.allSatisfy({ (0x1780...0x17FF).contains($0.value) })
         else { return nil }
         let (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: String(before.dropLast(run.count))))
-        guard let result = AkkharaCorrector.shared.khmerAutocorrection(
-                run: run, prevOne: one.isEmpty ? "<s>" : one, prevTwo: two.isEmpty ? "<s>" : two),
-              !UITextChecker.hasLearnedWord(result.word), !AkkharaCorrector.shared.isKept(result.word)
-        else { return nil }
-        return result
+        return AkkharaCorrector.shared.khmerAutocorrection(
+            run: run, prevOne: one.isEmpty ? "<s>" : one, prevTwo: two.isEmpty ? "<s>" : two,
+            isKept: { UITextChecker.hasLearnedWord($0) || AkkharaCorrector.shared.isKept(inside: $0) })
     }
 
     /// The word being composed plus its two preceding context words, for the

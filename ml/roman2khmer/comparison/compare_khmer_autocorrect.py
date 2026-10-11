@@ -20,18 +20,35 @@ Ship gate ("very cautious"): clean changed <= 0.1%, heldout changed <= 2%,
 typo wrong <= 1%; maximise typo fixed. `--tune` grid-searches the thresholds
 on a dev sample and reports the best setting that passes on a test sample.
 
-Results, 2026-09-26. `--tune --n 2000` picked margin 10 / min_count 20 with
-0.7x headroom on dev, but it only just passed on test (heldout 1.90%). The
-shipped setting is stricter, checked on 6000 fresh samples (seed 3, then 2):
+Two more conditions, typo_mid and heldout_mid, put the word in the middle
+of the run (prev_two). Khmer runs on without spaces, so space usually
+comes several words after a typo; the gate covers them too.
+
+Results, 2026-09-26, judging only the run's last word. `--tune --n 2000`
+picked margin 10 / min_count 20 with 0.7x headroom on dev, but it only
+just passed on test (heldout 1.90%). The shipped setting was stricter,
+checked on 6000 fresh samples (seed 3, then 2):
 
                                    clean   heldout  typo fixed  typo wrong
   margin 10, min_count 20          0.00%    1.63%     36.2%       0.81%
   margin 20, min_count 50 (ships)  0.00%    1.10%     33.8%       0.60%
   margin 50, min_count 50          0.00%    0.77%     28.1%       0.56%
 
-About a third of one-typo words are fixed. Most of the rest are left as
-typed and still offered in the bar: typos that split into known words,
-ambiguous ones, and ones next to a frequent word.
+That left typo_mid at ~0%: a typo before the last word was never looked at.
+
+Results, 2026-10-11, judging every unknown chunk in the run (correct_run).
+Judged inside the run with the end-of-run margins, unknown words changed
+2.1-2.8% (gate fails), mostly names whose pieces were "fixed" one by one.
+Judging an unknown cluster once at its last chunk, with margins 3x stricter
+inside the run (mid_scale), passes; 6000 fresh samples, seed 4:
+
+             clean  heldout  heldout_mid  typo fixed/wrong  typo_mid fixed/wrong
+  mid x3     0.00%   1.62%     1.07%       31.5% / 0.61%      19.0% / 0.74%  (ships)
+  mid x5     0.00%   1.48%     0.84%       31.7% / 0.57%      16.2% / 0.71%
+
+`--tune --n 3000` (grid below, slack 0.7) picked margin 10, edit_penalty
+0.3, ill_margin 30, mid x2: on test it fixed fewer (29.3% / 18.5%) than the
+shipped thresholds with mid x3 (33.6% / 19.6%), so loosening doesn't pay.
 
 Usage: python -m comparison.compare_khmer_autocorrect [--tune] [--n N]
        (needs `pip install rapidfuzz`)
@@ -66,7 +83,7 @@ SEARCH_TOLERANCE = 2     # KhmerAutocorrect.searchTolerance
 
 # Shipped thresholds (KhmerAutocorrect.Thresholds.shipped); --tune explores.
 SHIPPED = dict(min_scalars=2, min_count=50, margin=20.0, d2_min_scalars=99,
-               edit_penalty=0.1, ill_margin=10.0)
+               edit_penalty=0.1, ill_margin=10.0, mid_scale=3.0)
 
 
 # MARK: - Mirrors of the Swift code
@@ -240,12 +257,13 @@ def context_probability(lex, word, prev_one, prev_two):
     return 0.16 * lex.counts.get(word, 0) / lex.grams[1]["<s>"]
 
 
-def candidates(lex, run, prev_one, prev_two, exclude=None):
-    """KhmerAutocorrect.candidates: None when the run's tail is fine,
+def candidates(lex, run, prev_one, prev_two, exclude=None, segs=None):
+    """KhmerAutocorrect.analyze: None when the run's tail is fine,
     else (ill_formed, [(span, word, distance, count, context_probability)]).
     Well-formedness is judged on the whole tail the spans are drawn from:
-    a chunk alone (a dangling ិ) can be ill-formed inside a fine word."""
-    segs = segments(lex, run, exclude)
+    a chunk alone (a dangling ិ) can be ill-formed inside a fine word.
+    `segs` is the run's segmentation (default: segment it)."""
+    segs = segments(lex, run, exclude) if segs is None else segs
     # A typo inside a word often leaves a known fragment after the unknown
     # chunk (ម|នា for មាន), so the unknown chunk may sit one segment back.
     tail = segs[-UNKNOWN_WITHIN:]
@@ -304,6 +322,47 @@ def decide(cands, min_scalars, min_count, margin, d2_min_scalars, edit_penalty, 
     return span, word
 
 
+def run_choices(lex, run, prev_one, prev_two, exclude=None):
+    """KhmerAutocorrect.correctRun's lookups, which don't depend on the
+    thresholds: for each unknown segment u, the candidates as if space were
+    pressed right after it (e = u) and after the segment that follows it
+    (e = u + 1), as [(end offset in run, candidates)] per segment. An
+    unknown chunk with another one within the next two segments is the same
+    misspelled word (ឆ្|នា|ា), judged at its last chunk."""
+    segs = segments(lex, run, exclude)
+    n = len(segs)
+    ends = list(itertools.accumulate((len(t) for t, _ in segs),
+                                     initial=len(run) - sum(len(t) for t, _ in segs)))[1:]
+    return [[(ends[e], candidates(lex, run[:ends[e]], prev_one, prev_two, exclude, segs[:e + 1]))
+             for e in (u, u + 1) if e < n]
+            for u, (_, unknown) in enumerate(segs)
+            if unknown and not any(segs[j][1] for j in range(u + 1, min(u + 1 + UNKNOWN_WITHIN, n)))]
+
+
+def correct_run(run, choices, params):
+    """KhmerAutocorrect.correctRun: the run with every typo fixed, left to
+    right. Each unknown chunk is judged by `decide` as if space were pressed
+    after it or after the next segment; when both fire differently it's left
+    alone. Inside the run, where the word's end is a guess, the margins are
+    `mid_scale` times stricter. A fix never reaches back into an earlier one."""
+    base = {k: v for k, v in params.items() if k != "mid_scale"}
+    mid = dict(base, margin=base["margin"] * params["mid_scale"],
+               ill_margin=base["ill_margin"] * params["mid_scale"])
+    out, done = "", 0          # text before `done` is final
+    for options in choices:
+        fixes = set()
+        for end, cands in options:
+            result = decide(cands, **(base if end == len(run) else mid))
+            if result is not None and end - len(result[0]) >= done:
+                fixes.add((end - len(result[0]), end, result[1]))
+        if len({run[:start] + word + run[end:] for start, end, word in fixes}) != 1:
+            continue
+        start, end, word = fixes.pop()
+        out += run[done:start] + word
+        done = end
+    return out + run[done:]
+
+
 # MARK: - Test data
 
 COENG = "្"
@@ -351,34 +410,46 @@ def build_samples(lex, n, seed):
     picks = rng.choices(tris, weights=[c for _, c in tris], k=n)
     rare = [w for w, c in lex.counts.items() if c <= 20 and len(w) >= 2]
     samples = []
+    def is_typo(noisy, word):
+        return noisy != word and noisy not in lex.counts and fold(noisy) not in lex.folded
+
     for (p1, p2, word), _ in picks:
-        glued = "".join(p for p in (p1, p2) if is_word(p))
+        g1 = p1 if is_word(p1) else ""
+        glued = g1 + (p2 if is_word(p2) else "")
         # Context outside the run: the n-gram tokens for what precedes it.
         o1, o2 = ("<s>", "<s>")
         samples.append(("clean", glued + word, glued + word, o1, o2, None))
         noisy = khmer_typo(word, rng)
-        if noisy != word and noisy not in lex.counts and fold(noisy) not in lex.folded:
+        if is_typo(noisy, word):
             samples.append(("typo", glued + noisy, glued + word, o1, o2, None))
         held = rng.choice(rare)
         samples.append(("heldout", glued + held, glued + held, o1, o2, held))
+        # The same, but in the middle of the run: Khmer runs on without
+        # spaces, so space usually comes several words after a typo.
+        if is_word(p2):
+            noisy = khmer_typo(p2, rng)
+            if is_typo(noisy, p2):
+                samples.append(("typo_mid", g1 + noisy + word, glued + word, o1, o2, None))
+            samples.append(("heldout_mid", g1 + held + word, g1 + held + word, o1, o2, held))
     return samples
 
 
 def precompute(lex, samples):
-    return [(cond, run, intended, candidates(lex, run, o1, o2, exclude))
+    return [(cond, run, intended, run_choices(lex, run, o1, o2, exclude))
             for cond, run, intended, o1, o2, exclude in samples]
 
 
+CONDITIONS = ("clean", "heldout", "heldout_mid", "typo", "typo_mid")
+
+
 def evaluate(pre, params):
-    stats = {c: {"n": 0, "changed": 0, "fixed": 0, "wrong": 0} for c in ("clean", "heldout", "typo")}
-    for cond, run, intended, cands in pre:
+    stats = {c: {"n": 0, "changed": 0, "fixed": 0, "wrong": 0} for c in CONDITIONS}
+    for cond, run, intended, choices in pre:
         s = stats[cond]
         s["n"] += 1
-        result = decide(cands, **params)
-        if result is None:
+        text = correct_run(run, choices, params)
+        if text == run:
             continue
-        span, word = result
-        text = run[:len(run) - len(span)] + word
         s["changed"] += 1
         if fold(text) == fold(intended):
             s["fixed"] += 1
@@ -394,16 +465,24 @@ def pct(a, b):
 def passes(stats, slack=1.0):
     """The ship gate; tuning uses slack 0.7 so the pick has headroom."""
     return (pct(stats["clean"]["changed"], stats["clean"]["n"]) <= 0.1 * slack
-            and pct(stats["heldout"]["changed"], stats["heldout"]["n"]) <= 2.0 * slack
-            and pct(stats["typo"]["wrong"], stats["typo"]["n"]) <= 1.0 * slack)
+            and all(pct(stats[h]["changed"], stats[h]["n"]) <= 2.0 * slack for h in ("heldout", "heldout_mid"))
+            and all(pct(stats[t]["wrong"], stats[t]["n"]) <= 1.0 * slack for t in ("typo", "typo_mid")))
+
+
+def fixed_score(stats):
+    """What tuning maximises: typos fixed, at the end of the run or inside it."""
+    return sum(stats[t]["fixed"] for t in ("typo", "typo_mid"))
 
 
 def report(label, stats):
-    c, h, t = stats["clean"], stats["heldout"], stats["typo"]
-    print(f"{label}: clean changed {pct(c['changed'], c['n']):.2f}% (n={c['n']}) | "
-          f"heldout changed {pct(h['changed'], h['n']):.2f}% (n={h['n']}) | "
-          f"typo fixed {pct(t['fixed'], t['n']):.1f}% wrong {pct(t['wrong'], t['n']):.2f}% "
-          f"(n={t['n']}) | gate {'PASS' if passes(stats) else 'FAIL'}")
+    c = stats["clean"]
+    parts = [f"clean changed {pct(c['changed'], c['n']):.2f}% (n={c['n']})"]
+    for h in ("heldout", "heldout_mid"):
+        parts.append(f"{h} changed {pct(stats[h]['changed'], stats[h]['n']):.2f}%")
+    for t in ("typo", "typo_mid"):
+        parts.append(f"{t} fixed {pct(stats[t]['fixed'], stats[t]['n']):.1f}% "
+                     f"wrong {pct(stats[t]['wrong'], stats[t]['n']):.2f}% (n={stats[t]['n']})")
+    print(f"{label}: " + " | ".join(parts) + f" | gate {'PASS' if passes(stats) else 'FAIL'}")
 
 
 PARITY_FIXTURE = REPO / "AkkharaKeyboardTests" / "KhmerAutocorrectParity.json"
@@ -411,22 +490,21 @@ PARITY_FIXTURE = REPO / "AkkharaKeyboardTests" / "KhmerAutocorrectParity.json"
 
 def export_parity(lex, n=400, seed=7):
     """Cases the Swift decision must reproduce on the real dictionary: runs
-    whose tail needs a decision, with this script's segmentation and answer.
-    Held-out rows are skipped (the Swift test can't remove a word)."""
+    with an unknown chunk to decide, with this script's segmentation and
+    the run as corrected. Held-out rows are skipped (the Swift test can't
+    remove a word)."""
     cases = []
     for cond, run, _, o1, o2, exclude in build_samples(lex, n, seed):
         if exclude is not None:
             continue
-        cands = candidates(lex, run, o1, o2)
-        if cands is None:
+        choices = run_choices(lex, run, o1, o2)
+        if not choices:
             continue
-        result = decide(cands, **SHIPPED)
         cases.append({"run": run, "prevOne": o1, "prevTwo": o2,
                       "segments": [[t, u] for t, u in segments(lex, run, None)],
-                      "span": result[0] if result else None,
-                      "correction": result[1] if result else None})
+                      "corrected": correct_run(run, choices, SHIPPED)})
     PARITY_FIXTURE.write_text(json.dumps(cases, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    fixed = sum(c["correction"] is not None for c in cases)
+    fixed = sum(c["corrected"] != c["run"] for c in cases)
     print(f"wrote {len(cases)} cases ({fixed} corrected) to {PARITY_FIXTURE}")
 
 
@@ -448,16 +526,17 @@ def main():
         return
 
     dev = precompute(lex, build_samples(lex, args.n, seed=1))
-    grid = dict(min_scalars=[2, 3, 4], min_count=[1, 5, 20, 50],
-                margin=[3.0, 5.0, 10.0, 20.0, 50.0], d2_min_scalars=[3, 4, 6, 99],
-                edit_penalty=[0.01, 0.03, 0.1, 0.3], ill_margin=[2.0, 3.0, 5.0, 10.0, 30.0])
+    grid = dict(min_scalars=[2, 3], min_count=[20, 50],
+                margin=[10.0, 20.0, 50.0], d2_min_scalars=[6, 99],
+                edit_penalty=[0.03, 0.1, 0.3], ill_margin=[5.0, 10.0, 30.0],
+                mid_scale=[1.0, 2.0, 3.0, 5.0, 10.0])
     best = None
     for values in itertools.product(*grid.values()):
         params = dict(zip(grid, values))
         stats = evaluate(dev, params)
         if not passes(stats, slack=0.7):
             continue
-        fixed = stats["typo"]["fixed"]
+        fixed = fixed_score(stats)
         if best is None or fixed > best[0]:
             best = (fixed, params)
     if best is None:
