@@ -61,12 +61,13 @@ final class NeuralLM {
     /// at a time, so each check steps only the new words.
     private var prefix: [Int32] = []
     private var states: [(h: [Float], c: [Float])] = []
-    private var prefixLogProbs: [Float] = []
+    private var prefixLogProbs: [Float16] = []
     /// The last batch of hypotheses stepped after `prefix` (the typed word
     /// and its neighbours), and the log-probs of the word after each:
-    /// reused while the next word is typed.
+    /// reused while the next word is typed. Log-probs stay 16-bit, as the
+    /// model outputs them: a check reads one per row of a million.
     private var batchKey: [Int32] = []
-    private var batchLogProbs: [Float] = []
+    private var batchLogProbs: [Float16] = []
 
     init?(model url: URL, vocabulary: URL) {
         let configuration = MLModelConfiguration()
@@ -122,7 +123,7 @@ final class NeuralLM {
         guard (try? advance(to: context)) != nil else { return nil }
         var out: [String: Double] = [:]
         for word in words {
-            if let id = ids[word], id > Self.unknown { out[word] = exp(Double(prefixLogProbs[Int(id)])) }
+            if let id = ids[word], id > Self.unknown { out[word] = exp(Double(Float(prefixLogProbs[Int(id)]))) }
         }
         return out
     }
@@ -138,12 +139,13 @@ final class NeuralLM {
             var hs = [Float](), cs = [Float]()
             hs.reserveCapacity(batch * hidden); cs.reserveCapacity(batch * hidden)
             for _ in 0..<batch { hs += h; cs += c }
-            batchLogProbs = try step(hypotheses, h: hs, c: cs).logProbs
+            batchLogProbs = []
+            batchLogProbs = try step(hypotheses, h: hs, c: cs, logProbs: true).logProbs
             batchKey = key
         }
         let v = batchLogProbs.count / hypotheses.count
         return hypotheses.enumerated().map { i, id in
-            prefixLogProbs[Int(id)] + batchLogProbs[i * v + Int(following)]
+            Float(prefixLogProbs[Int(id)]) + Float(batchLogProbs[i * v + Int(following)])
         }
     }
 
@@ -161,8 +163,9 @@ final class NeuralLM {
         var h = [Float](repeating: 0, count: hidden)
         var c = h
         if shared > 0 { (h, c) = states[shared - 1] }
-        for id in context[shared...] {
-            let out = try step([id], h: h, c: c)
+        for (index, id) in zip(shared..., context[shared...]) {
+            // Only the last step's log-probs are kept, so only they're copied.
+            let out = try step([id], h: h, c: c, logProbs: index == context.count - 1)
             (h, c) = (out.h, out.c)
             prefix.append(id)
             states.append((h, c))
@@ -172,8 +175,9 @@ final class NeuralLM {
 
     /// One model step for a batch of tokens and their states (batch × hidden,
     /// row by row): the log-probs of the next word (batch × vocabulary) and
-    /// the new states.
-    private func step(_ tokens: [Int32], h: [Float], c: [Float]) throws -> (logProbs: [Float], h: [Float], c: [Float]) {
+    /// the new states. The log-probs are left empty unless `logProbs`.
+    private func step(_ tokens: [Int32], h: [Float], c: [Float], logProbs wantsLogProbs: Bool) throws
+        -> (logProbs: [Float16], h: [Float], c: [Float]) {
         let batch = tokens.count
         let token = try MLMultiArray(shape: [NSNumber(value: batch), 1], dataType: .int32)
         let tokenPointer = token.dataPointer.bindMemory(to: Int32.self, capacity: batch)
@@ -184,14 +188,15 @@ final class NeuralLM {
             "c": try Self.array(c, shape: [1, batch, hidden]),
         ])
         // Each prediction's output buffers are autoreleased: drained per step,
-        // or a sentence's worth of steps exhausts Core ML's buffer pool.
+        // or a sentence's worth of steps exhausts Core ML's buffer pool. So
+        // they're copied out here, never kept.
         return try autoreleasepool {
             let output = try model.prediction(from: input)
             guard let logProbs = output.featureValue(for: "logprobs")?.multiArrayValue,
                   let hOut = output.featureValue(for: "h_out")?.multiArrayValue,
                   let cOut = output.featureValue(for: "c_out")?.multiArrayValue
             else { throw CocoaError(.coderValueNotFound) }
-            return (Self.floats(logProbs), Self.floats(hOut), Self.floats(cOut))
+            return (wantsLogProbs ? Self.halves(logProbs) : [], Self.floats(hOut), Self.floats(cOut))
         }
     }
 
@@ -200,6 +205,21 @@ final class NeuralLM {
         let pointer = array.dataPointer.bindMemory(to: Float.self, capacity: values.count)
         values.withUnsafeBufferPointer { pointer.update(from: $0.baseAddress!, count: values.count) }
         return array
+    }
+
+    /// The elements of `array` in row-major order as 16-bit floats: the
+    /// model's own 16-bit output copied as is, anything else converted.
+    private static func halves(_ array: MLMultiArray) -> [Float16] {
+        let count = array.count
+        var rowMajor = [Int](repeating: 1, count: array.shape.count)
+        for d in stride(from: rowMajor.count - 2, through: 0, by: -1) { rowMajor[d] = rowMajor[d + 1] * array.shape[d + 1].intValue }
+        guard array.dataType == .float16, array.strides.map(\.intValue) == rowMajor else {
+            return floats(array).map(Float16.init)
+        }
+        return [Float16](unsafeUninitializedCapacity: count) { buffer, initialized in
+            buffer.baseAddress!.update(from: array.dataPointer.bindMemory(to: Float16.self, capacity: count), count: count)
+            initialized = count
+        }
     }
 
     /// The elements of `array` in row-major order, whatever its strides.

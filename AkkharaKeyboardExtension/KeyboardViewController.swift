@@ -165,6 +165,12 @@ class KeyboardViewController: UIInputViewController {
         if SharedStore.swipeEnabled {
             SwipeEngine.shared.buildIfNeeded()
         }
+        // Load the neural model now, not on the first word it judges: a space
+        // waits for that lookup. Off the suggestion queue, so Khmer and other
+        // lookups don't queue behind it.
+        if SharedStore.realWordModel == .neural {
+            DispatchQueue.global(qos: .utility).async { _ = NeuralLM.bundled }
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
