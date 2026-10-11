@@ -50,6 +50,11 @@ inside the run (mid_scale), passes; 6000 fresh samples, seed 4:
 0.3, ill_margin 30, mid x2: on test it fixed fewer (29.3% / 18.5%) than the
 shipped thresholds with mid x3 (33.6% / 19.6%), so loosening doesn't pay.
 
+A fix far back in a long run changes text the user no longer looks at, so
+only unknown chunks in the last MAX_REACH segments are judged. Seed 4:
+reach 2 fixes typo_mid 14.4%, reach 3 19.0% (wrong 0.66%, heldout_mid
+0.95%), reach 4 and unlimited no more. Reach 3 ships.
+
 Usage: python -m comparison.compare_khmer_autocorrect [--tune] [--n N]
        (needs `pip install rapidfuzz`)
 """
@@ -80,6 +85,7 @@ WINDOW_SCALARS = 48      # KhmerSegmenter.windowScalars
 MAX_MERGED = 3           # KhmerAutocorrect: a span joins at most 3 trailing segments
 UNKNOWN_WITHIN = 2       # ... and one of the last 2 must be unknown
 SEARCH_TOLERANCE = 2     # KhmerAutocorrect.searchTolerance
+MAX_REACH = 3            # KhmerAutocorrect.maxReach: unknown chunks within the last 3 segments
 
 # Shipped thresholds (KhmerAutocorrect.Thresholds.shipped); --tune explores.
 SHIPPED = dict(min_scalars=2, min_count=50, margin=20.0, d2_min_scalars=99,
@@ -336,7 +342,7 @@ def run_choices(lex, run, prev_one, prev_two, exclude=None):
     return [[(ends[e], candidates(lex, run[:ends[e]], prev_one, prev_two, exclude, segs[:e + 1]))
              for e in (u, u + 1) if e < n]
             for u, (_, unknown) in enumerate(segs)
-            if unknown and not any(segs[j][1] for j in range(u + 1, min(u + 1 + UNKNOWN_WITHIN, n)))]
+            if unknown and u >= n - MAX_REACH and not any(segs[j][1] for j in range(u + 1, min(u + 1 + UNKNOWN_WITHIN, n)))]
 
 
 def correct_run(run, choices, params):

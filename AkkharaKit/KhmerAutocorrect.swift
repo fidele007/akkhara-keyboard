@@ -4,8 +4,8 @@
 //
 //  Khmer auto-correction: which spans of a spaceless Khmer run to replace
 //  when space is pressed, and whether each correction is sure enough to
-//  apply without asking. Khmer runs on without spaces, so the whole run is
-//  checked, not just its last word. Precision first. A word is left alone
+//  apply without asking. Khmer runs on without spaces, so the last few
+//  words of the run are checked, not just the last one. Precision first. A word is left alone
 //  unless the dictionary can't read it and it is one edit from a clearly
 //  most-likely word.
 //
@@ -13,7 +13,7 @@
 //  step for step and holds it to the ship gate. On 6000 samples it changed
 //  no correctly typed dictionary word and 1-1.6% of unknown words (names,
 //  new words), and fixed 31% of one-typo words at the end of the run and
-//  19% inside it (under 0.8% to the wrong word). Change both files together
+//  19% inside it (under 0.7% to the wrong word). Change both files together
 //  and re-run the script.
 //
 
@@ -69,6 +69,9 @@ enum KhmerAutocorrect {
     /// (ម|នា for មាន).
     static let unknownWithin = 2
     static let searchTolerance = 2
+    /// Only typos in the last few segments, still in view, are fixed: one
+    /// further back would change silently, and in the gate fixes nothing more.
+    static let maxReach = 3
 
     // MARK: - Text rules
 
@@ -213,8 +216,9 @@ enum KhmerAutocorrect {
         return Analysis(isIllFormed: isIllFormed, candidates: candidates)
     }
 
-    /// Every typo in the run fixed at once, as (typed span, correction): the
-    /// span runs from the first fix to the end of the run. Each unknown chunk
+    /// Every typo in the last `maxReach` segments of the run fixed at once, as
+    /// (typed span, correction): the span runs from the first fix to the end
+    /// of the run. Each unknown chunk
     /// is decided as if space were pressed right after it or after the next
     /// segment, and left alone when the two disagree. An unknown chunk with
     /// another within the next `unknownWithin` segments is the same
@@ -243,7 +247,7 @@ enum KhmerAutocorrect {
         inside.illFormedMargin *= t.midScale
 
         var fixes: [(start: Int, end: Int, word: String)] = []
-        for u in segments.indices where segments[u].isUnknown
+        for u in segments.indices.suffix(maxReach) where segments[u].isUnknown
             && !segments[(u + 1)..<min(u + 1 + unknownWithin, segments.count)].contains(where: \.isUnknown) {
             let done = fixes.last?.end ?? 0
             var options: [(start: Int, end: Int, word: String)] = []

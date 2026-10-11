@@ -110,10 +110,11 @@ final class KhmerAutocorrectTests: XCTestCase {
         XCTAssertEqual(result?.correction, "មានទៅ")
     }
 
-    func testEveryTypoInTheRunIsFixed() {
+    func testTypoFarBackInTheRunIsLeftAlone() {
+        // ទេា is four segments back, out of view: only មាម is fixed.
         let result = correctedRun([("ទេា", true), ("នៅ", false), ("ការ", false), ("មាម", true)])
-        XCTAssertEqual(result?.span, "ទេានៅការមាម")
-        XCTAssertEqual(result?.correction, "ទៅនៅការមាន")
+        XCTAssertEqual(result?.span, "មាម")
+        XCTAssertEqual(result?.correction, "មាន")
     }
 
     func testCorrectRunLeavesKeptSpansAlone() {
