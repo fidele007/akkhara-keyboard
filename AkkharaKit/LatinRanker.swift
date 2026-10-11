@@ -265,6 +265,41 @@ enum LatinRanker {
         }.max { ($0.1, $1.0) < ($1.1, $0.0) }?.0
     }
 
+    /// The lowercase `left` and `right` as one word, the inverse of a split
+    /// (th is → this): when that word, of three letters or more, is used
+    /// `minHalfCount` times (`unigramCounts`, of the joined word).
+    static func join(_ left: String, _ right: String, unigramCounts: [String: Int]) -> String? {
+        let joined = left + right
+        return joined.count >= 3 && (unigramCounts[joined] ?? 0) >= minHalfCount ? joined : nil
+    }
+
+    /// Letters on the keys next to the space bar, which a space may have
+    /// replaced (co e → come).
+    static let spaceNeighbours: [Character] = ["c", "v", "b", "n", "m"]
+
+    /// Uses a word filled from a space needs, and how many times its
+    /// likeliest rival's it needs (sa e, same or sane, is left alone). Over the 5,000
+    /// commonest words, 50 brings back 98% (100: 81%, 200: 43%), and two
+    /// words meant apart, one slipped, join 0.01% of the time at any bar:
+    /// LatinRankerTests.testSpaceForALetterFillsAndFalsePositives.
+    static let minFillCount = 50
+    static let fillLead = 10
+
+    /// The lowercase `left` and `right` as one word with the space between
+    /// them read as one of `spaceNeighbours` (co e → come): the commonest
+    /// such word (`unigramCounts`, of `fills(_:_:)`), when used `minFillCount`
+    /// times and `fillLead` times as often as the next.
+    static func fill(_ left: String, _ right: String, unigramCounts: [String: Int]) -> String? {
+        let ranked = fills(left, right).map { ($0, unigramCounts[$0] ?? 0) }.sorted { $0.1 > $1.1 }
+        guard let best = ranked.first, best.1 >= minFillCount, best.1 >= fillLead * ranked[1].1 else { return nil }
+        return best.0
+    }
+
+    /// `left` and `right` joined by each of `spaceNeighbours`.
+    static func fills(_ left: String, _ right: String) -> [String] {
+        spaceNeighbours.map { left + String($0) + right }
+    }
+
     /// P(word | prevOne prevTwo), by stupid backoff: the trigram's share of
     /// its context, else the bigram's (discounted), else the unigram's
     /// (discounted twice).

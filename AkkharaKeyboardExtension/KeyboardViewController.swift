@@ -99,6 +99,10 @@ class KeyboardViewController: UIInputViewController {
     /// since: once the trailing space is gone, the bar leads with `word` so
     /// the correction can be undone.
     private var revertOffer: (word: String, correction: String)?
+    /// The last auto-correction as the text it left before the cursor (up
+    /// to the correction) and the word it replaced: th, made the, may yet
+    /// join the next word (th is → this). Main thread only.
+    private var lastApplied: (text: String, word: String)?
 
     /// Whether the text ends in the space a picked or swiped English word
     /// brought with it. Punctuation typed straight after takes its place
@@ -461,10 +465,12 @@ class KeyboardViewController: UIInputViewController {
         let autocorrects = (english: fieldAllows && language == .english, khmer: fieldAllows,
                             roman: fieldAllows && SharedStore.romanCorrectionEnabled)
         let taps = autocorrects.english ? taps(for: composingContext(before: before).word) : nil
+        let applied = lastApplied
         scheduleSuggestions(for: actualBefore) { [weak self] isCancelled in
             guard let self else { return ([], false, nil) }
             return self.computeSuggestions(before: before, language: language, midWord: midWord,
-                                           autocorrects: autocorrects, taps: taps, isCancelled: isCancelled)
+                                           autocorrects: autocorrects, taps: taps, applied: applied,
+                                           isCancelled: isCancelled)
         }
     }
 
@@ -602,7 +608,7 @@ class KeyboardViewController: UIInputViewController {
     /// The candidate lookup itself; runs on `suggestionQueue`.
     private func computeSuggestions(before: String, language: KeyboardLanguage, midWord: Bool = false,
                                     autocorrects: (english: Bool, khmer: Bool, roman: Bool),
-                                    taps: LatinRanker.Taps? = nil,
+                                    taps: LatinRanker.Taps? = nil, applied: (text: String, word: String)? = nil,
                                     isCancelled: () -> Bool) -> ([String], Bool, Autocorrection?) {
         let (word, prevOne, prevTwo) = composingContext(before: before)
         if isCancelled() { return ([], word.isEmpty, nil) }
@@ -648,7 +654,8 @@ class KeyboardViewController: UIInputViewController {
             let tailOfWord = (head.last == "'" || head.last == "’")
                 && !LatinText.isElision(Self.trailingWord(in: String(head.dropLast())) + "'")
             correction = autocorrects.english && !tailOfWord
-                ? suggestionProvider.autocorrection(
+                ? joinAutocorrection(before: before, word: word, applied: applied)
+                    ?? suggestionProvider.autocorrection(
                     for: word, prevOne: prevOne, prevTwo: prevTwo, taps: taps,
                     left: NeuralLM.tokens(in: Self.currentSentence(in: head))).map { (word, $0) }
                     ?? lookbackAutocorrection(before: before, word: word) : nil
@@ -660,6 +667,34 @@ class KeyboardViewController: UIInputViewController {
     /// as the two words (typed span, correction) — "Dont know" → "Don't know",
     /// and with the neural model, "form the" → "from the".
     private func lookbackAutocorrection(before: String, word: String) -> (word: String, correction: String)? {
+        guard case let (previous, earlier, one, two)? = previousWord(before: before, word: word),
+              let fixed = suggestionProvider.lookbackCorrection(previous: previous, word: word,
+                                                                prevOne: one, prevTwo: two)
+                ?? suggestionProvider.neuralLookbackCorrection(
+                    previous: previous, word: word, left: NeuralLM.tokens(in: Self.currentSentence(in: earlier)),
+                    prevOne: one, prevTwo: two)
+        else { return nil }
+        return ("\(previous) \(word)", "\(fixed) \(word)")
+    }
+
+    /// The word before `word` and `word` as one, when the space between them
+    /// was a slip (th is → this), as (typed span, correction). The word
+    /// before is judged as typed, before `applied` auto-corrected it (th,
+    /// made the, still joins is).
+    private func joinAutocorrection(before: String, word: String,
+                                    applied: (text: String, word: String)?) -> (word: String, correction: String)? {
+        guard case let (previous, earlier, one, two)? = previousWord(before: before, word: word) else { return nil }
+        let typed = applied.flatMap {
+            $0.text == earlier + previous && !$0.word.contains(" ") ? $0.word : nil
+        } ?? previous
+        return suggestionProvider.joinCorrection(previous: typed, word: word, prevOne: one, prevTwo: two)
+            .map { ("\(previous) \(word)", $0) }
+    }
+
+    /// The Latin word before `word` (one space between them), the text
+    /// before it, and the two words before that as n-gram context.
+    private func previousWord(before: String, word: String)
+        -> (previous: String, earlier: String, one: String, two: String)? {
         let head = String(before.dropLast(word.count))
         guard head.hasSuffix(" "), case let rest = String(head.dropLast()),
               case let previous = Self.trailingWord(in: rest), !previous.isEmpty,
@@ -669,13 +704,7 @@ class KeyboardViewController: UIInputViewController {
         var (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: earlier))
         (one, two) = (one.lowercased(), two.lowercased())
         if two.isEmpty { (one, two) = ("<s>", "<s>") } else if one.isEmpty { one = "<s>" }
-        guard let fixed = suggestionProvider.lookbackCorrection(previous: previous, word: word,
-                                                                prevOne: one, prevTwo: two)
-                ?? suggestionProvider.neuralLookbackCorrection(
-                    previous: previous, word: word, left: NeuralLM.tokens(in: Self.currentSentence(in: earlier)),
-                    prevOne: one, prevTwo: two)
-        else { return nil }
-        return ("\(previous) \(word)", "\(fixed) \(word)")
+        return (previous, earlier, one, two)
     }
 
     /// The Khmer word the roman `word` auto-corrects to: the bar's first
@@ -1294,6 +1323,7 @@ extension KeyboardViewController: KeyButtonDelegate {
             return false
         }
         revertOffer = (pending.word, pending.correction)
+        lastApplied = (String(before.dropLast(pending.word.count)) + pending.correction, pending.word)
         // Khmer is written without spaces, so the space that converts a roman
         // word to Khmer only commits it, as on a pinyin keyboard.
         let isRoman = !Self.containsKhmer(pending.word) && Self.containsKhmer(pending.correction)

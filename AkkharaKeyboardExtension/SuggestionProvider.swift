@@ -333,6 +333,32 @@ final class SuggestionProvider {
         return guess
     }
 
+    /// `previous` and `word` as one word, when the space between them was a
+    /// slip (th is → this, beau tiful → beautiful), the inverse of a split,
+    /// or took the place of a letter beside the space bar (pro lem →
+    /// problem): only when one of the two is no word of any enabled
+    /// language, so "some thing" and "a bout" stay two. `previous` is the word as typed, before any
+    /// auto-correction (prevOne, prevTwo are the words before it).
+    func joinCorrection(previous: String, word: String, prevOne: String, prevTwo: String) -> String? {
+        let languages = latinLanguages(prevOne: prevOne, prevTwo: prevTwo)
+        let isWord = { (text: String) in languages.contains { self.isValid(text, in: $0, isLead: $0 == languages.first) } }
+        guard let dictionary, previous.allSatisfy(\.isLetter), word.allSatisfy(\.isLetter),
+              previous.count == 1 || previous != previous.uppercased(),
+              !corrector.isKept(previous), !corrector.isKept(word),
+              !isWord(previous) || !isWord(word),
+              case let (left, right) = (previous.lowercased(), word.lowercased()),
+              var joined = languages.lazy.compactMap({
+                  LatinRanker.join(left, right, unigramCounts: dictionary.counts(for: [left + right], gram: 1,
+                                                                                lang: $0.dbLang))
+              }).first ?? languages.lazy.compactMap({
+                  LatinRanker.fill(left, right, unigramCounts: dictionary.counts(
+                      for: LatinRanker.fills(left, right), gram: 1, lang: $0.dbLang))
+              }).first
+        else { return nil }
+        if previous.first?.isUppercase == true { joined = joined.prefix(1).uppercased() + joined.dropFirst() }
+        return joined
+    }
+
     /// Whether real words of `language` are judged by the neural model: the
     /// user chose it, it's English, and the model loaded.
     private func usesNeuralModel(for language: LatinLanguage) -> Bool {

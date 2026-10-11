@@ -100,6 +100,82 @@ final class LatinRankerTests: XCTestCase {
         XCTAssertNil(split("recieveing"))
     }
 
+    func testWordsBrokenBySpaceJoin() throws {
+        let dictionary = try XCTUnwrap(Self.dictionary)
+        func join(_ left: String, _ right: String) -> String? {
+            LatinRanker.join(left, right, unigramCounts: dictionary.counts(
+                for: [left + right], gram: 1, lang: AkkharaDictionary.langEnglish))
+        }
+        XCTAssertEqual(join("th", "is"), "this")
+        XCTAssertEqual(join("beau", "tiful"), "beautiful")
+        XCTAssertEqual(join("the", "ir"), "their")
+        XCTAssertEqual(join("an", "d"), "and")
+        XCTAssertNil(join("the", "cat"))
+        XCTAssertNil(join("i", "t"), "too short")
+    }
+
+    /// Over the shipped dictionary: common words with a letter beside the
+    /// space bar typed as a space come back, and two words meant apart, one
+    /// of them slipped (so no longer a word), hardly ever join. A part counts
+    /// as a word with 100 uses (SuggestionProvider.wellKnownCount), as the
+    /// keyboard only joins when one part isn't one.
+    func testSpaceForALetterFillsAndFalsePositives() throws {
+        let dictionary = try XCTUnwrap(Self.dictionary)
+        let lang = AkkharaDictionary.langEnglish
+        var unigrams: [(String, Int)] = []
+        dictionary.forEachUnigram(lang: lang) { word, _, count in unigrams.append((word, count)) }
+        let count = Dictionary(unigrams, uniquingKeysWith: max)
+        let isWord = { (count[$0] ?? 0) >= 100 }
+        func fill(_ left: String, _ right: String) -> String? {
+            LatinRanker.fill(left, right, unigramCounts: dictionary.counts(
+                for: LatinRanker.fills(left, right), gram: 1, lang: lang))
+        }
+        func join(_ left: String, _ right: String) -> String? {
+            LatinRanker.join(left, right, unigramCounts: dictionary.counts(for: [left + right], gram: 1, lang: lang))
+        }
+
+        let top = unigrams.prefix(5000).map(\.0).filter { $0.count >= 3 && $0.allSatisfy(\.isLetter) }
+        var slips = 0, found = 0, wrong: [String] = []
+        for word in top {
+            let letters = Array(word)
+            for i in 1..<(letters.count - 1) where LatinRanker.spaceNeighbours.contains(letters[i]) {
+                let left = String(letters[..<i]), right = String(letters[(i + 1)...])
+                guard !isWord(left) || !isWord(right) else { continue }
+                slips += 1
+                if let filled = fill(left, right) {
+                    if filled == word { found += 1 } else { wrong.append("\(left) \(right)→\(filled)") }
+                }
+            }
+        }
+        print("fill recall: \(found)/\(slips), wrong word: \(wrong.count)", wrong.prefix(25))
+
+        // Two words meant apart, one slipped (a swap or a dropped letter).
+        var pairs = 0, fillFalse: [String] = [], joinFalse: [String] = []
+        for first in top.prefix(300) {
+            for second in dictionary.nextWords(prevOne: "<s>", prevTwo: first, langs: [lang], limit: 20)
+            where second.allSatisfy(\.isLetter) {
+                for (index, word) in [first, second].enumerated() {
+                    let letters = Array(word)
+                    var typos = Set<String>()
+                    for i in 0..<letters.count where letters.count > 2 { var d = letters; d.remove(at: i); typos.insert(String(d)) }
+                    for i in 0..<(letters.count - 1) { var s = letters; s.swapAt(i, i + 1); typos.insert(String(s)) }
+                    for typo in typos where !isWord(typo) {
+                        let (left, right) = index == 0 ? (typo, second) : (first, typo)
+                        pairs += 1
+                        if let filled = fill(left, right) { fillFalse.append("\(left) \(right)→\(filled)") }
+                        if let joined = join(left, right) { joinFalse.append("\(left) \(right)→\(joined)") }
+                    }
+                }
+            }
+        }
+        print("fill false positives: \(fillFalse.count)/\(pairs)", fillFalse.prefix(25))
+        print("join false positives: \(joinFalse.count)/\(pairs)", joinFalse.prefix(25))
+        XCTAssertGreaterThan(Double(found) / Double(slips), 0.9)
+        XCTAssertLessThan(Double(fillFalse.count) / Double(pairs), 0.0005)
+        XCTAssertEqual(fill("pro", "lem"), "problem")
+        XCTAssertNil(fill("sa", "e"), "same and sane are both common")
+    }
+
     func testMisspelledWordsDoNotSplit() throws {
         for word in ["thier", "becuase", "sfill", "corrext", "teh", "recieve"] {
             XCTAssertNil(try split(word), word)
