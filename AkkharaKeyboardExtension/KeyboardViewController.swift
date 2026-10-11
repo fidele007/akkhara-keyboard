@@ -41,6 +41,10 @@ class KeyboardViewController: UIInputViewController {
     /// to Khmer; the keyboard's language is restored after.
     private var languageBeforeEmojiSearch: KeyboardLanguage?
     private var isSearchingEmoji: Bool { emojiView?.isSearching == true }
+    /// The clipboard panel, while open, over the keys below the bar.
+    private var clipboardView: ClipboardView?
+    /// Checks for a copy while the keyboard is on screen (iOS sends no notice).
+    private var copyWatch: Timer?
 
     /// Candidate sources; only ever touched on `suggestionQueue` so the
     /// UITextChecker and lexicon inside need no locking.
@@ -181,10 +185,14 @@ class KeyboardViewController: UIInputViewController {
         // An empty field gets sentence openers before the first keystroke.
         updateSuggestions()
         offerClipboardIfNew()
+        watchForCopies()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        copyWatch?.invalidate()
+        copyWatch = nil
+        closeClipboard()
         leaveTeaching()
         AkkharaCorrector.shared.savePersonal()
     }
@@ -315,6 +323,7 @@ class KeyboardViewController: UIInputViewController {
 
     private func buildKeyboard() {
         closeEmoji()
+        closeClipboard()
         keyboardView?.removeFromSuperview()
         suggestionBar?.removeFromSuperview()
 
@@ -1232,6 +1241,7 @@ extension KeyboardViewController: KeyButtonDelegate {
 
         case .alphabet:
             if !isSearchingEmoji { closeEmoji() }
+            closeClipboard()
             page = .normal
             reloadGrid()
             updateShift()
@@ -1464,6 +1474,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         let pasteboard = UIPasteboard.general
         guard let text = pasteboard.string ?? pasteboard.url?.absoluteString, !text.isEmpty else { return }
         UIDevice.current.playInputClick()
+        saveToClipboardHistory(text, change: pasteboard.changeCount)
         insertPasted(text)
     }
 
@@ -1671,6 +1682,7 @@ extension KeyboardViewController: EmojiViewDelegate {
 
     private func showEmoji() {
         guard emojiView == nil else { return }
+        closeClipboard()
         let theme = self.theme
         let alphabet = KeyButton(key: Key(label: language == .khmer ? "កខគ" : "ABC", action: .alphabet,
                                           isSpecial: true, fontScale: 0.7), theme: theme)
@@ -1737,5 +1749,95 @@ extension KeyboardViewController: EmojiViewDelegate {
         barHeightConstraint.constant = barHeight
         reloadGrid()
         updateShift()
+    }
+}
+
+// MARK: - Clipboard history
+
+extension KeyboardViewController: ClipboardViewDelegate {
+
+    /// The pasteboard change whose text the history already holds, so opening
+    /// the panel reads (and makes iOS ask) only for a newer copy. Kept across
+    /// launches of the extension.
+    private static let savedClipboardChangeKey = "savedClipboardChange"
+    private static var savedClipboardChange: Int {
+        get { UserDefaults.standard.object(forKey: savedClipboardChangeKey) as? Int ?? -1 }
+        set { UserDefaults.standard.set(newValue, forKey: savedClipboardChangeKey) }
+    }
+
+    private var keepsClipboardHistory: Bool { hasFullAccess && SharedStore.clipboardHistoryEnabled }
+
+    /// A copy made while the keyboard is up: the text still selected in the
+    /// field is what was copied, and reading it, unlike the pasteboard,
+    /// doesn't make iOS ask. A cut leaves no selection; the panel picks
+    /// that up from the pasteboard when it opens.
+    private func watchForCopies() {
+        copyWatch?.invalidate()
+        copyWatch = nil
+        guard keepsClipboardHistory else { return }
+        var lastSeen = UIPasteboard.general.changeCount
+        copyWatch = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            let change = UIPasteboard.general.changeCount
+            guard change != lastSeen, let self else { return }
+            lastSeen = change
+            if let selected = self.textDocumentProxy.selectedText, !selected.isEmpty {
+                self.saveToClipboardHistory(selected, change: change)
+            }
+        }
+    }
+
+    private func saveToClipboardHistory(_ text: String, change: Int) {
+        guard keepsClipboardHistory else { return }
+        Self.savedClipboardChange = change
+        SharedStore.clipboardItems = ClipboardHistory.adding(text, to: SharedStore.clipboardItems)
+        clipboardView?.reload()
+    }
+
+    func suggestionBarDidRequestClipboard(_ bar: SuggestionBarView) {
+        if clipboardView != nil { return closeClipboard() }
+        guard hasFullAccess else {
+            return bar.showMessage(SharedStore.localized("Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara to keep what you copy."),
+                                   onTap: { [weak self] in self?.openAppSettings() })
+        }
+        closeEmoji()
+        let alphabet = KeyButton(key: Key(label: language == .khmer ? "កខគ" : "ABC", action: .alphabet,
+                                          isSpecial: true, fontScale: 0.7), theme: theme)
+        alphabet.delegate = self
+        alphabet.isPlain = true
+        let panel = ClipboardView(theme: theme, alphabetKey: alphabet,
+                                  hint: SharedStore.localized("To stop “Allow Paste” asking: Settings › អក្ខរ-Akkhara › Paste from Other Apps › Allow"))
+        panel.delegate = self
+        panel.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(panel)
+        NSLayoutConstraint.activate([
+            panel.topAnchor.constraint(equalTo: suggestionBar.bottomAnchor),
+            panel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            panel.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            panel.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+        clipboardView = panel
+        // Something copied since the history last saw the pasteboard, such as
+        // in another app: read it now. The user asked for the clipboard, so
+        // iOS's "Allow Paste" question comes when expected.
+        let pasteboard = UIPasteboard.general
+        if pasteboard.changeCount != Self.savedClipboardChange, pasteboard.hasStrings,
+           let text = pasteboard.string {
+            saveToClipboardHistory(text, change: pasteboard.changeCount)
+        }
+    }
+
+    private func closeClipboard() {
+        clipboardView?.removeFromSuperview()
+        clipboardView = nil
+    }
+
+    func clipboardView(_ view: ClipboardView, didPick text: String) {
+        UIDevice.current.playInputClick()
+        closeClipboard()
+        insertPasted(text)
+    }
+
+    func clipboardViewDidRequestSettings(_ view: ClipboardView) {
+        openAppSettings()
     }
 }

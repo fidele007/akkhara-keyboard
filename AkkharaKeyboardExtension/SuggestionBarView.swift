@@ -15,6 +15,8 @@ protocol SuggestionBarViewDelegate: AnyObject {
     func suggestionBarDidChangeSettings(_ bar: SuggestionBarView)
     /// The clipboard chip was tapped.
     func suggestionBarDidPasteClipboard(_ bar: SuggestionBarView)
+    /// The clipboard button in the quick-settings strip was tapped.
+    func suggestionBarDidRequestClipboard(_ bar: SuggestionBarView)
     /// The settings button in the quick-settings strip was tapped.
     func suggestionBarDidRequestSettings(_ bar: SuggestionBarView)
     /// The logo was swiped down: hide the keyboard.
@@ -449,6 +451,18 @@ final class SuggestionBarView: UIView {
         let spacer = UIView()
         spacer.setContentHuggingPriority(.fittingSizeLevel, for: .horizontal)
         stack.addArrangedSubview(spacer)
+        if SharedStore.clipboardHistoryEnabled {
+            let clipboard = UIButton(type: .system, primaryAction: UIAction { [weak self] _ in
+                guard let self else { return }
+                self.delegate?.suggestionBarDidRequestClipboard(self)
+            })
+            clipboard.setImage(UIImage(systemName: "list.clipboard"), for: .normal)
+            clipboard.tintColor = theme.keyText
+            clipboard.contentEdgeInsets = UIEdgeInsets(top: 4, left: 12, bottom: 4, right: 12)
+            clipboard.accessibilityLabel = SharedStore.localized("Clipboard")
+            stack.addArrangedSubview(makeSeparator())
+            stack.addArrangedSubview(clipboard)
+        }
         stack.addArrangedSubview(makeSeparator())
         stack.addArrangedSubview(settings)
         settings.trailingAnchor.constraint(greaterThanOrEqualTo: scrollView.frameLayoutGuide.trailingAnchor).isActive = true

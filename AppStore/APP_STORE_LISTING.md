@@ -180,8 +180,10 @@ or QuickTime on device. Portrait, no hands/device frames, first 3 seconds must h
   > Keyboards › Add New Keyboard › Akkhara), then use the "Try it out" field.
   > All suggestions/corrections run on-device from a bundled database. The keyboard
   > makes no network requests. Full Access is optional: it is used only to
-  > offer pasting copied text and to open the app from the keyboard's settings
-  > button, and the clipboard is read only when the user taps Paste. Everything
+  > offer pasting copied text, for the optional clipboard history (off by
+  > default, Settings › Clipboard in the app), and to open the app from the
+  > keyboard's settings button. Without the history, the clipboard is read only
+  > when the user taps Paste; the history is stored only on the device. Everything
   > else works without it. No account or
   > sign-in exists. Try Roman-to-Khmer: type "somleng" and tap the Khmer suggestion.
 

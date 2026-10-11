@@ -595,16 +595,6 @@
         }
       }
     },
-    "Full Access is optional. Akkhara uses it only to offer pasting what you copied and to open the Akkhara app from the keyboard's settings button. It reads the clipboard only when you tap Paste." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Full Access ជាជម្រើស។ អក្ខរប្រើវាតែដើម្បីផ្ដល់ជម្រើសបិទភ្ជាប់អ្វីដែលអ្នកបានចម្លង និងដើម្បីបើកកម្មវិធីអក្ខរពីប៊ូតុងការកំណត់របស់ក្ដារចុចប៉ុណ្ណោះ។ វាអានក្ដារតម្បៀតខ្ទាស់តែនៅពេលអ្នកចុច Paste ប៉ុណ្ណោះ។"
-          }
-        }
-      }
-    },
     "Hold" : {
       "localizations" : {
         "km" : {
@@ -1279,6 +1269,166 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "សង្កត់ ់ ដើម្បីបានសញ្ញាដែលត្រូវនឹងព្យញ្ជនៈមុន ដូចជា ៏ ក្រោយ ក។"
+          }
+        }
+      }
+    },
+    "Full Access is optional. Akkhara uses it only to offer pasting what you copied, for the clipboard history if you turn it on, and to open the Akkhara app from the keyboard's settings button. Without the clipboard history, it reads the clipboard only when you tap Paste. With it, it also keeps text you copy while the keyboard is open, and reads the clipboard when you open the history. The history stays on your device and drops copies after a day." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full Access ជាជម្រើស។ អក្ខរប្រើវាតែដើម្បីផ្ដល់ជម្រើសបិទភ្ជាប់អ្វីដែលអ្នកបានចម្លង សម្រាប់ប្រវត្តិក្ដារតម្បៀតខ្ទាស់ ប្រសិនបើអ្នកបើកវា និងដើម្បីបើកកម្មវិធីអក្ខរពីប៊ូតុងការកំណត់របស់ក្ដារចុចប៉ុណ្ណោះ។ បើគ្មានប្រវត្តិក្ដារតម្បៀតខ្ទាស់ទេ វាអានក្ដារតម្បៀតខ្ទាស់តែនៅពេលអ្នកចុច Paste ប៉ុណ្ណោះ។ បើមាន វាក៏រក្សាទុកអត្ថបទដែលអ្នកចម្លងខណៈពេលក្ដារចុចបើក ហើយអានក្ដារតម្បៀតខ្ទាស់នៅពេលអ្នកបើកប្រវត្តិ។ ប្រវត្តិនៅតែលើឧបករណ៍របស់អ្នក ហើយលុបអ្វីដែលបានចម្លងចោលបន្ទាប់ពីមួយថ្ងៃ។"
+          }
+        }
+      }
+    },
+    "Clipboard" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ក្ដារតម្បៀតខ្ទាស់"
+          }
+        }
+      }
+    },
+    "Clipboard history" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ប្រវត្តិក្ដារតម្បៀតខ្ទាស់"
+          }
+        }
+      }
+    },
+    "Adds a clipboard button to the keyboard’s quick settings (tap the Akkhara logo). It lists your snippets, then what you copied or pasted in the last day, up to 20 items. The keyboard keeps text you copy while it’s open, and what was copied elsewhere when you open the list. It skips one-time codes. This needs Full Access, and everything stays on this device." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បន្ថែមប៊ូតុងក្ដារតម្បៀតខ្ទាស់ទៅក្នុងការកំណត់រហ័សរបស់ក្ដារចុច (ចុចរូបសញ្ញាអក្ខរ)។ វាបង្ហាញអត្ថបទខ្លីៗរបស់អ្នក បន្ទាប់មកអ្វីដែលអ្នកបានចម្លង ឬបិទភ្ជាប់ក្នុងមួយថ្ងៃចុងក្រោយ រហូតដល់ ២០ ធាតុ។ ក្ដារចុចរក្សាទុកអត្ថបទដែលអ្នកចម្លងខណៈពេលវាបើក និងអ្វីដែលបានចម្លងនៅកន្លែងផ្សេងនៅពេលអ្នកបើកបញ្ជី។ វារំលងលេខកូដប្រើតែម្ដង។ មុខងារនេះត្រូវការ Full Access ហើយអ្វីៗទាំងអស់នៅតែលើឧបករណ៍នេះ។"
+          }
+        }
+      }
+    },
+    "Open the list once, and tap “Allow Paste” when iOS asks." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បើកបញ្ជីម្ដង ហើយចុច “Allow Paste” នៅពេល iOS សួរ។"
+          }
+        }
+      }
+    },
+    "Open Settings › Akkhara › Paste from Other Apps." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បើក ការកំណត់ › Akkhara › Paste from Other Apps។"
+          }
+        }
+      }
+    },
+    "Choose “Allow”." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ជ្រើសរើស “Allow”។"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បើកការកំណត់"
+          }
+        }
+      }
+    },
+    "Stop “Allow Paste” questions" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បញ្ឈប់សំណួរ “Allow Paste”"
+          }
+        }
+      }
+    },
+    "Without this, iOS asks each time the keyboard reads something copied in another app. The option appears in Settings once iOS has asked." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បើគ្មានការកំណត់នេះទេ iOS សួររាល់ពេលដែលក្ដារចុចអានអ្វីដែលបានចម្លងក្នុងកម្មវិធីផ្សេង។ ជម្រើសនេះលេចឡើងក្នុងការកំណត់ បន្ទាប់ពី iOS បានសួរម្ដង។"
+          }
+        }
+      }
+    },
+    "New snippet" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អត្ថបទខ្លីថ្មី"
+          }
+        }
+      }
+    },
+    "Add" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បន្ថែម"
+          }
+        }
+      }
+    },
+    "Snippets" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អត្ថបទខ្លីៗ"
+          }
+        }
+      }
+    },
+    "Snippets stay at the top of the list until you delete them. Pin a copied item in the keyboard to keep it here too." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អត្ថបទខ្លីៗនៅខាងលើបញ្ជីរហូតដល់អ្នកលុបវា។ ខ្ទាស់ធាតុដែលបានចម្លងក្នុងក្ដារចុច ដើម្បីរក្សាវានៅទីនេះផងដែរ។"
+          }
+        }
+      }
+    },
+    "Clear history" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "សម្អាតប្រវត្តិ"
+          }
+        }
+      }
+    },
+    "Removes everything but your snippets." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "លុបអ្វីៗទាំងអស់ លើកលែងតែអត្ថបទខ្លីៗរបស់អ្នក។"
           }
         }
       }

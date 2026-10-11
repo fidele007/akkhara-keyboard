@@ -77,6 +77,11 @@ struct ContentView: View {
                         Label("Typing", systemImage: "textformat")
                     }
                     NavigationLink {
+                        ClipboardSettingsView()
+                    } label: {
+                        Label("Clipboard", systemImage: "list.clipboard")
+                    }
+                    NavigationLink {
                         LearningSettingsView()
                     } label: {
                         Label("Learning & dictionary", systemImage: "character.book.closed")
@@ -120,18 +125,19 @@ struct ContentView: View {
         let build = info?["CFBundleVersion"] as? String ?? "?"
         return "\(version) (\(build))"
     }
+}
 
-    private func stepRow(_ number: Int, _ text: LocalizedStringKey) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text("\(number)")
-                .font(.subheadline).bold()
-                .foregroundStyle(.white)
-                .frame(width: 24, height: 24)
-                .background(Circle().fill(.tint))
-            Text(text)
-        }
-        .padding(.vertical, 2)
+/// A numbered step, as in the setup instructions.
+func stepRow(_ number: Int, _ text: LocalizedStringKey) -> some View {
+    HStack(alignment: .top, spacing: 12) {
+        Text("\(number)")
+            .font(.subheadline).bold()
+            .foregroundStyle(.white)
+            .frame(width: 24, height: 24)
+            .background(Circle().fill(.tint))
+        Text(text)
     }
+    .padding(.vertical, 2)
 }
 
 #Preview {

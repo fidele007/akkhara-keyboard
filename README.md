@@ -32,8 +32,10 @@ Akkhara runs entirely on-device.
 
 - No cloud spell check. Upstream's `api.khmerlang.com` endpoint is removed.
 - Full Access is optional. `RequestsOpenAccess` is `true` so the keyboard can
-  offer to paste what you copied and open the app from its settings button; it
-  reads the clipboard only when you tap Paste. Even with Full Access on, the
+  offer to paste what you copied, keep the optional clipboard history, and open
+  the app from its settings button. Without the history it reads the clipboard
+  only when you tap Paste; with it, it also keeps text copied while the keyboard
+  is open and reads the clipboard when the history is opened. Even with Full Access on, the
   keyboard makes no network requests.
 - Nothing you type leaves the device.
 

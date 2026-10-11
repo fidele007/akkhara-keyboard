@@ -188,6 +188,84 @@ struct TypingSettingsView: View {
     }
 }
 
+struct ClipboardSettingsView: View {
+    @State private var enabled = SharedStore.clipboardHistoryEnabled
+    @State private var items = ClipboardHistory.pruned(SharedStore.clipboardItems)
+    @State private var newSnippet = ""
+
+    private var snippets: [ClipboardItem] { items.filter(\.pinned) }
+
+    var body: some View {
+        List {
+            Section {
+                Toggle("Clipboard history", isOn: $enabled)
+                    .onChange(of: enabled) { value in
+                        SharedStore.clipboardHistoryEnabled = value
+                    }
+            } footer: {
+                Text("Adds a clipboard button to the keyboard’s quick settings (tap the Akkhara logo). It lists your snippets, then what you copied or pasted in the last day, up to 20 items. The keyboard keeps text you copy while it’s open, and what was copied elsewhere when you open the list. It skips one-time codes. This needs Full Access, and everything stays on this device.")
+            }
+
+            Section {
+                stepRow(1, "Open the list once, and tap “Allow Paste” when iOS asks.")
+                stepRow(2, "Open Settings › Akkhara › Paste from Other Apps.")
+                stepRow(3, "Choose “Allow”.")
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                } label: {
+                    Label("Open Settings", systemImage: "arrow.up.forward.app")
+                }
+            } header: {
+                Text("Stop “Allow Paste” questions")
+            } footer: {
+                Text("Without this, iOS asks each time the keyboard reads something copied in another app. The option appears in Settings once iOS has asked.")
+            }
+
+            Section {
+                ForEach(snippets, id: \.text) { item in
+                    Text(verbatim: item.text).lineLimit(3)
+                }
+                .onDelete { offsets in
+                    let removed = Set(offsets.map { snippets[$0].text })
+                    save(items.filter { !removed.contains($0.text) })
+                }
+                HStack {
+                    TextField("New snippet", text: $newSnippet, axis: .vertical)
+                    Button("Add") {
+                        let text = newSnippet.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !text.isEmpty else { return }
+                        save([ClipboardItem(text: text, date: Date(), pinned: true)]
+                             + items.filter { $0.text != text })
+                        newSnippet = ""
+                    }
+                    .disabled(newSnippet.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            } header: {
+                Text("Snippets")
+            } footer: {
+                Text("Snippets stay at the top of the list until you delete them. Pin a copied item in the keyboard to keep it here too.")
+            }
+
+            Section {
+                Button("Clear history", role: .destructive) {
+                    save(snippets)
+                }
+            } footer: {
+                Text("Removes everything but your snippets.")
+            }
+        }
+        .onAppear { items = ClipboardHistory.pruned(SharedStore.clipboardItems) }
+        .navigationTitle("Clipboard")
+    }
+
+    private func save(_ newItems: [ClipboardItem]) {
+        items = newItems
+        SharedStore.clipboardItems = newItems
+    }
+}
+
 struct LearningSettingsView: View {
     @State private var wordLearning = SharedStore.wordLearningEnabled
     @State private var confirmForget = false

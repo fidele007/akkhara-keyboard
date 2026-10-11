@@ -143,6 +143,83 @@
           }
         }
       }
+    },
+    "Clipboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ក្ដារតម្បៀតខ្ទាស់"
+          }
+        }
+      }
+    },
+    "Pin": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ខ្ទាស់"
+          }
+        }
+      }
+    },
+    "Unpin": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ឈប់ខ្ទាស់"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "លុប"
+          }
+        }
+      }
+    },
+    "Text you copy while this keyboard is open shows here. Add snippets in the Akkhara app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "អត្ថបទដែលអ្នកចម្លងខណៈពេលក្ដារចុចនេះបើក នឹងបង្ហាញនៅទីនេះ។ បន្ថែមអត្ថបទខ្លីៗនៅក្នុងកម្មវិធីអក្ខរ។"
+          }
+        }
+      }
+    },
+    "To stop “Allow Paste” asking: Settings › អក្ខរ-Akkhara › Paste from Other Apps › Allow": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ដើម្បីកុំឲ្យ “Allow Paste” សួរ៖ Settings › អក្ខរ-Akkhara › Paste from Other Apps › Allow"
+          }
+        }
+      }
+    },
+    "Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara to keep what you copy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "បើក “Allow Full Access” នៅក្នុង Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara ដើម្បីរក្សាទុកអ្វីដែលអ្នកចម្លង។"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

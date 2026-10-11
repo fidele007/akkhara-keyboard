@@ -149,6 +149,31 @@ enum SharedStore {
         gestureLog = Array((gestureLog + [line]).suffix(200))
     }
 
+    /// Clipboard history: the keyboard keeps what you copy and paste and
+    /// lists it, with your pinned snippets, behind a button in the
+    /// quick-settings strip (default off: it needs Full Access and keeps what
+    /// you copy).
+    static var clipboardHistoryEnabled: Bool {
+        get { defaults?.synchronize(); return defaults?.object(forKey: clipboardHistoryKey) as? Bool ?? false }
+        set { defaults?.set(newValue, forKey: clipboardHistoryKey); defaults?.synchronize() }
+    }
+    private static let clipboardHistoryKey = "key_clipboard_history"
+
+    /// Pinned snippets, then recent copies, newest first (ClipboardHistory).
+    static var clipboardItems: [ClipboardItem] {
+        get {
+            defaults?.synchronize()
+            guard let data = defaults?.data(forKey: clipboardItemsKey) else { return [] }
+            return (try? JSONDecoder().decode([ClipboardItem].self, from: data)) ?? []
+        }
+        set {
+            guard let data = try? JSONEncoder().encode(newValue) else { return }
+            defaults?.set(data, forKey: clipboardItemsKey)
+            defaults?.synchronize()
+        }
+    }
+    private static let clipboardItemsKey = "key_clipboard_items"
+
     /// Learn from typing: Khmer words the user types or picks rank higher in
     /// suggestions next time, and picking a Khmer suggestion for a roman
     /// spelling the dictionary doesn't know saves it as a custom mapping

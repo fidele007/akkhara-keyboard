@@ -17,7 +17,7 @@ struct PrivacyPolicyView: View {
             }
 
             Section("Permissions") {
-                bullet("Full Access is optional. Akkhara uses it only to offer pasting what you copied and to open the Akkhara app from the keyboard's settings button. It reads the clipboard only when you tap Paste.")
+                bullet("Full Access is optional. Akkhara uses it only to offer pasting what you copied, for the clipboard history if you turn it on, and to open the Akkhara app from the keyboard's settings button. Without the clipboard history, it reads the clipboard only when you tap Paste. With it, it also keeps text you copy while the keyboard is open, and reads the clipboard when you open the history. The history stays on your device and drops copies after a day.")
                 bullet("Even with Full Access on, Akkhara makes no network requests and nothing you type leaves your device.")
             }
 
