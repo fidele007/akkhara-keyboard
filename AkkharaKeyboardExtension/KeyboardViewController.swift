@@ -1012,7 +1012,14 @@ extension KeyboardViewController: KeyButtonDelegate {
         UIDevice.current.playInputClick()
         // A held-key alternate is Khmer for the word being taught, not text.
         if handleTeaching(.character(text)) { return }
-        textDocumentProxy.insertText(text)
+        // A flicked ំ after ញ is ខ្ញុំ, as when tapped.
+        if language == .khmer,
+           let shortcut = TypingRules.khmerShortcut(text, before: textDocumentProxy.documentContextBeforeInput ?? "") {
+            pendingAutocorrection = nil
+            replaceBeforeCursor(scalarCount: shortcut.replacing, with: shortcut.with)
+        } else {
+            textDocumentProxy.insertText(text)
+        }
         noteSymbolTyped()
         updateShift()
         updateSuggestions()
