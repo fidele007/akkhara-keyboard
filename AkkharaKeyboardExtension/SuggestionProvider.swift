@@ -291,10 +291,21 @@ final class SuggestionProvider {
             // A word of another enabled language only (French dont, "of
             // which") gives way to the sentence language's apostrophe or
             // accent twin (don't), as it would with that language alone.
-            // bonjour has no English twin, so it stays.
-            guess = corrector.latinCorrections(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo,
-                                               isStartSentence: false).first
-                .flatMap { LatinRanker.plain($0) == LatinRanker.plain(word) ? $0 : nil }
+            // bonjour has no English twin, so it stays. In a sentence the
+            // words before mark as the lead's, it also gives way to a typo
+            // fix the previous word predicts: I disent → didn't (French
+            // "they say"), while thank you merci stays.
+            let pick = corrector.latinCorrections(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo,
+                                                  isStartSentence: false).first
+            let previous = prevTwo.lowercased()
+            if let pick, LatinRanker.plain(pick) == LatinRanker.plain(word) {
+                guess = pick
+            } else if let pick, pick.caseInsensitiveCompare(word) != .orderedSame,
+                      corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: languages) == lead,
+                      case let bigram = "\(previous) \(pick.lowercased())",
+                      dictionary?.counts(for: [bigram], gram: 2, lang: lead.dbLang)[bigram] != nil {
+                guess = pick
+            }
         }
         guard var guess else { return nil }
         // Keep a capitalised first letter (sentence start, names).

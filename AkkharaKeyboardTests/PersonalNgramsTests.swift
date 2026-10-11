@@ -111,7 +111,7 @@ final class PersonalNgramsTests: XCTestCase {
         XCTAssertNil(dictionary.counts(for: ["sokha"], gram: 1, lang: french)["sokha"], "French is untouched")
 
         let tree = BKTree()
-        dictionary.forEachUnigram(lang: english) { word, _, _ in tree.add(word, other: "") }
+        dictionary.forEachUnigram(lang: english) { word, _, _ in LatinRanker.add(word, to: tree) }
         let fixes = LatinRanker.corrections(dictionary: dictionary, tree: tree, misspelling: "sokhs", lang: english,
                                             tolerance: 2, maxTypos: 2, margin: LatinRanker.autocorrectMargin,
                                             prevOne: "i", prevTwo: "love", isStartSentence: false, specialCases: [:])

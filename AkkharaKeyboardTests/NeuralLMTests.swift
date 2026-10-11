@@ -98,7 +98,7 @@ final class NeuralLMTests: XCTestCase {
         let path = Self.root.appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path
         let dictionary = try XCTUnwrap(AkkharaDictionary(path: path))
         let tree = BKTree()
-        dictionary.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, _, _ in tree.add(word, other: "") }
+        dictionary.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, _, _ in LatinRanker.add(word, to: tree) }
         func correct(_ typed: String, after sentence: String) -> String? {
             let left = NeuralLM.tokens(in: sentence)
             let padded = ["<s>", "<s>"] + left

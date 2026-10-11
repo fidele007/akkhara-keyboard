@@ -56,7 +56,7 @@ final class LatinRankerTests: XCTestCase {
 
     private static let tree: BKTree = {
         let tree = BKTree()
-        dictionary?.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, _, _ in tree.add(word, other: "") }
+        dictionary?.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, _, _ in LatinRanker.add(word, to: tree) }
         return tree
     }()
 

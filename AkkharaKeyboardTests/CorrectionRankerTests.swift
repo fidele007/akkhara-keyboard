@@ -23,6 +23,7 @@ final class CorrectionRankerTests: XCTestCase {
             ("<s>", "i", "thnik", "think"),
             ("<s>", "we", "shoudl", "should"),
             ("can", "you", "hlep", "help"),
+            ("<s>", "i", "disent", "didn't"),  // French "they say", in English
         ]
         for c in cases {
             let top = autocorrection(c.typed, prevOne: c.prevOne, prevTwo: c.prevTwo, lang: AkkharaDictionary.langEnglish,
@@ -188,7 +189,7 @@ final class CorrectionRankerTests: XCTestCase {
         let tree = BKTree()
         var special: [String: String] = [:]
         dictionary.forEachUnigram(lang: lang) { word, other, _ in
-            tree.add(word, other: "")
+            LatinRanker.add(word, to: tree)
             if !other.isEmpty { special[word] = other }
         }
         return (dictionary, tree, special)

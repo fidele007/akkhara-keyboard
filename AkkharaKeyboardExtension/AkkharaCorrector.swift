@@ -150,7 +150,7 @@ final class AkkharaCorrector {
                 let tree = BKTree()
                 var special: [String: String] = [:]
                 dictionary.forEachUnigram(lang: language.dbLang) { word, other, _ in
-                    tree.add(word, other: "")
+                    LatinRanker.add(word, to: tree)
                     if !other.isEmpty { special[word] = other }
                 }
                 guard let self else { return }

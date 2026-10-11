@@ -57,6 +57,15 @@ enum LatinRanker {
     static func plain(_ word: String) -> String {
         LatinText.fold(word).replacingOccurrences(of: "'", with: "")
     }
+    /// Adds the Latin `word` to `tree`, and its plain spelling pointing back
+    /// at it, so a search from text typed bare reaches it within the
+    /// tolerance: disent is three edits from didn't, two from didnt.
+    static func add(_ word: String, to tree: BKTree) {
+        tree.add(word, other: "")
+        let bare = plain(word)
+        if bare != word { tree.add(bare, other: word) }
+    }
+
     /// How much better known than the typed word its twin must be for the
     /// word to read as a misspelling of it: dont is don't (589×), cant is
     /// can't (529×), while a real word with a rarer twin stays itself
@@ -202,9 +211,11 @@ enum LatinRanker {
                 let score = leads ? 1 + probability : accentBand + (1 - accentBand) * 0.99 * probability
                 return Candidate(word: word, score: score, typos: 0)
             }
-            let typos = Levenshtein.typoDistance(typedScalars, Array(word.unicodeScalars))
-            let lengthChange = abs(word.unicodeScalars.count - typedScalars.count)
-            let wordScalars = Array(word.unicodeScalars)
+            // Typed bare, the word's apostrophe and accents are no typos
+            // either: disent is two from didn't (didnt), not three.
+            let wordScalars = Array((plainTyped == typed ? plain(word) : word).unicodeScalars)
+            let typos = Levenshtein.typoDistance(typedScalars, wordScalars)
+            let lengthChange = abs(wordScalars.count - typedScalars.count)
             let channel = taps.map { tapChannel(typed: typedScalars, word: wordScalars, taps: $0) }
                 ?? pow(weightPerTypo, Double(typos))
             let score = channel * pow(weightPerLengthChange, Double(lengthChange)) * probability
@@ -351,8 +362,12 @@ enum LatinRanker {
         // Swapped letters are one typo, but the tree counts them as two
         // edits, so short words (ot → to) need them added to its results.
         let swaps = CorrectionRanker.adjacentSwaps(of: misspelling)
-        var found = Set(tree.search(Array(misspelling.unicodeScalars), tolerance: tolerance)
-            .map { $0.word.lowercased() }).union(swaps)
+        // A plain spelling's node stands for its words too (`add`).
+        var found = swaps
+        for result in tree.search(Array(misspelling.unicodeScalars), tolerance: tolerance) {
+            found.insert(result.word.lowercased())
+            for word in result.other.split(separator: "_") { found.insert(word.lowercased()) }
+        }
         // Words the user taught by using them, which the tree doesn't hold.
         // ponytail: a scan of every learned word per lookup (at most
         // PersonalNgrams.maxEntries); index them if it shows in a profile.
@@ -370,7 +385,8 @@ enum LatinRanker {
         }
         var words = Array(found)
         let counts = dictionary.counts(for: keys(for: words, prevOne: one, prevTwo: two), lang: lang)
-        words.removeAll { swaps.contains($0) && counts[$0] == nil }
+        // Swaps and plain spellings that aren't words themselves.
+        words.removeAll { counts[$0] == nil }
         guard !words.isEmpty else { return [] }
         var ranked = rank(misspelling, words: words, prevOne: one, prevTwo: two, counts: counts, taps: taps,
                           fit: fit?(words) ?? [:])
