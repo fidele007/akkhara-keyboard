@@ -135,4 +135,13 @@ final class TypingRulesTests: XCTestCase {
         XCTAssertNil(TypingRules.repeatedKhmerWord(before: "ក្រុមទៅ", word: "ទៅ", previous: "ក្រុម"))
         XCTAssertNil(TypingRules.repeatedKhmerWord(before: "go go", word: "go", previous: "go"))
     }
+
+    func testDeadKeyMergesIntoLettersThatTakeTheAccent() {
+        XCTAssertEqual(TypingRules.deadKeyComposition(accent: "´", letter: "e"), "é")
+        XCTAssertEqual(TypingRules.deadKeyComposition(accent: "`", letter: "A"), "À")
+        XCTAssertEqual(TypingRules.deadKeyComposition(accent: "^", letter: "o"), "ô")
+        XCTAssertEqual(TypingRules.deadKeyComposition(accent: "¨", letter: "i"), "ï")
+        XCTAssertNil(TypingRules.deadKeyComposition(accent: "´", letter: "t"))
+        XCTAssertNil(TypingRules.deadKeyComposition(accent: "´", letter: " "))
+    }
 }

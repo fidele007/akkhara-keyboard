@@ -8,24 +8,12 @@
 
 import SwiftUI
 
-struct LayoutAndFontView: View {
+struct FontSettingsView: View {
     @State private var keyboardFont =
         KeyboardFont(rawValue: SharedStore.keyboardFontRaw) ?? .system
 
     var body: some View {
         List {
-            Section {
-                NavigationLink {
-                    KeyboardLayoutsView()
-                } label: {
-                    Label("Khmer layout", systemImage: "keyboard")
-                }
-            } header: {
-                Text("Layout")
-            } footer: {
-                Text("Choose NiDA or NiDA with 11 columns, each with or without a digit row, or the Khmerlang, Khmerism, Apple or Khmer Smart Keyboard layout, or make, import and export your own.")
-            }
-
             Section {
                 Picker("Khmer font", selection: $keyboardFont) {
                     ForEach(KeyboardFont.allCases, id: \.self) { font in
@@ -43,59 +31,18 @@ struct LayoutAndFontView: View {
                         .font(Font(keyboardFont.font(for: "ភាសាខ្មែរ", size: 24)))
                 }
                 .padding(.vertical, 2)
-            } header: {
-                Text("Font")
             } footer: {
                 Text("Applies to Khmer letters on the keys and in suggestions. Latin always uses the system font. Text you type uses each app's own font. Changes apply the next time the keyboard opens.")
             }
         }
-        .navigationTitle("Layout & Font")
+        .navigationTitle("Font")
     }
 }
 
-struct SuggestionsSettingsView: View {
-    @State private var romanEnabled = SharedStore.romanCorrectionEnabled
-    @State private var swipeEnabled = SharedStore.swipeEnabled
-    @State private var repeatEnabled = SharedStore.khmerRepeatEnabled
-
-    var body: some View {
-        List {
-            Section {
-                Toggle("Roman → Khmer suggestions", isOn: $romanEnabled)
-                    .onChange(of: romanEnabled) { value in
-                        SharedStore.romanCorrectionEnabled = value
-                    }
-                NavigationLink("Latin keyboard languages") {
-                    LatinLanguagesView()
-                }
-                Toggle("Repeat sign ៗ", isOn: $repeatEnabled)
-                    .onChange(of: repeatEnabled) { value in
-                        SharedStore.khmerRepeatEnabled = value
-                    }
-                Toggle("Swipe typing", isOn: $swipeEnabled)
-                    .onChange(of: swipeEnabled) { value in
-                        SharedStore.swipeEnabled = value
-                    }
-            } footer: {
-                Text("“Roman → Khmer suggestions” and the Latin keyboard languages control what appears when typing with Latin letters. With Auto-Correction on, space converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. “Repeat sign ៗ” turns ក្រុម typed twice into ក្រុមៗ when you press space or punctuation; with Auto-Correction off it only offers ក្រុមៗ. “Swipe typing” works on both the Khmer and Latin layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens.")
-            }
-            Section {
-                NavigationLink("View swipe log") { SwipeLogView() }
-                Button("Copy swipe log") {
-                    UIPasteboard.general.string = SharedStore.gestureLog.joined(separator: "\n")
-                }
-                Button("Clear swipe log", role: .destructive) { SharedStore.gestureLog = [] }
-            } footer: {
-                Text("While Swipe typing is on, the keyboard keeps the last 200 touches that moved half a key or more, with the key and distance, to help diagnose mis-swipes.")
-            }
-        }
-        .navigationTitle("Suggestions")
-    }
-}
-
-/// Which languages the Latin layout suggests and corrects in, checked ones
-/// first in the user's order (drag to reorder).
-struct LatinLanguagesView: View {
+/// The Latin keyboard's letter layout, and which languages it suggests and
+/// corrects in, checked ones first in the user's order (drag to reorder).
+struct LatinKeyboardView: View {
+    @State private var layout = SharedStore.latinLayout
     @State private var enabled = SharedStore.latinLanguages
 
     private var rows: [LatinLanguage] {
@@ -104,6 +51,19 @@ struct LatinLanguagesView: View {
 
     var body: some View {
         List {
+            Section("Layout") {
+                Picker("Layout", selection: $layout) {
+                    ForEach(LatinLayout.allCases, id: \.self) { layout in
+                        Text(verbatim: layout.name).tag(layout)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+                .onChange(of: layout) { value in
+                    SharedStore.latinLayout = value
+                }
+            }
+
             Section {
                 ForEach(rows, id: \.self) { language in
                     Button {
@@ -131,12 +91,14 @@ struct LatinLanguagesView: View {
                     enabled = reordered.filter(enabled.contains)
                     SharedStore.latinLanguages = enabled
                 }
+            } header: {
+                Text("Languages")
             } footer: {
                 Text("Suggestions, auto-correction and swipe typing use every checked language, led by the language of the sentence you’re typing. Until the keyboard can tell, the first checked language leads; drag to reorder. With none checked, the Latin layout offers only Khmer for roman words.")
             }
         }
         .toolbar { EditButton() }
-        .navigationTitle("Latin keyboard languages")
+        .navigationTitle("Latin keyboard")
     }
 }
 
@@ -146,6 +108,9 @@ struct TypingSettingsView: View {
     @State private var periodShortcut = SharedStore.periodShortcutEnabled
     @State private var smartPunctuation = SharedStore.smartPunctuationEnabled
     @State private var realWordModel = SharedStore.realWordModel
+    @State private var romanEnabled = SharedStore.romanCorrectionEnabled
+    @State private var repeatEnabled = SharedStore.khmerRepeatEnabled
+    @State private var swipeEnabled = SharedStore.swipeEnabled
 
     var body: some View {
         List {
@@ -167,7 +132,7 @@ struct TypingSettingsView: View {
                         SharedStore.smartPunctuationEnabled = value
                     }
             } footer: {
-                Text("Auto-Correction fixes an obvious typo when you press space or punctuation, in English and in Khmer. With Roman → Khmer on, it also converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. A Khmer word the keyboard doesn't know, such as a name, is left as you typed it. Backspace right after a correction puts your word back, and the keyboard won't correct that word again. Auto-Capitalization and the “.” shortcut work on the English keyboard: double tapping the space bar inserts a period followed by a space. Smart Punctuation types curly quotes and turns -- into —.")
+                Text("Auto-Correction fixes an obvious typo when you press space or punctuation, in English and in Khmer. With Roman → Khmer on, it also converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. A Khmer word the keyboard doesn't know, such as a name, is left as you typed it. Backspace right after a correction puts your word back, and the keyboard won't correct that word again. Auto-Capitalization and the “.” shortcut work on the Latin keyboard: double tapping the space bar inserts a period followed by a space. Smart Punctuation types curly quotes and turns -- into —.")
             }
 
             Section {
@@ -182,6 +147,39 @@ struct TypingSettingsView: View {
                 Text("Real-word correction")
             } footer: {
                 Text("Fixes a slip that makes another real English word, such as “I came form the office” → “from”. Word statistics checks the two words before it as soon as you press space. The neural model reads the whole sentence and fixes the word once you’ve typed the next one; it changes fewer correct words, but it is experimental: it was trained on text licensed for testing only, so it’s off by default.")
+            }
+
+            Section {
+                Toggle("Roman → Khmer suggestions", isOn: $romanEnabled)
+                    .onChange(of: romanEnabled) { value in
+                        SharedStore.romanCorrectionEnabled = value
+                    }
+                Toggle("Repeat sign ៗ", isOn: $repeatEnabled)
+                    .onChange(of: repeatEnabled) { value in
+                        SharedStore.khmerRepeatEnabled = value
+                    }
+            } header: {
+                Text("Khmer")
+            } footer: {
+                Text("“Roman → Khmer suggestions” offers the Khmer spelling of a word typed in Latin letters. With Auto-Correction on, space converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. “Repeat sign ៗ” turns ក្រុម typed twice into ក្រុមៗ when you press space or punctuation; with Auto-Correction off it only offers ក្រុមៗ. Changes apply the next time the keyboard opens.")
+            }
+
+            Section {
+                Toggle("Swipe typing", isOn: $swipeEnabled)
+                    .onChange(of: swipeEnabled) { value in
+                        SharedStore.swipeEnabled = value
+                    }
+            } footer: {
+                Text("Works on both the Khmer and Latin layouts: drag across the keys to type a whole word, and tap a suggestion to correct it.")
+            }
+            Section {
+                NavigationLink("View swipe log") { SwipeLogView() }
+                Button("Copy swipe log") {
+                    UIPasteboard.general.string = SharedStore.gestureLog.joined(separator: "\n")
+                }
+                Button("Clear swipe log", role: .destructive) { SharedStore.gestureLog = [] }
+            } footer: {
+                Text("While Swipe typing is on, the keyboard keeps the last 200 touches that moved half a key or more, with the key and distance, to help diagnose mis-swipes.")
             }
         }
         .navigationTitle("Typing")
@@ -332,7 +330,7 @@ struct TipsView: View {
                 tip("Type ។ twice to get ៕, the end-of-text mark.", "arrow.2.squarepath", .doubleStop)
             }
 
-            Section("English keyboard") {
+            Section("Latin keyboard") {
                 tip("Type a Khmer word in Latin letters to get it in Khmer script.", "character.bubble", .roman)
                 tip("Tap the pencil to type the Khmer for a roman word the bar doesn't know. It remembers it.", "pencil", .teach)
             }

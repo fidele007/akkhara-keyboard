@@ -13,6 +13,12 @@ struct ContentView: View {
     @AppStorage("appLanguage", store: SharedStore.defaults)
     private var appLanguage = UserDefaults.standard.string(forKey: "appLanguage") ?? "km"
     @State private var tryOutText: String = ""
+    @State private var keyboardEnabled = Self.isKeyboardEnabled
+    @AppStorage("onboardingSeen") private var onboardingSeen = false
+    /// First launch walks through adding the keyboard, unless it already is
+    /// (someone updating from a version without the walkthrough).
+    @State private var showOnboarding = !UserDefaults.standard.bool(forKey: "onboardingSeen") && !Self.isKeyboardEnabled
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack {
@@ -25,21 +31,7 @@ struct ContentView: View {
                     .pickerStyle(.segmented)
                 }
 
-                Section("Enable the keyboard") {
-                    Button {
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            UIApplication.shared.open(url)
-                        }
-                    } label: {
-                        HStack {
-                            stepRow(1, "Open Settings › General › Keyboard › Keyboards.")
-                            Spacer()
-                            Image(systemName: "arrow.up.forward.app")
-                        }
-                    }
-                    stepRow(2, "Tap “Add New Keyboard…” and choose Akkhara.")
-                    stepRow(3, "In any app, tap the 🌐 globe key to switch to Akkhara.")
-                }
+                if !keyboardEnabled { setupSection }
 
                 Section("Try it out") {
                     // A TextEditor fills the whole box, so a tap anywhere in
@@ -62,24 +54,24 @@ struct ContentView: View {
 
                 Section("Settings") {
                     NavigationLink {
-                        LayoutAndFontView()
+                        KeyboardLayoutsView()
                     } label: {
-                        Label("Layout & font", systemImage: "keyboard")
+                        Label("Khmer keyboard", systemImage: "keyboard")
                     }
                     NavigationLink {
-                        SuggestionsSettingsView()
+                        LatinKeyboardView()
                     } label: {
-                        Label("Suggestions", systemImage: "text.bubble")
+                        Label("Latin keyboard", systemImage: "globe")
+                    }
+                    NavigationLink {
+                        FontSettingsView()
+                    } label: {
+                        Label("Font", systemImage: "textformat")
                     }
                     NavigationLink {
                         TypingSettingsView()
                     } label: {
-                        Label("Typing", systemImage: "textformat")
-                    }
-                    NavigationLink {
-                        ClipboardSettingsView()
-                    } label: {
-                        Label("Clipboard", systemImage: "list.clipboard")
+                        Label("Typing", systemImage: "character.cursor.ibeam")
                     }
                     NavigationLink {
                         LearningSettingsView()
@@ -87,11 +79,20 @@ struct ContentView: View {
                         Label("Learning & dictionary", systemImage: "character.book.closed")
                     }
                     NavigationLink {
+                        ClipboardSettingsView()
+                    } label: {
+                        Label("Clipboard", systemImage: "list.clipboard")
+                    }
+                    NavigationLink {
                         TipsView()
                     } label: {
                         Label("Tips", systemImage: "lightbulb")
                     }
                 }
+
+                // Once Akkhara is added, Getting started makes way for the
+                // settings.
+                if keyboardEnabled { setupSection }
 
                 Section {
                     NavigationLink {
@@ -116,7 +117,35 @@ struct ContentView: View {
             .scrollDismissesKeyboard(.immediately)
             .background(TapToDismiss())
             .navigationTitle("Akkhara")
+            // Back from Settings, where the keyboard may have been added or removed.
+            .fullScreenCover(isPresented: $showOnboarding) {
+                OnboardingView {
+                    onboardingSeen = true
+                    showOnboarding = false
+                }
+            }
+            .onChange(of: scenePhase) { phase in
+                if phase == .active { keyboardEnabled = Self.isKeyboardEnabled }
+            }
         }
+    }
+
+    private var setupSection: some View {
+        Section {
+            Button {
+                showOnboarding = true
+            } label: {
+                Label("Getting started", systemImage: "hand.wave")
+            }
+        }
+    }
+
+    /// Whether Akkhara is among the keyboards added in Settings › General ›
+    /// Keyboard. The system lists them in the global defaults; if it ever
+    /// stops, this reads false and the setup steps simply stay on top.
+    private static var isKeyboardEnabled: Bool {
+        let keyboards = UserDefaults.standard.array(forKey: "AppleKeyboards") as? [String] ?? []
+        return keyboards.contains((Bundle.main.bundleIdentifier ?? "") + ".extension")
     }
 
     private static var versionString: String {

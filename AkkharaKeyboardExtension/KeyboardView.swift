@@ -174,12 +174,13 @@ final class KeyboardView: UIView {
         let content = bounds.insetBy(dx: keyGapX, dy: 0)
         let rowHeight = bounds.height / CGFloat(buttonRows.count)
         for (rowIndex, row) in buttonRows.enumerated() {
-            let totalFraction = row.reduce(0) { $0 + $1.key.width + $1.key.gapAfter }
+            let totalFraction = row.reduce(0) { $0 + $1.key.gapBefore + $1.key.width + $1.key.gapAfter }
             // Center rows that don't fill the full width (e.g. the a–l row).
             let sideMargin = content.width * (max(0, 100 - totalFraction) / 100) / 2
             var x = content.minX + sideMargin
             let y = CGFloat(rowIndex) * rowHeight
             for button in row {
+                x += content.width * (button.key.gapBefore / 100)
                 let width = content.width * (button.key.width / 100)
                 let cell = CGRect(x: x, y: y, width: width, height: rowHeight)
                 button.frame = cell.insetBy(dx: keyGapX, dy: keyGapY)

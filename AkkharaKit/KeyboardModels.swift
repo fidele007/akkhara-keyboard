@@ -69,6 +69,9 @@ struct Key {
     /// Empty space after the key, as a percentage of the row — the wider gap
     /// the iOS keyboard leaves between shift/delete and the letters.
     var gapAfter: CGFloat = 0
+    /// Empty space before the key, as a percentage of the row (Dvorak's
+    /// top row, which starts indented and ends in delete).
+    var gapBefore: CGFloat = 0
 }
 
 extension Key {

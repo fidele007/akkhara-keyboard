@@ -59,7 +59,7 @@ struct KeyboardLayoutsView: View {
                 Text("A new layout starts as a copy of the selected one. Touch and hold a layout to edit, duplicate or export it. Changes apply the next time the keyboard opens.")
             }
         }
-        .navigationTitle("Khmer Layout")
+        .navigationTitle("Khmer keyboard")
         .sheet(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
             if let editing {
                 LayoutEditorView(layout: editing.layout,
@@ -234,9 +234,10 @@ struct GridPreview: View {
     /// Where the key labelled `label` is centred, in 100-wide row units by points.
     private func center(of label: String) -> CGPoint? {
         for r in grid.indices {
-            let total = grid[r].reduce(0) { $0 + $1.width + $1.gapAfter }
+            let total = grid[r].reduce(0) { $0 + $1.gapBefore + $1.width + $1.gapAfter }
             var x = (100 - total) / 2
             for key in grid[r] {
+                x += key.gapBefore
                 if key.label == label {
                     return CGPoint(x: x + key.width / 2, y: CGFloat(r) * (rowHeight + 4) + rowHeight / 2)
                 }
@@ -254,6 +255,7 @@ struct GridPreview: View {
                     HStack(spacing: 0) {
                         ForEach(grid[r].indices, id: \.self) { k in
                             let key = grid[r][k]
+                            if key.gapBefore > 0 { Color.clear.frame(width: key.gapBefore * unit) }
                             cap(key, down: pressed(key)).frame(width: key.width * unit, height: rowHeight)
                             if key.gapAfter > 0 { Color.clear.frame(width: key.gapAfter * unit) }
                         }

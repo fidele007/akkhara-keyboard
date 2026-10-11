@@ -179,21 +179,36 @@ enum KeyboardLayouts {
         return accents.map { $0.uppercased() }.filter { $0.count == 1 }
     }
 
+    /// The Latin layout the alphabet pages are built from. The keyboard sets
+    /// this from the user's choice in the container app.
+    static var latinLayout: LatinLayout = .qwerty
+
     private static func englishLetters(shifted: Bool) -> KeyboardGrid {
-        let rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"].map { row in
+        let rows = latinLayout.rows.map { row in
             row.map { shifted ? $0.uppercased() : String($0) }
         }
-        var shift = fn(shifted ? .unshift : .shift, icon: shifted ? "shift.fill" : "shift", w: 12.5)
-        shift.gapAfter = 2.5
-        let bottom = rows[2].enumerated().map { i, letter in
-            l(letter, alt: accents(for: letter), gap: i == rows[2].count - 1 ? 2.5 : 0)
+        func letter(_ label: String) -> Key {
+            label == LatinLayout.deadKey ? l(label, alt: LatinLayout.deadKeyAlternates) : l(label, alt: accents(for: label))
         }
-        return [
-            rows[0].map { l($0, alt: accents(for: $0)) },
-            rows[1].map { l($0, alt: accents(for: $0)) },
-            [shift] + bottom + [englishDeleteKey],
-            englishBottomRow(page: fn(.symbols, label: "123", w: 11, fontScale: 0.9))
-        ]
+        let shift = fn(shifted ? .unshift : .shift, icon: shifted ? "shift.fill" : "shift", w: 12.5)
+        let letterRows = rows.map { $0.map(letter) }
+        let bottom = [englishBottomRow(page: fn(.symbols, label: "123", w: 11, fontScale: 0.9))]
+        if latinLayout == .dvorak {
+            // As iOS lays Dvorak out: delete ends the indented top row, and
+            // the bottom row is shift and nine letters.
+            var top = letterRows[0]
+            top[0].gapBefore = 100 - 10 * CGFloat(top.count) - 15
+            var narrowShift = shift
+            narrowShift.width = 10
+            return [top + [deleteKey], letterRows[1], [narrowShift] + letterRows[2]] + bottom
+        }
+        // Shift and delete keep their width; the letters sit centred between them.
+        let gap = (100 - 25 - 10 * CGFloat(letterRows[2].count)) / 2
+        var paddedShift = shift
+        paddedShift.gapAfter = gap
+        var last = letterRows[2]
+        last[last.count - 1].gapAfter = gap
+        return [letterRows[0], letterRows[1], [paddedShift] + last + [englishDeleteKey]] + bottom
     }
 
     private static var englishDeleteKey: Key {
@@ -263,5 +278,38 @@ enum KeyboardLayouts {
              fn(.symbols, label: "?123", w: 20, fontScale: 0.7),
              c(",", w: 10), c("0", w: 20), c(".", w: 10), returnKey]
         ]
+    }
+}
+
+/// The letter rows of the Latin keyboard, as iOS offers them.
+enum LatinLayout: String, CaseIterable {
+    case azertyFrench, azerty, qwertyFrench, qwerty, qwertz, dvorak
+
+    var name: String {
+        switch self {
+        case .azertyFrench: return "AZERTY – Français"
+        case .azerty: return "AZERTY"
+        case .qwertyFrench: return "QWERTY – Français"
+        case .qwerty: return "QWERTY"
+        case .qwertz: return "QWERTZ"
+        case .dvorak: return "Dvorak"
+        }
+    }
+
+    /// The French layouts' accent key: it types ´, then merges into the
+    /// next letter when that letter takes it (´ e → é), like iOS.
+    static let deadKey = "´"
+    static let deadKeyAlternates = ["¨", "^", "`"]
+
+    /// Three rows of letters, without shift or delete.
+    var rows: [String] {
+        switch self {
+        case .azertyFrench: return ["azertyuiop", "qsdfghjklm", "wxcvbn´"]
+        case .azerty: return ["azertyuiop", "qsdfghjklm", "wxcvbn"]
+        case .qwertyFrench: return ["qwertyuiop", "asdfghjkl´", "zxcvbnm"]
+        case .qwerty: return ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+        case .qwertz: return ["qwertzuiop", "asdfghjkl", "yxcvbnm"]
+        case .dvorak: return ["pyfgcrl", "aoeuidhtns", "qjkxbmwvz"]
+        }
     }
 }

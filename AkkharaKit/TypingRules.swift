@@ -190,4 +190,14 @@ enum TypingRules {
         guard head.dropLast(gap.count).hasSuffix(previous) else { return nil }
         return (previous + String(gap.reversed()) + word, word + "ៗ")
     }
+
+    /// The letter a French layout's accent key (´, or ¨ ^ ` from its hold
+    /// popup) and `letter` make together, such as é from ´ and e, or nil
+    /// when the letter takes no such accent.
+    static func deadKeyComposition(accent: Character, letter: String) -> String? {
+        let marks: [Character: String] = ["´": "\u{301}", "`": "\u{300}", "^": "\u{302}", "¨": "\u{308}"]
+        guard let mark = marks[accent], letter.count == 1, letter.first?.isLetter == true else { return nil }
+        let composed = (letter + mark).precomposedStringWithCanonicalMapping
+        return composed.unicodeScalars.count == 1 ? composed : nil
+    }
 }

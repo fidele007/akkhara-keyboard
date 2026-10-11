@@ -53,8 +53,9 @@ final class SwipeEngine {
         lock.unlock()
 
         guard let dictionary = AkkharaCorrector.shared.dictionary else { return }
-        // Read on the caller's (main) thread, where the layout is set.
+        // Read on the caller's (main) thread, where the layouts are set.
         let khmerGrid = KeyboardLayouts.grid(language: .khmer, page: .normal)
+        let latinGrid = KeyboardLayouts.grid(language: .english, page: .normal)
 
         // .utility, matching the suggestion queue: the extension's CPU budget
         // is small and index building must never starve touch handling.
@@ -68,7 +69,7 @@ final class SwipeEngine {
 
             // Accented letters are the popup alternates of their base keys,
             // so était swipes as e-t-a-i-t. A word two languages share is kept once.
-            var latinLexicon = SwipeLexicon(grid: KeyboardLayouts.grid(language: .english, page: .normal))
+            var latinLexicon = SwipeLexicon(grid: latinGrid)
             var seen = Set<String>()
             for language in languages {
                 dictionary.forEachUnigram(lang: language.dbLang) { word, _, count in
@@ -86,7 +87,7 @@ final class SwipeEngine {
         }
     }
 
-    /// Drop the lexicons after the Khmer layout changed; key indices are
+    /// Drop the lexicons after a layout changed; key indices are
     /// positions on the grid, so the old ones would decode nonsense.
     func invalidate() {
         lock.lock()

@@ -320,6 +320,19 @@ enum SharedStore {
     }
     private static let selectedLayoutKey = "key_khmer_layout"
 
+    /// The Latin keyboard's letter layout (default: QWERTY).
+    static var latinLayout: LatinLayout {
+        get {
+            defaults?.synchronize()
+            return LatinLayout(rawValue: defaults?.string(forKey: latinLayoutKey) ?? "") ?? .qwerty
+        }
+        set {
+            defaults?.set(newValue.rawValue, forKey: latinLayoutKey)
+            defaults?.synchronize()
+        }
+    }
+    private static let latinLayoutKey = "key_latin_layout"
+
     /// The selected layout, falling back to the default if it was deleted.
     static var selectedLayout: KhmerLayout {
         let name = selectedLayoutName

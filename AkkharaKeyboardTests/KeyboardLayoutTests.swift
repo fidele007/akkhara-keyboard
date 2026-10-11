@@ -113,9 +113,34 @@ final class KeyboardLayoutTests: XCTestCase {
         }
     }
 
+    func testLatinLayoutsMatchIOS() {
+        defer { KeyboardLayouts.latinLayout = .qwerty }
+        func rows(_ layout: LatinLayout) -> [String] {
+            KeyboardLayouts.latinLayout = layout
+            return KeyboardLayouts.grid(language: .english, page: .normal).prefix(3).map { row in
+                row.map { $0.isSpecial || $0.action == .backspace ? "|" : $0.label }.joined()
+            }
+        }
+        XCTAssertEqual(rows(.azertyFrench), ["azertyuiop", "qsdfghjklm", "|wxcvbn´|"])
+        XCTAssertEqual(rows(.azerty), ["azertyuiop", "qsdfghjklm", "|wxcvbn|"])
+        XCTAssertEqual(rows(.qwertyFrench), ["qwertyuiop", "asdfghjkl´", "|zxcvbnm|"])
+        XCTAssertEqual(rows(.qwertz), ["qwertzuiop", "asdfghjkl", "|yxcvbnm|"])
+        XCTAssertEqual(rows(.dvorak), ["pyfgcrl|", "aoeuidhtns", "|qjkxbmwvz"])
+        // Every row but the centred nine-letter ones spans the keyboard.
+        for layout in LatinLayout.allCases {
+            KeyboardLayouts.latinLayout = layout
+            for row in KeyboardLayouts.grid(language: .english, page: .normal).prefix(3) where row.count != 9 {
+                XCTAssertEqual(row.reduce(0) { $0 + $1.gapBefore + $1.width + $1.gapAfter }, 100, accuracy: 0.01, layout.name)
+            }
+        }
+        KeyboardLayouts.latinLayout = .azertyFrench
+        let accent = KeyboardLayouts.grid(language: .english, page: .normal)[2].first { $0.label == "´" }
+        XCTAssertEqual(accent?.alternates, ["¨", "^", "`"])
+    }
+
     func testNiDALayoutsComeWithAndWithoutADigitRow() {
         XCTAssertEqual(KhmerLayout.builtIns.map(\.name),
-                       ["NiDA", "NiDA + digits", "NiDA (11 columns)", "NiDA (11 columns) + digits", "Khmerlang", "Khmerism", "Apple", "Khmer Smart Keyboard"])
+                       ["Apple", "Khmer Smart Keyboard", "Khmerism", "Khmerlang", "NiDA", "NiDA + digits", "NiDA (11 columns)", "NiDA (11 columns) + digits"])
         for layout in [KhmerLayout.nida, .nida11] {
             let digits = KhmerLayout.builtIns.first { $0.name == layout.name + " + digits" }
             XCTAssertEqual(digits?.rows.dropFirst().map { $0 }, layout.rows, layout.name)

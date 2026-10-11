@@ -64,7 +64,7 @@ struct CustomMappingsView: View {
             } header: {
                 Text(editing == nil ? "New mapping" : "Edit mapping")
             } footer: {
-                Text("Type the romanization on the English keyboard to get the Khmer word as a suggestion. Changes apply the next time the keyboard opens.")
+                Text("Type the romanization on the Latin keyboard to get the Khmer word as a suggestion. Changes apply the next time the keyboard opens.")
             }
 
             if !mappings.isEmpty {

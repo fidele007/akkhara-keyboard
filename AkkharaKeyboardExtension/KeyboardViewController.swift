@@ -99,6 +99,9 @@ class KeyboardViewController: UIInputViewController {
     /// since: once the trailing space is gone, the bar leads with `word` so
     /// the correction can be undone.
     private var revertOffer: (word: String, correction: String)?
+    /// The accent a French layout's accent key just typed, waiting to merge
+    /// into the next letter (´ e → é).
+    private var pendingDeadKey: Character?
     /// The last auto-correction as the text it left before the cursor (up
     /// to the correction) and the word it replaced: th, made the, may yet
     /// join the next word (th is → this). Main thread only.
@@ -147,6 +150,7 @@ class KeyboardViewController: UIInputViewController {
         super.viewDidLoad()
         KeyboardFont.current = KeyboardFont(rawValue: SharedStore.keyboardFontRaw) ?? .system
         KeyboardLayouts.khmerLayout = SharedStore.selectedLayout
+        KeyboardLayouts.latinLayout = SharedStore.latinLayout
         buildKeyboard()
         if #available(iOS 17.0, *) {
             registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in
@@ -293,12 +297,15 @@ class KeyboardViewController: UIInputViewController {
         return true
     }
 
-    /// Picks up a Khmer layout chosen or edited in the container app.
+    /// Picks up a Khmer layout chosen or edited, or a Latin layout chosen,
+    /// in the container app.
     @discardableResult
     private func refreshSelectedLayout() -> Bool {
         let selected = SharedStore.selectedLayout
-        guard selected != KeyboardLayouts.khmerLayout else { return false }
+        let latin = SharedStore.latinLayout
+        guard selected != KeyboardLayouts.khmerLayout || latin != KeyboardLayouts.latinLayout else { return false }
         KeyboardLayouts.khmerLayout = selected
+        KeyboardLayouts.latinLayout = latin
         SwipeEngine.shared.invalidate()
         if SharedStore.swipeEnabled {
             SwipeEngine.shared.buildIfNeeded()
@@ -1105,6 +1112,8 @@ extension KeyboardViewController: KeyButtonDelegate {
         // System key click (respects the user's "Keyboard Clicks" setting).
         UIDevice.current.playInputClick()
 
+        let deadKey = pendingDeadKey
+        pendingDeadKey = nil
         // Page keys (123 to reach "!") keep the pick's space removable.
         let pickSpace = endsInPickSpace
         switch action {
@@ -1181,6 +1190,17 @@ extension KeyboardViewController: KeyButtonDelegate {
                 updateShift()
                 updateSuggestions()
                 return
+            }
+            if let deadKey, proxy.documentContextBeforeInput?.last == deadKey,
+               let composed = TypingRules.deadKeyComposition(accent: deadKey, letter: text) {
+                replaceBeforeCursor(scalarCount: 1, with: composed)
+                updateShift()
+                updateSuggestions()
+                return
+            }
+            if language == .english, page == .normal || page == .shift,
+               ([LatinLayout.deadKey] + LatinLayout.deadKeyAlternates).contains(text) {
+                pendingDeadKey = Character(text)
             }
             if pickSpace, SharedStore.autoCorrectionEnabled, Self.autocorrectTriggers.contains(text),
                proxy.documentContextBeforeInput?.last == " " {

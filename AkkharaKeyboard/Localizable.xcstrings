@@ -175,32 +175,12 @@
         }
       }
     },
-    "Auto-Correction fixes an obvious typo when you press space or punctuation, in English and in Khmer. With Roman → Khmer on, it also converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. A Khmer word the keyboard doesn't know, such as a name, is left as you typed it. Backspace right after a correction puts your word back, and the keyboard won't correct that word again. Auto-Capitalization and the “.” shortcut work on the English keyboard: double tapping the space bar inserts a period followed by a space. Smart Punctuation types curly quotes and turns -- into —." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ការកែអក្ខរាវិរុទ្ធស្វ័យប្រវត្តិ នឹងកែពាក្យដែលវាយខុសច្បាស់ៗ ពេលអ្នកចុចដកឃ្លា ឬវណ្ណយុត្តិ ទាំងភាសាអង់គ្លេស និងខ្មែរ។ ពេលបើក «ការណែនាំពីឡាតាំង → ខ្មែរ» វាក៏ប្ដូរពាក្យឡាតាំងទៅជាខ្មែរដែរ ពេលពាក្យនោះមានអក្ខរាវិរុទ្ធខ្មែរច្បាស់លាស់តែមួយ ដូចក្ដារចុចពិនយិន។ ពាក្យខ្មែរដែលក្ដារចុចមិនស្គាល់ ដូចជាឈ្មោះ នឹងទុកដដែលតាមដែលអ្នកបានវាយ។ ចុចលុបភ្លាមៗបន្ទាប់ពីការកែ ដើម្បីយកពាក្យរបស់អ្នកមកវិញ ហើយក្ដារចុចនឹងមិនកែពាក្យនោះទៀតទេ។ អក្សរធំស្វ័យប្រវត្តិ និងផ្លូវកាត់ “.” ដំណើរការលើក្ដារចុចអង់គ្លេស៖ ចុចរបារដកឃ្លាពីរដង ដើម្បីបញ្ចូលចំណុច និងដកឃ្លាមួយ។ វណ្ណយុត្តិឆ្លាតវៃ វាយសញ្ញាសម្រង់កោង ហើយប្ដូរ -- ទៅជា —។"
-          }
-        }
-      }
-    },
     "Both keyboards" : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ក្ដារចុចទាំងពីរ"
-          }
-        }
-      }
-    },
-    "English keyboard" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ក្ដារចុចអង់គ្លេស"
           }
         }
       }
@@ -231,26 +211,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ក្ដារចុចខ្មែរ"
-          }
-        }
-      }
-    },
-    "Layout & font" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ប្លង់ និងពុម្ពអក្សរ"
-          }
-        }
-      }
-    },
-    "Layout & Font" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ប្លង់ និងពុម្ពអក្សរ"
           }
         }
       }
@@ -415,16 +375,6 @@
         }
       }
     },
-    "Choose NiDA or NiDA with 11 columns, each with or without a digit row, or the Khmerlang, Khmerism, Apple or Khmer Smart Keyboard layout, or make, import and export your own." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ជ្រើសរើស NiDA ឬ NiDA ១១ ជួរឈរ ដែលមាន ឬគ្មានជួរលេខ ឬប្លង់ Khmerlang, Khmerism, Apple ឬ Khmer Smart Keyboard ឬបង្កើត នាំចូល និងនាំចេញប្លង់ផ្ទាល់ខ្លួន។"
-          }
-        }
-      }
-    },
     "Cloud spell check" : {
       "localizations" : {
         "km" : {
@@ -531,16 +481,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "កែប្លង់"
-          }
-        }
-      }
-    },
-    "Enable the keyboard" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "បើកដំណើរការក្ដារចុច"
           }
         }
       }
@@ -655,26 +595,6 @@
         }
       }
     },
-    "Khmer Layout" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ប្លង់ខ្មែរ"
-          }
-        }
-      }
-    },
-    "Khmer layout" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ប្លង់ខ្មែរ"
-          }
-        }
-      }
-    },
     "Khmerlang's optional cloud spell check was removed, along with the endpoint it called." : {
       "localizations" : {
         "km" : {
@@ -695,16 +615,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ភាសា"
-          }
-        }
-      }
-    },
-    "Layout" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ប្លង់"
           }
         }
       }
@@ -929,32 +839,12 @@
         }
       }
     },
-    "Suggestions" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ការណែនាំ"
-          }
-        }
-      }
-    },
     "Swipe typing" : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "ការវាយដោយអូស"
-          }
-        }
-      }
-    },
-    "Tap “Add New Keyboard…” and choose Akkhara." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ចុច “បន្ថែមក្ដារចុចថ្មី…” រួចជ្រើសរើស «អក្ខរ-Akkhara»។"
           }
         }
       }
@@ -1015,16 +905,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "វាយនៅទីនេះដើម្បីសាកល្បងក្ដារចុច…"
-          }
-        }
-      }
-    },
-    "Type the romanization on the English keyboard to get the Khmer word as a suggestion. Changes apply the next time the keyboard opens." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "វាយអក្សរឡាតាំងលើក្ដារចុចអង់គ្លេស ដើម្បីទទួលបានពាក្យខ្មែរជាការណែនាំ។ ការផ្លាស់ប្ដូរនឹងមានប្រសិទ្ធភាពនៅពេលបើកក្ដារចុចលើកក្រោយ។"
           }
         }
       }
@@ -1159,26 +1039,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ពាក្យដែលក្ដារចុចរៀនពីការវាយរបស់អ្នក (ពាក្យខ្មែរ ដើម្បីរៀបលំដាប់ការណែនាំ និងពាក្យដែលអ្នករក្សាទុកជំនួសការកែស្វ័យប្រវត្តិ) ត្រូវបានរក្សាទុកតែនៅលើឧបករណ៍របស់អ្នកប៉ុណ្ណោះ។ អ្នកអាចបិទមុខងារនេះ ឬលុបវាក្នុងកម្មវិធី។"
-          }
-        }
-      }
-    },
-    "Latin keyboard languages" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ភាសាក្ដារចុចឡាតាំង"
-          }
-        }
-      }
-    },
-    "“Roman → Khmer suggestions” and the Latin keyboard languages control what appears when typing with Latin letters. With Auto-Correction on, space converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. “Repeat sign ៗ” turns ក្រុម typed twice into ក្រុមៗ when you press space or punctuation; with Auto-Correction off it only offers ក្រុមៗ. “Swipe typing” works on both the Khmer and Latin layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Changes apply the next time the keyboard opens." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«ការណែនាំពីឡាតាំង → ខ្មែរ» និងភាសាក្ដារចុចឡាតាំង គ្រប់គ្រងអ្វីដែលបង្ហាញពេលវាយដោយអក្សរឡាតាំង។ ពេលបើក «កែអក្ខរាវិរុទ្ធស្វ័យប្រវត្តិ» ដកឃ្លានឹងប្ដូរពាក្យឡាតាំងទៅជាខ្មែរ ពេលពាក្យនោះមានអក្ខរាវិរុទ្ធខ្មែរច្បាស់លាស់តែមួយ ដូចក្ដារចុចពិនយិន។ «សញ្ញាស្ទួន ៗ» ប្ដូរ ក្រុម ដែលវាយពីរដង ទៅជា ក្រុមៗ ពេលចុចដកឃ្លា ឬវណ្ណយុត្តិ ហើយបើបិទការកែស្វ័យប្រវត្តិ វាគ្រាន់តែណែនាំ ក្រុមៗ។ «ការវាយដោយអូស» ដំណើរការលើប្លង់ខ្មែរ និងឡាតាំង៖ អូសលើគ្រាប់ចុច ដើម្បីវាយពាក្យទាំងមូល រួចចុចការណែនាំដើម្បីកែ។ ការផ្លាស់ប្ដូរនឹងមានប្រសិទ្ធភាពនៅពេលបើកក្ដារចុចលើកក្រោយ។"
           }
         }
       }
@@ -1429,6 +1289,156 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "បន្ថែមប៊ូតុងក្ដារតម្បៀតខ្ទាស់ទៅក្នុងការកំណត់រហ័សរបស់ក្ដារចុច (ចុចរូបសញ្ញាអក្ខរ)។ វាបង្ហាញអត្ថបទខ្លីៗរបស់អ្នក បន្ទាប់មកអ្វីដែលអ្នកបានចម្លង ឬបិទភ្ជាប់ក្នុងមួយថ្ងៃចុងក្រោយ រហូតដល់ ២០ ធាតុ។ ក្ដារចុចរក្សាទុកអត្ថបទដែលអ្នកចម្លងខណៈពេលវាបើក និងអ្វីដែលបានចម្លងនៅកន្លែងផ្សេងនៅពេលអ្នកបើកបញ្ជី។ វារំលងលេខកូដប្រើតែម្ដង ពាក្យសម្ងាត់ និងអ្វីដែលកម្មវិធីគ្រប់គ្រងពាក្យសម្ងាត់សម្គាល់ថាឯកជន។ មុខងារនេះត្រូវការ Full Access ហើយអ្វីៗទាំងអស់នៅតែលើឧបករណ៍នេះ។"
+          }
+        }
+      }
+    },
+    "Khmer" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ខ្មែរ"
+          }
+        }
+      }
+    },
+    "Works on both the Khmer and Latin layouts: drag across the keys to type a whole word, and tap a suggestion to correct it." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ដំណើរការលើប្លង់ខ្មែរ និងឡាតាំង៖ អូសលើគ្រាប់ចុច ដើម្បីវាយពាក្យទាំងមូល រួចចុចការណែនាំដើម្បីកែ។"
+          }
+        }
+      }
+    },
+    "“Roman → Khmer suggestions” offers the Khmer spelling of a word typed in Latin letters. With Auto-Correction on, space converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. “Repeat sign ៗ” turns ក្រុម typed twice into ក្រុមៗ when you press space or punctuation; with Auto-Correction off it only offers ក្រុមៗ. Changes apply the next time the keyboard opens." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«ការណែនាំពីឡាតាំង → ខ្មែរ» ណែនាំអក្ខរាវិរុទ្ធខ្មែរនៃពាក្យដែលវាយដោយអក្សរឡាតាំង។ ពេលបើក «កែអក្ខរាវិរុទ្ធស្វ័យប្រវត្តិ» ដកឃ្លានឹងប្ដូរពាក្យឡាតាំងទៅជាខ្មែរ ពេលពាក្យនោះមានអក្ខរាវិរុទ្ធខ្មែរច្បាស់លាស់តែមួយ ដូចក្ដារចុចពិនយិន។ «សញ្ញាស្ទួន ៗ» ប្ដូរ ក្រុម ដែលវាយពីរដង ទៅជា ក្រុមៗ ពេលចុចដកឃ្លា ឬវណ្ណយុត្តិ ហើយបើបិទការកែស្វ័យប្រវត្តិ វាគ្រាន់តែណែនាំ ក្រុមៗ។ ការផ្លាស់ប្ដូរនឹងមានប្រសិទ្ធភាពនៅពេលបើកក្ដារចុចលើកក្រោយ។"
+          }
+        }
+      }
+    },
+    "Latin keyboard" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ក្ដារចុចឡាតាំង"
+          }
+        }
+      }
+    },
+    "Layout" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ប្លង់"
+          }
+        }
+      }
+    },
+    "Languages" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ភាសា"
+          }
+        }
+      }
+    },
+    "Auto-Correction fixes an obvious typo when you press space or punctuation, in English and in Khmer. With Roman → Khmer on, it also converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. A Khmer word the keyboard doesn't know, such as a name, is left as you typed it. Backspace right after a correction puts your word back, and the keyboard won't correct that word again. Auto-Capitalization and the “.” shortcut work on the Latin keyboard: double tapping the space bar inserts a period followed by a space. Smart Punctuation types curly quotes and turns -- into —." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការកែអក្ខរាវិរុទ្ធស្វ័យប្រវត្តិ នឹងកែពាក្យដែលវាយខុសច្បាស់ៗ ពេលអ្នកចុចដកឃ្លា ឬវណ្ណយុត្តិ ទាំងភាសាអង់គ្លេស និងខ្មែរ។ ពេលបើក «ការណែនាំពីឡាតាំង → ខ្មែរ» វាក៏ប្ដូរពាក្យឡាតាំងទៅជាខ្មែរដែរ ពេលពាក្យនោះមានអក្ខរាវិរុទ្ធខ្មែរច្បាស់លាស់តែមួយ ដូចក្ដារចុចពិនយិន។ ពាក្យខ្មែរដែលក្ដារចុចមិនស្គាល់ ដូចជាឈ្មោះ នឹងទុកដដែលតាមដែលអ្នកបានវាយ។ ចុចលុបភ្លាមៗបន្ទាប់ពីការកែ ដើម្បីយកពាក្យរបស់អ្នកមកវិញ ហើយក្ដារចុចនឹងមិនកែពាក្យនោះទៀតទេ។ អក្សរធំស្វ័យប្រវត្តិ និងផ្លូវកាត់ “.” ដំណើរការលើក្ដារចុចឡាតាំង៖ ចុចរបារដកឃ្លាពីរដង ដើម្បីបញ្ចូលចំណុច និងដកឃ្លាមួយ។ វណ្ណយុត្តិឆ្លាតវៃ វាយសញ្ញាសម្រង់កោង ហើយប្ដូរ -- ទៅជា —។"
+          }
+        }
+      }
+    },
+    "Type the romanization on the Latin keyboard to get the Khmer word as a suggestion. Changes apply the next time the keyboard opens." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "វាយអក្សរឡាតាំងលើក្ដារចុចឡាតាំង ដើម្បីទទួលបានពាក្យខ្មែរជាការណែនាំ។ ការផ្លាស់ប្ដូរនឹងមានប្រសិទ្ធភាពនៅពេលបើកក្ដារចុចលើកក្រោយ។"
+          }
+        }
+      }
+    },
+    "Tap “Add New Keyboard” and choose Akkhara." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចុច “បន្ថែមក្ដារចុចថ្មី” រួចជ្រើសរើស «អក្ខរ-Akkhara»។"
+          }
+        }
+      }
+    },
+    "Getting started" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការចាប់ផ្ដើម"
+          }
+        }
+      }
+    },
+    "Skip" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "រំលង"
+          }
+        }
+      }
+    },
+    "Continue" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បន្ត"
+          }
+        }
+      }
+    },
+    "Get started" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចាប់ផ្ដើម"
+          }
+        }
+      }
+    },
+    "Welcome to Akkhara" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "សូមស្វាគមន៍មកកាន់អក្ខរ"
+          }
+        }
+      }
+    },
+    "A Khmer and Latin keyboard that suggests, corrects and learns as you type, entirely on your device." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ក្ដារចុចខ្មែរ និងឡាតាំង ដែលណែនាំ កែ និងរៀនពីការវាយរបស់អ្នក ទាំងស្រុងនៅលើឧបករណ៍របស់អ្នក។"
           }
         }
       }

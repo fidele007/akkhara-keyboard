@@ -13,6 +13,7 @@ final class AutocorrectionUITests: XCTestCase {
         // Force English in the app so the Settings screens and the keyboard under test
         // use the same English labels the UI assertions expect.
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments += ["-onboardingSeen", "YES"]
         app.launch()
         sleep(2)
     }

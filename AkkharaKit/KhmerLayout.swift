@@ -115,7 +115,8 @@ extension KhmerLayout {
         KeySpec(label: label, shift: shift, alternates: alternates)
     }
 
-    static let builtIns: [KhmerLayout] = [nida, nida.withDigitRow, nida11, nida11.withDigitRow, khmerlang, khmerism, apple, smart]
+    /// Alphabetical, each NiDA layout followed by its digit-row version.
+    static let builtIns: [KhmerLayout] = [apple, smart, khmerism, khmerlang, nida, nida.withDigitRow, nida11, nida11.withDigitRow]
 
     var hasDigitRow: Bool { rows.count == 4 }
 
