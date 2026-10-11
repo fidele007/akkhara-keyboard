@@ -13,7 +13,8 @@
 //  step for step and holds it to the ship gate. On 6000 samples it changed
 //  no correctly typed dictionary word and 1-1.6% of unknown words (names,
 //  new words), and fixed 31% of one-typo words at the end of the run and
-//  19% inside it (under 0.7% to the wrong word). Change both files together
+//  22% inside it, where the word after a typo helps pick its correction
+//  (under 0.8% to the wrong word). Change both files together
 //  and re-run the script.
 //
 
@@ -159,10 +160,12 @@ enum KhmerAutocorrect {
     ///   - prevOne, prevTwo: the n-gram context before the run ("<s>" at a
     ///     sentence start).
     ///   - isVariantOfKnown: whether a folded spelling is a dictionary word.
+    ///   - next: the known word typed after `run`, if any: it scores the
+    ///     candidates too.
     ///   - search: dictionary words within `searchTolerance` keyboard-aware edits.
     ///   - ngramCounts: counts for keys of one n-gram order (1, 2 or 3).
     static func analyze(run: String, segments: [Segment], prevOne: String, prevTwo: String,
-                        maxWordScalars: Int,
+                        next: String? = nil, maxWordScalars: Int,
                         isVariantOfKnown: (String) -> Bool,
                         search: (String) -> [(word: String, distance: Int)],
                         ngramCounts: (_ keys: [String], _ gram: Int32) -> [String: Int]) -> Analysis? {
@@ -195,10 +198,12 @@ enum KhmerAutocorrect {
         let isIllFormed = !isWellFormed(tailText)
 
         // Stupid-backoff P(word | context): trigram, then 0.4 × bigram, then
-        // 0.16 × unigram. Three batched lookups for all candidates.
-        let uni = ngramCounts(Array(Set(raw.map(\.word) + raw.map(\.prevTwo) + ["<s>"])), 1)
+        // 0.16 × unigram; times P(next | word): bigram, then 0.4 × unigram.
+        // Three batched lookups for all candidates.
+        let uni = ngramCounts(Array(Set(raw.map(\.word) + raw.map(\.prevTwo) + ["<s>"] + [next].compactMap { $0 })), 1)
         let bi = ngramCounts(Array(Set(raw.map { "\($0.prevOne) \($0.prevTwo)" }
-                                         + raw.map { "\($0.prevTwo) \($0.word)" })), 2)
+                                         + raw.map { "\($0.prevTwo) \($0.word)" }
+                                         + (next.map { next in raw.map { "\($0.word) \(next)" } } ?? []))), 2)
         let tri = ngramCounts(Array(Set(raw.map { "\($0.prevOne) \($0.prevTwo) \($0.word)" })), 3)
         let total = Double(uni["<s>"] ?? 1)
         let candidates = raw.map { c -> Candidate in
@@ -210,27 +215,36 @@ enum KhmerAutocorrect {
             } else {
                 probability = 0.16 * Double(uni[c.word] ?? 0) / total
             }
+            var following = 1.0
+            if let next {
+                if let b = bi["\(c.word) \(next)"], let single = uni[c.word] {
+                    following = Double(b) / Double(single)
+                } else {
+                    following = 0.4 * Double(uni[next] ?? 0) / total
+                }
+            }
             return Candidate(span: c.span, word: c.word, distance: c.distance,
-                             count: uni[c.word] ?? 0, contextProbability: probability)
+                             count: uni[c.word] ?? 0, contextProbability: probability * following)
         }
         return Analysis(isIllFormed: isIllFormed, candidates: candidates)
     }
 
     /// Every typo in the last `maxReach` segments of the run fixed at once, as
     /// (typed span, correction): the span runs from the first fix to the end
-    /// of the run. Each unknown chunk
-    /// is decided as if space were pressed right after it or after the next
-    /// segment, and left alone when the two disagree. An unknown chunk with
+    /// of the run. Each unknown chunk is decided as if space were pressed
+    /// right after it or after the next segment, and left alone when the two
+    /// disagree. A known segment after the span scores the candidates too. An unknown chunk with
     /// another within the next `unknownWithin` segments is the same
     /// misspelled word (ឆ្|នា|ា), decided at its last chunk. A fix never
     /// reaches back into an earlier one. Nil when nothing changes.
     /// - Parameters:
     ///   - segments: the dictionary segmentation of `run`'s tail.
     ///   - isKept: spans the user kept over a correction, left as typed.
-    ///   - analyze: `analyze` for a prefix of the run and its segments.
+    ///   - analyze: `analyze` for a prefix of the run, its segments and the
+    ///     known word after it.
     static func correctRun(run: String, segments: [Segment], thresholds t: Thresholds = .shipped,
                            isKept: (String) -> Bool,
-                           analyze: (_ prefix: String, _ segments: [Segment]) -> Analysis?)
+                           analyze: (_ prefix: String, _ segments: [Segment], _ next: String?) -> Analysis?)
         -> (span: String, correction: String)? {
         let scalars = Array(run.unicodeScalars)
         func text(_ range: some RangeExpression<Int>) -> String {
@@ -252,7 +266,8 @@ enum KhmerAutocorrect {
             let done = fixes.last?.end ?? 0
             var options: [(start: Int, end: Int, word: String)] = []
             for e in [u, u + 1] where e < segments.count {
-                guard let fix = decide(analyze(text(..<ends[e]), Array(segments[...e])),
+                let after = e + 1 < segments.count && !segments[e + 1].isUnknown ? segments[e + 1].text : nil
+                guard let fix = decide(analyze(text(..<ends[e]), Array(segments[...e]), after),
                                        thresholds: ends[e] == scalars.count ? t : inside),
                       !isKept(fix.span) else { continue }
                 let start = ends[e] - fix.span.unicodeScalars.count
@@ -284,7 +299,8 @@ enum KhmerAutocorrect {
         }
         // Ties break by word so the pick is deterministic.
         let ranked = best.values.sorted { ($0.score, $1.candidate.word) > ($1.score, $0.candidate.word) }
-        guard let top = ranked.first else { return nil }
+        // A zero score is no evidence, and would "win" a tie with another.
+        guard let top = ranked.first, top.score > 0 else { return nil }
         let c = top.candidate
         // Truncating the span is how an unknown compound (តិណ|ជាតិ), a
         // reduplication (នៅៗ) or the next word's first letters look, not a typo.

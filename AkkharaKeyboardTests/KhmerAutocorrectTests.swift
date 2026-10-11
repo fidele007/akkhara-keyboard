@@ -15,16 +15,17 @@ final class KhmerAutocorrectTests: XCTestCase {
         KhmerAutocorrect.decide(analysis(segments, prevOne: prevOne, prevTwo: prevTwo))
     }
 
-    private func correctedRun(_ segments: [(String, Bool)],
+    private func correctedRun(_ segments: [(String, Bool)], bigrams: [String: Int] = [:],
                               isKept: (String) -> Bool = { _ in false }) -> (span: String, correction: String)? {
         let all = segments.map { KhmerAutocorrect.Segment(text: $0.0, isUnknown: $0.1) }
-        return KhmerAutocorrect.correctRun(run: segments.map(\.0).joined(), segments: all, isKept: isKept) { _, prefix in
-            analysis(prefix.map { ($0.text, $0.isUnknown) })
+        return KhmerAutocorrect.correctRun(run: segments.map(\.0).joined(), segments: all, isKept: isKept) { _, prefix, next in
+            analysis(prefix.map { ($0.text, $0.isUnknown) }, next: next, bigrams: bigrams)
         }
     }
 
     private func analysis(_ segments: [(String, Bool)],
-                          prevOne: String = "<s>", prevTwo: String = "<s>") -> KhmerAutocorrect.Analysis? {
+                          prevOne: String = "<s>", prevTwo: String = "<s>",
+                          next: String? = nil, bigrams: [String: Int] = [:]) -> KhmerAutocorrect.Analysis? {
         let tree = BKTree()
         for word in counts.keys.sorted() { tree.add(word, other: "") }
         let folded = Set(counts.keys.map(KhmerAutocorrect.fold))
@@ -33,14 +34,14 @@ final class KhmerAutocorrectTests: XCTestCase {
         return KhmerAutocorrect.analyze(
             run: segments.map(\.0).joined(),
             segments: segments.map { KhmerAutocorrect.Segment(text: $0.0, isUnknown: $0.1) },
-            prevOne: prevOne, prevTwo: prevTwo, maxWordScalars: 24,
+            prevOne: prevOne, prevTwo: prevTwo, next: next, maxWordScalars: 24,
             isVariantOfKnown: { folded.contains($0) },
             search: { query in
                 tree.search(Array(query.unicodeScalars), tolerance: KhmerAutocorrect.searchTolerance)
                     .map { ($0.word, $0.distance) }
             },
             ngramCounts: { keys, gram in
-                gram == 1 ? unigrams.filter { keys.contains($0.key) } : [:]
+                (gram == 1 ? unigrams : gram == 2 ? bigrams : [:]).filter { keys.contains($0.key) }
             })
     }
 
@@ -117,6 +118,14 @@ final class KhmerAutocorrectTests: XCTestCase {
         XCTAssertEqual(result?.correction, "មាន")
     }
 
+    func testWordAfterTheTypoPicksTheCorrection() {
+        // កា is as likely ការ as កាល, but កាល ពី is a common pair.
+        XCTAssertNil(correctedRun([("កា", true), ("ពី", false)]))
+        let result = correctedRun([("កា", true), ("ពី", false)], bigrams: ["កាល ពី": 500])
+        XCTAssertEqual(result?.span, "កាពី")
+        XCTAssertEqual(result?.correction, "កាលពី")
+    }
+
     func testCorrectRunLeavesKeptSpansAlone() {
         XCTAssertNil(correctedRun([("មាម", true), ("ទៅ", false)], isKept: { $0 == "មាម" }))
         XCTAssertNil(correctedRun([("ទៅ", false), ("មាន", false)]))
@@ -191,9 +200,9 @@ final class KhmerAutocorrectTests: XCTestCase {
                 return KhmerAutocorrect.Segment(text: text, isUnknown: unknown)
             }
             let result = KhmerAutocorrect.correctRun(run: c.run, segments: segments, isKept: { _ in false }) {
-                prefix, segments in
+                prefix, segments, next in
                 KhmerAutocorrect.analyze(
-                    run: prefix, segments: segments, prevOne: c.prevOne, prevTwo: c.prevTwo,
+                    run: prefix, segments: segments, prevOne: c.prevOne, prevTwo: c.prevTwo, next: next,
                     maxWordScalars: maxWordScalars,
                     isVariantOfKnown: { folded.contains($0) },
                     search: { query in

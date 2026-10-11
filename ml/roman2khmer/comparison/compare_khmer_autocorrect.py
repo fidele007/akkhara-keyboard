@@ -55,6 +55,14 @@ only unknown chunks in the last MAX_REACH segments are judged. Seed 4:
 reach 2 fixes typo_mid 14.4%, reach 3 19.0% (wrong 0.66%, heldout_mid
 0.95%), reach 4 and unlimited no more. Reach 3 ships.
 
+Inside the run the word after the typo is already typed, so it scores the
+candidates too (next_probability, RIGHT_CONTEXT). Mid typos fixed, 4000
+samples, seeds 2 / 4, without -> with: 18.8 -> 21.6%, 17.8 -> 22.0% (wrong
+0.62 -> 0.73%, 0.48 -> 0.66%). Relaxing mid_scale fixes more but nears the
+gate (x2: 23.8-24.7%, wrong 0.88-0.96%), so x3 stays. Fresh 6000, seed 5:
+clean 0.00%, heldout 1.70%, heldout_mid 1.05%, typo 31.8% / 0.58%,
+typo_mid 22.6% / 0.73%.
+
 Usage: python -m comparison.compare_khmer_autocorrect [--tune] [--n N]
        (needs `pip install rapidfuzz`)
 """
@@ -85,6 +93,7 @@ WINDOW_SCALARS = 48      # KhmerSegmenter.windowScalars
 MAX_MERGED = 3           # KhmerAutocorrect: a span joins at most 3 trailing segments
 UNKNOWN_WITHIN = 2       # ... and one of the last 2 must be unknown
 SEARCH_TOLERANCE = 2     # KhmerAutocorrect.searchTolerance
+RIGHT_CONTEXT = True     # KhmerAutocorrect: a known next segment scores candidates too
 MAX_REACH = 3            # KhmerAutocorrect.maxReach: unknown chunks within the last 3 segments
 
 # Shipped thresholds (KhmerAutocorrect.Thresholds.shipped); --tune explores.
@@ -263,12 +272,25 @@ def context_probability(lex, word, prev_one, prev_two):
     return 0.16 * lex.counts.get(word, 0) / lex.grams[1]["<s>"]
 
 
-def candidates(lex, run, prev_one, prev_two, exclude=None, segs=None):
+def next_probability(lex, word, next_word):
+    """KhmerAutocorrect's right context: stupid-backoff P(next_word | word)
+    (bigram, then 0.4 x unigram); 1 with no known word after the span."""
+    if next_word is None:
+        return 1.0
+    bi = lex.grams[2].get(f"{word} {next_word}")
+    single = lex.grams[1].get(word)
+    if bi and single:
+        return bi / single
+    return 0.4 * lex.counts.get(next_word, 0) / lex.grams[1]["<s>"]
+
+
+def candidates(lex, run, prev_one, prev_two, exclude=None, segs=None, next_word=None):
     """KhmerAutocorrect.analyze: None when the run's tail is fine,
     else (ill_formed, [(span, word, distance, count, context_probability)]).
     Well-formedness is judged on the whole tail the spans are drawn from:
     a chunk alone (a dangling ិ) can be ill-formed inside a fine word.
-    `segs` is the run's segmentation (default: segment it)."""
+    `segs` is the run's segmentation (default: segment it); `next_word`,
+    the known word typed after it, if any."""
     segs = segments(lex, run, exclude) if segs is None else segs
     # A typo inside a word often leaves a known fragment after the unknown
     # chunk (ម|នា for មាន), so the unknown chunk may sit one segment back.
@@ -292,7 +314,8 @@ def candidates(lex, run, prev_one, prev_two, exclude=None, segs=None):
         before = context[:len(context) - k]
         p1, p2 = before[-2], before[-1]
         for word, d in lex.search(normalize(span), exclude):
-            out.append((span, word, d, lex.count(word, exclude), context_probability(lex, word, p1, p2)))
+            out.append((span, word, d, lex.count(word, exclude),
+                        context_probability(lex, word, p1, p2) * next_probability(lex, word, next_word)))
     tail_len = sum(len(t) for t, _ in segs[-MAX_MERGED:])
     tail_text = run[syllable_start(run, len(run) - tail_len):]
     return not is_well_formed(tail_text), out
@@ -315,6 +338,8 @@ def decide(cands, min_scalars, min_count, margin, d2_min_scalars, edit_penalty, 
             best[word] = (s, span, d, count)
     ranked = sorted(best.items(), key=lambda kv: -kv[1][0])
     word, (s, span, d, count) = ranked[0]
+    if s <= 0:
+        return None   # no evidence, and it would "win" a tie with another zero
     # Truncating the span is how an unknown compound (តិណ|ជាតិ), a
     # reduplication (នៅៗ) or the next word's first letters look, not a typo.
     if span.startswith(word) or span.endswith(word):
@@ -339,7 +364,10 @@ def run_choices(lex, run, prev_one, prev_two, exclude=None):
     n = len(segs)
     ends = list(itertools.accumulate((len(t) for t, _ in segs),
                                      initial=len(run) - sum(len(t) for t, _ in segs)))[1:]
-    return [[(ends[e], candidates(lex, run[:ends[e]], prev_one, prev_two, exclude, segs[:e + 1]))
+    def after(e):
+        return segs[e + 1][0] if RIGHT_CONTEXT and e + 1 < n and not segs[e + 1][1] else None
+
+    return [[(ends[e], candidates(lex, run[:ends[e]], prev_one, prev_two, exclude, segs[:e + 1], after(e)))
              for e in (u, u + 1) if e < n]
             for u, (_, unknown) in enumerate(segs)
             if unknown and u >= n - MAX_REACH and not any(segs[j][1] for j in range(u + 1, min(u + 1 + UNKNOWN_WITHIN, n)))]

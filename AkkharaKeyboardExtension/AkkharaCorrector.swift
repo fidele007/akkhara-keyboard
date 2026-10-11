@@ -603,10 +603,10 @@ final class AkkharaCorrector {
         let segments = trees.segmenter.dictionarySegments(of: run)
         // ponytail: every unknown chunk costs a few tree searches and queries
         // per keystroke; cache by prefix if long runs of names feel slow.
-        let fixed = KhmerAutocorrect.correctRun(run: run, segments: segments, isKept: isKept) { prefix, segments in
+        let fixed = KhmerAutocorrect.correctRun(run: run, segments: segments, isKept: isKept) { prefix, segments, next in
             KhmerAutocorrect.analyze(
                 run: prefix, segments: segments,
-                prevOne: prevOne, prevTwo: prevTwo,
+                prevOne: prevOne, prevTwo: prevTwo, next: next,
                 maxWordScalars: trees.segmenter.maxWordScalars,
                 isVariantOfKnown: { trees.foldedKhmer.contains($0) },
                 search: { query in
