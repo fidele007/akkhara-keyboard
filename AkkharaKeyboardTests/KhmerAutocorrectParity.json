@@ -18,7 +18,8 @@
     true
    ]
   ],
-  "corrected": "របស់យើងដែល"
+  "corrected": "របស់យើងដែល",
+  "settledCorrected": "របស់យើងដែិ"
  },
  {
   "run": "របស់ើងដែល",
@@ -39,7 +40,8 @@
     false
    ]
   ],
-  "corrected": "របស់ើងដែល"
+  "corrected": "របស់ើងដែល",
+  "settledCorrected": "របស់ើងដែល"
  },
  {
   "run": "មានទំនាក់ទំនអ",
@@ -64,7 +66,8 @@
     true
    ]
   ],
-  "corrected": "មានទំនាក់ទំនង"
+  "corrected": "មានទំនាក់ទំនង",
+  "settledCorrected": "មានទំនាក់ទំនអ"
  },
  {
   "run": "មានទំនាកទំនង",
@@ -89,7 +92,8 @@
     false
    ]
   ],
-  "corrected": "មានទំនាកទំនង"
+  "corrected": "មានទំនាកទំនង",
+  "settledCorrected": "មានទំនាកទំនង"
  },
  {
   "run": "ការមិនវបាន",
@@ -114,7 +118,8 @@
     false
    ]
   ],
-  "corrected": "ការមិនវបាន"
+  "corrected": "ការមិនវបាន",
+  "settledCorrected": "ការមិនវបាន"
  },
  {
   "run": "មក្ពុជា",
@@ -135,7 +140,8 @@
     false
    ]
   ],
-  "corrected": "មក្ពុជា"
+  "corrected": "មក្ពុជា",
+  "settledCorrected": "មក្ពុជា"
  },
  {
   "run": "ការប្រកួតថ្ងៃនឹេះ",
@@ -156,7 +162,8 @@
     true
    ]
   ],
-  "corrected": "ការប្រកួតថ្ងៃនេះ"
+  "corrected": "ការប្រកួតថ្ងៃនេះ",
+  "settledCorrected": "ការប្រកួតថ្ងៃនឹេះ"
  },
  {
   "run": "ការប្រកួត្ងៃនេះ",
@@ -177,7 +184,8 @@
     false
    ]
   ],
-  "corrected": "ការប្រកួត្ងៃនេះ"
+  "corrected": "ការប្រកួត្ងៃនេះ",
+  "settledCorrected": "ការប្រកួត្ងៃនេះ"
  },
  {
   "run": "នគរបាលព្រហ្មទនណ្ឌ",
@@ -198,7 +206,8 @@
     true
    ]
   ],
-  "corrected": "នគរបាលព្រហ្មទណ្ឌ"
+  "corrected": "នគរបាលព្រហ្មទណ្ឌ",
+  "settledCorrected": "នគរបាលព្រហ្មទនណ្ឌ"
  },
  {
   "run": "នគរបាលព្ថហ្មទណ្ឌ",
@@ -223,7 +232,8 @@
     false
    ]
   ],
-  "corrected": "នគរបាលព្រហ្មទណ្ឌ"
+  "corrected": "នគរបាលព្រហ្មទណ្ឌ",
+  "settledCorrected": "នគរបាលព្ថហ្មទណ្ឌ"
  },
  {
   "run": "នឹងទទួលបសន",
@@ -248,7 +258,8 @@
     false
    ]
   ],
-  "corrected": "នឹងទទួលបាន"
+  "corrected": "នឹងទទួលបាន",
+  "settledCorrected": "នឹងទទួលបសន"
  },
  {
   "run": "ខេត្តសៀមរាបថែល",
@@ -273,7 +284,8 @@
     true
    ]
   ],
-  "corrected": "ខេត្តសៀមរាបថែល"
+  "corrected": "ខេត្តសៀមរាបថែល",
+  "settledCorrected": "ខេត្តសៀមរាបថែល"
  },
  {
   "run": "ខេត្តសៀមាបដែល",
@@ -302,7 +314,8 @@
     false
    ]
   ],
-  "corrected": "ខេត្តសៀមាបដែល"
+  "corrected": "ខេត្តសៀមាបដែល",
+  "settledCorrected": "ខេត្តសៀមាបដែល"
  },
  {
   "run": "ភ្នាល់ប្រាក់រងប្វាន់",
@@ -331,7 +344,8 @@
     false
    ]
   ],
-  "corrected": "ភ្នាល់ប្រាក់រង្វាន់"
+  "corrected": "ភ្នាល់ប្រាក់រង្វាន់",
+  "settledCorrected": "ភ្នាល់ប្រាក់រងប្វាន់"
  },
  {
   "run": "ភ្នាល់បរាក់រង្វាន់",
@@ -356,7 +370,8 @@
     false
    ]
   ],
-  "corrected": "ភ្នាល់បរាក់រង្វាន់"
+  "corrected": "ភ្នាល់បរាក់រង្វាន់",
+  "settledCorrected": "ភ្នាល់បរាក់រង្វាន់"
  },
  {
   "run": "មានន័យាថ",
@@ -377,7 +392,8 @@
     true
    ]
   ],
-  "corrected": "មានន័យាថ"
+  "corrected": "មានន័យាថ",
+  "settledCorrected": "មានន័យាថ"
  },
  {
   "run": "មាននយថា",
@@ -398,7 +414,8 @@
     false
    ]
   ],
-  "corrected": "មានន័យថា"
+  "corrected": "មានន័យថា",
+  "settledCorrected": "មាននយថា"
  },
  {
   "run": "បនានិយាយ",
@@ -419,7 +436,8 @@
     false
    ]
   ],
-  "corrected": "បនានិយាយ"
+  "corrected": "បនានិយាយ",
+  "settledCorrected": "បនានិយាយ"
  },
  {
   "run": "ញឺមាន",
@@ -436,7 +454,8 @@
     false
    ]
   ],
-  "corrected": "ញឺមាន"
+  "corrected": "ញឺមាន",
+  "settledCorrected": "ញឺមាន"
  },
  {
   "run": "ប្រទេសតែនួយ",
@@ -457,7 +476,8 @@
     true
    ]
   ],
-  "corrected": "ប្រទេសតែមួយ"
+  "corrected": "ប្រទេសតែមួយ",
+  "settledCorrected": "ប្រទេសតែនួយ"
  },
  {
   "run": "ប្រទេសតឺមួយ",
@@ -478,7 +498,8 @@
     false
    ]
   ],
-  "corrected": "ប្រទេសតឺមួយ"
+  "corrected": "ប្រទេសតឺមួយ",
+  "settledCorrected": "ប្រទេសតឺមួយ"
  },
  {
   "run": "លោកកឹមឋុខា",
@@ -499,7 +520,8 @@
     true
    ]
   ],
-  "corrected": "លោកកឹមសុខា"
+  "corrected": "លោកកឹមសុខា",
+  "settledCorrected": "លោកកឹមឋុខា"
  },
  {
   "run": "លោកោកឹមសុខា",
@@ -524,7 +546,8 @@
     false
    ]
   ],
-  "corrected": "លោកោកឹមសុខា"
+  "corrected": "លោកោកឹមសុខា",
+  "settledCorrected": "លោកោកឹមសុខា"
  },
  {
   "run": "អ្វីទាំងអស៉",
@@ -545,7 +568,8 @@
     true
    ]
   ],
-  "corrected": "អ្វីទាំងអស់"
+  "corrected": "អ្វីទាំងអស់",
+  "settledCorrected": "អ្វីទាំងអស៉"
  },
  {
   "run": "អ្វីទាំយអស់",
@@ -570,7 +594,8 @@
     false
    ]
   ],
-  "corrected": "អ្វីទាំយអស់"
+  "corrected": "អ្វីទាំយអស់",
+  "settledCorrected": "អ្វីទាំយអស់"
  },
  {
   "run": "គាត់មានអារមបមណ៍",
@@ -603,7 +628,8 @@
     true
    ]
   ],
-  "corrected": "គាត់មានអារមបមណ៍"
+  "corrected": "គាត់មានអារមបមណ៍",
+  "settledCorrected": "គាត់មានអារមបមណ៍"
  },
  {
   "run": "ក្រុងនងិ",
@@ -620,7 +646,8 @@
     true
    ]
   ],
-  "corrected": "ក្រុងនងិ"
+  "corrected": "ក្រុងនងិ",
+  "settledCorrected": "ក្រុងនងិ"
  },
  {
   "run": "ចាំរហូតដិ់",
@@ -637,7 +664,8 @@
     true
    ]
   ],
-  "corrected": "ចាំរហូតដល់"
+  "corrected": "ចាំរហូតដល់",
+  "settledCorrected": "ចាំរហូតដិ់"
  },
  {
   "run": "ទុកដាក់កនុង",
@@ -662,7 +690,8 @@
     true
    ]
   ],
-  "corrected": "ទុកដាក់កនុង"
+  "corrected": "ទុកដាក់កនុង",
+  "settledCorrected": "ទុកដាក់កនុង"
  },
  {
   "run": "ទុកដឆាក់ក្នុង",
@@ -691,7 +720,8 @@
     false
    ]
   ],
-  "corrected": "ទុកដឆាក់ក្នុង"
+  "corrected": "ទុកដឆាក់ក្នុង",
+  "settledCorrected": "ទុកដឆាក់ក្នុង"
  },
  {
   "run": "ដើម្បីធ្វើាករស៊ើប",
@@ -720,7 +750,8 @@
     false
    ]
   ],
-  "corrected": "ដើម្បីធ្វើាករស៊ើប"
+  "corrected": "ដើម្បីធ្វើាករស៊ើប",
+  "settledCorrected": "ដើម្បីធ្វើាករស៊ើប"
  },
  {
   "run": "ដើម្បីឌធ្វើការស៊ើប",
@@ -745,7 +776,8 @@
     false
    ]
   ],
-  "corrected": "ដើម្បីឌធ្វើការស៊ើប"
+  "corrected": "ដើម្បីឌធ្វើការស៊ើប",
+  "settledCorrected": "ដើម្បីឌធ្វើការស៊ើប"
  },
  {
   "run": "ដូ្ចនេះ",
@@ -773,7 +805,8 @@
     false
    ]
   ],
-  "corrected": "ខ្ចីនេះ"
+  "corrected": "ខ្ចីនេះ",
+  "settledCorrected": "ដូ្ចនេះ"
  },
  {
   "run": "ជាអ្នកឯោក",
@@ -798,7 +831,8 @@
     true
    ]
   ],
-  "corrected": "ជាអ្នកឯោក"
+  "corrected": "ជាអ្នកឯោក",
+  "settledCorrected": "ជាអ្នកឯោក"
  },
  {
   "run": "មនុស្សភាគច្រកន",
@@ -823,7 +857,8 @@
     true
    ]
   ],
-  "corrected": "មនុស្សភាគច្រកន"
+  "corrected": "មនុស្សភាគច្រកន",
+  "settledCorrected": "មនុស្សភាគច្រកន"
  },
  {
   "run": "មនុស្សាភគច្រើន",
@@ -844,7 +879,8 @@
     false
    ]
   ],
-  "corrected": "មនុស្សាភគច្រើន"
+  "corrected": "មនុស្សាភគច្រើន",
+  "settledCorrected": "មនុស្សាភគច្រើន"
  },
  {
   "run": "គួរបញ្ជាក់ាថ",
@@ -865,7 +901,8 @@
     true
    ]
   ],
-  "corrected": "គួរបញ្ជាក់ាថ"
+  "corrected": "គួរបញ្ជាក់ាថ",
+  "settledCorrected": "គួរបញ្ជាក់ាថ"
  },
  {
   "run": "គួរប្ជាក់ថា",
@@ -890,7 +927,8 @@
     false
    ]
   ],
-  "corrected": "គួរបញ្ជាក់ថា"
+  "corrected": "គួរបញ្ជាក់ថា",
+  "settledCorrected": "គួរប្ជាក់ថា"
  },
  {
   "run": "ពិតជាមាក",
@@ -915,7 +953,8 @@
     true
    ]
   ],
-  "corrected": "ពិតជាមាក"
+  "corrected": "ពិតជាមាក",
+  "settledCorrected": "ពិតជាមាក"
  },
  {
   "run": "ពិតជឋាមាន",
@@ -936,7 +975,8 @@
     false
    ]
   ],
-  "corrected": "ពិតជាមាន"
+  "corrected": "ពិតជាមាន",
+  "settledCorrected": "ពិតជឋាមាន"
  },
  {
   "run": "ដោយសារុការ",
@@ -961,7 +1001,8 @@
     false
    ]
   ],
-  "corrected": "ដោយសារុការ"
+  "corrected": "ដោយសារុការ",
+  "settledCorrected": "ដោយសារុការ"
  },
  {
   "run": "ដោយសរាការ",
@@ -986,7 +1027,8 @@
     false
    ]
   ],
-  "corrected": "ដោយសរាការ"
+  "corrected": "ដោយសរាការ",
+  "settledCorrected": "ដោយសរាការ"
  },
  {
   "run": "ច្បារមនេខត្ត",
@@ -1007,7 +1049,8 @@
     true
    ]
   ],
-  "corrected": "ច្បារមនេខត្ត"
+  "corrected": "ច្បារមនេខត្ត",
+  "settledCorrected": "ច្បារមនេខត្ត"
  },
  {
   "run": "ច្បារម្ខេត្ត",
@@ -1032,7 +1075,8 @@
     false
    ]
   ],
-  "corrected": "ច្បារម្ខេត្ត"
+  "corrected": "ច្បារម្ខេត្ត",
+  "settledCorrected": "ច្បារម្ខេត្ត"
  },
  {
   "run": "ដ៏ធំមយួ",
@@ -1053,7 +1097,8 @@
     true
    ]
   ],
-  "corrected": "ដ៏ធំមយួ"
+  "corrected": "ដ៏ធំមយួ",
+  "settledCorrected": "ដ៏ធំមយួ"
  },
  {
   "run": "ដ៏ធមួយ",
@@ -1074,7 +1119,8 @@
     false
    ]
   ],
-  "corrected": "ដ៏ធមួយ"
+  "corrected": "ដ៏ធមួយ",
+  "settledCorrected": "ដ៏ធមួយ"
  },
  {
   "run": "ស្រុកកំពង់ត្រលឡាច",
@@ -1099,7 +1145,8 @@
     true
    ]
   ],
-  "corrected": "ស្រុកកំពង់ត្រឡាច"
+  "corrected": "ស្រុកកំពង់ត្រឡាច",
+  "settledCorrected": "ស្រុកកំពង់ត្រលឡាច"
  },
  {
   "run": "ស្រុកុកំពង់ត្រឡាច",
@@ -1124,7 +1171,8 @@
     false
    ]
   ],
-  "corrected": "ស្រុកុកំពង់ត្រឡាច"
+  "corrected": "ស្រុកុកំពង់ត្រឡាច",
+  "settledCorrected": "ស្រុកុកំពង់ត្រឡាច"
  },
  {
   "run": "ជាអ្នកសម្ងរប",
@@ -1153,7 +1201,8 @@
     false
    ]
   ],
-  "corrected": "ជាអ្នកសម្រប"
+  "corrected": "ជាអ្នកសម្រប",
+  "settledCorrected": "ជាអ្នកសម្ងរប"
  },
  {
   "run": "ជាអ្បកសម្រប",
@@ -1178,7 +1227,8 @@
     false
    ]
   ],
-  "corrected": "ជាអ្នកសម្រប"
+  "corrected": "ជាអ្នកសម្រប",
+  "settledCorrected": "ជាអ្បកសម្រប"
  },
  {
   "run": "កាលពីឹឆ្នាំ",
@@ -1199,7 +1249,8 @@
     false
    ]
   ],
-  "corrected": "កាលពីឹឆ្នាំ"
+  "corrected": "កាលពីឹឆ្នាំ",
+  "settledCorrected": "កាលពីឹឆ្នាំ"
  },
  {
   "run": "កាោពីឆ្នាំ",
@@ -1224,7 +1275,8 @@
     false
    ]
   ],
-  "corrected": "កាោពីឆ្នាំ"
+  "corrected": "កាោពីឆ្នាំ",
+  "settledCorrected": "កាោពីឆ្នាំ"
  },
  {
   "run": "មានអំពើយហិង្សា",
@@ -1249,7 +1301,8 @@
     false
    ]
   ],
-  "corrected": "មានអំពើយហិង្សា"
+  "corrected": "មានអំពើយហិង្សា",
+  "settledCorrected": "មានអំពើយហិង្សា"
  },
  {
   "run": "មានអំណើហិង្សា",
@@ -1270,7 +1323,8 @@
     false
    ]
   ],
-  "corrected": "មានអំពើហិង្សា"
+  "corrected": "មានអំពើហិង្សា",
+  "settledCorrected": "មានអំណើហិង្សា"
  },
  {
   "run": "យង",
@@ -1283,7 +1337,8 @@
     true
    ]
   ],
-  "corrected": "យង"
+  "corrected": "យង",
+  "settledCorrected": "យង"
  },
  {
   "run": "ណាក៏ដេាយ",
@@ -1319,7 +1374,8 @@
     false
    ]
   ],
-  "corrected": "ណាក៏ដោយ"
+  "corrected": "ណាក៏ដោយ",
+  "settledCorrected": "ណាក៏ដោយ"
  },
  {
   "run": "ណា៏កដោយ",
@@ -1340,7 +1396,8 @@
     false
    ]
   ],
-  "corrected": "ណា៏កដោយ"
+  "corrected": "ណា៏កដោយ",
+  "settledCorrected": "ណា៏កដោយ"
  },
  {
   "run": "នៅថ្ងៃីទ",
@@ -1361,7 +1418,8 @@
     true
    ]
   ],
-  "corrected": "នៅថ្ងៃីទ"
+  "corrected": "នៅថ្ងៃីទ",
+  "settledCorrected": "នៅថ្ងៃីទ"
  },
  {
   "run": "្ៅថ្ងៃទី",
@@ -1378,7 +1436,8 @@
     false
    ]
   ],
-  "corrected": "្ៅថ្ងៃទី"
+  "corrected": "្ៅថ្ងៃទី",
+  "settledCorrected": "្ៅថ្ងៃទី"
  },
  {
   "run": "មិនបង្កឲយ្",
@@ -1399,7 +1458,8 @@
     true
    ]
   ],
-  "corrected": "មិនបង្កឲ្យ"
+  "corrected": "មិនបង្កឲយ្",
+  "settledCorrected": "មិនបង្កឲយ្"
  },
  {
   "run": "មិនបង្គកឲ្យ",
@@ -1428,7 +1488,8 @@
     false
    ]
   ],
-  "corrected": "មិនបង្គកឲ្យ"
+  "corrected": "មិនបង្គកឲ្យ",
+  "settledCorrected": "មិនបង្គកឲ្យ"
  },
  {
   "run": "លោកអ្នកិន",
@@ -1449,7 +1510,8 @@
     true
    ]
   ],
-  "corrected": "លោកអ្នកិន"
+  "corrected": "លោកអ្នកិន",
+  "settledCorrected": "លោកអ្នកិន"
  },
  {
   "run": "លោកអ្កនមិន",
@@ -1474,7 +1536,8 @@
     false
    ]
   ],
-  "corrected": "លោកអ្កនមិន"
+  "corrected": "លោកអ្កនមិន",
+  "settledCorrected": "លោកអ្កនមិន"
  },
  {
   "run": "កងទ័ពជើងទសឹក",
@@ -1499,7 +1562,8 @@
     false
    ]
   ],
-  "corrected": "កងទ័ពជើងទឹក"
+  "corrected": "កងទ័ពជើងទឹក",
+  "settledCorrected": "កងទ័ពជើងទសឹក"
  },
  {
   "run": "កងទ័ពជងើទឹក",
@@ -1524,7 +1588,8 @@
     false
    ]
   ],
-  "corrected": "កងទ័ពជងើទឹក"
+  "corrected": "កងទ័ពជងើទឹក",
+  "settledCorrected": "កងទ័ពជងើទឹក"
  },
  {
   "run": "ល្អួមយសម្រាប់",
@@ -1545,7 +1610,8 @@
     false
    ]
   ],
-  "corrected": "ល្អួមយសម្រាប់"
+  "corrected": "ល្អួមយសម្រាប់",
+  "settledCorrected": "ល្អួមយសម្រាប់"
  },
  {
   "run": "ចុះផ្សាយនៅថុងៃ",
@@ -1566,7 +1632,8 @@
     true
    ]
   ],
-  "corrected": "ចុះផ្សាយនៅថ្ងៃ"
+  "corrected": "ចុះផ្សាយនៅថ្ងៃ",
+  "settledCorrected": "ចុះផ្សាយនៅថុងៃ"
  },
  {
   "run": "ចុះផ្សាយនថ្ងៃ",
@@ -1587,7 +1654,8 @@
     false
    ]
   ],
-  "corrected": "ចុះផ្សាយនថ្ងៃ"
+  "corrected": "ចុះផ្សាយនថ្ងៃ",
+  "settledCorrected": "ចុះផ្សាយនថ្ងៃ"
  },
  {
   "run": "សម្រាប់ជីវិតរបសោ់",
@@ -1616,7 +1684,8 @@
     true
    ]
   ],
-  "corrected": "សម្រាប់ជីវិតរបស់"
+  "corrected": "សម្រាប់ជីវិតរបស់",
+  "settledCorrected": "សម្រាប់ជីវិតរបសោ់"
  },
  {
   "run": "សម្រាប់ជវិតរបស់",
@@ -1637,7 +1706,8 @@
     false
    ]
   ],
-  "corrected": "សម្រាប់ជវិតរបស់"
+  "corrected": "សម្រាប់ជវិតរបស់",
+  "settledCorrected": "សម្រាប់ជវិតរបស់"
  },
  {
   "run": "ការចូលទៅកយនុង",
@@ -1658,7 +1728,8 @@
     true
    ]
   ],
-  "corrected": "ការចូលទៅក្នុង"
+  "corrected": "ការចូលទៅក្នុង",
+  "settledCorrected": "ការចូលទៅកយនុង"
  },
  {
   "run": "ការចូលអទៅក្នុង",
@@ -1683,7 +1754,8 @@
     false
    ]
   ],
-  "corrected": "ការចូលអទៅក្នុង"
+  "corrected": "ការចូលអទៅក្នុង",
+  "settledCorrected": "ការចូលអទៅក្នុង"
  },
  {
   "run": "ជនរងគ្រោះឈ្មោពះ",
@@ -1708,7 +1780,8 @@
     false
    ]
   ],
-  "corrected": "ជនរងគ្រោះឈ្មោពះ"
+  "corrected": "ជនរងគ្រោះឈ្មោពះ",
+  "settledCorrected": "ជនរងគ្រោះឈ្មោពះ"
  },
  {
   "run": "ជនរងគ្រេាះឈ្មោះ",
@@ -1744,7 +1817,8 @@
     false
    ]
   ],
-  "corrected": "ជនរងគ្រោះឈ្មោះ"
+  "corrected": "ជនរងគ្រោះឈ្មោះ",
+  "settledCorrected": "ជនរងគ្រោះឈ្មោះ"
  },
  {
   "run": "ក៏បានក្លយា",
@@ -1777,7 +1851,8 @@
     true
    ]
   ],
-  "corrected": "ក៏បានក្លយា"
+  "corrected": "ក៏បានក្លយា",
+  "settledCorrected": "ក៏បានក្លយា"
  },
  {
   "run": "ក៏បនាក្លាយ",
@@ -1802,7 +1877,8 @@
     false
    ]
   ],
-  "corrected": "ក៏បនាក្លាយ"
+  "corrected": "ក៏បនាក្លាយ",
+  "settledCorrected": "ក៏បនាក្លាយ"
  },
  {
   "run": "រដ្ឋមន្ត្រីក្រសួងអពាណិជ្ជកម្ម",
@@ -1827,7 +1903,8 @@
     false
    ]
   ],
-  "corrected": "រដ្ឋមន្ត្រីក្រសួងអពាណិជ្ជកម្ម"
+  "corrected": "រដ្ឋមន្ត្រីក្រសួងអពាណិជ្ជកម្ម",
+  "settledCorrected": "រដ្ឋមន្ត្រីក្រសួងអពាណិជ្ជកម្ម"
  },
  {
   "run": "នៅកំពង់សេាម",
@@ -1863,7 +1940,8 @@
     false
    ]
   ],
-  "corrected": "នៅកំពង់សោម"
+  "corrected": "នៅកំពង់សោម",
+  "settledCorrected": "នៅកំពង់សោម"
  },
  {
   "run": "នៅកមំពង់សោម",
@@ -1896,7 +1974,8 @@
     false
    ]
   ],
-  "corrected": "នៅកមំពង់សោម"
+  "corrected": "នៅកមំពង់សោម",
+  "settledCorrected": "នៅកមំពង់សោម"
  },
  {
   "run": "បង្ការកូីវ",
@@ -1917,7 +1996,8 @@
     true
    ]
   ],
-  "corrected": "បង្ការកូវី"
+  "corrected": "បង្ការកូវី",
+  "settledCorrected": "បង្ការកូីវ"
  },
  {
   "run": "បង្ការមកូវី",
@@ -1942,7 +2022,8 @@
     false
    ]
   ],
-  "corrected": "បង្ការមកូវី"
+  "corrected": "បង្ការមកូវី",
+  "settledCorrected": "បង្ការមកូវី"
  },
  {
   "run": "ជាទីស្រំាញ់",
@@ -1986,7 +2067,8 @@
     true
    ]
   ],
-  "corrected": "ជាទីស្រាំញ់"
+  "corrected": "ជាទីស្រាំញ់",
+  "settledCorrected": "ជាទីស្រាំញ់"
  },
  {
   "run": "ជាីទស្រឡាញ់",
@@ -2007,7 +2089,8 @@
     false
    ]
   ],
-  "corrected": "ជាីទស្រឡាញ់"
+  "corrected": "ជាីទស្រឡាញ់",
+  "settledCorrected": "ជាីទស្រឡាញ់"
  },
  {
   "run": "ដែលបានឯកភឹព",
@@ -2032,7 +2115,8 @@
     true
    ]
   ],
-  "corrected": "ដែលបានឯកភាព"
+  "corrected": "ដែលបានឯកភាព",
+  "settledCorrected": "ដែលបានឯកភឹព"
  },
  {
   "run": "ដែលានឯកភាព",
@@ -2053,7 +2137,8 @@
     false
    ]
   ],
-  "corrected": "ដែលានឯកភាព"
+  "corrected": "ដែលានឯកភាព",
+  "settledCorrected": "ដែលានឯកភាព"
  },
  {
   "run": "បន្ទាប់ក",
@@ -2070,7 +2155,8 @@
     true
    ]
   ],
-  "corrected": "បន្ទាប់ក"
+  "corrected": "បន្ទាប់ក",
+  "settledCorrected": "បន្ទាប់ក"
  },
  {
   "run": "បនទាប់មក",
@@ -2095,7 +2181,8 @@
     false
    ]
   ],
-  "corrected": "បនទាប់មក"
+  "corrected": "បនទាប់មក",
+  "settledCorrected": "បនទាប់មក"
  },
  {
   "run": "ការៀរបចំ",
@@ -2120,7 +2207,8 @@
     false
    ]
   ],
-  "corrected": "ការៀរបចំ"
+  "corrected": "ការៀរបចំ",
+  "settledCorrected": "ការៀរបចំ"
  },
  {
   "run": "លាររៀបចំ",
@@ -2141,7 +2229,8 @@
     false
    ]
   ],
-  "corrected": "លាររៀបចំ"
+  "corrected": "លាររៀបចំ",
+  "settledCorrected": "លាររៀបចំ"
  },
  {
   "run": "បាត់ដំបងនិងខេតត",
@@ -2166,7 +2255,8 @@
     true
    ]
   ],
-  "corrected": "បាត់ដំបងនិងខេត្ត"
+  "corrected": "បាត់ដំបងនិងខេត្ត",
+  "settledCorrected": "បាត់ដំបងនិងខេតត"
  },
  {
   "run": "បាត់ដំបងនិវងខេត្ត",
@@ -2191,7 +2281,8 @@
     false
    ]
   ],
-  "corrected": "បាត់ដំបងនិវងខេត្ត"
+  "corrected": "បាត់ដំបងនិវងខេត្ត",
+  "settledCorrected": "បាត់ដំបងនិវងខេត្ត"
  },
  {
   "run": "អ្វីបានឃា",
@@ -2212,7 +2303,8 @@
     true
    ]
   ],
-  "corrected": "អ្វីបានជា"
+  "corrected": "អ្វីបានជា",
+  "settledCorrected": "អ្វីបានឃា"
  },
  {
   "run": "កាលពីចុងសហប្តាហ៍",
@@ -2245,7 +2337,8 @@
     true
    ]
   ],
-  "corrected": "កាលពីចុងសហប្តាហ៍"
+  "corrected": "កាលពីចុងសហប្តាហ៍",
+  "settledCorrected": "កាលពីចុងសហប្តាហ៍"
  },
  {
   "run": "យងើ",
@@ -2258,7 +2351,8 @@
     true
    ]
   ],
-  "corrected": "យងើ"
+  "corrected": "យងើ",
+  "settledCorrected": "យងើ"
  },
  {
   "run": "ស៊ុ",
@@ -2271,7 +2365,8 @@
     true
    ]
   ],
-  "corrected": "ស៊ុ"
+  "corrected": "ស៊ុ",
+  "settledCorrected": "ស៊ុ"
  },
  {
   "run": "ៀត",
@@ -2284,7 +2379,8 @@
     true
    ]
   ],
-  "corrected": "ៀត"
+  "corrected": "ៀត",
+  "settledCorrected": "ៀត"
  },
  {
   "run": "មានការឆ្លេីយតប",
@@ -2320,7 +2416,8 @@
     false
    ]
   ],
-  "corrected": "មានការឆ្លើយតប"
+  "corrected": "មានការឆ្លើយតប",
+  "settledCorrected": "មានការឆ្លើយតប"
  },
  {
   "run": "មានោារឆ្លើយតប",
@@ -2341,7 +2438,8 @@
     false
    ]
   ],
-  "corrected": "មានការឆ្លើយតប"
+  "corrected": "មានការឆ្លើយតប",
+  "settledCorrected": "មានោារឆ្លើយតប"
  },
  {
   "run": "ក្នុងនាម្បរធាន",
@@ -2370,7 +2468,8 @@
     false
    ]
   ],
-  "corrected": "ក្នុងនាម្បរធាន"
+  "corrected": "ក្នុងនាម្បរធាន",
+  "settledCorrected": "ក្នុងនាម្បរធាន"
  },
  {
   "run": "៉រ",
@@ -2383,7 +2482,8 @@
     true
    ]
   ],
-  "corrected": "៉រ"
+  "corrected": "៉រ",
+  "settledCorrected": "៉រ"
  },
  {
   "run": "ឱ្យអ្នកាអច",
@@ -2404,7 +2504,8 @@
     true
    ]
   ],
-  "corrected": "ឱ្យអ្នកាអច"
+  "corrected": "ឱ្យអ្នកាអច",
+  "settledCorrected": "ឱ្យអ្នកាអច"
  },
  {
   "run": "ឱ្យអ្កនអាច",
@@ -2429,7 +2530,8 @@
     false
    ]
   ],
-  "corrected": "ឱ្យអ្កនអាច"
+  "corrected": "ឱ្យអ្កនអាច",
+  "settledCorrected": "ឱ្យអ្កនអាច"
  },
  {
   "run": "បានអញ្ជើញដកឹនាំ",
@@ -2458,7 +2560,8 @@
     false
    ]
   ],
-  "corrected": "បានអញ្ជើញដកឹនាំ"
+  "corrected": "បានអញ្ជើញដកឹនាំ",
+  "settledCorrected": "បានអញ្ជើញដកឹនាំ"
  },
  {
   "run": "បានអញ្ជើ្ញដឹកនាំ",
@@ -2502,7 +2605,8 @@
     false
    ]
   ],
-  "corrected": "បានអញ្ជើ្ញដឹកនាំ"
+  "corrected": "បានអញ្ជើ្ញដឹកនាំ",
+  "settledCorrected": "បានអញ្ជើ្ញដឹកនាំ"
  },
  {
   "run": "ឪពុកម្តាយមិង",
@@ -2523,7 +2627,8 @@
     true
    ]
   ],
-  "corrected": "ឪពុកម្តាយមិង"
+  "corrected": "ឪពុកម្តាយមិង",
+  "settledCorrected": "ឪពុកម្តាយមិង"
  },
  {
   "run": "ឪពុកមប្តាយនិង",
@@ -2552,7 +2657,8 @@
     false
    ]
   ],
-  "corrected": "ឪពុកមប្តាយនិង"
+  "corrected": "ឪពុកមប្តាយនិង",
+  "settledCorrected": "ឪពុកមប្តាយនិង"
  },
  {
   "run": "នៃការិវន",
@@ -2577,7 +2683,8 @@
     false
    ]
   ],
-  "corrected": "នៃការិវន"
+  "corrected": "នៃការិវន",
+  "settledCorrected": "នៃការិវន"
  },
  {
   "run": "នៃោការវិន",
@@ -2602,7 +2709,8 @@
     false
    ]
   ],
-  "corrected": "នៃោការវិន"
+  "corrected": "នៃោការវិន",
+  "settledCorrected": "នៃោការវិន"
  },
  {
   "run": "ប្រសាសន៍បែបេះ",
@@ -2623,7 +2731,8 @@
     true
    ]
   ],
-  "corrected": "ប្រសាសន៍បែបនេះ"
+  "corrected": "ប្រសាសន៍បែបនេះ",
+  "settledCorrected": "ប្រសាសន៍បែបេះ"
  },
  {
   "run": "ប្រសាសន៍បបែនេះ",
@@ -2644,7 +2753,8 @@
     false
    ]
   ],
-  "corrected": "ប្រសាសន៍បបែនេះ"
+  "corrected": "ប្រសាសន៍បបែនេះ",
+  "settledCorrected": "ប្រសាសន៍បបែនេះ"
  },
  {
   "run": "ព្រោះមិនទឹន់",
@@ -2665,7 +2775,8 @@
     true
    ]
   ],
-  "corrected": "ព្រោះមិនទាន់"
+  "corrected": "ព្រោះមិនទាន់",
+  "settledCorrected": "ព្រោះមិនទឹន់"
  },
  {
   "run": "ព្រោះិនទាន់",
@@ -2686,7 +2797,8 @@
     false
    ]
   ],
-  "corrected": "ព្រោះិនទាន់"
+  "corrected": "ព្រោះិនទាន់",
+  "settledCorrected": "ព្រោះិនទាន់"
  },
  {
   "run": "ជាអកុល",
@@ -2707,7 +2819,8 @@
     true
    ]
   ],
-  "corrected": "ជាអកុល"
+  "corrected": "ជាអកុល",
+  "settledCorrected": "ជាអកុល"
  },
  {
   "run": "ធាអកុសល",
@@ -2724,7 +2837,8 @@
     false
    ]
   ],
-  "corrected": "ធាអកុសល"
+  "corrected": "ធាអកុសល",
+  "settledCorrected": "ធាអកុសល"
  },
  {
   "run": "ខ្លះនិយាយាថ",
@@ -2745,7 +2859,8 @@
     true
    ]
   ],
-  "corrected": "ខ្លះនិយាយាថ"
+  "corrected": "ខ្លះនិយាយាថ",
+  "settledCorrected": "ខ្លះនិយាយាថ"
  },
  {
   "run": "បានបញ្ជាក់ា",
@@ -2766,7 +2881,8 @@
     true
    ]
   ],
-  "corrected": "បានបញ្ជាក់ា"
+  "corrected": "បានបញ្ជាក់ា",
+  "settledCorrected": "បានបញ្ជាក់ា"
  },
  {
   "run": "បានបញហជាក់ថា",
@@ -2795,7 +2911,8 @@
     false
    ]
   ],
-  "corrected": "បានបញហជាក់ថា"
+  "corrected": "បានបញហជាក់ថា",
+  "settledCorrected": "បានបញហជាក់ថា"
  },
  {
   "run": "ប៉ុន្តែក្ថរុម",
@@ -2812,7 +2929,8 @@
     true
    ]
   ],
-  "corrected": "ប៉ុន្តែក្រុម"
+  "corrected": "ប៉ុន្តែក្រុម",
+  "settledCorrected": "ប៉ុន្តែក្ថរុម"
  },
  {
   "run": "ង៉ុន្តែក្រុម",
@@ -2833,7 +2951,8 @@
     false
    ]
   ],
-  "corrected": "ប៉ុន្តែក្រុម"
+  "corrected": "ប៉ុន្តែក្រុម",
+  "settledCorrected": "ង៉ុន្តែក្រុម"
  },
  {
   "run": "ឡើងវិញឬអំពី",
@@ -2858,7 +2977,8 @@
     false
    ]
   ],
-  "corrected": "ឡើងវិញឬអំពី"
+  "corrected": "ឡើងវិញឬអំពី",
+  "settledCorrected": "ឡើងវិញឬអំពី"
  },
  {
   "run": "ឡើងវិីអំពី",
@@ -2879,7 +2999,8 @@
     false
    ]
   ],
-  "corrected": "ឡើងវិីអំពី"
+  "corrected": "ឡើងវិីអំពី",
+  "settledCorrected": "ឡើងវិីអំពី"
  },
  {
   "run": "ពីសិទ្ធិកុាមរ",
@@ -2904,7 +3025,8 @@
     false
    ]
   ],
-  "corrected": "ពីសិទ្ធិកុាមរ"
+  "corrected": "ពីសិទ្ធិកុាមរ",
+  "settledCorrected": "ពីសិទ្ធិកុាមរ"
  },
  {
   "run": "ពីិសទ្ធិកុមារ",
@@ -2925,7 +3047,8 @@
     false
    ]
   ],
-  "corrected": "ពីិសទ្ធិកុមារ"
+  "corrected": "ពីិសទ្ធិកុមារ",
+  "settledCorrected": "ពីិសទ្ធិកុមារ"
  },
  {
   "run": "ព្រះអង្ឡ",
@@ -2946,7 +3069,8 @@
     true
    ]
   ],
-  "corrected": "ព្រះអង្ឡ"
+  "corrected": "ព្រះអង្ឡ",
+  "settledCorrected": "ព្រះអង្ឡ"
  },
  {
   "run": "កំពុងត្រូវាបន",
@@ -2971,7 +3095,8 @@
     false
    ]
   ],
-  "corrected": "កំពុងត្រូវាបន"
+  "corrected": "កំពុងត្រូវាបន",
+  "settledCorrected": "កំពុងត្រូវាបន"
  },
  {
   "run": "កំពុងត្រគូវបាន",
@@ -3000,7 +3125,8 @@
     false
    ]
   ],
-  "corrected": "កំពុងត្រគូវបាន"
+  "corrected": "កំពុងត្រគូវបាន",
+  "settledCorrected": "កំពុងត្រគូវបាន"
  },
  {
   "run": "ថ្ងៃបន្ទាប់ីព",
@@ -3021,7 +3147,8 @@
     true
    ]
   ],
-  "corrected": "ថ្ងៃបន្ទាប់ពី"
+  "corrected": "ថ្ងៃបន្ទាប់ពី",
+  "settledCorrected": "ថ្ងៃបន្ទាប់ីព"
  },
  {
   "run": "ថ្ងៃបន្តាប់ពី",
@@ -3050,7 +3177,8 @@
     false
    ]
   ],
-  "corrected": "ថ្ងៃបន្ទាប់ពី"
+  "corrected": "ថ្ងៃបន្ទាប់ពី",
+  "settledCorrected": "ថ្ងៃបន្តាប់ពី"
  },
  {
   "run": "រស់រវើកិនង",
@@ -3071,7 +3199,8 @@
     true
    ]
   ],
-  "corrected": "រស់រវើកិនង"
+  "corrected": "រស់រវើកិនង",
+  "settledCorrected": "រស់រវើកិនង"
  },
  {
   "run": "ត្រូវបានគរេ",
@@ -3096,7 +3225,8 @@
     false
    ]
   ],
-  "corrected": "ត្រូវបានគេ"
+  "corrected": "ត្រូវបានគេ",
+  "settledCorrected": "ត្រូវបានគរេ"
  },
  {
   "run": "ត្រូវបសនគេ",
@@ -3121,7 +3251,8 @@
     false
    ]
   ],
-  "corrected": "ត្រូវបសនគេ"
+  "corrected": "ត្រូវបសនគេ",
+  "settledCorrected": "ត្រូវបសនគេ"
  },
  {
   "run": "អាចជួយឱក្យ",
@@ -3146,7 +3277,8 @@
     true
    ]
   ],
-  "corrected": "អាចជួយឱ្យ"
+  "corrected": "អាចជួយឱ្យ",
+  "settledCorrected": "អាចជួយឱក្យ"
  },
  {
   "run": "អាចឃួយឱ្យ",
@@ -3167,7 +3299,8 @@
     false
    ]
   ],
-  "corrected": "អាចជួយឱ្យ"
+  "corrected": "អាចជួយឱ្យ",
+  "settledCorrected": "អាចឃួយឱ្យ"
  },
  {
   "run": "ពីៅទ",
@@ -3184,7 +3317,8 @@
     true
    ]
   ],
-  "corrected": "ពីៅទ"
+  "corrected": "ពីៅទ",
+  "settledCorrected": "ពីៅទ"
  },
  {
   "run": "ប្រែសម្ថរួល",
@@ -3209,7 +3343,8 @@
     false
    ]
   ],
-  "corrected": "ប្រែសម្រួល"
+  "corrected": "ប្រែសម្រួល",
+  "settledCorrected": "ប្រែសម្ថរួល"
  },
  {
   "run": "បរ្ែសម្រួល",
@@ -3230,7 +3365,8 @@
     false
    ]
   ],
-  "corrected": "ប្រែសម្រួល"
+  "corrected": "ប្រែសម្រួល",
+  "settledCorrected": "បរ្ែសម្រួល"
  },
  {
   "run": "ពួិ",
@@ -3243,7 +3379,8 @@
     true
    ]
   ],
-  "corrected": "ពួក"
+  "corrected": "ពួក",
+  "settledCorrected": "ពួិ"
  },
  {
   "run": "នេះក្ុនងការ",
@@ -3264,7 +3401,8 @@
     false
    ]
   ],
-  "corrected": "នេះក្ុនងការ"
+  "corrected": "នេះក្ុនងការ",
+  "settledCorrected": "នេះក្ុនងការ"
  },
  {
   "run": "បាណ",
@@ -3281,7 +3419,8 @@
     true
    ]
   ],
-  "corrected": "បាណ"
+  "corrected": "បាណ",
+  "settledCorrected": "បាណ"
  },
  {
   "run": "ដែលមានសរាប់",
@@ -3306,7 +3445,8 @@
     false
    ]
   ],
-  "corrected": "ដែលមានសរាប់"
+  "corrected": "ដែលមានសរាប់",
+  "settledCorrected": "ដែលមានសរាប់"
  },
  {
   "run": "ដែលមាកស្រាប់",
@@ -3331,7 +3471,8 @@
     false
    ]
   ],
-  "corrected": "ដែលមាកស្រាប់"
+  "corrected": "ដែលមាកស្រាប់",
+  "settledCorrected": "ដែលមាកស្រាប់"
  },
  {
   "run": "នេះតែម្ងត",
@@ -3352,7 +3493,8 @@
     true
    ]
   ],
-  "corrected": "នេះតែម្ងត"
+  "corrected": "នេះតែម្ងត",
+  "settledCorrected": "នេះតែម្ងត"
  },
  {
   "run": "នេះែតម្តង",
@@ -3373,7 +3515,8 @@
     false
    ]
   ],
-  "corrected": "នេះែតម្តង"
+  "corrected": "នេះែតម្តង",
+  "settledCorrected": "នេះែតម្តង"
  },
  {
   "run": "ធ្វើការអឆ់",
@@ -3394,7 +3537,8 @@
     true
    ]
   ],
-  "corrected": "ធ្វើការអឆ់"
+  "corrected": "ធ្វើការអឆ់",
+  "settledCorrected": "ធ្វើការអឆ់"
  },
  {
   "run": "ធ្វើកឹរអស់",
@@ -3415,7 +3559,8 @@
     false
    ]
   ],
-  "corrected": "ធ្វើកឹរអស់"
+  "corrected": "ធ្វើកឹរអស់",
+  "settledCorrected": "ធ្វើកឹរអស់"
  },
  {
   "run": "ខែវិ្ចឆិកា",
@@ -3451,7 +3596,8 @@
     false
    ]
   ],
-  "corrected": "ខែវិច្ឆិកា"
+  "corrected": "ខែវិច្ឆិកា",
+  "settledCorrected": "ខែវិ្ចឆិកា"
  },
  {
   "run": "ខវិច្ឆិកា",
@@ -3468,7 +3614,8 @@
     false
    ]
   ],
-  "corrected": "ខវិច្ឆិកា"
+  "corrected": "ខវិច្ឆិកា",
+  "settledCorrected": "ខវិច្ឆិកា"
  },
  {
   "run": "អស់នេះឺគ",
@@ -3489,7 +3636,8 @@
     true
    ]
   ],
-  "corrected": "អស់នេះឺគ"
+  "corrected": "អស់នេះឺគ",
+  "settledCorrected": "អស់នេះឺគ"
  },
  {
   "run": "អស់នរេះគឺ",
@@ -3514,7 +3662,8 @@
     false
    ]
   ],
-  "corrected": "អស់នេះគឺ"
+  "corrected": "អស់នេះគឺ",
+  "settledCorrected": "អស់នរេះគឺ"
  },
  {
   "run": "ចុងក្រោយគរេ",
@@ -3539,7 +3688,8 @@
     false
    ]
   ],
-  "corrected": "ចុងក្រោយគរេ"
+  "corrected": "ចុងក្រោយគរេ",
+  "settledCorrected": "ចុងក្រោយគរេ"
  },
  {
   "run": "ចុងក្រយគេ",
@@ -3564,7 +3714,8 @@
     false
    ]
   ],
-  "corrected": "ចុងក្រយគេ"
+  "corrected": "ចុងក្រយគេ",
+  "settledCorrected": "ចុងក្រយគេ"
  },
  {
   "run": "ប្រកាសផ្ទេរភាកិច្ច",
@@ -3589,7 +3740,8 @@
     false
    ]
   ],
-  "corrected": "ប្រកាសផ្ទេរភារកិច្ច"
+  "corrected": "ប្រកាសផ្ទេរភារកិច្ច",
+  "settledCorrected": "ប្រកាសផ្ទេរភាកិច្ច"
  },
  {
   "run": "ប្រកាសផទេរភារកិច្ច",
@@ -3614,7 +3766,8 @@
     false
    ]
   ],
-  "corrected": "ប្រកាសផទេរភារកិច្ច"
+  "corrected": "ប្រកាសផទេរភារកិច្ច",
+  "settledCorrected": "ប្រកាសផទេរភារកិច្ច"
  },
  {
   "run": "ក្នុងតំបន់សេដ្ឋកិច្ងច",
@@ -3639,7 +3792,8 @@
     true
    ]
   ],
-  "corrected": "ក្នុងតំបន់សេដ្ឋកិច្ងច"
+  "corrected": "ក្នុងតំបន់សេដ្ឋកិច្ងច",
+  "settledCorrected": "ក្នុងតំបន់សេដ្ឋកិច្ងច"
  },
  {
   "run": "ក្នុងតំបប់សេដ្ឋកិច្ច",
@@ -3660,7 +3814,8 @@
     false
    ]
   ],
-  "corrected": "ក្នុងតំបន់សេដ្ឋកិច្ច"
+  "corrected": "ក្នុងតំបន់សេដ្ឋកិច្ច",
+  "settledCorrected": "ក្នុងតំបប់សេដ្ឋកិច្ច"
  },
  {
   "run": "ចៀសមិនរួ",
@@ -3681,7 +3836,8 @@
     true
    ]
   ],
-  "corrected": "ចៀសមិនរួច"
+  "corrected": "ចៀសមិនរួច",
+  "settledCorrected": "ចៀសមិនរួ"
  },
  {
   "run": "ចៀសមិមរួច",
@@ -3702,7 +3858,8 @@
     false
    ]
   ],
-  "corrected": "ចៀសមិមរួច"
+  "corrected": "ចៀសមិមរួច",
+  "settledCorrected": "ចៀសមិមរួច"
  },
  {
   "run": "បាននោះតេ",
@@ -3723,7 +3880,8 @@
     true
    ]
   ],
-  "corrected": "បាននោះទេ"
+  "corrected": "បាននោះទេ",
+  "settledCorrected": "បាននោះតេ"
  },
  {
   "run": "មានការភ័យដខ្លាច",
@@ -3748,7 +3906,8 @@
     false
    ]
   ],
-  "corrected": "មានការភ័យដខ្លាច"
+  "corrected": "មានការភ័យដខ្លាច",
+  "settledCorrected": "មានការភ័យដខ្លាច"
  },
  {
   "run": "មានលារភ័យខ្លាច",
@@ -3777,7 +3936,8 @@
     false
    ]
   ],
-  "corrected": "មានលារភ័យខ្លាច"
+  "corrected": "មានលារភ័យខ្លាច",
+  "settledCorrected": "មានលារភ័យខ្លាច"
  },
  {
   "run": "ទៀតររបួស",
@@ -3798,7 +3958,8 @@
     false
    ]
   ],
-  "corrected": "ទៀតររបួស"
+  "corrected": "ទៀតររបួស",
+  "settledCorrected": "ទៀតររបួស"
  },
  {
   "run": "សម័យបច្ចុប្បន្ននេញះ",
@@ -3819,7 +3980,8 @@
     true
    ]
   ],
-  "corrected": "សម័យបច្ចុប្បន្ននេះ"
+  "corrected": "សម័យបច្ចុប្បន្ននេះ",
+  "settledCorrected": "សម័យបច្ចុប្បន្ននេញះ"
  },
  {
   "run": "សម័យបច្ចុបបន្ននេះ",
@@ -3848,7 +4010,8 @@
     false
    ]
   ],
-  "corrected": "សម័យបច្ចុបបន្ននេះ"
+  "corrected": "សម័យបច្ចុបបន្ននេះ",
+  "settledCorrected": "សម័យបច្ចុបបន្ននេះ"
  },
  {
   "run": "រំភើបខ្លាំងាស់",
@@ -3873,7 +4036,8 @@
     false
    ]
   ],
-  "corrected": "រំភើបខ្លាំងាស់"
+  "corrected": "រំភើបខ្លាំងាស់",
+  "settledCorrected": "រំភើបខ្លាំងាស់"
  },
  {
   "run": "រំភើបខក្លាំងណាស់",
@@ -3902,7 +4066,8 @@
     false
    ]
   ],
-  "corrected": "រំភើបខ្លាំងណាស់"
+  "corrected": "រំភើបខ្លាំងណាស់",
+  "settledCorrected": "រំភើបខក្លាំងណាស់"
  },
  {
   "run": "មានទំនាក់ទំង",
@@ -3927,7 +4092,8 @@
     true
    ]
   ],
-  "corrected": "មានទំនាក់ទំនង"
+  "corrected": "មានទំនាក់ទំនង",
+  "settledCorrected": "មានទំនាក់ទំង"
  },
  {
   "run": "រងរបួសធ្ង្ន់",
@@ -3948,7 +4114,8 @@
     true
    ]
   ],
-  "corrected": "រងរបួសធ្ងន់"
+  "corrected": "រងរបួសធ្ងន់",
+  "settledCorrected": "រងរបួសធ្ង្ន់"
  },
  {
   "run": "រងរបសធ្ងន់",
@@ -3973,7 +4140,8 @@
     false
    ]
   ],
-  "corrected": "រងរបួសធ្ងន់"
+  "corrected": "រងរបួសធ្ងន់",
+  "settledCorrected": "រងរបសធ្ងន់"
  },
  {
   "run": "គេមើលខើញ",
@@ -3994,7 +4162,8 @@
     true
    ]
   ],
-  "corrected": "គេមើលឃើញ"
+  "corrected": "គេមើលឃើញ",
+  "settledCorrected": "គេមើលខើញ"
  },
  {
   "run": "គេមេីលឃើញ",
@@ -4030,7 +4199,8 @@
     false
    ]
   ],
-  "corrected": "គេមើលឃើញ"
+  "corrected": "គេមើលឃើញ",
+  "settledCorrected": "គេមើលឃើញ"
  },
  {
   "run": "គឺជា្ផនែក",
@@ -4062,7 +4232,8 @@
     true
    ]
   ],
-  "corrected": "គឺជា្ផនែក"
+  "corrected": "គឺជា្ផនែក",
+  "settledCorrected": "គឺជា្ផនែក"
  },
  {
   "run": "គឺាផ្នែក",
@@ -4083,7 +4254,8 @@
     false
    ]
   ],
-  "corrected": "គឺាផ្នែក"
+  "corrected": "គឺាផ្នែក",
+  "settledCorrected": "គឺាផ្នែក"
  },
  {
   "run": "នៅពេលខ្ញំ",
@@ -4104,7 +4276,8 @@
     true
    ]
   ],
-  "corrected": "នៅពេលខ្ញុំ"
+  "corrected": "នៅពេលខ្ញុំ",
+  "settledCorrected": "នៅពេលខ្ញំ"
  },
  {
   "run": "នៅពលេខ្ញុំ",
@@ -4129,7 +4302,8 @@
     false
    ]
   ],
-  "corrected": "នៅពលេខ្ញុំ"
+  "corrected": "នៅពលេខ្ញុំ",
+  "settledCorrected": "នៅពលេខ្ញុំ"
  },
  {
   "run": "បទចម្រៀងនដេះ",
@@ -4146,7 +4320,8 @@
     true
    ]
   ],
-  "corrected": "បទចម្រៀងនេះ"
+  "corrected": "បទចម្រៀងនេះ",
+  "settledCorrected": "បទចម្រៀងនដេះ"
  },
  {
   "run": "ដែលអាចួជយ",
@@ -4171,7 +4346,8 @@
     false
    ]
   ],
-  "corrected": "ដែលអាចួជយ"
+  "corrected": "ដែលអាចួជយ",
+  "settledCorrected": "ដែលអាចួជយ"
  },
  {
   "run": "ដែលអចជួយ",
@@ -4192,7 +4368,8 @@
     false
    ]
   ],
-  "corrected": "ដែលអាចជួយ"
+  "corrected": "ដែលអាចជួយ",
+  "settledCorrected": "ដែលអចជួយ"
  },
  {
   "run": "ោលក",
@@ -4209,7 +4386,8 @@
     false
    ]
   ],
-  "corrected": "លោក"
+  "corrected": "លោក",
+  "settledCorrected": "ោលក"
  },
  {
   "run": "ពស",
@@ -4222,7 +4400,34 @@
     true
    ]
   ],
-  "corrected": "ពស"
+  "corrected": "ពស",
+  "settledCorrected": "ពស"
+ },
+ {
+  "run": "របូភាពជុំវិញ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "windows": {},
+  "segments": [
+   [
+    "រ",
+    true
+   ],
+   [
+    "បូ",
+    false
+   ],
+   [
+    "ភាព",
+    false
+   ],
+   [
+    "ជុំវិញ",
+    false
+   ]
+  ],
+  "corrected": "របូភាពជុំវិញ",
+  "settledCorrected": "របូភាពជុំវិញ"
  },
  {
   "run": "ឈ្នះលើ្រុម",
@@ -4262,7 +4467,8 @@
     true
    ]
   ],
-  "corrected": "ឈ្នះក្រុម"
+  "corrected": "ឈ្នះក្រុម",
+  "settledCorrected": "ឈ្នះលើ្រុម"
  },
  {
   "run": "ឈ្នះលេីក្រុម",
@@ -4298,7 +4504,8 @@
     false
    ]
   ],
-  "corrected": "ឈ្នះលើក្រុម"
+  "corrected": "ឈ្នះលើក្រុម",
+  "settledCorrected": "ឈ្នះលើក្រុម"
  },
  {
   "run": "ឧត្តមបណ្ឌិតម៉ោ",
@@ -4319,7 +4526,8 @@
     true
    ]
   ],
-  "corrected": "ឧត្តមបណ្ឌិតម៉ោ"
+  "corrected": "ឧត្តមបណ្ឌិតម៉ោ",
+  "settledCorrected": "ឧត្តមបណ្ឌិតម៉ោ"
  },
  {
   "run": "ឧត្តមបណឌិតម៉ៅ",
@@ -4340,7 +4548,8 @@
     false
    ]
   ],
-  "corrected": "ឧត្តមបណ្ឌិតម៉ៅ"
+  "corrected": "ឧត្តមបណ្ឌិតម៉ៅ",
+  "settledCorrected": "ឧត្តមបណឌិតម៉ៅ"
  },
  {
   "run": "ហុងកុងដធែល",
@@ -4361,7 +4570,8 @@
     true
    ]
   ],
-  "corrected": "ហុងកុងដែល"
+  "corrected": "ហុងកុងដែល",
+  "settledCorrected": "ហុងកុងដធែល"
  },
  {
   "run": "ហុងើុងដែល",
@@ -4382,7 +4592,8 @@
     false
    ]
   ],
-  "corrected": "ហុងកុងដែល"
+  "corrected": "ហុងកុងដែល",
+  "settledCorrected": "ហុងើុងដែល"
  },
  {
   "run": "ដោយផ្ទាល់ជមាួយ",
@@ -4411,7 +4622,8 @@
     true
    ]
   ],
-  "corrected": "ដោយផ្ទាល់ជមាួយ"
+  "corrected": "ដោយផ្ទាល់ជមាួយ",
+  "settledCorrected": "ដោយផ្ទាល់ជមាួយ"
  },
  {
   "run": "ដោយ្ទាល់ជាមួយ",
@@ -4436,7 +4648,8 @@
     false
    ]
   ],
-  "corrected": "ដោយ្ទាល់ជាមួយ"
+  "corrected": "ដោយ្ទាល់ជាមួយ",
+  "settledCorrected": "ដោយ្ទាល់ជាមួយ"
  },
  {
   "run": "ក៏បានដងឹ",
@@ -4461,7 +4674,8 @@
     true
    ]
   ],
-  "corrected": "ក៏បានដងឹ"
+  "corrected": "ក៏បានដងឹ",
+  "settledCorrected": "ក៏បានដងឹ"
  },
  {
   "run": "ក៏ាបនដឹង",
@@ -4486,7 +4700,8 @@
     false
    ]
   ],
-  "corrected": "ក៏ាបនដឹង"
+  "corrected": "ក៏ាបនដឹង",
+  "settledCorrected": "ក៏ាបនដឹង"
  },
  {
   "run": "កម្ពុជាដឹកនាំដេាយ",
@@ -4522,7 +4737,8 @@
     false
    ]
   ],
-  "corrected": "កម្ពុជាដឹកនាំដោយ"
+  "corrected": "កម្ពុជាដឹកនាំដោយ",
+  "settledCorrected": "កម្ពុជាដឹកនាំដោយ"
  },
  {
   "run": "កម្ពុជាដឹកនំាដោយ",
@@ -4558,7 +4774,8 @@
     false
    ]
   ],
-  "corrected": "កម្ពុជាដឹកនាំដោយ"
+  "corrected": "កម្ពុជាដឹកនាំដោយ",
+  "settledCorrected": "កម្ពុជាដឹកនាំដោយ"
  },
  {
   "run": "ហិកតាត្រូវាន",
@@ -4579,7 +4796,8 @@
     true
    ]
   ],
-  "corrected": "ហិកតាត្រូវបាន"
+  "corrected": "ហិកតាត្រូវបាន",
+  "settledCorrected": "ហិកតាត្រូវាន"
  },
  {
   "run": "ហិកតាតរូវបាន",
@@ -4608,7 +4826,8 @@
     false
    ]
   ],
-  "corrected": "ហិកតាតរូវបាន"
+  "corrected": "ហិកតាតរូវបាន",
+  "settledCorrected": "ហិកតាតរូវបាន"
  },
  {
   "run": "បញ្ហាដស្នេហា",
@@ -4629,7 +4848,8 @@
     false
    ]
   ],
-  "corrected": "បញ្ហាដស្នេហា"
+  "corrected": "បញ្ហាដស្នេហា",
+  "settledCorrected": "បញ្ហាដស្នេហា"
  },
  {
   "run": "ញ្ហាស្នេហា",
@@ -4650,7 +4870,8 @@
     false
    ]
   ],
-  "corrected": "បញ្ហាស្នេហា"
+  "corrected": "បញ្ហាស្នេហា",
+  "settledCorrected": "ញ្ហាស្នេហា"
  },
  {
   "run": "ស្ម័គ្រចិតិតប្រគល់",
@@ -4675,7 +4896,8 @@
     false
    ]
   ],
-  "corrected": "ស្ម័គ្រចិតិតប្រគល់"
+  "corrected": "ស្ម័គ្រចិតិតប្រគល់",
+  "settledCorrected": "ស្ម័គ្រចិតិតប្រគល់"
  },
  {
   "run": "ពីឪពុកមដាយ",
@@ -4700,7 +4922,8 @@
     false
    ]
   ],
-  "corrected": "ពីឪពុកម្ដាយ"
+  "corrected": "ពីឪពុកម្ដាយ",
+  "settledCorrected": "ពីឪពុកមដាយ"
  },
  {
   "run": "ពីឪពុម្ដាយ",
@@ -4721,7 +4944,8 @@
     false
    ]
   ],
-  "corrected": "ពីឪពុកម្ដាយ"
+  "corrected": "ពីឪពុកម្ដាយ",
+  "settledCorrected": "ពីឪពុម្ដាយ"
  },
  {
   "run": "យុ្ទធ",
@@ -4741,7 +4965,8 @@
     true
    ]
   ],
-  "corrected": "យុទ្ធ"
+  "corrected": "យុទ្ធ",
+  "settledCorrected": "យុ្ទធ"
  },
  {
   "run": "ហើយយើងឹនង",
@@ -4762,7 +4987,8 @@
     true
    ]
   ],
-  "corrected": "ហើយយើងឹនង"
+  "corrected": "ហើយយើងឹនង",
+  "settledCorrected": "ហើយយើងឹនង"
  },
  {
   "run": "ហើយយើហនឹង",
@@ -4783,7 +5009,8 @@
     false
    ]
   ],
-  "corrected": "ហើយយើងនឹង"
+  "corrected": "ហើយយើងនឹង",
+  "settledCorrected": "ហើយយើហនឹង"
  },
  {
   "run": "ក្រៅីព",
@@ -4800,7 +5027,8 @@
     true
    ]
   ],
-  "corrected": "ក្រៅពី"
+  "corrected": "ក្រៅពី",
+  "settledCorrected": "ក្រៅីព"
  },
  {
   "run": "ករៅពី",
@@ -4821,7 +5049,8 @@
     false
    ]
   ],
-  "corrected": "ករៅពី"
+  "corrected": "ករៅពី",
+  "settledCorrected": "ករៅពី"
  },
  {
   "run": "លេងល្បែង៉រ",
@@ -4842,7 +5071,8 @@
     true
    ]
   ],
-  "corrected": "លេងល្បែង៉រ"
+  "corrected": "លេងល្បែង៉រ",
+  "settledCorrected": "លេងល្បែង៉រ"
  },
  {
   "run": "សមរ្ាប់",
@@ -4859,7 +5089,8 @@
     true
    ]
   ],
-  "corrected": "សមរ្ាប់"
+  "corrected": "សមរ្ាប់",
+  "settledCorrected": "សមរ្ាប់"
  },
  {
   "run": "ត្រូវបនា",
@@ -4880,7 +5111,8 @@
     false
    ]
   ],
-  "corrected": "ត្រូវបនា"
+  "corrected": "ត្រូវបនា",
+  "settledCorrected": "ត្រូវបនា"
  },
  {
   "run": "ហ្រូវបាន",
@@ -4905,7 +5137,8 @@
     false
    ]
   ],
-  "corrected": "ហ្រូវបាន"
+  "corrected": "ហ្រូវបាន",
+  "settledCorrected": "ហ្រូវបាន"
  },
  {
   "run": "ិន",
@@ -4918,7 +5151,8 @@
     true
    ]
   ],
-  "corrected": "ិន"
+  "corrected": "ិន",
+  "settledCorrected": "ិន"
  },
  {
   "run": "ស្នងការហគរបាល",
@@ -4947,7 +5181,8 @@
     false
    ]
   ],
-  "corrected": "ស្នងការហនគរបាល"
+  "corrected": "ស្នងការហនគរបាល",
+  "settledCorrected": "ស្នងការហគរបាល"
  },
  {
   "run": "អ្នកមិនមា្",
@@ -4972,7 +5207,8 @@
     true
    ]
   ],
-  "corrected": "អ្នកមិនមាន"
+  "corrected": "អ្នកមិនមា្",
+  "settledCorrected": "អ្នកមិនមា្"
  },
  {
   "run": "អ្នកិនមាន",
@@ -4993,7 +5229,8 @@
     false
    ]
   ],
-  "corrected": "អ្នកិនមាន"
+  "corrected": "អ្នកិនមាន",
+  "settledCorrected": "អ្នកិនមាន"
  },
  {
   "run": "ក្ោរយ",
@@ -5010,7 +5247,8 @@
     false
    ]
   ],
-  "corrected": "ក្រោយ"
+  "corrected": "ក្រោយ",
+  "settledCorrected": "ក្ោរយ"
  },
  {
   "run": "ោក",
@@ -5023,7 +5261,8 @@
     true
    ]
   ],
-  "corrected": "លោក"
+  "corrected": "លោក",
+  "settledCorrected": "ោក"
  },
  {
   "run": "រីូបភាព",
@@ -5044,7 +5283,8 @@
     false
    ]
   ],
-  "corrected": "រីូបភាព"
+  "corrected": "រីូបភាព",
+  "settledCorrected": "រីូបភាព"
  },
  {
   "run": "ករ្ៅ",
@@ -5061,7 +5301,8 @@
     true
    ]
   ],
-  "corrected": "ក្រៅ"
+  "corrected": "ក្រៅ",
+  "settledCorrected": "ករ្ៅ"
  },
  {
   "run": "ដើរតួនាទីយា៉ង",
@@ -5082,7 +5323,8 @@
     true
    ]
   ],
-  "corrected": "ដើរតួនាទីយា៉ង"
+  "corrected": "ដើរតួនាទីយា៉ង",
+  "settledCorrected": "ដើរតួនាទីយា៉ង"
  },
  {
   "run": "ដើរតួាទីយ៉ាង",
@@ -5107,7 +5349,8 @@
     false
    ]
   ],
-  "corrected": "ដើរតួាទីយ៉ាង"
+  "corrected": "ដើរតួាទីយ៉ាង",
+  "settledCorrected": "ដើរតួាទីយ៉ាង"
  },
  {
   "run": "នបើ",
@@ -5124,7 +5367,8 @@
     false
    ]
   ],
-  "corrected": "នបើ"
+  "corrected": "នបើ",
+  "settledCorrected": "នបើ"
  },
  {
   "run": "របស់យើងប៉ណុ្ណោះ",
@@ -5168,7 +5412,8 @@
     true
    ]
   ],
-  "corrected": "របស់យើងប៉ុណ្ណោះ"
+  "corrected": "របស់យើងប៉ុណ្ណោះ",
+  "settledCorrected": "របស់យើងប៉ណុ្ណោះ"
  },
  {
   "run": "របស់យមើងប៉ុណ្ណោះ",
@@ -5197,7 +5442,8 @@
     false
    ]
   ],
-  "corrected": "របស់យមើងប៉ុណ្ណោះ"
+  "corrected": "របស់យមើងប៉ុណ្ណោះ",
+  "settledCorrected": "របស់យមើងប៉ុណ្ណោះ"
  },
  {
   "run": "ស្រាយបញ្ហាឬរបស់",
@@ -5222,7 +5468,8 @@
     false
    ]
   ],
-  "corrected": "ស្រាយបញ្ហាឬរបស់"
+  "corrected": "ស្រាយបញ្ហាឬរបស់",
+  "settledCorrected": "ស្រាយបញ្ហាឬរបស់"
  },
  {
   "run": "ស្រាយបញ្្ហារបស់",
@@ -5247,7 +5494,8 @@
     false
    ]
   ],
-  "corrected": "ស្រាយបញ្្ហារបស់"
+  "corrected": "ស្រាយបញ្ហារបស់",
+  "settledCorrected": "ស្រាយបញ្្ហារបស់"
  },
  {
   "run": "នេះបានកេីតឡើង",
@@ -5283,7 +5531,8 @@
     false
    ]
   ],
-  "corrected": "នេះបានកើតឡើង"
+  "corrected": "នេះបានកើតឡើង",
+  "settledCorrected": "នេះបានកើតឡើង"
  },
  {
   "run": "នេះបនាកើតឡើង",
@@ -5308,7 +5557,8 @@
     false
    ]
   ],
-  "corrected": "នេះបនាកើតឡើង"
+  "corrected": "នេះបនាកើតឡើង",
+  "settledCorrected": "នេះបនាកើតឡើង"
  },
  {
   "run": "ការជួបជិុំ",
@@ -5329,7 +5579,8 @@
     true
    ]
   ],
-  "corrected": "ការជួបជុំ"
+  "corrected": "ការជួបជុំ",
+  "settledCorrected": "ការជួបជិុំ"
  },
  {
   "run": "ដល់មនាក់",
@@ -5350,7 +5601,8 @@
     false
    ]
   ],
-  "corrected": "ដល់មនាក់"
+  "corrected": "ដល់មនាក់",
+  "settledCorrected": "ដល់មនាក់"
  },
  {
   "run": "ទប់ស្កាត់និ",
@@ -5371,7 +5623,8 @@
     true
    ]
   ],
-  "corrected": "ទប់ស្កាត់និ"
+  "corrected": "ទប់ស្កាត់និ",
+  "settledCorrected": "ទប់ស្កាត់និ"
  },
  {
   "run": "ទប់ស្កាទត់និង",
@@ -5400,7 +5653,8 @@
     false
    ]
   ],
-  "corrected": "ទប់ស្កាត់និង"
+  "corrected": "ទប់ស្កាត់និង",
+  "settledCorrected": "ទប់ស្កាទត់និង"
  },
  {
   "run": "នៅថ្ងៃនេអះ",
@@ -5421,7 +5675,8 @@
     true
    ]
   ],
-  "corrected": "នៅថ្ងៃនេះ"
+  "corrected": "នៅថ្ងៃនេះ",
+  "settledCorrected": "នៅថ្ងៃនេអះ"
  },
  {
   "run": "នៅថនងៃនេះ",
@@ -5442,7 +5697,8 @@
     false
    ]
   ],
-  "corrected": "នៅថ្ងៃនេះ"
+  "corrected": "នៅថ្ងៃនេះ",
+  "settledCorrected": "នៅថនងៃនេះ"
  },
  {
   "run": "ទ្រិី",
@@ -5459,7 +5715,8 @@
     true
    ]
   ],
-  "corrected": "ទ្រិី"
+  "corrected": "ទ្រិី",
+  "settledCorrected": "ទ្រិី"
  },
  {
   "run": "មិនមានមកម្លាំង",
@@ -5484,7 +5741,8 @@
     false
    ]
   ],
-  "corrected": "មិនមានមកម្លាំង"
+  "corrected": "មិនមានមកម្លាំង",
+  "settledCorrected": "មិនមានមកម្លាំង"
  },
  {
   "run": "ហេតុផផលនេះ",
@@ -5509,7 +5767,8 @@
     false
    ]
   ],
-  "corrected": "ហេតុផផលនេះ"
+  "corrected": "ហេតុផផលនេះ",
+  "settledCorrected": "ហេតុផផលនេះ"
  },
  {
   "run": "នៅក្នុងឆនាំ",
@@ -5530,7 +5789,8 @@
     false
    ]
   ],
-  "corrected": "នៅក្នុងឆនាំ"
+  "corrected": "នៅក្នុងឆនាំ",
+  "settledCorrected": "នៅក្នុងឆនាំ"
  },
  {
   "run": "នៅកនុងឆ្នាំ",
@@ -5555,7 +5815,8 @@
     false
    ]
   ],
-  "corrected": "នៅកនុងឆ្នាំ"
+  "corrected": "នៅកនុងឆ្នាំ",
+  "settledCorrected": "នៅកនុងឆ្នាំ"
  },
  {
   "run": "ជីិត",
@@ -5572,7 +5833,8 @@
     true
    ]
   ],
-  "corrected": "ជីិត"
+  "corrected": "ជីិត",
+  "settledCorrected": "ជីិត"
  },
  {
   "run": "ខែឧសភាឆនាំ",
@@ -5597,7 +5859,8 @@
     false
    ]
   ],
-  "corrected": "ខែឧសភាឆ្នាំ"
+  "corrected": "ខែឧសភាឆ្នាំ",
+  "settledCorrected": "ខែឧសភាឆនាំ"
  },
  {
   "run": "ខែឧភាឆ្នាំ",
@@ -5618,7 +5881,8 @@
     false
    ]
   ],
-  "corrected": "ខែឧសភាឆ្នាំ"
+  "corrected": "ខែឧសភាឆ្នាំ",
+  "settledCorrected": "ខែឧភាឆ្នាំ"
  },
  {
   "run": "ាតម",
@@ -5635,7 +5899,8 @@
     false
    ]
   ],
-  "corrected": "ាតម"
+  "corrected": "ាតម",
+  "settledCorrected": "ាតម"
  },
  {
   "run": "លោកនាយករដ្ឋម",
@@ -5660,7 +5925,8 @@
     true
    ]
   ],
-  "corrected": "លោកនាយករដ្ឋម"
+  "corrected": "លោកនាយករដ្ឋម",
+  "settledCorrected": "លោកនាយករដ្ឋម"
  },
  {
   "run": "លោកនាកយរដ្ឋមន",
@@ -5685,7 +5951,8 @@
     false
    ]
   ],
-  "corrected": "លោកនាកយរដ្ឋមន"
+  "corrected": "លោកនាកយរដ្ឋមន",
+  "settledCorrected": "លោកនាកយរដ្ឋមន"
  },
  {
   "run": "ដោយទំនលួខុស",
@@ -5710,7 +5977,8 @@
     false
    ]
   ],
-  "corrected": "ដោយទំនលួខុស"
+  "corrected": "ដោយទំនលួខុស",
+  "settledCorrected": "ដោយទំនលួខុស"
  },
  {
   "run": "ឆ្នាំលេាក",
@@ -5738,7 +6006,8 @@
     false
    ]
   ],
-  "corrected": "ឆ្នាំលោក"
+  "corrected": "ឆ្នាំលោក",
+  "settledCorrected": "ឆ្នាំលោក"
  },
  {
   "run": "ដោយឥតិត",
@@ -5759,7 +6028,8 @@
     true
    ]
   ],
-  "corrected": "ដោយឥតគិត"
+  "corrected": "ដោយឥតគិត",
+  "settledCorrected": "ដោយឥតិត"
  },
  {
   "run": "ជាមធ្យមៃន",
@@ -5780,7 +6050,8 @@
     true
    ]
   ],
-  "corrected": "ជាមធ្យមៃន"
+  "corrected": "ជាមធ្យមៃន",
+  "settledCorrected": "ជាមធ្យមៃន"
  },
  {
   "run": "ជាធ្យមនៃ",
@@ -5801,7 +6072,8 @@
     false
    ]
   ],
-  "corrected": "ជាមធ្យមនៃ"
+  "corrected": "ជាមធ្យមនៃ",
+  "settledCorrected": "ជាធ្យមនៃ"
  },
  {
   "run": "គេងពេលធ្នក",
@@ -5826,7 +6098,8 @@
     false
    ]
   ],
-  "corrected": "គេងពេលអ្នក"
+  "corrected": "គេងពេលអ្នក",
+  "settledCorrected": "គេងពេលធ្នក"
  },
  {
   "run": "គេងេពលអ្នក",
@@ -5851,7 +6124,8 @@
     false
    ]
   ],
-  "corrected": "គេងេពលអ្នក"
+  "corrected": "គេងេពលអ្នក",
+  "settledCorrected": "គេងេពលអ្នក"
  },
  {
   "run": "នឹងក្លាយាជ",
@@ -5872,7 +6146,8 @@
     true
    ]
   ],
-  "corrected": "នឹងក្លាយាជ"
+  "corrected": "នឹងក្លាយាជ",
+  "settledCorrected": "នឹងក្លាយាជ"
  },
  {
   "run": "នឹងិក្លាយជា",
@@ -5897,7 +6172,8 @@
     false
    ]
   ],
-  "corrected": "នឹងិក្លាយជា"
+  "corrected": "នឹងិក្លាយជា",
+  "settledCorrected": "នឹងិក្លាយជា"
  },
  {
   "run": "ថាអាចនឹហ",
@@ -5918,7 +6194,8 @@
     true
    ]
   ],
-  "corrected": "ថាអាចនឹង"
+  "corrected": "ថាអាចនឹង",
+  "settledCorrected": "ថាអាចនឹហ"
  },
  {
   "run": "ថាអចានឹង",
@@ -5939,7 +6216,8 @@
     false
    ]
   ],
-  "corrected": "ថាអចានឹង"
+  "corrected": "ថាអចានឹង",
+  "settledCorrected": "ថាអចានឹង"
  },
  {
   "run": "ូសម",
@@ -5956,7 +6234,8 @@
     false
    ]
   ],
-  "corrected": "ូសម"
+  "corrected": "ូសម",
+  "settledCorrected": "ូសម"
  },
  {
   "run": "ច្បាស់ថាើ",
@@ -5977,7 +6256,8 @@
     true
    ]
   ],
-  "corrected": "ច្បាស់ថាើ"
+  "corrected": "ច្បាស់ថាើ",
+  "settledCorrected": "ច្បាស់ថាើ"
  },
  {
   "run": "ច្បាស់ខថាតើ",
@@ -6002,7 +6282,8 @@
     false
    ]
   ],
-  "corrected": "ច្បាស់ខថាតើ"
+  "corrected": "ច្បាស់ខថាតើ",
+  "settledCorrected": "ច្បាស់ខថាតើ"
  },
  {
   "run": "ឱ្យប្រព្រឹត្តបទឧក្រិថ្ឋ",
@@ -6031,7 +6312,8 @@
     true
    ]
   ],
-  "corrected": "ឱ្យប្រព្រឹត្តបទឧក្រិដ្ឋ"
+  "corrected": "ឱ្យប្រព្រឹត្តបទឧក្រិដ្ឋ",
+  "settledCorrected": "ឱ្យប្រព្រឹត្តបទឧក្រិថ្ឋ"
  },
  {
   "run": "ឱ្យប្រព្រឹត្តហបទឧក្រិដ្ឋ",
@@ -6060,7 +6342,8 @@
     false
    ]
   ],
-  "corrected": "ឱ្យប្រព្រឹត្តហបទឧក្រិដ្ឋ"
+  "corrected": "ឱ្យប្រព្រឹត្តហបទឧក្រិដ្ឋ",
+  "settledCorrected": "ឱ្យប្រព្រឹត្តហបទឧក្រិដ្ឋ"
  },
  {
   "run": "និងទទលួ",
@@ -6077,7 +6360,8 @@
     true
    ]
   ],
-  "corrected": "និងទទលួ"
+  "corrected": "និងទទលួ",
+  "settledCorrected": "និងទទលួ"
  },
  {
   "run": "ិងទទួល",
@@ -6094,7 +6378,8 @@
     false
    ]
   ],
-  "corrected": "ិងទទួល"
+  "corrected": "ិងទទួល",
+  "settledCorrected": "ិងទទួល"
  },
  {
   "run": "មានឡើងនៅកនុង",
@@ -6123,7 +6408,8 @@
     true
    ]
   ],
-  "corrected": "មានឡើងនៅកនុង"
+  "corrected": "មានឡើងនៅកនុង",
+  "settledCorrected": "មានឡើងនៅកនុង"
  },
  {
   "run": "មានឡើនៅក្នុង",
@@ -6144,7 +6430,8 @@
     false
    ]
   ],
-  "corrected": "មានឡើនៅក្នុង"
+  "corrected": "មានឡើនៅក្នុង",
+  "settledCorrected": "មានឡើនៅក្នុង"
  },
  {
   "run": "បណ្ឌិតប៊ុរ៉ានី",
@@ -6169,7 +6456,8 @@
     false
    ]
   ],
-  "corrected": "បណ្ឌិតប៊ុនរ៉ានី"
+  "corrected": "បណ្ឌិតប៊ុនរ៉ានី",
+  "settledCorrected": "បណ្ឌិតប៊ុរ៉ានី"
  },
  {
   "run": "ចំនួណន",
@@ -6186,7 +6474,8 @@
     true
    ]
   ],
-  "corrected": "ចំនួណន"
+  "corrected": "ចំនួណន",
+  "settledCorrected": "ចំនួណន"
  },
  {
   "run": "ទំនាក់ទំនងជាមយួ",
@@ -6211,7 +6500,8 @@
     true
    ]
   ],
-  "corrected": "ទំនាក់ទំនងជាមយួ"
+  "corrected": "ទំនាក់ទំនងជាមយួ",
+  "settledCorrected": "ទំនាក់ទំនងជាមយួ"
  },
  {
   "run": "ថានឹងចឹាប់",
@@ -6232,7 +6522,8 @@
     true
    ]
   ],
-  "corrected": "ថានឹងចាប់"
+  "corrected": "ថានឹងចាប់",
+  "settledCorrected": "ថានឹងចឹាប់"
  },
  {
   "run": "ថាឹងចាប់",
@@ -6253,7 +6544,8 @@
     false
    ]
   ],
-  "corrected": "ថាឹងចាប់"
+  "corrected": "ថាឹងចាប់",
+  "settledCorrected": "ថាឹងចាប់"
  },
  {
   "run": "មកយើងឃ្ញុំ",
@@ -6274,7 +6566,8 @@
     true
    ]
   ],
-  "corrected": "មកយើងខ្ញុំ"
+  "corrected": "មកយើងខ្ញុំ",
+  "settledCorrected": "មកយើងឃ្ញុំ"
  },
  {
   "run": "មកយេីងខ្ញុំ",
@@ -6310,7 +6603,8 @@
     false
    ]
   ],
-  "corrected": "មកយើងខ្ញុំ"
+  "corrected": "មកយើងខ្ញុំ",
+  "settledCorrected": "មកយើងខ្ញុំ"
  },
  {
   "run": "បន្ទាប់ពីចុ",
@@ -6331,7 +6625,8 @@
     true
    ]
   ],
-  "corrected": "បន្ទាប់ពីចុ"
+  "corrected": "បន្ទាប់ពីចុ",
+  "settledCorrected": "បន្ទាប់ពីចុ"
  },
  {
   "run": "បន្ទាប់ណីចុះ",
@@ -6352,7 +6647,8 @@
     false
    ]
   ],
-  "corrected": "បន្ទាប់ណីចុះ"
+  "corrected": "បន្ទាប់ណីចុះ",
+  "settledCorrected": "បន្ទាប់ណីចុះ"
  },
  {
   "run": "កាន់តែល្អប្រសេីរ",
@@ -6388,7 +6684,8 @@
     false
    ]
   ],
-  "corrected": "កាន់តែល្អប្រសើរ"
+  "corrected": "កាន់តែល្អប្រសើរ",
+  "settledCorrected": "កាន់តែល្អប្រសើរ"
  },
  {
   "run": "កាន់តែើ្អប្រសើរ",
@@ -6428,7 +6725,8 @@
     false
    ]
   ],
-  "corrected": "កាន់តែើ្អប្រសើរ"
+  "corrected": "កាន់តែើ្អប្រសើរ",
+  "settledCorrected": "កាន់តែើ្អប្រសើរ"
  },
  {
   "run": "គ្រប់គ្រងដោ",
@@ -6449,7 +6747,8 @@
     true
    ]
   ],
-  "corrected": "គ្រប់គ្រងដោ"
+  "corrected": "គ្រប់គ្រងដោ",
+  "settledCorrected": "គ្រប់គ្រងដោ"
  },
  {
   "run": "គ្រប់្គរងដោយ",
@@ -6474,7 +6773,8 @@
     false
    ]
   ],
-  "corrected": "គ្រប់្គរងដោយ"
+  "corrected": "គ្រប់្គរងដោយ",
+  "settledCorrected": "គ្រប់្គរងដោយ"
  },
  {
   "run": "មិនទាន់ើត",
@@ -6495,7 +6795,8 @@
     true
    ]
   ],
-  "corrected": "មិនទាន់ើត"
+  "corrected": "មិនទាន់ើត",
+  "settledCorrected": "មិនទាន់ើត"
  },
  {
   "run": "បានខណៈដែិ",
@@ -6516,7 +6817,8 @@
     true
    ]
   ],
-  "corrected": "បានខណៈដែល"
+  "corrected": "បានខណៈដែល",
+  "settledCorrected": "បានខណៈដែិ"
  },
  {
   "run": "បានឃណៈដែល",
@@ -6537,7 +6839,8 @@
     false
    ]
   ],
-  "corrected": "បានឃណៈដែល"
+  "corrected": "បានឃណៈដែល",
+  "settledCorrected": "បានឃណៈដែល"
  },
  {
   "run": "មហាវិថីព្ះ",
@@ -6558,7 +6861,8 @@
     true
    ]
   ],
-  "corrected": "មហាវិថីព្រះ"
+  "corrected": "មហាវិថីព្រះ",
+  "settledCorrected": "មហាវិថីព្ះ"
  },
  {
   "run": "មហាវិថឡីព្រះ",
@@ -6579,7 +6883,8 @@
     false
    ]
   ],
-  "corrected": "មហាវិថីព្រះ"
+  "corrected": "មហាវិថីព្រះ",
+  "settledCorrected": "មហាវិថឡីព្រះ"
  },
  {
   "run": "ម៉ាស៊ីនប្តើ",
@@ -6600,7 +6905,8 @@
     false
    ]
   ],
-  "corrected": "ម៉ាស៊ីនប្រើ"
+  "corrected": "ម៉ាស៊ីនប្រើ",
+  "settledCorrected": "ម៉ាស៊ីនប្តើ"
  },
  {
   "run": "ម៉ាស៊ឡនប្រើ",
@@ -6617,7 +6923,8 @@
     false
    ]
   ],
-  "corrected": "ម៉ាស៊ីនប្រើ"
+  "corrected": "ម៉ាស៊ីនប្រើ",
+  "settledCorrected": "ម៉ាស៊ឡនប្រើ"
  },
  {
   "run": "បានសម្រេចឃុឡំ",
@@ -6638,7 +6945,8 @@
     true
    ]
   ],
-  "corrected": "បានសម្រេចឃុំ"
+  "corrected": "បានសម្រេចឃុំ",
+  "settledCorrected": "បានសម្រេចឃុឡំ"
  },
  {
   "run": "បានសម្រែេចឃុំ",
@@ -6663,7 +6971,8 @@
     false
    ]
   ],
-  "corrected": "បានសម្រែេចឃុំ"
+  "corrected": "បានសម្រែេចឃុំ",
+  "settledCorrected": "បានសម្រែេចឃុំ"
  },
  {
   "run": "លោកអ្នកគ្រាន់ងែ",
@@ -6688,7 +6997,8 @@
     true
    ]
   ],
-  "corrected": "លោកអ្នកគ្រាន់ងែ"
+  "corrected": "លោកអ្នកគ្រាន់ងែ",
+  "settledCorrected": "លោកអ្នកគ្រាន់ងែ"
  },
  {
   "run": "លោកអនកគ្រាន់តែ",
@@ -6713,7 +7023,8 @@
     false
    ]
   ],
-  "corrected": "លោកអនកគ្រាន់តែ"
+  "corrected": "លោកអនកគ្រាន់តែ",
+  "settledCorrected": "លោកអនកគ្រាន់តែ"
  },
  {
   "run": "របស់អ្នកនងិ",
@@ -6734,7 +7045,8 @@
     true
    ]
   ],
-  "corrected": "របស់អ្នកនងិ"
+  "corrected": "របស់អ្នកនងិ",
+  "settledCorrected": "របស់អ្នកនងិ"
  },
  {
   "run": "របស់អនកនិង",
@@ -6759,7 +7071,8 @@
     false
    ]
   ],
-  "corrected": "របស់អនកនិង"
+  "corrected": "របស់អនកនិង",
+  "settledCorrected": "របស់អនកនិង"
  },
  {
   "run": "ងាកទៅថរក",
@@ -6784,7 +7097,8 @@
     false
    ]
   ],
-  "corrected": "ងាកទៅថរក"
+  "corrected": "ងាកទៅថរក",
+  "settledCorrected": "ងាកទៅថរក"
  },
  {
   "run": "ងាកទរក",
@@ -6805,7 +7119,8 @@
     false
    ]
   ],
-  "corrected": "ងាកទរក"
+  "corrected": "ងាកទរក",
+  "settledCorrected": "ងាកទរក"
  },
  {
   "run": "លោកមោនបាន",
@@ -6830,7 +7145,8 @@
     false
    ]
   ],
-  "corrected": "លោកមោនបាន"
+  "corrected": "លោកមោនបាន",
+  "settledCorrected": "លោកមោនបាន"
  },
  {
   "run": "នៅពេលដល",
@@ -6851,7 +7167,8 @@
     true
    ]
   ],
-  "corrected": "នៅពេលដល"
+  "corrected": "នៅពេលដល",
+  "settledCorrected": "នៅពេលដល"
  },
  {
   "run": "នៅពេមលដែល",
@@ -6872,7 +7189,8 @@
     false
    ]
   ],
-  "corrected": "នៅពេលដែល"
+  "corrected": "នៅពេលដែល",
+  "settledCorrected": "នៅពេមលដែល"
  },
  {
   "run": "ចវា",
@@ -6889,7 +7207,8 @@
     false
    ]
   ],
-  "corrected": "ចវា"
+  "corrected": "ចវា",
+  "settledCorrected": "ចវា"
  },
  {
   "run": "មិនគួរ្យ",
@@ -6910,7 +7229,8 @@
     true
    ]
   ],
-  "corrected": "មិនគួរ្យ"
+  "corrected": "មិនគួរ្យ",
+  "settledCorrected": "មិនគួរ្យ"
  },
  {
   "run": "មិនគរួឱ្យ",
@@ -6935,7 +7255,8 @@
     false
    ]
   ],
-  "corrected": "មិនគរួឱ្យ"
+  "corrected": "មិនគរួឱ្យ",
+  "settledCorrected": "មិនគរួឱ្យ"
  },
  {
   "run": "ទាំងអស់របឹ់",
@@ -6960,7 +7281,8 @@
     true
    ]
   ],
-  "corrected": "ទាំងអស់របឹ់"
+  "corrected": "ទាំងអស់របឹ់",
+  "settledCorrected": "ទាំងអស់របឹ់"
  },
  {
   "run": "ទាំងអ់សរបស់",
@@ -6981,7 +7303,8 @@
     false
    ]
   ],
-  "corrected": "ទាំងអ់សរបស់"
+  "corrected": "ទាំងអ់សរបស់",
+  "settledCorrected": "ទាំងអ់សរបស់"
  },
  {
   "run": "ក៏ដូចជាជះយ",
@@ -7006,7 +7329,8 @@
     true
    ]
   ],
-  "corrected": "ក៏ដូចជាជះយ"
+  "corrected": "ក៏ដូចជាជះយ",
+  "settledCorrected": "ក៏ដូចជាជះយ"
  },
  {
   "run": "ក៏ដីូចជាជួយ",
@@ -7035,7 +7359,8 @@
     false
    ]
   ],
-  "corrected": "ក៏ដូចជាជួយ"
+  "corrected": "ក៏ដូចជាជួយ",
+  "settledCorrected": "ក៏ដីូចជាជួយ"
  },
  {
   "run": "មិនទាន់ជ្រូុល",
@@ -7064,7 +7389,8 @@
     true
    ]
   ],
-  "corrected": "មិនទាន់ជ្រូុល"
+  "corrected": "មិនទាន់ជ្រូុល",
+  "settledCorrected": "មិនទាន់ជ្រូុល"
  },
  {
   "run": "ល្អនុងមាន",
@@ -7085,7 +7411,8 @@
     false
    ]
   ],
-  "corrected": "ល្អនុងមាន"
+  "corrected": "ល្អនុងមាន",
+  "settledCorrected": "ល្អនុងមាន"
  },
  {
   "run": "អាចជួយក្រុនម",
@@ -7114,7 +7441,8 @@
     true
    ]
   ],
-  "corrected": "អាចជួយក្រុនម"
+  "corrected": "អាចជួយក្រុនម",
+  "settledCorrected": "អាចជួយក្រុនម"
  },
  {
   "run": "អាចធជួយក្រុម",
@@ -7139,7 +7467,8 @@
     false
    ]
   ],
-  "corrected": "អាចធជួយក្រុម"
+  "corrected": "អាចធជួយក្រុម",
+  "settledCorrected": "អាចធជួយក្រុម"
  },
  {
   "run": "ល្អគួរមស",
@@ -7160,7 +7489,8 @@
     true
    ]
   ],
-  "corrected": "ល្អគួរមស"
+  "corrected": "ល្អគួរមស",
+  "settledCorrected": "ល្អគួរមស"
  },
  {
   "run": "កដងៃ",
@@ -7181,7 +7511,8 @@
     true
    ]
   ],
-  "corrected": "កដងៃ"
+  "corrected": "កដងៃ",
+  "settledCorrected": "កដងៃ"
  },
  {
   "run": "ដោយហេតុថ",
@@ -7202,7 +7533,8 @@
     true
    ]
   ],
-  "corrected": "ដោយហេតុថ"
+  "corrected": "ដោយហេតុថ",
+  "settledCorrected": "ដោយហេតុថ"
  },
  {
   "run": "ដោយហតុថា",
@@ -7227,7 +7559,8 @@
     false
    ]
   ],
-  "corrected": "ដោយហតុថា"
+  "corrected": "ដោយហតុថា",
+  "settledCorrected": "ដោយហតុថា"
  },
  {
   "run": "សុប",
@@ -7240,7 +7573,8 @@
     true
    ]
   ],
-  "corrected": "សុប"
+  "corrected": "សុប",
+  "settledCorrected": "សុប"
  },
  {
   "run": "បន្ថែមព",
@@ -7257,7 +7591,8 @@
     true
    ]
   ],
-  "corrected": "បន្ថែមព"
+  "corrected": "បន្ថែមព",
+  "settledCorrected": "បន្ថែមព"
  },
  {
   "run": "ក៏ប៊ុន្តែ",
@@ -7282,7 +7617,8 @@
     false
    ]
   ],
-  "corrected": "ក៏ប៉ុន្តែ"
+  "corrected": "ក៏ប៉ុន្តែ",
+  "settledCorrected": "ក៏ប៊ុន្តែ"
  },
  {
   "run": "កប៉ុន្តែ",
@@ -7299,7 +7635,8 @@
     false
    ]
   ],
-  "corrected": "កប៉ុន្តែ"
+  "corrected": "កប៉ុន្តែ",
+  "settledCorrected": "កប៉ុន្តែ"
  },
  {
   "run": "ទេខណៈដឬែល",
@@ -7320,7 +7657,8 @@
     true
    ]
   ],
-  "corrected": "ទេខណៈដែល"
+  "corrected": "ទេខណៈដែល",
+  "settledCorrected": "ទេខណៈដឬែល"
  },
  {
   "run": "បទពិសោធន៍កាណ់តែ",
@@ -7349,7 +7687,8 @@
     false
    ]
   ],
-  "corrected": "បទពិសោធន៍កាណ់តែ"
+  "corrected": "បទពិសោធន៍កាណ់តែ",
+  "settledCorrected": "បទពិសោធន៍កាណ់តែ"
  },
  {
   "run": "បទិពសោធន៍កាន់តែ",
@@ -7378,7 +7717,8 @@
     false
    ]
   ],
-  "corrected": "បទិពសោធន៍កាន់តែ"
+  "corrected": "បទិពសោធន៍កាន់តែ",
+  "settledCorrected": "បទិពសោធន៍កាន់តែ"
  },
  {
   "run": "ទៅទិសខាងត្បុង",
@@ -7403,7 +7743,8 @@
     true
    ]
   ],
-  "corrected": "ទៅទិសខាងត្បូង"
+  "corrected": "ទៅទិសខាងត្បូង",
+  "settledCorrected": "ទៅទិសខាងត្បុង"
  },
  {
   "run": "ទៅទកិសខាងត្បូង",
@@ -7428,7 +7769,8 @@
     false
    ]
   ],
-  "corrected": "ទៅទកិសខាងត្បូង"
+  "corrected": "ទៅទកិសខាងត្បូង",
+  "settledCorrected": "ទៅទកិសខាងត្បូង"
  },
  {
   "run": "ជីវិតរវស់លោក",
@@ -7449,7 +7791,8 @@
     false
    ]
   ],
-  "corrected": "ជីវិតរវស់លោក"
+  "corrected": "ជីវិតរវស់លោក",
+  "settledCorrected": "ជីវិតរវស់លោក"
  },
  {
   "run": "ទេបើទេាះ",
@@ -7485,7 +7828,8 @@
     false
    ]
   ],
-  "corrected": "ទេបើទោះ"
+  "corrected": "ទេបើទោះ",
+  "settledCorrected": "ទេបើទោះ"
  },
  {
   "run": "ទេបេីទោះ",
@@ -7521,7 +7865,8 @@
     false
    ]
   ],
-  "corrected": "ទេបើទោះ"
+  "corrected": "ទេបើទោះ",
+  "settledCorrected": "ទេបើទោះ"
  },
  {
   "run": "ជំងឺមួយនសះ",
@@ -7546,7 +7891,8 @@
     false
    ]
   ],
-  "corrected": "ជំងឺមួយនេះ"
+  "corrected": "ជំងឺមួយនេះ",
+  "settledCorrected": "ជំងឺមួយនសះ"
  },
  {
   "run": "ជំងឺមួ្យនេះ",
@@ -7586,7 +7932,8 @@
     false
    ]
   ],
-  "corrected": "ជំងឺមួ្យនេះ"
+  "corrected": "ជំងឺមួ្យនេះ",
+  "settledCorrected": "ជំងឺមួ្យនេះ"
  },
  {
   "run": "ខែធ្នញ",
@@ -7603,7 +7950,8 @@
     true
    ]
   ],
-  "corrected": "ខែធ្នូ"
+  "corrected": "ខែធ្នូ",
+  "settledCorrected": "ខែធ្នញ"
  },
  {
   "run": "ខធ្នូ",
@@ -7620,7 +7968,8 @@
     false
    ]
   ],
-  "corrected": "ខធ្នូ"
+  "corrected": "ខធ្នូ",
+  "settledCorrected": "ខធ្នូ"
  },
  {
   "run": "និងមន្ត្រីពាក់ព័នធ្",
@@ -7645,7 +7994,8 @@
     true
    ]
   ],
-  "corrected": "និងមន្ត្រីពាក់ព័ន្ធ"
+  "corrected": "និងមន្ត្រីពាក់ព័នធ្",
+  "settledCorrected": "និងមន្ត្រីពាក់ព័នធ្"
  },
  {
   "run": "និងមន្តហរីពាក់ព័ន្ធ",
@@ -7674,7 +8024,8 @@
     false
    ]
   ],
-  "corrected": "និងមន្តហរីពាក់ព័ន្ធ"
+  "corrected": "និងមន្តហរីពាក់ព័ន្ធ",
+  "settledCorrected": "និងមន្តហរីពាក់ព័ន្ធ"
  },
  {
   "run": "កើតហេតុខលួន",
@@ -7695,7 +8046,8 @@
     true
    ]
   ],
-  "corrected": "កើតហេតុខ្លួន"
+  "corrected": "កើតហេតុខ្លួន",
+  "settledCorrected": "កើតហេតុខលួន"
  },
  {
   "run": "កើតហេុតខ្លួន",
@@ -7720,7 +8072,8 @@
     false
    ]
   ],
-  "corrected": "កើតហេុតខ្លួន"
+  "corrected": "កើតហេុតខ្លួន",
+  "settledCorrected": "កើតហេុតខ្លួន"
  },
  {
   "run": "តែមួយាម្រាប់",
@@ -7749,7 +8102,8 @@
     false
    ]
   ],
-  "corrected": "តែមួយាម្រាប់"
+  "corrected": "តែមួយាម្រាប់",
+  "settledCorrected": "តែមួយាម្រាប់"
  },
  {
   "run": "កើតឡើងចំពោះអ្ក",
@@ -7770,7 +8124,8 @@
     true
    ]
   ],
-  "corrected": "កើតឡើងចំពោះអ្នក"
+  "corrected": "កើតឡើងចំពោះអ្នក",
+  "settledCorrected": "កើតឡើងចំពោះអ្ក"
  },
  {
   "run": "កើតឡើងចំពេាះអ្នក",
@@ -7806,7 +8161,8 @@
     false
    ]
   ],
-  "corrected": "កើតឡើងចំពោះអ្នក"
+  "corrected": "កើតឡើងចំពោះអ្នក",
+  "settledCorrected": "កើតឡើងចំពោះអ្នក"
  },
  {
   "run": "តែមួយដលែ",
@@ -7831,7 +8187,8 @@
     false
    ]
   ],
-  "corrected": "តែមួយដលែ"
+  "corrected": "តែមួយដលែ",
+  "settledCorrected": "តែមួយដលែ"
  },
  {
   "run": "ទីនងិ",
@@ -7848,7 +8205,8 @@
     true
    ]
   ],
-  "corrected": "ទីនងិ"
+  "corrected": "ទីនងិ",
+  "settledCorrected": "ទីនងិ"
  },
  {
   "run": "កត់សម្គាល់នៅក្នង",
@@ -7873,7 +8231,8 @@
     true
    ]
   ],
-  "corrected": "កត់សម្គាល់នៅក្នង"
+  "corrected": "កត់សម្គាល់នៅក្នង",
+  "settledCorrected": "កត់សម្គាល់នៅក្នង"
  },
  {
   "run": "កត់សម្គលា់នៅក្នុង",
@@ -7906,7 +8265,8 @@
     false
    ]
   ],
-  "corrected": "កត់សម្គលា់នៅក្នុង"
+  "corrected": "កត់សម្គលា់នៅក្នុង",
+  "settledCorrected": "កត់សម្គលា់នៅក្នុង"
  },
  {
   "run": "ខ្មៅពាក់ស្លាុ",
@@ -7931,7 +8291,8 @@
     true
    ]
   ],
-  "corrected": "ខ្មៅពាក់ស្លាក"
+  "corrected": "ខ្មៅពាក់ស្លាក",
+  "settledCorrected": "ខ្មៅពាក់ស្លាុ"
  },
  {
   "run": "ខ្មៅពាើក់ស្លាក",
@@ -7952,7 +8313,8 @@
     false
    ]
   ],
-  "corrected": "ខ្មៅពាក់ស្លាក"
+  "corrected": "ខ្មៅពាក់ស្លាក",
+  "settledCorrected": "ខ្មៅពាើក់ស្លាក"
  },
  {
   "run": "បានជាប់្ឈមោះ",
@@ -7977,7 +8339,8 @@
     false
    ]
   ],
-  "corrected": "បានជាប់្ឈមោះ"
+  "corrected": "បានជាប់្ឈមោះ",
+  "settledCorrected": "បានជាប់្ឈមោះ"
  },
  {
   "run": "បានជាបោឈ្មោះ",
@@ -8002,7 +8365,8 @@
     false
    ]
   ],
-  "corrected": "បានជាបោឈ្មោះ"
+  "corrected": "បានជាបោឈ្មោះ",
+  "settledCorrected": "បានជាបោឈ្មោះ"
  },
  {
   "run": "ថាទូលបង្គណំ",
@@ -8035,7 +8399,8 @@
     true
    ]
   ],
-  "corrected": "ថាទូលបង្គណំ"
+  "corrected": "ថាទូលបង្គណំ",
+  "settledCorrected": "ថាទូលបង្គណំ"
  },
  {
   "run": "ថាទលបង្គំ",
@@ -8056,7 +8421,8 @@
     false
    ]
   ],
-  "corrected": "ថាទលបង្គំ"
+  "corrected": "ថាទលបង្គំ",
+  "settledCorrected": "ថាទលបង្គំ"
  },
  {
   "run": "គ្រឹះស្ថានមីករ្",
@@ -8081,7 +8447,8 @@
     true
    ]
   ],
-  "corrected": "គ្រឹះស្ថានមីក្រ"
+  "corrected": "គ្រឹះស្ថានមីករ្",
+  "settledCorrected": "គ្រឹះស្ថានមីករ្"
  },
  {
   "run": "គ្រឹះស្ថានីមក្រ",
@@ -8102,7 +8469,8 @@
     false
    ]
   ],
-  "corrected": "គ្រឹះស្ថានីមក្រ"
+  "corrected": "គ្រឹះស្ថានីមក្រ",
+  "settledCorrected": "គ្រឹះស្ថានីមក្រ"
  },
  {
   "run": "ថ្ងៃម្សិលិញ",
@@ -8123,7 +8491,8 @@
     true
    ]
   ],
-  "corrected": "ថ្ងៃម្សិលមិញ"
+  "corrected": "ថ្ងៃម្សិលមិញ",
+  "settledCorrected": "ថ្ងៃម្សិលិញ"
  },
  {
   "run": "ថ្ងៃមិសិលមិញ",
@@ -8144,7 +8513,8 @@
     false
    ]
   ],
-  "corrected": "ថ្ងៃម្សិលមិញ"
+  "corrected": "ថ្ងៃម្សិលមិញ",
+  "settledCorrected": "ថ្ងៃមិសិលមិញ"
  },
  {
   "run": "លើខណ្ឌមនា",
@@ -8169,7 +8539,8 @@
     false
    ]
   ],
-  "corrected": "លើខណ្ឌមនា"
+  "corrected": "លើខណ្ឌមនា",
+  "settledCorrected": "លើខណ្ឌមនា"
  },
  {
   "run": "លើខណឌ្មាន",
@@ -8190,7 +8561,8 @@
     false
    ]
   ],
-  "corrected": "លើខណ្ឌមាន"
+  "corrected": "លើខណឌ្មាន",
+  "settledCorrected": "លើខណឌ្មាន"
  },
  {
   "run": "ហើយត្រះូវបាន",
@@ -8215,7 +8587,8 @@
     false
    ]
   ],
-  "corrected": "ហើយត្រះូវបាន"
+  "corrected": "ហើយត្រះូវបាន",
+  "settledCorrected": "ហើយត្រះូវបាន"
  },
  {
   "run": "ជនដៃដ់",
@@ -8236,7 +8609,8 @@
     true
    ]
   ],
-  "corrected": "ជនដៃដល់"
+  "corrected": "ជនដៃដល់",
+  "settledCorrected": "ជនដៃដ់"
  },
  {
   "run": "ជនដឈៃដល់",
@@ -8257,7 +8631,8 @@
     false
    ]
   ],
-  "corrected": "ជនដៃដល់"
+  "corrected": "ជនដៃដល់",
+  "settledCorrected": "ជនដឈៃដល់"
  },
  {
   "run": "រូវបភាព",
@@ -8278,7 +8653,8 @@
     false
    ]
   ],
-  "corrected": "រូវបភាព"
+  "corrected": "រូវបភាព",
+  "settledCorrected": "រូវបភាព"
  },
  {
   "run": "គ្រួសារនិង្អនក",
@@ -8307,7 +8683,8 @@
     true
    ]
   ],
-  "corrected": "គ្រួសារនិង្អនក"
+  "corrected": "គ្រួសារនិង្អនក",
+  "settledCorrected": "គ្រួសារនិង្អនក"
  },
  {
   "run": "ខេត្តស្វាយរៀងែដល",
@@ -8328,7 +8705,38 @@
     true
    ]
   ],
-  "corrected": "ខេត្តស្វាយរៀងែដល"
+  "corrected": "ខេត្តស្វាយរៀងែដល",
+  "settledCorrected": "ខេត្តស្វាយរៀងែដល"
+ },
+ {
+  "run": "ខេត្តសវាយរៀងដែល",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "windows": {},
+  "segments": [
+   [
+    "ខេត្ត",
+    false
+   ],
+   [
+    "ស",
+    true
+   ],
+   [
+    "វាយ",
+    false
+   ],
+   [
+    "រៀង",
+    false
+   ],
+   [
+    "ដែល",
+    false
+   ]
+  ],
+  "corrected": "ខេត្តសវាយរៀងដែល",
+  "settledCorrected": "ខេត្តសវាយរៀងដែល"
  },
  {
   "run": "នាពេលបច្ចុប្បនន",
@@ -8357,7 +8765,8 @@
     true
    ]
   ],
-  "corrected": "នាពេលបច្ចុប្បនន"
+  "corrected": "នាពេលបច្ចុប្បនន",
+  "settledCorrected": "នាពេលបច្ចុប្បនន"
  },
  {
   "run": "នាញេលបច្ចុប្បន្ន",
@@ -8378,7 +8787,8 @@
     false
    ]
   ],
-  "corrected": "នាពេលបច្ចុប្បន្ន"
+  "corrected": "នាពេលបច្ចុប្បន្ន",
+  "settledCorrected": "នាញេលបច្ចុប្បន្ន"
  },
  {
   "run": "លោកអ៊ិនសូុភ",
@@ -8403,7 +8813,8 @@
     true
    ]
   ],
-  "corrected": "លោកអ៊ិនសុភ"
+  "corrected": "លោកអ៊ិនសុភ",
+  "settledCorrected": "លោកអ៊ិនសូុភ"
  },
  {
   "run": "លោកអិនសុភ",
@@ -8424,7 +8835,8 @@
     false
    ]
   ],
-  "corrected": "លោកអិនសុភ"
+  "corrected": "លោកអិនសុភ",
+  "settledCorrected": "លោកអិនសុភ"
  },
  {
   "run": "បញ្ជាកមេងលេង",
@@ -8453,7 +8865,8 @@
     false
    ]
   ],
-  "corrected": "បញ្ជាកមេងលេង"
+  "corrected": "បញ្ជាកមេងលេង",
+  "settledCorrected": "បញ្ជាកមេងលេង"
  },
  {
   "run": "តែមួយថង្ៃ",
@@ -8478,7 +8891,8 @@
     true
    ]
   ],
-  "corrected": "តែមួយថង្ៃ"
+  "corrected": "តែមួយថង្ៃ",
+  "settledCorrected": "តែមួយថង្ៃ"
  },
  {
   "run": "តែើមួយថ្ងៃ",
@@ -8503,7 +8917,38 @@
     false
    ]
   ],
-  "corrected": "តែើមួយថ្ងៃ"
+  "corrected": "តែើមួយថ្ងៃ",
+  "settledCorrected": "តែើមួយថ្ងៃ"
+ },
+ {
+  "run": "ដោយាសរតែការ",
+  "prevOne": "<s>",
+  "prevTwo": "<s>",
+  "windows": {},
+  "segments": [
+   [
+    "ដោយ",
+    false
+   ],
+   [
+    "ា",
+    true
+   ],
+   [
+    "សរ",
+    false
+   ],
+   [
+    "តែ",
+    false
+   ],
+   [
+    "ការ",
+    false
+   ]
+  ],
+  "corrected": "ដោយាសរតែការ",
+  "settledCorrected": "ដោយាសរតែការ"
  },
  {
   "run": "មិនដុច",
@@ -8520,7 +8965,8 @@
     true
    ]
   ],
-  "corrected": "មិនដុច"
+  "corrected": "មិនដុច",
+  "settledCorrected": "មិនដុច"
  },
  {
   "run": "នេះទៅទតៀ",
@@ -8545,7 +8991,8 @@
     true
    ]
   ],
-  "corrected": "នេះទៅទតៀ"
+  "corrected": "នេះទៅទតៀ",
+  "settledCorrected": "នេះទៅទតៀ"
  },
  {
   "run": "នេះៅទទៀត",
@@ -8566,7 +9013,8 @@
     false
    ]
   ],
-  "corrected": "នេះៅទទៀត"
+  "corrected": "នេះៅទទៀត",
+  "settledCorrected": "នេះៅទទៀត"
  },
  {
   "run": "ដោ",
@@ -8579,7 +9027,8 @@
     true
    ]
   ],
-  "corrected": "ដោ"
+  "corrected": "ដោ",
+  "settledCorrected": "ដោ"
  },
  {
   "run": "ការផ្ទាល់របស",
@@ -8604,7 +9053,8 @@
     true
    ]
   ],
-  "corrected": "ការផ្ទាល់របស"
+  "corrected": "ការផ្ទាល់របស",
+  "settledCorrected": "ការផ្ទាល់របស"
  },
  {
   "run": "ការផទាល់របស់",
@@ -8629,7 +9079,8 @@
     false
    ]
   ],
-  "corrected": "ការផទាល់របស់"
+  "corrected": "ការផទាល់របស់",
+  "settledCorrected": "ការផទាល់របស់"
  },
  {
   "run": "អ្នកនឹងក្ាយ",
@@ -8650,7 +9101,8 @@
     true
    ]
   ],
-  "corrected": "អ្នកនឹងក្ាយ"
+  "corrected": "អ្នកនឹងក្ាយ",
+  "settledCorrected": "អ្នកនឹងក្ាយ"
  },
  {
   "run": "អ្នកនងឹក្លាយ",
@@ -8671,7 +9123,8 @@
     false
    ]
   ],
-  "corrected": "អ្នកនងឹក្លាយ"
+  "corrected": "អ្នកនងឹក្លាយ",
+  "settledCorrected": "អ្នកនងឹក្លាយ"
  },
  {
   "run": "និងរស់នឡៅ",
@@ -8696,7 +9149,8 @@
     false
    ]
   ],
-  "corrected": "និងរស់នៅ"
+  "corrected": "និងរស់នៅ",
+  "settledCorrected": "និងរស់នឡៅ"
  },
  {
   "run": "និងរ់សនៅ",
@@ -8717,7 +9171,8 @@
     false
    ]
   ],
-  "corrected": "និងរ់សនៅ"
+  "corrected": "និងរ់សនៅ",
+  "settledCorrected": "និងរ់សនៅ"
  },
  {
   "run": "អាស៊ីដែល្ាន",
@@ -8738,7 +9193,8 @@
     true
    ]
   ],
-  "corrected": "អាស៊ីដែល្ាន"
+  "corrected": "អាស៊ីដែល្ាន",
+  "settledCorrected": "អាស៊ីដែល្ាន"
  },
  {
   "run": "តាមការបញ្ជាក់ះពី",
@@ -8763,7 +9219,8 @@
     false
    ]
   ],
-  "corrected": "តាមការបញ្ជាក់ះពី"
+  "corrected": "តាមការបញ្ជាក់ះពី",
+  "settledCorrected": "តាមការបញ្ជាក់ះពី"
  },
  {
   "run": "តាមកាបរញ្ជាក់ពី",
@@ -8796,7 +9253,8 @@
     false
    ]
   ],
-  "corrected": "តាមកាបរបញ្ជាក់ពី"
+  "corrected": "តាមកាបរបញ្ជាក់ពី",
+  "settledCorrected": "តាមកាបរញ្ជាក់ពី"
  },
  {
   "run": "នោះមានជ្ជាតិ",
@@ -8821,7 +9279,8 @@
     false
    ]
   ],
-  "corrected": "នោះមានជនជាតិ"
+  "corrected": "នោះមានជនជាតិ",
+  "settledCorrected": "នោះមានជ្ជាតិ"
  },
  {
   "run": "ឆ្លងនាុ់",
@@ -8842,7 +9301,8 @@
     true
    ]
   ],
-  "corrected": "ឆ្លងនាក់"
+  "corrected": "ឆ្លងនាក់",
+  "settledCorrected": "ឆ្លងនាុ់"
  },
  {
   "run": "ផ្លូវការរប់",
@@ -8867,7 +9327,8 @@
     true
    ]
   ],
-  "corrected": "ផ្លូវការរបស់"
+  "corrected": "ផ្លូវការរបស់",
+  "settledCorrected": "ផ្លូវការរប់"
  },
  {
   "run": "ផ្លូវកសាររបស់",
@@ -8892,7 +9353,8 @@
     false
    ]
   ],
-  "corrected": "ផ្លូវកសាររបស់"
+  "corrected": "ផ្លូវកសាររបស់",
+  "settledCorrected": "ផ្លូវកសាររបស់"
  },
  {
   "run": "សាខាកាកបាទករហម",
@@ -8925,7 +9387,8 @@
     true
    ]
   ],
-  "corrected": "សាខាកាកបាទករហម"
+  "corrected": "សាខាកាកបាទករហម",
+  "settledCorrected": "សាខាកាកបាទករហម"
  },
  {
   "run": "សាខាកាកវបាទក្រហម",
@@ -8954,7 +9417,8 @@
     false
    ]
   ],
-  "corrected": "សាខាកាកបាទក្រហម"
+  "corrected": "សាខាកាកបាទក្រហម",
+  "settledCorrected": "សាខាកាកវបាទក្រហម"
  },
  {
   "run": "ស្របបពេល",
@@ -8975,7 +9439,8 @@
     false
    ]
   ],
-  "corrected": "ស្របបពេល"
+  "corrected": "ស្របបពេល",
+  "settledCorrected": "ស្របបពេល"
  },
  {
   "run": "ខ្លួនរបស់អិ្នក",
@@ -9015,7 +9480,8 @@
     false
    ]
   ],
-  "corrected": "ខ្លួនរបស់អ្នក"
+  "corrected": "ខ្លួនរបស់អ្នក",
+  "settledCorrected": "ខ្លួនរបស់អិ្នក"
  },
  {
   "run": "ខ្លួនរពបស់អ្នក",
@@ -9036,7 +9502,8 @@
     false
    ]
   ],
-  "corrected": "ខ្លួនរបស់អ្នក"
+  "corrected": "ខ្លួនរបស់អ្នក",
+  "settledCorrected": "ខ្លួនរពបស់អ្នក"
  },
  {
   "run": "ួយូ",
@@ -9053,7 +9520,8 @@
     false
    ]
   ],
-  "corrected": "ួយូ"
+  "corrected": "ួយូ",
+  "settledCorrected": "ួយូ"
  },
  {
   "run": "បានចុះទ៉",
@@ -9074,7 +9542,8 @@
     true
    ]
   ],
-  "corrected": "បានចុះទៅ"
+  "corrected": "បានចុះទៅ",
+  "settledCorrected": "បានចុះទ៉"
  },
  {
   "run": "បានចហះទៅ",
@@ -9095,7 +9564,8 @@
     false
    ]
   ],
-  "corrected": "បានចុះទៅ"
+  "corrected": "បានចុះទៅ",
+  "settledCorrected": "បានចហះទៅ"
  },
  {
   "run": "ហាមាដច់ខាត",
@@ -9120,7 +9590,8 @@
     false
    ]
   ],
-  "corrected": "ហាមាដច់ខាត"
+  "corrected": "ហាមាដច់ខាត",
+  "settledCorrected": "ហាមាដច់ខាត"
  },
  {
   "run": "នេះទៅទតៀ",
@@ -9145,7 +9616,8 @@
     true
    ]
   ],
-  "corrected": "នេះទៅទតៀ"
+  "corrected": "នេះទៅទតៀ",
+  "settledCorrected": "នេះទៅទតៀ"
  },
  {
   "run": "មុនចេញៅទ",
@@ -9166,7 +9638,8 @@
     true
    ]
   ],
-  "corrected": "មុនចេញៅទ"
+  "corrected": "មុនចេញៅទ",
+  "settledCorrected": "មុនចេញៅទ"
  },
  {
   "run": "មុនេញទៅ",
@@ -9187,7 +9660,8 @@
     false
    ]
   ],
-  "corrected": "មុនេញទៅ"
+  "corrected": "មុនេញទៅ",
+  "settledCorrected": "មុនេញទៅ"
  },
  {
   "run": "ក្នុងការលផ",
@@ -9212,7 +9686,8 @@
     true
    ]
   ],
-  "corrected": "ក្នុងការលផ"
+  "corrected": "ក្នុងការលផ",
+  "settledCorrected": "ក្នុងការលផ"
  },
  {
   "run": "ក្នុងិការផល",
@@ -9237,7 +9712,8 @@
     false
    ]
   ],
-  "corrected": "ក្នុងិការផល"
+  "corrected": "ក្នុងិការផល",
+  "settledCorrected": "ក្នុងិការផល"
  },
  {
   "run": "តែមិនមឋាន",
@@ -9262,7 +9738,8 @@
     false
    ]
   ],
-  "corrected": "តែមិនមឋាន"
+  "corrected": "តែមិនមឋាន",
+  "settledCorrected": "តែមិនមឋាន"
  },
  {
   "run": "កន្លែងល្អបំផតុ",
@@ -9287,7 +9764,8 @@
     true
    ]
   ],
-  "corrected": "កន្លែងល្អបំផតុ"
+  "corrected": "កន្លែងល្អបំផតុ",
+  "settledCorrected": "កន្លែងល្អបំផតុ"
  },
  {
   "run": "កន្លែងល្ួបំផុត",
@@ -9308,7 +9786,8 @@
     false
    ]
   ],
-  "corrected": "កន្លែងល្ួបំផុត"
+  "corrected": "កន្លែងល្ួបំផុត",
+  "settledCorrected": "កន្លែងល្ួបំផុត"
  },
  {
   "run": "នៃការស្ទង់មិត",
@@ -9329,7 +9808,8 @@
     true
    ]
   ],
-  "corrected": "នៃការស្ទង់មិត"
+  "corrected": "នៃការស្ទង់មិត",
+  "settledCorrected": "នៃការស្ទង់មិត"
  },
  {
   "run": "នៃការស្ទងលមតិ",
@@ -9358,7 +9838,8 @@
     false
    ]
   ],
-  "corrected": "នៃការស្ទងលមតិ"
+  "corrected": "នៃការស្ទងលមតិ",
+  "settledCorrected": "នៃការស្ទងលមតិ"
  },
  {
   "run": "គឺងាយ្រួល",
@@ -9383,7 +9864,8 @@
     false
    ]
   ],
-  "corrected": "គឺងាយ្រួល"
+  "corrected": "គឺងាយ្រួល",
+  "settledCorrected": "គឺងាយ្រួល"
  },
  {
   "run": "គឺតាយស្រួល",
@@ -9408,7 +9890,8 @@
     false
    ]
   ],
-  "corrected": "គឺតាយស្រួល"
+  "corrected": "គឺតាយស្រួល",
+  "settledCorrected": "គឺតាយស្រួល"
  },
  {
   "run": "បានំចណេះដឹង",
@@ -9433,7 +9916,8 @@
     false
    ]
   ],
-  "corrected": "បានំចណេះដឹង"
+  "corrected": "បានំចណេះដឹង",
+  "settledCorrected": "បានំចណេះដឹង"
  },
  {
   "run": "ផលប្រយោជន៍ដល៉់",
@@ -9454,7 +9938,8 @@
     true
    ]
   ],
-  "corrected": "ផលប្រយោជន៍ដល់"
+  "corrected": "ផលប្រយោជន៍ដល់",
+  "settledCorrected": "ផលប្រយោជន៍ដល៉់"
  },
  {
   "run": "ផលប្យរោជន៍ដល់",
@@ -9483,7 +9968,8 @@
     false
    ]
   ],
-  "corrected": "ផលប្យរោជន៍ដល់"
+  "corrected": "ផលប្យរោជន៍ដល់",
+  "settledCorrected": "ផលប្យរោជន៍ដល់"
  },
  {
   "run": "បឋន",
@@ -9496,7 +9982,8 @@
     true
    ]
   ],
-  "corrected": "បឋន"
+  "corrected": "បឋន",
+  "settledCorrected": "បឋន"
  },
  {
   "run": "ការសម្រេចបាហន",
@@ -9521,7 +10008,8 @@
     true
    ]
   ],
-  "corrected": "ការសម្រេចបាហន"
+  "corrected": "ការសម្រេចបាហន",
+  "settledCorrected": "ការសម្រេចបាហន"
  },
  {
   "run": "ការសម្រចេបាន",
@@ -9546,7 +10034,8 @@
     false
    ]
   ],
-  "corrected": "ការសម្រចេបាន"
+  "corrected": "ការសម្រចេបាន",
+  "settledCorrected": "ការសម្រចេបាន"
  },
  {
   "run": "លេាក",
@@ -9566,7 +10055,8 @@
     false
    ]
   ],
-  "corrected": "លោក"
+  "corrected": "លោក",
+  "settledCorrected": "លោក"
  },
  {
   "run": "មិនដែលដឹាច់",
@@ -9587,7 +10077,8 @@
     true
    ]
   ],
-  "corrected": "មិនដែលដាច់"
+  "corrected": "មិនដែលដាច់",
+  "settledCorrected": "មិនដែលដឹាច់"
  },
  {
   "run": "មិនដេែលដាច់",
@@ -9608,7 +10099,8 @@
     false
    ]
   ],
-  "corrected": "មិនដេែលដាច់"
+  "corrected": "មិនដេែលដាច់",
+  "settledCorrected": "មិនដេែលដាច់"
  },
  {
   "run": "រត់ចេញប្រាសច",
@@ -9633,7 +10125,8 @@
     true
    ]
   ],
-  "corrected": "រត់ចេញប្រាសច"
+  "corrected": "រត់ចេញប្រាសច",
+  "settledCorrected": "រត់ចេញប្រាសច"
  },
  {
   "run": "រត់េញប្រសាច",
@@ -9654,7 +10147,8 @@
     false
    ]
   ],
-  "corrected": "រត់ចេញប្រសាច"
+  "corrected": "រត់ចេញប្រសាច",
+  "settledCorrected": "រត់េញប្រសាច"
  },
  {
   "run": "ការវាយប្រហាដរ",
@@ -9679,7 +10173,8 @@
     false
    ]
   ],
-  "corrected": "ការវាយប្រហារដរ"
+  "corrected": "ការវាយប្រហារដរ",
+  "settledCorrected": "ការវាយប្រហាដរ"
  },
  {
   "run": "ញុះញង់ឲ្យមនា",
@@ -9704,7 +10199,8 @@
     false
    ]
   ],
-  "corrected": "ញុះញង់ឲ្យមនា"
+  "corrected": "ញុះញង់ឲ្យមនា",
+  "settledCorrected": "ញុះញង់ឲ្យមនា"
  },
  {
   "run": "ញុះញង់ឲក្យមាន",
@@ -9725,7 +10221,8 @@
     false
    ]
   ],
-  "corrected": "ញុះញង់ឲ្យមាន"
+  "corrected": "ញុះញង់ឲ្យមាន",
+  "settledCorrected": "ញុះញង់ឲក្យមាន"
  },
  {
   "run": "របស់ប្រជាពលរដ្ឋនិចង",
@@ -9750,7 +10247,8 @@
     false
    ]
   ],
-  "corrected": "របស់ប្រជាពលរដ្ឋនិង"
+  "corrected": "របស់ប្រជាពលរដ្ឋនិង",
+  "settledCorrected": "របស់ប្រជាពលរដ្ឋនិចង"
  },
  {
   "run": "របស់ប្រជាពលរដឋនិង",
@@ -9775,7 +10273,8 @@
     false
    ]
   ],
-  "corrected": "របស់ប្រជាពលរដឋនិង"
+  "corrected": "របស់ប្រជាពលរដឋនិង",
+  "settledCorrected": "របស់ប្រជាពលរដឋនិង"
  },
  {
   "run": "ជម្រើសជាតិកម្ុជា",
@@ -9804,7 +10303,8 @@
     false
    ]
   ],
-  "corrected": "ជម្រើសជាតិកម្ពុជា"
+  "corrected": "ជម្រើសជាតិកម្ពុជា",
+  "settledCorrected": "ជម្រើសជាតិកម្ុជា"
  },
  {
   "run": "ជម្រើសជតាិកម្ពុជា",
@@ -9829,7 +10329,8 @@
     false
    ]
   ],
-  "corrected": "ជម្រើសជតាិកម្ពុជា"
+  "corrected": "ជម្រើសជតាិកម្ពុជា",
+  "settledCorrected": "ជម្រើសជតាិកម្ពុជា"
  },
  {
   "run": "ដែលបសានអនុវត្ត",
@@ -9854,7 +10355,8 @@
     false
    ]
   ],
-  "corrected": "ដែលបសានអនុវត្ត"
+  "corrected": "ដែលបសានអនុវត្ត",
+  "settledCorrected": "ដែលបសានអនុវត្ត"
  },
  {
   "run": "ឧកញ៉ាគិតមេ៉ង",
@@ -9879,7 +10381,8 @@
     true
    ]
   ],
-  "corrected": "ឧកញ៉ាគិតមេ៉ង"
+  "corrected": "ឧកញ៉ាគិតមេ៉ង",
+  "settledCorrected": "ឧកញ៉ាគិតមេ៉ង"
  },
  {
   "run": "ឧកញ៉ាណគិតម៉េង",
@@ -9904,7 +10407,8 @@
     false
    ]
   ],
-  "corrected": "ឧកញ៉ាណគិតម៉េង"
+  "corrected": "ឧកញ៉ាណគិតម៉េង",
+  "settledCorrected": "ឧកញ៉ាណគិតម៉េង"
  },
  {
   "run": "ចុងក្រោយឥស្សរជហន",
@@ -9929,7 +10433,8 @@
     true
    ]
   ],
-  "corrected": "ចុងក្រោយឥស្សរជហន"
+  "corrected": "ចុងក្រោយឥស្សរជហន",
+  "settledCorrected": "ចុងក្រោយឥស្សរជហន"
  },
  {
   "run": "ចុងក្រោងយឥស្សរជន",
@@ -9954,7 +10459,8 @@
     false
    ]
   ],
-  "corrected": "ចុងក្រោយឥស្សរជន"
+  "corrected": "ចុងក្រោយឥស្សរជន",
+  "settledCorrected": "ចុងក្រោងយឥស្សរជន"
  },
  {
   "run": "បច្ចុបបន្ន",
@@ -9975,7 +10481,8 @@
     true
    ]
   ],
-  "corrected": "បច្ចុបបន្ន"
+  "corrected": "បច្ចុបបន្ន",
+  "settledCorrected": "បច្ចុបបន្ន"
  },
  {
   "run": "ពលរដ្ឋរស់ៅ",
@@ -9996,7 +10503,8 @@
     true
    ]
   ],
-  "corrected": "ពលរដ្ឋរស់ៅ"
+  "corrected": "ពលរដ្ឋរស់ៅ",
+  "settledCorrected": "ពលរដ្ឋរស់ៅ"
  },
  {
   "run": "ពលរដ្ឋរសោនៅ",
@@ -10021,7 +10529,8 @@
     false
    ]
   ],
-  "corrected": "ពលរដ្ឋរស់នៅ"
+  "corrected": "ពលរដ្ឋរស់នៅ",
+  "settledCorrected": "ពលរដ្ឋរសោនៅ"
  },
  {
   "run": "ដែលបឹនមក",
@@ -10042,7 +10551,8 @@
     false
    ]
   ],
-  "corrected": "ដែលបឹនមក"
+  "corrected": "ដែលបឹនមក",
+  "settledCorrected": "ដែលបឹនមក"
  },
  {
   "run": "របស់រដ្ឋបឆ",
@@ -10063,7 +10573,8 @@
     true
    ]
   ],
-  "corrected": "របស់រដ្ឋបា"
+  "corrected": "របស់រដ្ឋបា",
+  "settledCorrected": "របស់រដ្ឋបឆ"
  },
  {
   "run": "របស់រដឋ្បា",
@@ -10084,7 +10595,8 @@
     false
    ]
   ],
-  "corrected": "របស់រដ្ឋបា"
+  "corrected": "របស់រដឋ្បា",
+  "settledCorrected": "របស់រដឋ្បា"
  },
  {
   "run": "ពាក់អាវយៃឺត",
@@ -10109,7 +10621,8 @@
     true
    ]
   ],
-  "corrected": "ពាក់អាវយឺត"
+  "corrected": "ពាក់អាវយឺត",
+  "settledCorrected": "ពាក់អាវយៃឺត"
  },
  {
   "run": "ពាក់ាវយឺត",
@@ -10130,7 +10643,8 @@
     false
    ]
   ],
-  "corrected": "ពាក់អាវយឺត"
+  "corrected": "ពាក់អាវយឺត",
+  "settledCorrected": "ពាក់ាវយឺត"
  },
  {
   "run": "ហើយសង្ឃឹមា",
@@ -10151,7 +10665,8 @@
     true
    ]
   ],
-  "corrected": "ហើយសង្ឃឹមា"
+  "corrected": "ហើយសង្ឃឹមា",
+  "settledCorrected": "ហើយសង្ឃឹមា"
  },
  {
   "run": "ហើយសងយ្ឃឹមថា",
@@ -10180,7 +10695,8 @@
     false
    ]
   ],
-  "corrected": "ហើយសង្ឃឹមថា"
+  "corrected": "ហើយសង្ឃឹមថា",
+  "settledCorrected": "ហើយសងយ្ឃឹមថា"
  },
  {
   "run": "ការបរទេសអាស៊នា",
@@ -10209,7 +10725,8 @@
     false
    ]
   ],
-  "corrected": "ការបរទេសអាស៊នា"
+  "corrected": "ការបរទេសអាស៊នា",
+  "settledCorrected": "ការបរទេសអាស៊នា"
  },
  {
   "run": "ការរទេសអាស៊ាន",
@@ -10234,7 +10751,8 @@
     false
    ]
   ],
-  "corrected": "ការរទេសអាស៊ាន"
+  "corrected": "ការរទេសអាស៊ាន",
+  "settledCorrected": "ការរទេសអាស៊ាន"
  },
  {
   "run": "កញ្ញាធីសុណវ្ណ",
@@ -10255,7 +10773,8 @@
     true
    ]
   ],
-  "corrected": "កញ្ញាធីសុណវ្ណ"
+  "corrected": "កញ្ញាធីសុណវ្ណ",
+  "settledCorrected": "កញ្ញាធីសុណវ្ណ"
  },
  {
   "run": "កញ្ញាធគីសុវណ្ណ",
@@ -10280,7 +10799,8 @@
     false
    ]
   ],
-  "corrected": "កញ្ញាធគីសុវណ្ណ"
+  "corrected": "កញ្ញាធគីសុវណ្ណ",
+  "settledCorrected": "កញ្ញាធគីសុវណ្ណ"
  },
  {
   "run": "តំណាងជាន់ខ្ស់",
@@ -10301,7 +10821,8 @@
     true
    ]
   ],
-  "corrected": "តំណាងជាន់ខ្ពស់"
+  "corrected": "តំណាងជាន់ខ្ពស់",
+  "settledCorrected": "តំណាងជាន់ខ្ស់"
  },
  {
   "run": "តំណាងជាហន់ខ្ពស់",
@@ -10326,7 +10847,8 @@
     false
    ]
   ],
-  "corrected": "តំណាងជាន់ខ្ពស់"
+  "corrected": "តំណាងជាន់ខ្ពស់",
+  "settledCorrected": "តំណាងជាហន់ខ្ពស់"
  },
  {
   "run": "អបអរសាទរឃួប",
@@ -10347,7 +10869,8 @@
     true
    ]
   ],
-  "corrected": "អបអរសាទរខួប"
+  "corrected": "អបអរសាទរខួប",
+  "settledCorrected": "អបអរសាទរឃួប"
  },
  {
   "run": "អបអរសារទខួប",
@@ -10372,7 +10895,8 @@
     false
    ]
   ],
-  "corrected": "អបអរសារទខួប"
+  "corrected": "អបអរសារទខួប",
+  "settledCorrected": "អបអរសារទខួប"
  },
  {
   "run": "ដូច្នេះថាខញុំ",
@@ -10393,7 +10917,8 @@
     true
    ]
   ],
-  "corrected": "ដូច្នេះថាខ្ញុំ"
+  "corrected": "ដូច្នេះថាខ្ញុំ",
+  "settledCorrected": "ដូច្នេះថាខញុំ"
  },
  {
   "run": "ដូច្នេះាថខ្ញុំ",
@@ -10414,7 +10939,8 @@
     false
    ]
   ],
-  "corrected": "ដូច្នេះាថខ្ញុំ"
+  "corrected": "ដូច្នេះាថខ្ញុំ",
+  "settledCorrected": "ដូច្នេះាថខ្ញុំ"
  },
  {
   "run": "ថាតើលកោ",
@@ -10439,7 +10965,8 @@
     true
    ]
   ],
-  "corrected": "ថាតើលកោ"
+  "corrected": "ថាតើលកោ",
+  "settledCorrected": "ថាតើលកោ"
  },
  {
   "run": "ថាទតើលោក",
@@ -10464,7 +10991,8 @@
     false
    ]
   ],
-  "corrected": "ថាទតើលោក"
+  "corrected": "ថាទតើលោក",
+  "settledCorrected": "ថាទតើលោក"
  },
  {
   "run": "កើតកានជា",
@@ -10489,7 +11017,8 @@
     false
    ]
   ],
-  "corrected": "កើតកានជា"
+  "corrected": "កើតកានជា",
+  "settledCorrected": "កើតកានជា"
  },
  {
   "run": "ដែល្ធវើការងារ",
@@ -10510,7 +11039,8 @@
     false
    ]
   ],
-  "corrected": "ដែល្ធវើការងារ"
+  "corrected": "ដែល្ធវើការងារ",
+  "settledCorrected": "ដែល្ធវើការងារ"
  },
  {
   "run": "មានសុខសនតិភាព",
@@ -10539,7 +11069,8 @@
     false
    ]
   ],
-  "corrected": "មានសុខសន្តិភាព"
+  "corrected": "មានសុខសន្តិភាព",
+  "settledCorrected": "មានសុខសនតិភាព"
  },
  {
   "run": "មានសូុខសន្តិភាព",
@@ -10564,7 +11095,8 @@
     false
    ]
   ],
-  "corrected": "មានសូុខសន្តិភាព"
+  "corrected": "មានសូុខសន្តិភាព",
+  "settledCorrected": "មានសូុខសន្តិភាព"
  },
  {
   "run": "ក្រោមប្រធា",
@@ -10581,7 +11113,8 @@
     true
    ]
   ],
-  "corrected": "ក្រោមប្រធាន"
+  "corrected": "ក្រោមប្រធាន",
+  "settledCorrected": "ក្រោមប្រធា"
  },
  {
   "run": "ក្រេាមប្រធាន",
@@ -10609,7 +11142,8 @@
     false
    ]
   ],
-  "corrected": "ក្រោមប្រធាន"
+  "corrected": "ក្រោមប្រធាន",
+  "settledCorrected": "ក្រោមប្រធាន"
  },
  {
   "run": "តែមួយដល",
@@ -10630,7 +11164,8 @@
     true
    ]
   ],
-  "corrected": "តែមួយដល"
+  "corrected": "តែមួយដល",
+  "settledCorrected": "តែមួយដល"
  },
  {
   "run": "តែ្មួយដែល",
@@ -10674,7 +11209,8 @@
     false
    ]
   ],
-  "corrected": "តែ្មួយដែល"
+  "corrected": "តែ្មួយដែល",
+  "settledCorrected": "តែ្មួយដែល"
  },
  {
   "run": "យ៉ាងម៉េចើយ",
@@ -10695,7 +11231,8 @@
     true
    ]
   ],
-  "corrected": "យ៉ាងម៉េចើយ"
+  "corrected": "យ៉ាងម៉េចើយ",
+  "settledCorrected": "យ៉ាងម៉េចើយ"
  },
  {
   "run": "យ៉ាងម៉ដេចហើយ",
@@ -10716,7 +11253,8 @@
     false
    ]
   ],
-  "corrected": "យ៉ាងម៉ដេចហើយ"
+  "corrected": "យ៉ាងម៉ដេចហើយ",
+  "settledCorrected": "យ៉ាងម៉ដេចហើយ"
  },
  {
   "run": "ប៉ុន្មានែខខាងមុខ",
@@ -10737,7 +11275,8 @@
     false
    ]
   ],
-  "corrected": "ប៉ុន្មានែខខាងមុខ"
+  "corrected": "ប៉ុន្មានែខខាងមុខ",
+  "settledCorrected": "ប៉ុន្មានែខខាងមុខ"
  },
  {
   "run": "ខ្សែការពារូប",
@@ -10758,7 +11297,8 @@
     true
    ]
   ],
-  "corrected": "ខ្សែការពារូប"
+  "corrected": "ខ្សែការពារូប",
+  "settledCorrected": "ខ្សែការពារូប"
  },
  {
   "run": "មានអ្នកប្រេី",
@@ -10794,7 +11334,8 @@
     false
    ]
   ],
-  "corrected": "មានអ្នកប្រើ"
+  "corrected": "មានអ្នកប្រើ",
+  "settledCorrected": "មានអ្នកប្រើ"
  },
  {
   "run": "មានអ្កនប្រើ",
@@ -10819,7 +11360,8 @@
     false
    ]
   ],
-  "corrected": "មានអ្កនប្រើ"
+  "corrected": "មានអ្កនប្រើ",
+  "settledCorrected": "មានអ្កនប្រើ"
  },
  {
   "run": "គ្រូអ្នកគ្ថរូ",
@@ -10844,7 +11386,8 @@
     false
    ]
   ],
-  "corrected": "គ្រូអ្នកគ្រូ"
+  "corrected": "គ្រូអ្នកគ្រូ",
+  "settledCorrected": "គ្រូអ្នកគ្ថរូ"
  },
  {
   "run": "គ្រូអ្នើកគ្រូ",
@@ -10865,7 +11408,8 @@
     false
    ]
   ],
-  "corrected": "គ្រូអ្នកគ្រូ"
+  "corrected": "គ្រូអ្នកគ្រូ",
+  "settledCorrected": "គ្រូអ្នើកគ្រូ"
  },
  {
   "run": "បានរីកចម្ើន",
@@ -10890,7 +11434,8 @@
     true
    ]
   ],
-  "corrected": "បានរីកចម្រើន"
+  "corrected": "បានរីកចម្រើន",
+  "settledCorrected": "បានរីកចម្ើន"
  },
  {
   "run": "គឺនិនគិត",
@@ -10911,7 +11456,8 @@
     false
    ]
   ],
-  "corrected": "គឺនិនគិត"
+  "corrected": "គឺនិនគិត",
+  "settledCorrected": "គឺនិនគិត"
  },
  {
   "run": "ភាសាខ្មែរថឋ",
@@ -10932,7 +11478,8 @@
     true
    ]
   ],
-  "corrected": "ភាសាខ្មែរថឋ"
+  "corrected": "ភាសាខ្មែរថឋ",
+  "settledCorrected": "ភាសាខ្មែរថឋ"
  },
  {
   "run": "ភាសាខ្មឌរថា",
@@ -10953,7 +11500,8 @@
     false
    ]
   ],
-  "corrected": "ភាសាខ្មឌរថា"
+  "corrected": "ភាសាខ្មឌរថា",
+  "settledCorrected": "ភាសាខ្មឌរថា"
  },
  {
   "run": "ទោះយ៉ារ",
@@ -10974,7 +11522,8 @@
     true
    ]
   ],
-  "corrected": "ទោះយ៉ារ"
+  "corrected": "ទោះយ៉ារ",
+  "settledCorrected": "ទោះយ៉ារ"
  },
  {
   "run": "ចុងក្រោយនេអ",
@@ -10995,7 +11544,8 @@
     true
    ]
   ],
-  "corrected": "ចុងក្រោយនេះ"
+  "corrected": "ចុងក្រោយនេះ",
+  "settledCorrected": "ចុងក្រោយនេអ"
  },
  {
   "run": "ចុងកក្រោយនេះ",
@@ -11020,7 +11570,8 @@
     false
    ]
   ],
-  "corrected": "ចុងកក្រោយនេះ"
+  "corrected": "ចុងកក្រោយនេះ",
+  "settledCorrected": "ចុងកក្រោយនេះ"
  },
  {
   "run": "ស្ទើរតែទាំងអស",
@@ -11041,7 +11592,8 @@
     true
    ]
   ],
-  "corrected": "ស្ទើរតែទាំងអស់"
+  "corrected": "ស្ទើរតែទាំងអស់",
+  "settledCorrected": "ស្ទើរតែទាំងអស"
  },
  {
   "run": "កមពុជា",
@@ -11062,7 +11614,8 @@
     false
    ]
   ],
-  "corrected": "កមពុជា"
+  "corrected": "កមពុជា",
+  "settledCorrected": "កមពុជា"
  },
  {
   "run": "ភគារយ",
@@ -11079,7 +11632,8 @@
     false
    ]
   ],
-  "corrected": "ភគារយ"
+  "corrected": "ភគារយ",
+  "settledCorrected": "ភគារយ"
  },
  {
   "run": "ឆ្នាំនោ",
@@ -11096,7 +11650,8 @@
     true
    ]
   ],
-  "corrected": "ឆ្នាំនោ"
+  "corrected": "ឆ្នាំនោ",
+  "settledCorrected": "ឆ្នាំនោ"
  },
  {
   "run": "ចំពែកក្រុម",
@@ -11121,7 +11676,8 @@
     false
    ]
   ],
-  "corrected": "ចំពែកក្រុម"
+  "corrected": "ចំពែកក្រុម",
+  "settledCorrected": "ចំពែកក្រុម"
  },
  {
   "run": "ទីនេះ៏ក",
@@ -11142,7 +11698,8 @@
     true
    ]
   ],
-  "corrected": "ទីនេះ៏ក"
+  "corrected": "ទីនេះ៏ក",
+  "settledCorrected": "ទីនេះ៏ក"
  },
  {
   "run": "ទីនេពក៏",
@@ -11163,7 +11720,8 @@
     false
    ]
   ],
-  "corrected": "ទីនេពក៏"
+  "corrected": "ទីនេពក៏",
+  "settledCorrected": "ទីនេពក៏"
  },
  {
   "run": "ដោយគ្មានបរាក់",
@@ -11188,7 +11746,8 @@
     false
    ]
   ],
-  "corrected": "ដោយគ្មានបរាក់"
+  "corrected": "ដោយគ្មានបរាក់",
+  "settledCorrected": "ដោយគ្មានបរាក់"
  },
  {
   "run": "ដោយគយ្មានប្រាក់",
@@ -11217,7 +11776,8 @@
     false
    ]
   ],
-  "corrected": "ដោយគ្មានប្រាក់"
+  "corrected": "ដោយគ្មានប្រាក់",
+  "settledCorrected": "ដោយគយ្មានប្រាក់"
  },
  {
   "run": "ដលែ",
@@ -11234,7 +11794,8 @@
     false
    ]
   ],
-  "corrected": "ដលែ"
+  "corrected": "ដលែ",
+  "settledCorrected": "ដលែ"
  },
  {
   "run": "សម្រេចចិតុតរៀបការ",
@@ -11259,7 +11820,8 @@
     false
    ]
   ],
-  "corrected": "សម្រេចចិត្តរៀបការ"
+  "corrected": "សម្រេចចិត្តរៀបការ",
+  "settledCorrected": "សម្រេចចិតុតរៀបការ"
  },
  {
   "run": "បានបង្ហាញវថា",
@@ -11284,7 +11846,8 @@
     false
    ]
   ],
-  "corrected": "បានបង្ហាញវថា"
+  "corrected": "បានបង្ហាញវថា",
+  "settledCorrected": "បានបង្ហាញវថា"
  },
  {
   "run": "បានបងហាញថា",
@@ -11313,7 +11876,8 @@
     false
    ]
   ],
-  "corrected": "បានបងហាញថា"
+  "corrected": "បានបងហាញថា",
+  "settledCorrected": "បានបងហាញថា"
  },
  {
   "run": "ភាពយន្តនដេះ",
@@ -11330,7 +11894,8 @@
     true
    ]
   ],
-  "corrected": "ភាពយន្តនេះ"
+  "corrected": "ភាពយន្តនេះ",
+  "settledCorrected": "ភាពយន្តនដេះ"
  },
  {
   "run": "ភាយន្តនេះ",
@@ -11351,7 +11916,8 @@
     false
    ]
   ],
-  "corrected": "ភាយន្តនេះ"
+  "corrected": "ភាយន្តនេះ",
+  "settledCorrected": "ភាយន្តនេះ"
  },
  {
   "run": "ផ្ទះប្រជាពលរដ្ឋួយ",
@@ -11372,7 +11938,8 @@
     true
    ]
   ],
-  "corrected": "ផ្ទះប្រជាពលរដ្ឋមួយ"
+  "corrected": "ផ្ទះប្រជាពលរដ្ឋមួយ",
+  "settledCorrected": "ផ្ទះប្រជាពលរដ្ឋួយ"
  },
  {
   "run": "រីករា់ដាល",
@@ -11397,7 +11964,8 @@
     false
    ]
   ],
-  "corrected": "រីករាលដាល"
+  "corrected": "រីករាលដាល",
+  "settledCorrected": "រីករា់ដាល"
  },
  {
   "run": "ទៅសហភាពអឌឺរ៉ុប",
@@ -11430,7 +11998,8 @@
     true
    ]
   ],
-  "corrected": "ទៅសហភាពអឌឺរ៉ុប"
+  "corrected": "ទៅសហភាពអឌឺរ៉ុប",
+  "settledCorrected": "ទៅសហភាពអឌឺរ៉ុប"
  },
  {
   "run": "ទៅសហភាអឺរ៉ុប",
@@ -11455,7 +12024,8 @@
     false
    ]
   ],
-  "corrected": "ទៅសហភាអឺរ៉ុប"
+  "corrected": "ទៅសហភាអឺរ៉ុប",
+  "settledCorrected": "ទៅសហភាអឺរ៉ុប"
  },
  {
   "run": "ទទួលបានញពាន",
@@ -11480,7 +12050,8 @@
     false
    ]
   ],
-  "corrected": "ទទួលបានញពាន"
+  "corrected": "ទទួលបានញពាន",
+  "settledCorrected": "ទទួលបានញពាន"
  },
  {
   "run": "ទទួលបនាពាន",
@@ -11505,7 +12076,8 @@
     false
    ]
   ],
-  "corrected": "ទទួលបនាពាន"
+  "corrected": "ទទួលបនាពាន",
+  "settledCorrected": "ទទួលបនាពាន"
  },
  {
   "run": "កាន់ប្រទេសកម្ព្ជា",
@@ -11534,7 +12106,8 @@
     false
    ]
   ],
-  "corrected": "កាន់ប្រទេសកម្ពុជា"
+  "corrected": "កាន់ប្រទេសកម្ពុជា",
+  "settledCorrected": "កាន់ប្រទេសកម្ព្ជា"
  },
  {
   "run": "កាន់ប្េរទេសកម្ពុជា",
@@ -11559,7 +12132,8 @@
     false
    ]
   ],
-  "corrected": "កាន់ប្រទេសកម្ពុជា"
+  "corrected": "កាន់ប្រទេសកម្ពុជា",
+  "settledCorrected": "កាន់ប្េរទេសកម្ពុជា"
  },
  {
   "run": "បទបញ្ជា៏ដ",
@@ -11580,7 +12154,8 @@
     true
    ]
   ],
-  "corrected": "បទបញ្ជា៏ដ"
+  "corrected": "បទបញ្ជា៏ដ",
+  "settledCorrected": "បទបញ្ជា៏ដ"
  },
  {
   "run": "បទបញ្ាជដ៏",
@@ -11601,7 +12176,8 @@
     false
    ]
   ],
-  "corrected": "បទបញ្ាជដ៏"
+  "corrected": "បទបញ្ាជដ៏",
+  "settledCorrected": "បទបញ្ាជដ៏"
  },
  {
   "run": "មកចូលរួ",
@@ -11622,7 +12198,8 @@
     true
    ]
   ],
-  "corrected": "មកចូលរួ"
+  "corrected": "មកចូលរួ",
+  "settledCorrected": "មកចូលរួ"
  },
  {
   "run": "កចូលរួម",
@@ -11639,7 +12216,8 @@
     false
    ]
   ],
-  "corrected": "កចូលរួម"
+  "corrected": "កចូលរួម",
+  "settledCorrected": "កចូលរួម"
  },
  {
   "run": "ឆ្នាំលេាក",
@@ -11667,7 +12245,8 @@
     false
    ]
   ],
-  "corrected": "ឆ្នាំលោក"
+  "corrected": "ឆ្នាំលោក",
+  "settledCorrected": "ឆ្នាំលោក"
  },
  {
   "run": "នឹកស្មានធថា",
@@ -11692,7 +12271,8 @@
     false
    ]
   ],
-  "corrected": "នឹកស្មានធថា"
+  "corrected": "នឹកស្មានធថា",
+  "settledCorrected": "នឹកស្មានធថា"
  },
  {
   "run": "ក៏បានជណំរុញ",
@@ -11717,7 +12297,8 @@
     false
    ]
   ],
-  "corrected": "ក៏បានជំរុញ"
+  "corrected": "ក៏បានជំរុញ",
+  "settledCorrected": "ក៏បានជណំរុញ"
  },
  {
   "run": "ក៏បឆនជំរុញ",
@@ -11738,7 +12319,8 @@
     false
    ]
   ],
-  "corrected": "ក៏បឆនជំរុញ"
+  "corrected": "ក៏បឆនជំរុញ",
+  "settledCorrected": "ក៏បឆនជំរុញ"
  },
  {
   "run": "បានដឹងីព",
@@ -11759,7 +12341,8 @@
     true
    ]
   ],
-  "corrected": "បានដឹងីព"
+  "corrected": "បានដឹងីព",
+  "settledCorrected": "បានដឹងីព"
  },
  {
   "run": "បានដឹអពី",
@@ -11780,7 +12363,8 @@
     false
    ]
   ],
-  "corrected": "បានដឹអពី"
+  "corrected": "បានដឹអពី",
+  "settledCorrected": "បានដឹអពី"
  },
  {
   "run": "រដ្ឋមន្ត្រីការរទេស",
@@ -11805,7 +12389,8 @@
     false
    ]
   ],
-  "corrected": "រដ្ឋមន្ត្រីការបរទេស"
+  "corrected": "រដ្ឋមន្ត្រីការបរទេស",
+  "settledCorrected": "រដ្ឋមន្ត្រីការរទេស"
  },
  {
   "run": "និងទប់្កាត់",
@@ -11830,7 +12415,8 @@
     false
    ]
   ],
-  "corrected": "និងទប់្កាត់"
+  "corrected": "និងទប់្កាត់",
+  "settledCorrected": "និងទប់្កាត់"
  },
  {
   "run": "និងទបផ់ស្កាត់",
@@ -11851,7 +12437,8 @@
     false
    ]
   ],
-  "corrected": "និងទប់ស្កាត់"
+  "corrected": "និងទប់ស្កាត់",
+  "settledCorrected": "និងទបផ់ស្កាត់"
  },
  {
   "run": "កំពង់ផែល្រុង",
@@ -11876,7 +12463,8 @@
     false
    ]
   ],
-  "corrected": "កំពង់ផែល្រុង"
+  "corrected": "កំពង់ផែល្រុង",
+  "settledCorrected": "កំពង់ផែល្រុង"
  },
  {
   "run": "កំពង់ផេក្រុង",
@@ -11897,7 +12485,8 @@
     false
    ]
   ],
-  "corrected": "កំពង់ផែក្រុង"
+  "corrected": "កំពង់ផែក្រុង",
+  "settledCorrected": "កំពង់ផេក្រុង"
  },
  {
   "run": "របស់ពួកគ",
@@ -11918,7 +12507,8 @@
     true
    ]
   ],
-  "corrected": "របស់ពួកគ"
+  "corrected": "របស់ពួកគ",
+  "settledCorrected": "របស់ពួកគ"
  },
  {
   "run": "របស់ណពួកគេ",
@@ -11943,7 +12533,8 @@
     false
    ]
   ],
-  "corrected": "របស់ណពួកគេ"
+  "corrected": "របស់ណពួកគេ",
+  "settledCorrected": "របស់ណពួកគេ"
  },
  {
   "run": "ហើយក៌",
@@ -11960,7 +12551,8 @@
     true
    ]
   ],
-  "corrected": "ហើយក៏"
+  "corrected": "ហើយក៏",
+  "settledCorrected": "ហើយក៌"
  },
  {
   "run": "ហយើក៏",
@@ -11981,7 +12573,8 @@
     false
    ]
   ],
-  "corrected": "ហយើក៏"
+  "corrected": "ហយើក៏",
+  "settledCorrected": "ហយើក៏"
  },
  {
   "run": "ឆសមាស",
@@ -11998,7 +12591,8 @@
     false
    ]
   ],
-  "corrected": "ឆសមាស"
+  "corrected": "ឆសមាស",
+  "settledCorrected": "ឆសមាស"
  },
  {
   "run": "ាបន",
@@ -12015,7 +12609,8 @@
     false
    ]
   ],
-  "corrected": "ាបន"
+  "corrected": "ាបន",
+  "settledCorrected": "ាបន"
  },
  {
   "run": "កម្មសទិ្ធិរបស់",
@@ -12051,7 +12646,8 @@
     false
    ]
   ],
-  "corrected": "កម្មសិទ្ធិរបស់"
+  "corrected": "កម្មសិទ្ធិរបស់",
+  "settledCorrected": "កម្មសទិ្ធិរបស់"
  },
  {
   "run": "ថាបើមិម",
@@ -12072,7 +12668,8 @@
     true
    ]
   ],
-  "corrected": "ថាបើមិន"
+  "corrected": "ថាបើមិន",
+  "settledCorrected": "ថាបើមិម"
  },
  {
   "run": "ថាបេីមិន",
@@ -12108,7 +12705,8 @@
     false
    ]
   ],
-  "corrected": "ថាបើមិន"
+  "corrected": "ថាបើមិន",
+  "settledCorrected": "ថាបើមិន"
  },
  {
   "run": "ល្អជាងមហន",
@@ -12129,7 +12727,8 @@
     true
    ]
   ],
-  "corrected": "ល្អជាងមុន"
+  "corrected": "ល្អជាងមុន",
+  "settledCorrected": "ល្អជាងមហន"
  },
  {
   "run": "កាលីព",
@@ -12146,7 +12745,8 @@
     true
    ]
   ],
-  "corrected": "កាលីព"
+  "corrected": "កាលីព",
+  "settledCorrected": "កាលីព"
  },
  {
   "run": "ដុល្លារបន្ទាប់ីព",
@@ -12167,7 +12767,8 @@
     true
    ]
   ],
-  "corrected": "ដុល្លារបន្ទាប់ពី"
+  "corrected": "ដុល្លារបន្ទាប់ពី",
+  "settledCorrected": "ដុល្លារបន្ទាប់ីព"
  },
  {
   "run": "ដុល្លារបនទាប់ពី",
@@ -12196,7 +12797,8 @@
     false
    ]
   ],
-  "corrected": "ដុល្លារបនទាប់ពី"
+  "corrected": "ដុល្លារបនទាប់ពី",
+  "settledCorrected": "ដុល្លារបនទាប់ពី"
  },
  {
   "run": "ពិតជាប្លក",
@@ -12221,7 +12823,8 @@
     false
    ]
   ],
-  "corrected": "ពិតជាប្លែក"
+  "corrected": "ពិតជាប្លែក",
+  "settledCorrected": "ពិតជាប្លក"
  },
  {
   "run": "ពិតអជាប្លែក",
@@ -12246,7 +12849,8 @@
     false
    ]
   ],
-  "corrected": "ពិតអជាប្លែក"
+  "corrected": "ពិតអជាប្លែក",
+  "settledCorrected": "ពិតអជាប្លែក"
  },
  {
   "run": "ជាធម្មតាេ",
@@ -12267,7 +12871,8 @@
     true
    ]
   ],
-  "corrected": "ជាធម្មតាេ"
+  "corrected": "ជាធម្មតាេ",
+  "settledCorrected": "ជាធម្មតាេ"
  },
  {
   "run": "ជាធ្មមតាទេ",
@@ -12292,7 +12897,8 @@
     false
    ]
   ],
-  "corrected": "ជាធ្មមតាទេ"
+  "corrected": "ជាធ្មមតាទេ",
+  "settledCorrected": "ជាធ្មមតាទេ"
  },
  {
   "run": "មួយចំនួនឋែល",
@@ -12313,7 +12919,8 @@
     true
    ]
   ],
-  "corrected": "មួយចំនួនដែល"
+  "corrected": "មួយចំនួនដែល",
+  "settledCorrected": "មួយចំនួនឋែល"
  },
  {
   "run": "មួយចំននួដែល",
@@ -12338,7 +12945,8 @@
     false
    ]
   ],
-  "corrected": "មួយចំននួដែល"
+  "corrected": "មួយចំននួដែល",
+  "settledCorrected": "មួយចំននួដែល"
  },
  {
   "run": "ដុល្លារកនុងមួយ",
@@ -12363,7 +12971,8 @@
     false
    ]
   ],
-  "corrected": "ដុល្លារកនុងមួយ"
+  "corrected": "ដុល្លារកនុងមួយ",
+  "settledCorrected": "ដុល្លារកនុងមួយ"
  },
  {
   "run": "យេីង",
@@ -12383,7 +12992,8 @@
     false
    ]
   ],
-  "corrected": "យើង"
+  "corrected": "យើង",
+  "settledCorrected": "យើង"
  },
  {
   "run": "ហើយដោយបឋន",
@@ -12404,7 +13014,8 @@
     true
    ]
   ],
-  "corrected": "ហើយដោយបាន"
+  "corrected": "ហើយដោយបាន",
+  "settledCorrected": "ហើយដោយបឋន"
  },
  {
   "run": "ហើយថដោយបាន",
@@ -12429,7 +13040,8 @@
     false
    ]
   ],
-  "corrected": "ហើយថដោយបាន"
+  "corrected": "ហើយថដោយបាន",
+  "settledCorrected": "ហើយថដោយបាន"
  },
  {
   "run": "បកស្រាយសូនម",
@@ -12454,7 +13066,8 @@
     true
    ]
   ],
-  "corrected": "បកស្រាយសូនម"
+  "corrected": "បកស្រាយសូនម",
+  "settledCorrected": "បកស្រាយសូនម"
  },
  {
   "run": "បកស្រាួសូម",
@@ -12479,7 +13092,8 @@
     false
    ]
   ],
-  "corrected": "បកស្រាយសូម"
+  "corrected": "បកស្រាយសូម",
+  "settledCorrected": "បកស្រាួសូម"
  },
  {
   "run": "ខែកុម្ភៈឹឆ្នាំ",
@@ -12500,7 +13114,8 @@
     false
    ]
   ],
-  "corrected": "ខែកុម្ភៈឹឆ្នាំ"
+  "corrected": "ខែកុម្ភៈឹឆ្នាំ",
+  "settledCorrected": "ខែកុម្ភៈឹឆ្នាំ"
  },
  {
   "run": "ខកែុម្ភៈឆ្នាំ",
@@ -12525,7 +13140,8 @@
     false
    ]
   ],
-  "corrected": "ខកែុម្ភៈឆ្នាំ"
+  "corrected": "ខកែុម្ភៈឆ្នាំ",
+  "settledCorrected": "ខកែុម្ភៈឆ្នាំ"
  },
  {
   "run": "ក្លាយជឋាប្រទេស",
@@ -12546,7 +13162,8 @@
     false
    ]
   ],
-  "corrected": "ក្លាយជាប្រទេស"
+  "corrected": "ក្លាយជាប្រទេស",
+  "settledCorrected": "ក្លាយជឋាប្រទេស"
  },
  {
   "run": "ចាំជាយូរមោ",
@@ -12575,7 +13192,8 @@
     true
    ]
   ],
-  "corrected": "ចាំជាយូរមោ"
+  "corrected": "ចាំជាយូរមោ",
+  "settledCorrected": "ចាំជាយូរមោ"
  },
  {
   "run": "ចាំជយាូរមក",
@@ -12600,7 +13218,8 @@
     false
    ]
   ],
-  "corrected": "ចាំជយាូរមក"
+  "corrected": "ចាំជយាូរមក",
+  "settledCorrected": "ចាំជយាូរមក"
  },
  {
   "run": "កម្ពុជានិងរដឋា",
@@ -12621,7 +13240,8 @@
     true
    ]
   ],
-  "corrected": "កម្ពុជានិងរដ្ឋា"
+  "corrected": "កម្ពុជានិងរដ្ឋា",
+  "settledCorrected": "កម្ពុជានិងរដឋា"
  },
  {
   "run": "កម្ពុជានងិរដ្ឋា",
@@ -12642,7 +13262,8 @@
     false
    ]
   ],
-  "corrected": "កម្ពុជានងិរដ្ឋា"
+  "corrected": "កម្ពុជានងិរដ្ឋា",
+  "settledCorrected": "កម្ពុជានងិរដ្ឋា"
  },
  {
   "run": "រយៈទំព័របហ្វេសប៊ុក",
@@ -12667,7 +13288,8 @@
     false
    ]
   ],
-  "corrected": "រយៈទំព័របហ្វេសប៊ុក"
+  "corrected": "រយៈទំព័របហ្វេសប៊ុក",
+  "settledCorrected": "រយៈទំព័របហ្វេសប៊ុក"
  },
  {
   "run": "រយៈទព័រហ្វេសប៊ុក",
@@ -12692,7 +13314,8 @@
     false
    ]
   ],
-  "corrected": "រយៈទំព័រហ្វេសប៊ុក"
+  "corrected": "រយៈទំព័រហ្វេសប៊ុក",
+  "settledCorrected": "រយៈទព័រហ្វេសប៊ុក"
  },
  {
   "run": "ឥឡវូ",
@@ -12709,7 +13332,8 @@
     false
    ]
   ],
-  "corrected": "ឥឡវូ"
+  "corrected": "ឥឡវូ",
+  "settledCorrected": "ឥឡវូ"
  },
  {
   "run": "ដើម្បីដាក់ទណប្ឌកម្ម",
@@ -12734,7 +13358,8 @@
     false
    ]
   ],
-  "corrected": "ដើម្បីដាក់ទណ្ឌកម្ម"
+  "corrected": "ដើម្បីដាក់ទណ្ឌកម្ម",
+  "settledCorrected": "ដើម្បីដាក់ទណប្ឌកម្ម"
  },
  {
   "run": "ដើម្បីដាកើ់ទណ្ឌកម្ម",
@@ -12763,7 +13388,8 @@
     false
    ]
   ],
-  "corrected": "ដើម្បីដាកើ់ទណ្ឌកម្ម"
+  "corrected": "ដើម្បីដាកើ់ទណ្ឌកម្ម",
+  "settledCorrected": "ដើម្បីដាកើ់ទណ្ឌកម្ម"
  },
  {
   "run": "បានប្រាប់កម្រុម",
@@ -12788,7 +13414,8 @@
     false
    ]
   ],
-  "corrected": "បានប្រាប់ក្រុម"
+  "corrected": "បានប្រាប់ក្រុម",
+  "settledCorrected": "បានប្រាប់កម្រុម"
  },
  {
   "run": "បានបុរាប់ក្រុម",
@@ -12817,7 +13444,8 @@
     false
    ]
   ],
-  "corrected": "បានបុរាប់ក្រុម"
+  "corrected": "បានបុរាប់ក្រុម",
+  "settledCorrected": "បានបុរាប់ក្រុម"
  },
  {
   "run": "រដ្ឋមន្ត្រីក្រសួងវប្បទម៌",
@@ -12846,7 +13474,8 @@
     true
    ]
   ],
-  "corrected": "រដ្ឋមន្ត្រីក្រសួងវប្បទម៌"
+  "corrected": "រដ្ឋមន្ត្រីក្រសួងវប្បទម៌",
+  "settledCorrected": "រដ្ឋមន្ត្រីក្រសួងវប្បទម៌"
  },
  {
   "run": "រដ្ឋមន្ត្រីក្រសអងវប្បធម៌",
@@ -12875,7 +13504,8 @@
     false
    ]
   ],
-  "corrected": "រដ្ឋមន្ត្រីក្រសួងវប្បធម៌"
+  "corrected": "រដ្ឋមន្ត្រីក្រសួងវប្បធម៌",
+  "settledCorrected": "រដ្ឋមន្ត្រីក្រសអងវប្បធម៌"
  },
  {
   "run": "លើសីព",
@@ -12896,7 +13526,8 @@
     true
    ]
   ],
-  "corrected": "លើសីព"
+  "corrected": "លើសីព",
+  "settledCorrected": "លើសីព"
  },
  {
   "run": "លេីសពី",
@@ -12924,7 +13555,8 @@
     false
    ]
   ],
-  "corrected": "លើសពី"
+  "corrected": "លើសពី",
+  "settledCorrected": "លើសពី"
  },
  {
   "run": "ជាួមយ",
@@ -12941,7 +13573,8 @@
     true
    ]
   ],
-  "corrected": "ជាួមយ"
+  "corrected": "ជាួមយ",
+  "settledCorrected": "ជាួមយ"
  },
  {
   "run": "នៅលើជើ",
@@ -12962,7 +13595,8 @@
     true
    ]
   ],
-  "corrected": "នៅលើជើ"
+  "corrected": "នៅលើជើ",
+  "settledCorrected": "នៅលើជើ"
  },
  {
   "run": "នៅលេីជើង",
@@ -12998,7 +13632,8 @@
     false
    ]
   ],
-  "corrected": "នៅលើជើង"
+  "corrected": "នៅលើជើង",
+  "settledCorrected": "នៅលើជើង"
  },
  {
   "run": "ពួកយងើ",
@@ -13015,7 +13650,8 @@
     true
    ]
   ],
-  "corrected": "ពួកយងើ"
+  "corrected": "ពួកយងើ",
+  "settledCorrected": "ពួកយងើ"
  },
  {
   "run": "ួពកយើង",
@@ -13036,7 +13672,8 @@
     false
    ]
   ],
-  "corrected": "ួពកយើង"
+  "corrected": "ួពកយើង",
+  "settledCorrected": "ួពកយើង"
  },
  {
   "run": "កម្ះុជា",
@@ -13057,7 +13694,8 @@
     false
    ]
   ],
-  "corrected": "កម្ពុជា"
+  "corrected": "កម្ពុជា",
+  "settledCorrected": "កម្ះុជា"
  },
  {
   "run": "ទូទាំងតំបន់អាសី៊",
@@ -13086,7 +13724,8 @@
     true
    ]
   ],
-  "corrected": "ទូទាំងតំបន់អាសី៊"
+  "corrected": "ទូទាំងតំបន់អាសី៊",
+  "settledCorrected": "ទូទាំងតំបន់អាសី៊"
  },
  {
   "run": "ទូទាំងតំនប់អាស៊ី",
@@ -13111,7 +13750,8 @@
     false
    ]
   ],
-  "corrected": "ទូទាំងតំនប់អាស៊ី"
+  "corrected": "ទូទាំងតំនប់អាស៊ី",
+  "settledCorrected": "ទូទាំងតំនប់អាស៊ី"
  },
  {
   "run": "ហើយតរូវ",
@@ -13136,7 +13776,8 @@
     true
    ]
   ],
-  "corrected": "ហើយតរូវ"
+  "corrected": "ហើយតរូវ",
+  "settledCorrected": "ហើយតរូវ"
  },
  {
   "run": "ហយើត្រូវ",
@@ -13157,7 +13798,8 @@
     false
    ]
   ],
-  "corrected": "ហយើត្រូវ"
+  "corrected": "ហយើត្រូវ",
+  "settledCorrected": "ហយើត្រូវ"
  },
  {
   "run": "មិនអត់នឱ",
@@ -13178,7 +13820,8 @@
     true
    ]
   ],
-  "corrected": "មិនអត់នឱ"
+  "corrected": "មិនអត់នឱ",
+  "settledCorrected": "មិនអត់នឱ"
  },
  {
   "run": "មិនអយត់ឱន",
@@ -13199,7 +13842,8 @@
     false
    ]
   ],
-  "corrected": "មិនអត់ឱន"
+  "corrected": "មិនអត់ឱន",
+  "settledCorrected": "មិនអយត់ឱន"
  },
  {
   "run": "សាំងកូីវ",
@@ -13220,7 +13864,8 @@
     true
    ]
   ],
-  "corrected": "សាំងកូីវ"
+  "corrected": "សាំងកូីវ",
+  "settledCorrected": "សាំងកូីវ"
  },
  {
   "run": "សាំងូកវី",
@@ -13241,7 +13886,8 @@
     false
    ]
   ],
-  "corrected": "សាំងូកវី"
+  "corrected": "សាំងូកវី",
+  "settledCorrected": "សាំងូកវី"
  },
  {
   "run": "ស្វែងរកសេាវ",
@@ -13285,7 +13931,8 @@
     true
    ]
   ],
-  "corrected": "ស្វែងរកសោវ"
+  "corrected": "ស្វែងរកសោវ",
+  "settledCorrected": "ស្វែងរកសោវ"
  },
  {
   "run": "ស្វែងថរកសេវា",
@@ -13310,7 +13957,8 @@
     false
    ]
   ],
-  "corrected": "ស្វែងថរកសេវា"
+  "corrected": "ស្វែងថរកសេវា",
+  "settledCorrected": "ស្វែងថរកសេវា"
  },
  {
   "run": "ឧត្តមមសរង្ស៊ី",
@@ -13331,7 +13979,8 @@
     false
    ]
   ],
-  "corrected": "ឧត្តមមសរង្ស៊ី"
+  "corrected": "ឧត្តមមសរង្ស៊ី",
+  "settledCorrected": "ឧត្តមមសរង្ស៊ី"
  },
  {
   "run": "ធ្វើកាតរតាម",
@@ -13356,7 +14005,8 @@
     false
    ]
   ],
-  "corrected": "ធ្វើកាតរតាម"
+  "corrected": "ធ្វើកាតរតាម",
+  "settledCorrected": "ធ្វើកាតរតាម"
  },
  {
   "run": "បុរសមនាក់",
@@ -13377,7 +14027,8 @@
     false
    ]
   ],
-  "corrected": "បុរសមនាក់"
+  "corrected": "បុរសមនាក់",
+  "settledCorrected": "បុរសមនាក់"
  },
  {
   "run": "បុសរម្នាក់",
@@ -13398,7 +14049,8 @@
     false
    ]
   ],
-  "corrected": "បុសរម្នាក់"
+  "corrected": "បុសរម្នាក់",
+  "settledCorrected": "បុសរម្នាក់"
  },
  {
   "run": "បណ្ដាលឲ្យស្ាលប់",
@@ -13423,7 +14075,8 @@
     false
    ]
   ],
-  "corrected": "បណ្ដាលឲ្យស្លាប់"
+  "corrected": "បណ្ដាលឲ្យស្លាប់",
+  "settledCorrected": "បណ្ដាលឲ្យស្ាលប់"
  },
  {
   "run": "បណ្ដាលឲយស្លាប់",
@@ -13444,7 +14097,8 @@
     false
    ]
   ],
-  "corrected": "បណ្ដាលឲ្យស្លាប់"
+  "corrected": "បណ្ដាលឲ្យស្លាប់",
+  "settledCorrected": "បណ្ដាលឲយស្លាប់"
  },
  {
   "run": "ហៅានថា",
@@ -13465,7 +14119,8 @@
     false
    ]
   ],
-  "corrected": "ហៅានថា"
+  "corrected": "ហៅានថា",
+  "settledCorrected": "ហៅានថា"
  },
  {
   "run": "នាទីយប់ថ្ៃងទី",
@@ -13490,7 +14145,8 @@
     false
    ]
   ],
-  "corrected": "នាទីយប់ថ្ងៃទី"
+  "corrected": "នាទីយប់ថ្ងៃទី",
+  "settledCorrected": "នាទីយប់ថ្ៃងទី"
  },
  {
   "run": "នាទីយ់បថ្ងៃទី",
@@ -13511,7 +14167,8 @@
     false
    ]
   ],
-  "corrected": "នាទីយ់បថ្ងៃទី"
+  "corrected": "នាទីយ់បថ្ងៃទី",
+  "settledCorrected": "នាទីយ់បថ្ងៃទី"
  },
  {
   "run": "ាន",
@@ -13524,7 +14181,8 @@
     true
    ]
   ],
-  "corrected": "ាន"
+  "corrected": "ាន",
+  "settledCorrected": "ាន"
  },
  {
   "run": "រួចទៅហេីយ",
@@ -13560,7 +14218,8 @@
     false
    ]
   ],
-  "corrected": "រួចទៅហើយ"
+  "corrected": "រួចទៅហើយ",
+  "settledCorrected": "រួចទៅហើយ"
  },
  {
   "run": "រួចទហើយ",
@@ -13581,7 +14240,8 @@
     false
    ]
   ],
-  "corrected": "រួចទហើយ"
+  "corrected": "រួចទហើយ",
+  "settledCorrected": "រួចទហើយ"
  },
  {
   "run": "ទីខឌែ",
@@ -13598,7 +14258,8 @@
     true
    ]
   ],
-  "corrected": "ទីខែ"
+  "corrected": "ទីខែ",
+  "settledCorrected": "ទីខឌែ"
  },
  {
   "run": "ឆ្នាំលេាក",
@@ -13626,7 +14287,8 @@
     false
    ]
   ],
-  "corrected": "ឆ្នាំលោក"
+  "corrected": "ឆ្នាំលោក",
+  "settledCorrected": "ឆ្នាំលោក"
  },
  {
   "run": "នៅពេោល",
@@ -13643,7 +14305,8 @@
     true
    ]
   ],
-  "corrected": "នៅពេល"
+  "corrected": "នៅពេល",
+  "settledCorrected": "នៅពេោល"
  },
  {
   "run": "ហនៅពេល",
@@ -13664,7 +14327,8 @@
     false
    ]
   ],
-  "corrected": "ហនៅពេល"
+  "corrected": "ហនៅពេល",
+  "settledCorrected": "ហនៅពេល"
  },
  {
   "run": "ថ្ងៃទីដ់",
@@ -13681,7 +14345,8 @@
     true
    ]
   ],
-  "corrected": "ថ្ងៃទីដ់"
+  "corrected": "ថ្ងៃទីដ់",
+  "settledCorrected": "ថ្ងៃទីដ់"
  },
  {
   "run": "និងងាយស្រួផ",
@@ -13706,7 +14371,8 @@
     true
    ]
   ],
-  "corrected": "និងងាយស្រួល"
+  "corrected": "និងងាយស្រួល",
+  "settledCorrected": "និងងាយស្រួផ"
  },
  {
   "run": "និងងាុស្រួល",
@@ -13731,7 +14397,8 @@
     false
    ]
   ],
-  "corrected": "និងងាុស្រួល"
+  "corrected": "និងងាុស្រួល",
+  "settledCorrected": "និងងាុស្រួល"
  },
  {
   "run": "របស់ខ្លួនយើយ",
@@ -13752,7 +14419,8 @@
     true
    ]
   ],
-  "corrected": "របស់ខ្លួនយើយ"
+  "corrected": "របស់ខ្លួនយើយ",
+  "settledCorrected": "របស់ខ្លួនយើយ"
  },
  {
   "run": "របស់ខ្លញួនហើយ",
@@ -13773,7 +14441,8 @@
     false
    ]
   ],
-  "corrected": "របស់ខ្លួនហើយ"
+  "corrected": "របស់ខ្លួនហើយ",
+  "settledCorrected": "របស់ខ្លញួនហើយ"
  },
  {
   "run": "ឯករាជភាញ",
@@ -13794,7 +14463,8 @@
     true
    ]
   ],
-  "corrected": "ឯករាជភាព"
+  "corrected": "ឯករាជភាព",
+  "settledCorrected": "ឯករាជភាញ"
  },
  {
   "run": "ឯករជភាព",
@@ -13819,7 +14489,8 @@
     false
    ]
   ],
-  "corrected": "ឯករជភាព"
+  "corrected": "ឯករជភាព",
+  "settledCorrected": "ឯករជភាព"
  },
  {
   "run": "ក្នុងរយៈពេមល",
@@ -13840,7 +14511,8 @@
     true
    ]
   ],
-  "corrected": "ក្នុងរយៈពេមល"
+  "corrected": "ក្នុងរយៈពេមល",
+  "settledCorrected": "ក្នុងរយៈពេមល"
  },
  {
   "run": "ក្នងុរយៈពេល",
@@ -13857,7 +14529,8 @@
     false
    ]
   ],
-  "corrected": "ក្នងុរយៈពេល"
+  "corrected": "ក្នងុរយៈពេល",
+  "settledCorrected": "ក្នងុរយៈពេល"
  },
  {
   "run": "កាលពីឃែសីហា",
@@ -13878,7 +14551,8 @@
     false
    ]
   ],
-  "corrected": "កាលពីខែសីហា"
+  "corrected": "កាលពីខែសីហា",
+  "settledCorrected": "កាលពីឃែសីហា"
  },
  {
   "run": "ចំនួន់ាន",
@@ -13895,7 +14569,8 @@
     true
    ]
   ],
-  "corrected": "ចំនួន់ាន"
+  "corrected": "ចំនួន់ាន",
+  "settledCorrected": "ចំនួន់ាន"
  },
  {
   "run": "អំណរគុណ៉យាង",
@@ -13920,7 +14595,8 @@
     false
    ]
   ],
-  "corrected": "អំណរគុណ៉យាង"
+  "corrected": "អំណរគុណ៉យាង",
+  "settledCorrected": "អំណរគុណ៉យាង"
  },
  {
   "run": "អំណរឡគុណយ៉ាង",
@@ -13945,7 +14621,8 @@
     false
    ]
   ],
-  "corrected": "អំណរឡគុណយ៉ាង"
+  "corrected": "អំណរឡគុណយ៉ាង",
+  "settledCorrected": "អំណរឡគុណយ៉ាង"
  },
  {
   "run": "បឋាន",
@@ -13962,7 +14639,8 @@
     false
    ]
   ],
-  "corrected": "បឋាន"
+  "corrected": "បឋាន",
+  "settledCorrected": "បឋាន"
  },
  {
   "run": "ឬរក្សា",
@@ -13979,7 +14657,8 @@
     false
    ]
   ],
-  "corrected": "ឬរក្សា"
+  "corrected": "ឬរក្សា",
+  "settledCorrected": "ឬរក្សា"
  },
  {
   "run": "ឹដោយ",
@@ -13996,7 +14675,8 @@
     false
    ]
   ],
-  "corrected": "ឹដោយ"
+  "corrected": "ឹដោយ",
+  "settledCorrected": "ឹដោយ"
  },
  {
   "run": "តម្កល់ទុកណៅ",
@@ -14017,7 +14697,8 @@
     true
    ]
   ],
-  "corrected": "តម្កល់ទុកនៅ"
+  "corrected": "តម្កល់ទុកនៅ",
+  "settledCorrected": "តម្កល់ទុកណៅ"
  },
  {
   "run": "តម្កល់ទកកនៅ",
@@ -14042,7 +14723,8 @@
     false
    ]
   ],
-  "corrected": "តម្កល់ទកកនៅ"
+  "corrected": "តម្កល់ទកកនៅ",
+  "settledCorrected": "តម្កល់ទកកនៅ"
  },
  {
   "run": "វិមានឈ្នះឈនះ",
@@ -14063,7 +14745,8 @@
     true
    ]
   ],
-  "corrected": "វិមានឈ្នះឈ្នះ"
+  "corrected": "វិមានឈ្នះឈ្នះ",
+  "settledCorrected": "វិមានឈ្នះឈនះ"
  },
  {
   "run": "វិមានឈននះឈ្នះ",
@@ -14088,7 +14771,8 @@
     false
    ]
   ],
-  "corrected": "វិមានឈ្នះឈ្នះ"
+  "corrected": "វិមានឈ្នះឈ្នះ",
+  "settledCorrected": "វិមានឈននះឈ្នះ"
  },
  {
   "run": "ទន្លេមេំគង្គ",
@@ -14113,7 +14797,8 @@
     false
    ]
   ],
-  "corrected": "ទន្លេមេំគង្គ"
+  "corrected": "ទន្លេមេំគង្គ",
+  "settledCorrected": "ទន្លេមេំគង្គ"
  },
  {
   "run": "ទន្លេេមគង្គ",
@@ -14134,7 +14819,8 @@
     false
    ]
   ],
-  "corrected": "ទន្លេមេគង្គ"
+  "corrected": "ទន្លេមេគង្គ",
+  "settledCorrected": "ទន្លេេមគង្គ"
  },
  {
   "run": "ក្រុមហ៊ុនរបស់ើយង",
@@ -14155,7 +14841,8 @@
     true
    ]
   ],
-  "corrected": "ក្រុមហ៊ុនរបស់ើយង"
+  "corrected": "ក្រុមហ៊ុនរបស់ើយង",
+  "settledCorrected": "ក្រុមហ៊ុនរបស់ើយង"
  },
  {
   "run": "ក្រុមហ៊ុនរសប់យើង",
@@ -14180,7 +14867,8 @@
     false
    ]
   ],
-  "corrected": "ក្រុមហ៊ុនរសប់យើង"
+  "corrected": "ក្រុមហ៊ុនរសប់យើង",
+  "settledCorrected": "ក្រុមហ៊ុនរសប់យើង"
  },
  {
   "run": "ហើយនោះនងឹ",
@@ -14201,7 +14889,8 @@
     true
    ]
   ],
-  "corrected": "ហើយនោះនងឹ"
+  "corrected": "ហើយនោះនងឹ",
+  "settledCorrected": "ហើយនោះនងឹ"
  },
  {
   "run": "ហើយោនះនឹង",
@@ -14222,7 +14911,8 @@
     false
    ]
   ],
-  "corrected": "ហើយោនះនឹង"
+  "corrected": "ហើយោនះនឹង",
+  "settledCorrected": "ហើយោនះនឹង"
  },
  {
   "run": "ជាទូៅ",
@@ -14243,7 +14933,8 @@
     true
    ]
   ],
-  "corrected": "ជាទូៅ"
+  "corrected": "ជាទូៅ",
+  "settledCorrected": "ជាទូៅ"
  },
  {
   "run": "ជាទទៅ",
@@ -14264,7 +14955,8 @@
     false
    ]
   ],
-  "corrected": "ជាទទៅ"
+  "corrected": "ជាទទៅ",
+  "settledCorrected": "ជាទទៅ"
  },
  {
   "run": "បើកវគ្គប្ណដុះ",
@@ -14289,7 +14981,8 @@
     false
    ]
   ],
-  "corrected": "បើកវគ្គប្ណដុះ"
+  "corrected": "បើកវគ្គប្ណដុះ",
+  "settledCorrected": "បើកវគ្គប្ណដុះ"
  },
  {
   "run": "បើកវគ្ូគបណ្ដុះ",
@@ -14310,7 +15003,8 @@
     false
    ]
   ],
-  "corrected": "បើកវគ្គបណ្ដុះ"
+  "corrected": "បើកវគ្គបណ្ដុះ",
+  "settledCorrected": "បើកវគ្ូគបណ្ដុះ"
  },
  {
   "run": "ថាក្នុងចំំោម",
@@ -14335,7 +15029,8 @@
     true
    ]
   ],
-  "corrected": "ថាក្នុងចំណោម"
+  "corrected": "ថាក្នុងចំណោម",
+  "settledCorrected": "ថាក្នុងចំំោម"
  },
  {
   "run": "ថាក្ន៊ុងចំណោម",
@@ -14356,7 +15051,8 @@
     false
    ]
   ],
-  "corrected": "ថាក្នុងចំណោម"
+  "corrected": "ថាក្នុងចំណោម",
+  "settledCorrected": "ថាក្ន៊ុងចំណោម"
  },
  {
   "run": "ជាពិសេសើារ",
@@ -14377,7 +15073,8 @@
     true
    ]
   ],
-  "corrected": "ជាពិសេសការ"
+  "corrected": "ជាពិសេសការ",
+  "settledCorrected": "ជាពិសេសើារ"
  },
  {
   "run": "ជាពិសសការ",
@@ -14402,7 +15099,8 @@
     false
    ]
   ],
-  "corrected": "ជាពិសសការ"
+  "corrected": "ជាពិសសការ",
+  "settledCorrected": "ជាពិសសការ"
  },
  {
   "run": "ដើម្បីឆហ្លងកាត់",
@@ -14427,7 +15125,8 @@
     false
    ]
   ],
-  "corrected": "ដើម្បីឆ្លងកាត់"
+  "corrected": "ដើម្បីឆ្លងកាត់",
+  "settledCorrected": "ដើម្បីឆហ្លងកាត់"
  },
  {
   "run": "ទៅដច",
@@ -14444,7 +15143,8 @@
     true
    ]
   ],
-  "corrected": "ទៅដច"
+  "corrected": "ទៅដច",
+  "settledCorrected": "ទៅដច"
  },
  {
   "run": "ទីតាំងស្ថិតនក្នុង",
@@ -14469,7 +15169,8 @@
     false
    ]
   ],
-  "corrected": "ទីតាំងស្ថិតនក្នុង"
+  "corrected": "ទីតាំងស្ថិតនក្នុង",
+  "settledCorrected": "ទីតាំងស្ថិតនក្នុង"
  },
  {
   "run": "ទីតាំងសមថិតនៅក្នុង",
@@ -14494,7 +15195,8 @@
     false
    ]
   ],
-  "corrected": "ទីតាំងសមថិតនៅក្នុង"
+  "corrected": "ទីតាំងសមថិតនៅក្នុង",
+  "settledCorrected": "ទីតាំងសមថិតនៅក្នុង"
  },
  {
   "run": "ែលជាម្ចាស់",
@@ -14511,7 +15213,8 @@
     false
    ]
   ],
-  "corrected": "ែលជាម្ចាស់"
+  "corrected": "ែលជាម្ចាស់",
+  "settledCorrected": "ែលជាម្ចាស់"
  },
  {
   "run": "ថ្មីមួយឈ្នមោះ",
@@ -14536,7 +15239,8 @@
     false
    ]
   ],
-  "corrected": "ថ្មីមួយឈ្មោះ"
+  "corrected": "ថ្មីមួយឈ្មោះ",
+  "settledCorrected": "ថ្មីមួយឈ្នមោះ"
  },
  {
   "run": "ថ្មីមយួឈ្មោះ",
@@ -14557,7 +15261,8 @@
     false
    ]
   ],
-  "corrected": "ថ្មីមយួឈ្មោះ"
+  "corrected": "ថ្មីមយួឈ្មោះ",
+  "settledCorrected": "ថ្មីមយួឈ្មោះ"
  },
  {
   "run": "ផ្សពវផ្សាយ",
@@ -14582,7 +15287,8 @@
     false
    ]
   ],
-  "corrected": "ផ្សពវផ្សាយ"
+  "corrected": "ផ្សពវផ្សាយ",
+  "settledCorrected": "ផ្សពវផ្សាយ"
  },
  {
   "run": "ភិក្ខុទាំងនេាះ",
@@ -14618,7 +15324,8 @@
     false
    ]
   ],
-  "corrected": "ភិក្ខុទាំងនោះ"
+  "corrected": "ភិក្ខុទាំងនោះ",
+  "settledCorrected": "ភិក្ខុទាំងនោះ"
  },
  {
   "run": "បានគេប៉ា់ន",
@@ -14643,7 +15350,8 @@
     true
    ]
   ],
-  "corrected": "បានគេប៉ា់ន"
+  "corrected": "បានគេប៉ា់ន",
+  "settledCorrected": "បានគេប៉ា់ន"
  },
  {
   "run": "បានគប៉ាន់",
@@ -14664,7 +15372,8 @@
     false
    ]
   ],
-  "corrected": "បានគប៉ាន់"
+  "corrected": "បានគប៉ាន់",
+  "settledCorrected": "បានគប៉ាន់"
  },
  {
   "run": "គេប្រើា",
@@ -14685,7 +15394,8 @@
     true
    ]
   ],
-  "corrected": "គេប្រើា"
+  "corrected": "គេប្រើា",
+  "settledCorrected": "គេប្រើា"
  },
  {
   "run": "គេប្រេីជា",
@@ -14721,7 +15431,8 @@
     false
    ]
   ],
-  "corrected": "គេប្រើជា"
+  "corrected": "គេប្រើជា",
+  "settledCorrected": "គេប្រើជា"
  },
  {
   "run": "នេះលោក្សរី",
@@ -14746,7 +15457,8 @@
     false
    ]
   ],
-  "corrected": "នេះលោក្សរី"
+  "corrected": "នេះលោក្សរី",
+  "settledCorrected": "នេះលោក្សរី"
  },
  {
   "run": "នេះោលោកស្រី",
@@ -14771,7 +15483,8 @@
     false
    ]
   ],
-  "corrected": "នេះោលោកស្រី"
+  "corrected": "នេះោលោកស្រី",
+  "settledCorrected": "នេះោលោកស្រី"
  },
  {
   "run": "នៅជាមួយគបនា",
@@ -14796,7 +15509,8 @@
     false
    ]
   ],
-  "corrected": "នៅជាមួយគ្នា"
+  "corrected": "នៅជាមួយគ្នា",
+  "settledCorrected": "នៅជាមួយគបនា"
  },
  {
   "run": "នៅាមួយគ្នា",
@@ -14821,7 +15535,8 @@
     false
    ]
   ],
-  "corrected": "នៅាមួយគ្នា"
+  "corrected": "នៅាមួយគ្នា",
+  "settledCorrected": "នៅាមួយគ្នា"
  },
  {
   "run": "មិប",
@@ -14834,7 +15549,8 @@
     true
    ]
   ],
-  "corrected": "មិន"
+  "corrected": "មិន",
+  "settledCorrected": "មិប"
  },
  {
   "run": "វកិធី",
@@ -14855,6 +15571,7 @@
     false
    ]
   ],
-  "corrected": "វកិធី"
+  "corrected": "វកិធី",
+  "settledCorrected": "វកិធី"
  }
 ]

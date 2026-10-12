@@ -165,6 +165,32 @@ final class AutocorrectionUITests: XCTestCase {
         ("Thisis", "This is"),
     ]
 
+    /// Khmer is seldom spaced, so a typo is fixed as you type, without a
+    /// space: once the word after it is whole and the next one begun
+    /// (KhmerAutocorrect.correctRun, settled). ន is a NiDA neighbour of ប.
+    /// The bar then offers the text as typed, which puts it back.
+    func testKhmerTypoIsFixedAsYouType() {
+        openKeyboard()
+        let next = app.keys["Next Layout"]
+        for _ in 0..<3 where !app.keys["ក"].exists { next.tap() }
+        XCTAssertTrue(app.keys["ក"].exists, "no Khmer layout; keys: \(app.keys.allElementsBoundByIndex.map(\.label))")
+        clear()
+        // Key by key: one per scalar, not per grapheme (នើ is two keys).
+        for character in "នើយោងតាម".unicodeScalars {
+            let key = app.keys[String(character)]
+            XCTAssertTrue(key.exists, "no key \(character)")
+            key.tap()
+        }
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(text, "បើយោងតាម", "bar: \(barLabels())")
+
+        let typed = app.buttons.matching(NSPredicate(format: "label CONTAINS 'នើយោងតាម'")).firstMatch
+        XCTAssertTrue(typed.waitForExistence(timeout: 3), "no undo in the bar: \(barLabels())")
+        typed.tap()
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertEqual(text, "នើយោងតាម")
+    }
+
     /// A name the dictionary lacks, kept by tapping it as typed in the bar,
     /// is learned: a typo of it is then corrected to it.
     func testAKeptWordIsLearnedAndTyposOfItAreCorrectedToIt() {

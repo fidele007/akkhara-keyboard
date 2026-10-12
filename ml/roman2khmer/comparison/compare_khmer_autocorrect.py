@@ -113,6 +113,25 @@ typos are drawn on NiDA too; seed 2, --n 4000:
 The real typos come from text typed on many keyboards, so they gain the
 least; someone typing on NiDA gains the typo rows.
 
+As you type (2026-10-12, --as-you-type): Khmer is seldom spaced, so a
+typo is also fixed before space, once a whole segment follows its span and
+the next word is begun (run_choices settled; type_out simulates the typing,
+keystroke by keystroke). Waiting for one whole segment after the span beat
+acting on the next segment alone, which changed clean text (0.05%) and
+doubled the wrong fixes. Same seed, --n 2000, after also refusing spans
+that end on or just before a subscript (ដើនម្|បី had become ដើមបី):
+
+                   heldout_mid  typo_mid fixed/wrong  real fixed/wrong
+  space only          0.58%       15.1% / 1.12%       26.1% / 0.79%
+  as you type         0.58%       15.5% / 1.18%       34.7% / 2.93%
+
+"real wrong" mostly counts runs with a second typo the miner didn't label,
+now fixed too. Scored on the labelled typo alone: fixed 52.9% -> 60.8%,
+to the wrong word 0.2% -> 0.5%; other spots changed in 2.6% of runs (0.9%
+before), most of them right when read (ពន្ឋ -> ពន្ធ, ធ្វេី -> ធ្វើ), a few
+not (the place name អូឬស្សី). A stricter margin as you type (5x, 10x)
+changed nothing measurable.
+
 Usage: python -m comparison.compare_khmer_autocorrect [--tune] [--n N] [--db DB] [--text HELDOUT] [--real TYPOS]
        (needs `pip install rapidfuzz`)
 """
@@ -261,9 +280,9 @@ def is_well_formed(text):
 
 def splits_subscript(run, span):
     """KhmerAutocorrect.splitsSubscript: the span would cut a consonant from
-    its subscript (ល|្មុត must not become ល|មុត)."""
+    its subscript (ល|្មុត must not become ល|មុត), at either end."""
     before = run[:len(run) - len(span)]
-    return span.startswith("\u17D2") or before.endswith("\u17D2")
+    return span.startswith("\u17D2") or span.endswith("\u17D2") or before.endswith("\u17D2")
 
 
 def syllable_start(run, index):
@@ -320,6 +339,7 @@ def fold(text):
 
 class Lexicon:
     def __init__(self, path=None):
+        self._search_cache, self.segment_cache = {}, {}
         conn = sqlite3.connect(str(path or config.SQLITE_PATH))
         rows = conn.execute("SELECT keyword, count, gram FROM ngram WHERE lang = ?", (KHMER,))
         self.grams = {1: {}, 2: {}, 3: {}}
@@ -339,7 +359,15 @@ class Lexicon:
 
     def search(self, query, exclude):
         """BKTree.search(query, tolerance: SEARCH_TOLERANCE). Plain Levenshtein
-        never exceeds the keyboard-aware distance, so it's a safe prefilter."""
+        never exceeds the keyboard-aware distance, so it's a safe prefilter.
+        Memoized: typing simulations ask the same queries keystroke after
+        keystroke."""
+        key = (query, exclude)
+        if key not in self._search_cache:
+            self._search_cache[key] = self._search(query, exclude)
+        return self._search_cache[key]
+
+    def _search(self, query, exclude):
         hits = process.extract(query, self.words, scorer=PlainLevenshtein.distance,
                                score_cutoff=SEARCH_TOLERANCE, limit=None)
         out = []
@@ -356,6 +384,13 @@ class Lexicon:
 
 
 def segments(lex, run, exclude):
+    key = (run, exclude)
+    if key not in lex.segment_cache:
+        lex.segment_cache[key] = _segments(lex, run, exclude)
+    return lex.segment_cache[key]
+
+
+def _segments(lex, run, exclude):
     """KhmerSegmenter.dictionarySegments: the DP with allowTrailingPrefix
     false, as (text, is_unknown)."""
     truncated = len(run) > WINDOW_SCALARS
@@ -495,14 +530,19 @@ def decide(cands, min_scalars, min_count, margin, d2_min_scalars, edit_penalty, 
     return span, word
 
 
-def run_choices(lex, run, prev_one, prev_two, exclude=None):
+def run_choices(lex, run, prev_one, prev_two, exclude=None, settled=False):
     """KhmerAutocorrect.correctRun's lookups, which don't depend on the
     thresholds: for each unknown segment u, the candidates as if space were
     pressed right after it (e = u) and after the segment that follows it
     (e = u + 1), as [(end offset in run, candidates)] per segment. An
     unknown chunk with another one within the next two segments is the same
     misspelled word (ឆ្|នា|ា), judged at its last chunk. The run is
-    mended first (correct_run gets the mended run)."""
+    mended first (correct_run gets the mended run).
+
+    `settled`: as you type, before any space. The last segment is the word
+    being typed and is never touched; a chunk is judged only once a whole
+    segment follows its span (e <= n - 3), so always with the stricter
+    inside-the-run margins, and the reach counts back from the typed word."""
     run = mend(lex, run, exclude)
     segs = segments(lex, run, exclude)
     n = len(segs)
@@ -511,10 +551,29 @@ def run_choices(lex, run, prev_one, prev_two, exclude=None):
     def after(e):
         return segs[e + 1][0] if RIGHT_CONTEXT and e + 1 < n and not segs[e + 1][1] else None
 
+    last = n - 3 if settled else n - 1          # the last segment a span may end at
+    reach = n - 1 - MAX_REACH if settled else n - MAX_REACH
     return [[(ends[e], candidates(lex, run[:ends[e]], prev_one, prev_two, exclude, segs[:e + 1], after(e)))
-             for e in (u, u + 1) if e < n]
+             for e in (u, u + 1) if e <= last and not (e + 1 < n and segs[e + 1][0].startswith("\u17D2"))]
             for u, (_, unknown) in enumerate(segs)
-            if unknown and u >= n - MAX_REACH and not any(segs[j][1] for j in range(u + 1, min(u + 1 + UNKNOWN_WITHIN, n)))]
+            if unknown and u >= reach and not any(segs[j][1] for j in range(u + 1, min(u + 1 + UNKNOWN_WITHIN, n)))]
+
+
+def type_out(lex, typed, prev_one, prev_two, params, exclude=None):
+    """`typed` as the keyboard leaves it when typed one scalar at a time:
+    after each, the settled typos are fixed in place (run_choices settled),
+    and the typing goes on from the fixed text; then space corrects the
+    run's end as usual."""
+    text = ""
+    for ch in typed:
+        text += ch
+        choices = run_choices(lex, text, prev_one, prev_two, exclude, settled=True)
+        mended = mend(lex, text, exclude)
+        fixed = correct_run(mended, choices, params) if choices else mended
+        # Only a typo fix that shows; a mend alone waits for space.
+        if fixed != mended and looks_same(fixed) != looks_same(text):
+            text = fixed
+    return correct_run(mend(lex, text, exclude), run_choices(lex, text, prev_one, prev_two, exclude), params)
 
 
 def correct_run(run, choices, params):
@@ -664,6 +723,21 @@ def precompute(lex, samples):
 CONDITIONS = ("clean", "heldout", "heldout_mid", "typo", "typo_mid", "real")
 
 
+def evaluate_typing(lex, samples, params):
+    """`evaluate`, with each sample typed out one scalar at a time (type_out)
+    instead of corrected once at the end."""
+    stats = {c: {"n": 0, "changed": 0, "fixed": 0, "wrong": 0} for c in CONDITIONS}
+    for cond, run, intended, o1, o2, exclude in samples:
+        s = stats[cond]
+        s["n"] += 1
+        text = type_out(lex, run, o1, o2, params, exclude)
+        if looks_same(text) == looks_same(run):
+            continue
+        s["changed"] += 1
+        s["fixed" if normalize(fold(text)) == normalize(fold(intended)) else "wrong"] += 1
+    return stats
+
+
 def evaluate(pre, params):
     stats = {c: {"n": 0, "changed": 0, "fixed": 0, "wrong": 0} for c in CONDITIONS}
     for cond, run, intended, mended, choices in pre:
@@ -731,12 +805,14 @@ def export_parity(lex, n=400, seed=7):
 
         mended = mend(lex, run, segment=segment)
         choices = run_choices(lex, run, o1, o2)
-        if not choices and mended == run:
+        settled = run_choices(lex, run, o1, o2, settled=True)
+        if not choices and not settled and mended == run:
             continue
         cases.append({"run": run, "prevOne": o1, "prevTwo": o2,
                       "windows": {k: [[t, u] for t, u in v] for k, v in windows.items()},
                       "segments": [[t, u] for t, u in segments(lex, mended, None)],
-                      "corrected": correct_run(mended, choices, SHIPPED)})
+                      "corrected": correct_run(mended, choices, SHIPPED),
+                      "settledCorrected": correct_run(mended, settled, SHIPPED)})
     PARITY_FIXTURE.write_text(json.dumps(cases, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     fixed = sum(c["corrected"] != c["run"] for c in cases)
     print(f"wrote {len(cases)} cases ({fixed} corrected) to {PARITY_FIXTURE}")
@@ -747,6 +823,8 @@ def main():
     parser.add_argument("--n", type=int, default=3000)
     parser.add_argument("--db", help="akkhara.sqlite to evaluate (default: the keyboard's)")
     parser.add_argument("--text", help="draw the words from this held-out file, not the trigram table")
+    parser.add_argument("--as-you-type", action="store_true",
+                        help="type each sample out a scalar at a time, fixing settled typos as it goes")
     parser.add_argument("--real", help="also score real typos mined by tools/khmer_ngrams/mine_typos.py "
                                        "(dev half when tuning, test half otherwise)")
     parser.add_argument("--tune", action="store_true")
@@ -760,6 +838,11 @@ def main():
         return
     test = precompute(lex, build_samples(lex, args.n, seed=2, text=args.text)
                       + (real_samples(args.real, 1) if args.real else []))
+    if args.as_you_type:
+        samples = (build_samples(lex, args.n, seed=2, text=args.text)
+                   + (real_samples(args.real, 1) if args.real else []))
+        report(f"as you type {SHIPPED}", evaluate_typing(lex, samples, SHIPPED))
+        return
     if not args.tune:
         report(f"shipped {SHIPPED}", evaluate(test, SHIPPED))
         return

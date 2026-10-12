@@ -15,10 +15,11 @@ final class KhmerAutocorrectTests: XCTestCase {
         KhmerAutocorrect.decide(analysis(segments, prevOne: prevOne, prevTwo: prevTwo))
     }
 
-    private func correctedRun(_ segments: [(String, Bool)], bigrams: [String: Int] = [:],
+    private func correctedRun(_ segments: [(String, Bool)], bigrams: [String: Int] = [:], settled: Bool = false,
                               isKept: (String) -> Bool = { _ in false }) -> (span: String, correction: String)? {
         let all = segments.map { KhmerAutocorrect.Segment(text: $0.0, isUnknown: $0.1) }
-        return KhmerAutocorrect.correctRun(run: segments.map(\.0).joined(), segments: all, isKept: isKept) { _, prefix, next in
+        return KhmerAutocorrect.correctRun(run: segments.map(\.0).joined(), segments: all, settled: settled,
+                                           isKept: isKept) { _, prefix, next in
             analysis(prefix.map { ($0.text, $0.isUnknown) }, next: next, bigrams: bigrams)
         }
     }
@@ -127,6 +128,16 @@ final class KhmerAutocorrectTests: XCTestCase {
         XCTAssertEqual(result?.correction, "កាលពី")
     }
 
+    func testAsYouTypeWaitsForAWholeWordAfterTheTypo() {
+        let pair = ["មាន ទៅ": 500]
+        // ទៅ might still be the start of a longer word: too soon.
+        XCTAssertNil(correctedRun([("មាម", true), ("ទៅ", false)], bigrams: pair, settled: true))
+        // ក is being typed after ទៅ: ទៅ is whole, មាម is fixed, ក is untouched.
+        let result = correctedRun([("មាម", true), ("ទៅ", false), ("ក", false)], bigrams: pair, settled: true)
+        XCTAssertEqual(result?.span, "មាមទៅក")
+        XCTAssertEqual(result?.correction, "មានទៅក")
+    }
+
     func testCorrectRunLeavesKeptSpansAlone() {
         let pair = ["មាន ទៅ": 500]
         XCTAssertNotNil(correctedRun([("មាម", true), ("ទៅ", false)], bigrams: pair))
@@ -218,6 +229,9 @@ final class KhmerAutocorrectTests: XCTestCase {
             let windows: [String: [[Segment]]]
             let segments: [[Segment]]
             let corrected: String
+            /// As corrected while typing (correctRun settled), the last
+            /// segment being the word typed.
+            let settledCorrected: String
             enum Segment: Decodable {
                 case text(String), unknown(Bool)
                 init(from decoder: Decoder) throws {
@@ -247,29 +261,31 @@ final class KhmerAutocorrectTests: XCTestCase {
                 return decode(pairs)
             }
             let segments = decode(c.segments)
-            let result = KhmerAutocorrect.correctRun(run: mended, segments: segments, isKept: { _ in false }) {
-                prefix, segments, next in
-                KhmerAutocorrect.analyze(
-                    run: prefix, segments: segments, prevOne: c.prevOne, prevTwo: c.prevTwo, next: next,
-                    maxWordScalars: maxWordScalars,
-                    isVariantOfKnown: { folded.contains($0) },
-                    search: { query in
-                        tree.search(Array(query.unicodeScalars), tolerance: KhmerAutocorrect.searchTolerance)
-                            .map { ($0.word, $0.distance) }
-                    },
-                    ngramCounts: { keys, gram in
-                        let table = grams[gram, default: [:]]
-                        return Dictionary(uniqueKeysWithValues: keys.compactMap { key in table[key].map { (key, $0) } })
-                    })
-            }
-            let scalars = Array(mended.unicodeScalars)
-            let corrected = result.map {
-                String(String.UnicodeScalarView(scalars.dropLast($0.span.unicodeScalars.count))) + $0.correction
-            } ?? mended
-            if corrected != c.corrected {
-                mismatches += 1
-                if mismatches <= 10 {
-                    XCTFail("\(c.run): expected \(c.corrected), got \(corrected)")
+            for (settled, expected) in [(false, c.corrected), (true, c.settledCorrected)] {
+                let result = KhmerAutocorrect.correctRun(run: mended, segments: segments, settled: settled,
+                                                         isKept: { _ in false }) { prefix, segments, next in
+                    KhmerAutocorrect.analyze(
+                        run: prefix, segments: segments, prevOne: c.prevOne, prevTwo: c.prevTwo, next: next,
+                        maxWordScalars: maxWordScalars,
+                        isVariantOfKnown: { folded.contains($0) },
+                        search: { query in
+                            tree.search(Array(query.unicodeScalars), tolerance: KhmerAutocorrect.searchTolerance)
+                                .map { ($0.word, $0.distance) }
+                        },
+                        ngramCounts: { keys, gram in
+                            let table = grams[gram, default: [:]]
+                            return Dictionary(uniqueKeysWithValues: keys.compactMap { key in table[key].map { (key, $0) } })
+                        })
+                }
+                let scalars = Array(mended.unicodeScalars)
+                let corrected = result.map {
+                    String(String.UnicodeScalarView(scalars.dropLast($0.span.unicodeScalars.count))) + $0.correction
+                } ?? mended
+                if corrected != expected {
+                    mismatches += 1
+                    if mismatches <= 10 {
+                        XCTFail("\(c.run)\(settled ? " (as you type)" : ""): expected \(expected), got \(corrected)")
+                    }
                 }
             }
         }

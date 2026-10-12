@@ -3,8 +3,9 @@
 //  AkkharaKit
 //
 //  Khmer auto-correction: which spans of a spaceless Khmer run to replace
-//  when space is pressed, and whether each correction is sure enough to
-//  apply without asking. Khmer runs on without spaces, so the last few
+//  when space is pressed -- or, as you type, once the word after a typo is
+//  whole (`correctRun` settled) -- and whether each correction is sure
+//  enough to apply without asking. Khmer runs on without spaces, so the last few
 //  words of the run are checked, not just the last one. Precision first.
 //  First the run is mended: marks typed in an order that's never correct
 //  Khmer (ប្រឆំាង, សមេ្តច) are put right where that makes a word. Then a word
@@ -196,10 +197,10 @@ enum KhmerAutocorrect {
     }
 
     /// Whether replacing `spanLength` trailing scalars would cut a consonant
-    /// from its subscript (ល|្មុត must not become ល|មុត).
+    /// from its subscript (ល|្មុត must not become ល|មុត), at either end.
     static func splitsSubscript(_ run: [Unicode.Scalar], spanLength: Int) -> Bool {
         let start = run.count - spanLength
-        return run[start] == coeng || (start > 0 && run[start - 1] == coeng)
+        return run[start] == coeng || run.last == coeng || (start > 0 && run[start - 1] == coeng)
     }
 
     /// The start of the syllable containing `run[index]`: back to a base
@@ -317,17 +318,22 @@ enum KhmerAutocorrect {
     /// (typed span, correction): the span runs from the first fix to the end
     /// of the run. Each unknown chunk is decided as if space were pressed
     /// right after it or after the next segment, and left alone when the two
-    /// disagree. A known segment after the span scores the candidates too. An unknown chunk with
-    /// another within the next `unknownWithin` segments is the same
-    /// misspelled word (ឆ្|នា|ា), decided at its last chunk. A fix never
-    /// reaches back into an earlier one. Nil when nothing changes.
+    /// disagree. A known segment after the span scores the candidates too.
+    /// An unknown chunk with another within the next `unknownWithin`
+    /// segments is the same misspelled word (ឆ្|នា|ា), decided at its last
+    /// chunk. A fix never reaches back into an earlier one. Nil when nothing
+    /// changes.
     /// - Parameters:
     ///   - segments: the dictionary segmentation of `run`'s tail.
+    ///   - settled: as you type, before any space. The last segment is the
+    ///     word being typed and is never touched; a chunk is decided only once
+    ///     a whole segment follows its span, so always with the inside-the-run
+    ///     margins, and `maxReach` counts back from the word being typed.
     ///   - isKept: spans the user kept over a correction, left as typed.
     ///   - analyze: `analyze` for a prefix of the run, its segments and the
     ///     known word after it.
     static func correctRun(run: String, segments: [Segment], thresholds t: Thresholds = .shipped,
-                           isKept: (String) -> Bool,
+                           settled: Bool = false, isKept: (String) -> Bool,
                            analyze: (_ prefix: String, _ segments: [Segment], _ next: String?) -> Analysis?)
         -> (span: String, correction: String)? {
         let scalars = Array(run.unicodeScalars)
@@ -344,12 +350,16 @@ enum KhmerAutocorrect {
         inside.margin *= t.midScale
         inside.illFormedMargin *= t.midScale
 
+        // The last segment a span may end at.
+        let last = segments.count - (settled ? 3 : 1)
         var fixes: [(start: Int, end: Int, word: String)] = []
-        for u in segments.indices.suffix(maxReach) where segments[u].isUnknown
+        for u in segments.indices.suffix(settled ? maxReach + 1 : maxReach) where segments[u].isUnknown
             && !segments[(u + 1)..<min(u + 1 + unknownWithin, segments.count)].contains(where: \.isUnknown) {
             let done = fixes.last?.end ?? 0
             var options: [(start: Int, end: Int, word: String)] = []
-            for e in [u, u + 1] where e < segments.count {
+            // A span ending just before a subscript would cut it off too.
+            for e in [u, u + 1] where e <= last
+                && !(e + 1 < segments.count && segments[e + 1].text.unicodeScalars.first == coeng) {
                 let after = e + 1 < segments.count && !segments[e + 1].isUnknown ? segments[e + 1].text : nil
                 guard let fix = decide(analyze(text(..<ends[e]), Array(segments[...e]), after),
                                        thresholds: ends[e] == scalars.count ? t : inside),

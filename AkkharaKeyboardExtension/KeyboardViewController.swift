@@ -99,6 +99,10 @@ class KeyboardViewController: UIInputViewController {
     /// since: once the trailing space is gone, the bar leads with `word` so
     /// the correction can be undone.
     private var revertOffer: (word: String, correction: String)?
+    /// The last as-you-type Khmer fix (scheduleSettledAutocorrection), as the
+    /// text it replaced and the text it left: the bar offers the text as
+    /// typed while the fix is still in the run being typed.
+    private var settledRevert: (word: String, correction: String)?
     /// The accent a French layout's accent key just typed, waiting to merge
     /// into the next letter (´ e → é).
     private var pendingDeadKey: Character?
@@ -600,8 +604,13 @@ class KeyboardViewController: UIInputViewController {
                     if let revert = self.revertOffer, !areNextWords, typed == revert.correction {
                         candidates = [revert.word] + candidates.filter { $0 != revert.word }
                     }
+                    // An as-you-type fix leads with the text as typed, in quotes.
+                    let restore = areNextWords ? nil : self.settledRestore()
+                    if let restore {
+                        candidates = [restore.typed] + candidates.filter { $0 != restore.typed }
+                    }
                     self.suggestionBar.setSuggestions(self.addingEmoji(for: typed, to: candidates),
-                                                      canTeach: canTeach)
+                                                      quoting: restore?.typed, canTeach: canTeach)
                 }
                 if self.fullAccessHintPending {
                     self.fullAccessHintPending = false
@@ -755,14 +764,47 @@ class KeyboardViewController: UIInputViewController {
     /// The auto-correction of the spaceless Khmer run before the cursor, as
     /// (typed span, correction). Runs mixing in other scripts, and spellings
     /// the user kept, are left alone.
-    private func khmerAutocorrection(before: String) -> (word: String, correction: String)? {
+    private func khmerAutocorrection(before: String, settled: Bool = false) -> (word: String, correction: String)? {
         let run = Self.trailingWord(in: before)
         guard !run.isEmpty, run.unicodeScalars.allSatisfy({ (0x1780...0x17FF).contains($0.value) })
         else { return nil }
         let (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: String(before.dropLast(run.count))))
         return AkkharaCorrector.shared.khmerAutocorrection(
-            run: run, prevOne: one.isEmpty ? "<s>" : one, prevTwo: two.isEmpty ? "<s>" : two,
+            run: run, prevOne: one.isEmpty ? "<s>" : one, prevTwo: two.isEmpty ? "<s>" : two, settled: settled,
             isKept: { UITextChecker.hasLearnedWord($0) || AkkharaCorrector.shared.isKept(inside: $0) })
+    }
+
+    /// As you type, fix a Khmer typo the next word has settled
+    /// (KhmerAutocorrect.correctRun, settled): Khmer seldom has the space
+    /// auto-correction would wait for. The fix goes in at once, as Latin's
+    /// does on space, and the bar offers the text as typed (settledRevert).
+    private func scheduleSettledAutocorrection() {
+        guard fieldAllowsCorrection, SharedStore.autoCorrectionEnabled, cursorWordTail().isEmpty else { return }
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        guard Self.containsKhmer(Self.trailingWord(in: before)) else { return }
+        suggestionQueue.async { [weak self] in
+            guard let self, let fix = self.khmerAutocorrection(before: before, settled: true) else { return }
+            DispatchQueue.main.async {
+                // Typed on meanwhile: the next keystroke looks again.
+                guard self.textDocumentProxy.documentContextBeforeInput == before else { return }
+                self.replaceBeforeCursor(scalarCount: fix.word.unicodeScalars.count, with: fix.correction)
+                self.settledRevert = fix
+                self.updateSuggestions()
+            }
+        }
+    }
+
+    /// The last as-you-type fix while it's still in the run before the
+    /// cursor, as the text from it to the cursor as typed and as fixed.
+    private func settledRestore() -> (typed: String, corrected: String)? {
+        guard let revert = settledRevert else { return nil }
+        let run = Array(Self.trailingWord(in: textDocumentProxy.documentContextBeforeInput ?? "").unicodeScalars)
+        let fixed = Array(revert.correction.unicodeScalars)
+        guard fixed.count <= run.count,
+              let start = (0...(run.count - fixed.count)).last(where: { Array(run[$0..<($0 + fixed.count)]) == fixed })
+        else { return nil }
+        let rest = String(String.UnicodeScalarView(run[(start + fixed.count)...]))
+        return (revert.word + rest, revert.correction + rest)
     }
 
     /// The word being composed plus its two preceding context words, for the
@@ -1151,6 +1193,10 @@ extension KeyboardViewController: KeyButtonDelegate {
         case .character, .space, .enter: revertOffer = nil
         default: break
         }
+        switch action {
+        case .space, .enter: settledRevert = nil
+        default: break
+        }
 
         // An emoji search takes the typing; page keys still work.
         if let emojiView, emojiView.isSearching {
@@ -1234,6 +1280,7 @@ extension KeyboardViewController: KeyButtonDelegate {
                 proxy.deleteBackward()
             }
             if Self.autocorrectTriggers.contains(text) {
+                settledRevert = nil
                 // A dot in an address bar is part of a URL, not the end of a word.
                 if proxy.keyboardType == .webSearch {
                     pendingAutocorrection = nil
@@ -1245,6 +1292,7 @@ extension KeyboardViewController: KeyButtonDelegate {
                 replaceBeforeCursor(scalarCount: smart.replacing, with: smart.with)
             } else {
                 proxy.insertText(text)
+                scheduleSettledAutocorrection()
             }
             noteSymbolTyped()
             // An apostrophe goes straight back to the letters (don't), like iOS.
@@ -1506,6 +1554,14 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
     func suggestionBar(_ bar: SuggestionBarView, didSelect suggestion: String) {
         if let teach = teaching {
             if suggestion == teach.khmer { acceptTeaching() } else { endTeaching() }
+            return
+        }
+        // Undo an as-you-type fix, and never make it again.
+        if let restore = settledRestore(), suggestion == restore.typed {
+            replaceBeforeCursor(scalarCount: restore.corrected.unicodeScalars.count, with: restore.typed)
+            AkkharaCorrector.shared.keep(restore.typed)
+            settledRevert = nil
+            updateSuggestions()
             return
         }
         // Keeping the typed word over its correction teaches it, as on iOS.
