@@ -63,11 +63,29 @@ gate (x2: 23.8-24.7%, wrong 0.88-0.96%), so x3 stays. Fresh 6000, seed 5:
 clean 0.00%, heldout 1.70%, heldout_mid 1.05%, typo 31.8% / 0.58%,
 typo_mid 22.6% / 0.73%.
 
-Usage: python -m comparison.compare_khmer_autocorrect [--tune] [--n N]
+Results, 2026-10-12, on held-out text (--text, tools/khmer_ngrams/build.py
+--heldout: documents the counts never saw). The trigram-table samples above
+are in-sample and flatter the database; on real text the shipped
+thresholds fix fewer typos and miss the gate on "typo wrong" -- partly a
+strict metric: a fix that repairs the word but leaves a swapped vowel on
+the word before counts as wrong. Fixes that leave the text no closer to
+what was meant: old 0.87% / 0.84%, recounted 0.81% / 0.58% (end / mid).
+--n 4000, seed 2, shipped thresholds:
+
+                     heldout  heldout_mid  typo fixed/wrong  typo_mid fixed/wrong
+  old counts          1.45%     0.87%       21.6% / 1.15%     16.4% / 1.10%
+  recounted, 100k     1.30%     0.73%       23.7% / 1.09%     16.2% / 0.74%  (ships)
+
+`--tune` on the recounted table picked min_count 20, margin 50,
+edit_penalty 0.03, ill_margin 30, mid x2, which passes on test (typo 21.7%
+/ 0.95%, typo_mid 16.9% / 0.61%) with little headroom; not adopted yet.
+
+Usage: python -m comparison.compare_khmer_autocorrect [--tune] [--n N] [--db DB] [--text HELDOUT]
        (needs `pip install rapidfuzz`)
 """
 
 import argparse
+import gzip
 import itertools
 import json
 import math
@@ -177,8 +195,8 @@ def fold(text):
 
 
 class Lexicon:
-    def __init__(self):
-        conn = sqlite3.connect(str(config.SQLITE_PATH))
+    def __init__(self, path=None):
+        conn = sqlite3.connect(str(path or config.SQLITE_PATH))
         rows = conn.execute("SELECT keyword, count, gram FROM ngram WHERE lang = ?", (KHMER,))
         self.grams = {1: {}, 2: {}, 3: {}}
         for keyword, count, gram in rows:
@@ -436,12 +454,42 @@ def is_word(token):
     return not token.startswith("<")
 
 
-def build_samples(lex, n, seed):
-    """[(condition, run, intended_text, prev_one, prev_two, exclude)]."""
+def text_trigrams(lex, path, n, seed):
+    """`n` (prev_one, prev_two, word) drawn uniformly from the positions of a
+    held-out file (tools/khmer_ngrams/build.py --heldout: one segmented
+    sentence per line) whose word is in the dictionary. Text no database
+    counted makes databases comparable on the same samples."""
     rng = random.Random(seed)
-    tris = [(k.split(" "), c) for k, c in lex.grams[3].items()]
-    tris = [(p, c) for p, c in tris if len(p) == 3 and is_word(p[2]) and p[2] in lex.counts]
-    picks = rng.choices(tris, weights=[c for _, c in tris], k=n)
+    out, seen = [], 0
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        for line in f:
+            tokens = ["<s>", "<s>"] + line.split()
+            for i in range(2, len(tokens)):
+                if not is_word(tokens[i]) or tokens[i] not in lex.counts:
+                    continue
+                seen += 1
+                item = (tokens[i - 2], tokens[i - 1], tokens[i])
+                if len(out) < n:
+                    out.append(item)
+                elif (j := rng.randrange(seen)) < n:
+                    out[j] = item
+    return out
+
+
+def build_samples(lex, n, seed, text=None):
+    """[(condition, run, intended_text, prev_one, prev_two, exclude)], the
+    words drawn from the trigram table by count, or from held-out `text`."""
+    rng = random.Random(seed)
+    if text:
+        picks = [(t, 1) for t in text_trigrams(lex, text, n, seed)]
+        # The rare words differ between databases: draw them apart, so the
+        # typos stay the same samples.
+        rare_rng = random.Random(seed + 1000)
+    else:
+        tris = [(k.split(" "), c) for k, c in lex.grams[3].items()]
+        tris = [(p, c) for p, c in tris if len(p) == 3 and is_word(p[2]) and p[2] in lex.counts]
+        picks = rng.choices(tris, weights=[c for _, c in tris], k=n)
+        rare_rng = rng
     rare = [w for w, c in lex.counts.items() if c <= 20 and len(w) >= 2]
     samples = []
     def is_typo(noisy, word):
@@ -456,7 +504,7 @@ def build_samples(lex, n, seed):
         noisy = khmer_typo(word, rng)
         if is_typo(noisy, word):
             samples.append(("typo", glued + noisy, glued + word, o1, o2, None))
-        held = rng.choice(rare)
+        held = rare_rng.choice(rare)
         samples.append(("heldout", glued + held, glued + held, o1, o2, held))
         # The same, but in the middle of the run: Khmer runs on without
         # spaces, so space usually comes several words after a typo.
@@ -545,21 +593,23 @@ def export_parity(lex, n=400, seed=7):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--n", type=int, default=3000)
+    parser.add_argument("--db", help="akkhara.sqlite to evaluate (default: the keyboard's)")
+    parser.add_argument("--text", help="draw the words from this held-out file, not the trigram table")
     parser.add_argument("--tune", action="store_true")
     parser.add_argument("--export-parity", action="store_true",
                         help=f"write {PARITY_FIXTURE.relative_to(REPO)} for KhmerAutocorrectTests")
     args = parser.parse_args()
 
-    lex = Lexicon()
+    lex = Lexicon(args.db)
     if args.export_parity:
         export_parity(lex)
         return
-    test = precompute(lex, build_samples(lex, args.n, seed=2))
+    test = precompute(lex, build_samples(lex, args.n, seed=2, text=args.text))
     if not args.tune:
         report(f"shipped {SHIPPED}", evaluate(test, SHIPPED))
         return
 
-    dev = precompute(lex, build_samples(lex, args.n, seed=1))
+    dev = precompute(lex, build_samples(lex, args.n, seed=1, text=args.text))
     grid = dict(min_scalars=[2, 3], min_count=[20, 50],
                 margin=[10.0, 20.0, 50.0], d2_min_scalars=[6, 99],
                 edit_penalty=[0.03, 0.1, 0.3], ill_margin=[5.0, 10.0, 30.0],

@@ -39,14 +39,27 @@ keyboard now ships "dictionary + spellings" and no CoreML model:
   dictionary              99.0/99.5  83.6/91.5  92.0/96.9  62.9/69.6  97.5/99.9     0.8/ 0.0
   dictionary + spellings  99.0/99.5  83.6/91.6  92.0/96.9  81.5/85.1  97.5/99.9     0.8/ 0.0
 
+Results, 2026-10-12, on held-out text (--text: sentences from documents the
+new counts never saw, so both databases face the same unseen inputs) after
+recounting the Khmer n-grams from Wikipedia + FineWeb-2
+(tools/khmer_ngrams/build.py, 100k bigrams/trigrams), dictionary + spellings,
+--n 2000:
+
+                          full       prefix     typo       unseen     commit full  commit typo
+  old counts              89.5/94.2  53.3/66.1  76.6/85.4  71.3/79.3  87.3/98.7     0.9/ 0.0
+  recounted (ships)       93.8/97.8  65.2/76.3  83.7/91.6  75.4/82.3  90.9/99.8     0.8/ 0.0
+
+(The trigram-table samples above flatter whichever database they come from.)
+
 Usage: python -m spelling.g2p --eval   (once, first)
-       python -m comparison.compare_ranker [--tune] [--n N] [--no-model]
+       python -m comparison.compare_ranker [--tune] [--n N] [--no-model] [--db DB] [--text HELDOUT]
        (needs `pip install rapidfuzz`, plus ai-edge-litert unless --no-model)
 """
 
 import argparse
 import json
 import random
+from types import SimpleNamespace
 import sqlite3
 import sys
 from pathlib import Path
@@ -143,16 +156,22 @@ def dictionary_system(d, typed, prev_one, prev_two, model=None, spellings=False)
     return words, safe
 
 
-def build_samples(d, n, seed, words_meta):
-    """Trigram-weighted (prev_one, prev_two, word, roman, condition, typed)."""
+def build_samples(d, n, seed, words_meta, text=None):
+    """Trigram-weighted (prev_one, prev_two, word, roman, condition, typed),
+    or drawn from the positions of held-out `text` (as
+    compare_khmer_autocorrect.text_trigrams), which compares databases fairly."""
     rng = random.Random(seed)
-    tris = []
-    for key, count in d.trigram.items():
-        parts = key.split(" ")
-        if len(parts) == 3 and parts[2] in words_meta and parts[2] != "<s>":
-            tris.append((parts[0], parts[1], parts[2], count))
-    weights = [t[3] for t in tris]
-    picks = rng.choices(tris, weights=weights, k=n)
+    if text:
+        from comparison.compare_khmer_autocorrect import text_trigrams
+        picks = [t + (1,) for t in text_trigrams(SimpleNamespace(counts=words_meta), text, n, seed)]
+    else:
+        tris = []
+        for key, count in d.trigram.items():
+            parts = key.split(" ")
+            if len(parts) == 3 and parts[2] in words_meta and parts[2] != "<s>":
+                tris.append((parts[0], parts[1], parts[2], count))
+        weights = [t[3] for t in tris]
+        picks = rng.choices(tris, weights=weights, k=n)
     samples = []
     for p1, p2, word, _ in picks:
         variants, held_out = words_meta[word]
@@ -232,11 +251,13 @@ def main():
     parser.add_argument("--n", type=int, default=3000)
     parser.add_argument("--tune", action="store_true")
     parser.add_argument("--no-model", action="store_true")
+    parser.add_argument("--db", help="akkhara.sqlite to evaluate (default: the keyboard's)")
+    parser.add_argument("--text", help="draw the words from this held-out file, not the trigram table")
     args = parser.parse_args()
 
     # The spelling model trained without the `unseen` spellings, so it can't
     # have memorized them.
-    d = dr.Dictionary(spellings_path=SPELLINGS_EVAL)
+    d = dr.Dictionary(**({"sqlite_path": args.db} if args.db else {}), spellings_path=SPELLINGS_EVAL)
     meta = words_metadata(d)
 
     if args.tune:
@@ -273,7 +294,7 @@ def main():
         model = Model()
         systems["shipped (model)"] = lambda d_, t, p1, p2: model.shipped(t, p2, t in d_.roman_to_words)
         systems["dictionary + model"] = lambda d_, t, p1, p2: dictionary_system(d_, t, p1, p2, model)
-    samples = build_samples(d, args.n, seed=2026, words_meta=meta)
+    samples = build_samples(d, args.n, seed=2026, words_meta=meta, text=args.text)
     report(evaluate(d, samples, systems), systems)
 
 

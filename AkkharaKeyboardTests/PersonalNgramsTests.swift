@@ -74,13 +74,14 @@ final class PersonalNgramsTests: XCTestCase {
         let khmer = AkkharaDictionary.langKhmer
         XCTAssertFalse(dictionary.nextWords(prevOne: "<s>", prevTwo: "<s>", langs: [khmer], limit: 3).contains("ខ្ញុំ"))
 
+        let shipped = dictionary.counts(for: ["<s> ខ្ញុំ"], gram: 2, lang: khmer)["<s> ខ្ញុំ"] ?? 0
         let store = PersonalNgrams()
         dictionary.personal = store
         for _ in 0..<3 { store.learn("ខ្ញុំ", prevOne: "<s>", prevTwo: "<s>") }
         XCTAssertEqual(dictionary.nextWords(prevOne: "<s>", prevTwo: "<s>", langs: [khmer], limit: 3).first, "ខ្ញុំ")
         XCTAssertEqual(dictionary.completions(prefix: "ខ្ញ", lang: khmer, limit: 3).first, "ខ្ញុំ")
         XCTAssertEqual(dictionary.counts(for: ["<s> ខ្ញុំ"], gram: 2, lang: khmer)["<s> ខ្ញុំ"],
-                       748 + 3 * AkkharaDictionary.learnedWeight[2]!)
+                       shipped + 3 * AkkharaDictionary.learnedWeight[2]!)
         XCTAssertNil(dictionary.counts(for: ["ខ្ញុំ"], lang: AkkharaDictionary.langEnglish)["ខ្ញុំ"],
                      "English lookups are untouched")
     }

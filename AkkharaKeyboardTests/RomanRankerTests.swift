@@ -153,12 +153,15 @@ final class RomanRankerTests: XCTestCase {
             return out
         }
 
-        for (roman, expected) in [("tov", "ទៅ"), ("nov", "នៅ"), ("ban", "បាន"), ("mean", "មាន"),
-                                  ("pi", "ពី"), ("kar", "ការ"), ("min", "មិន"), ("ka", "ក៏")] {
+        // pi and ka lead but don't auto-commit at a sentence start: ពីរ and
+        // កា open sentences too often (ក៏ only 3:1 over កា).
+        for (roman, expected, commits) in [("tov", "ទៅ", true), ("nov", "នៅ", true), ("ban", "បាន", true),
+                                           ("mean", "មាន", true), ("pi", "ពី", false), ("kar", "ការ", true),
+                                           ("min", "មិន", true), ("ka", "ក៏", false)] {
             let ranked = ranker.rank(roman, fuzzy: [(roman, 0)], prevOne: "<s>", prevTwo: "<s>",
                                      counts: counts, limit: nil)
             XCTAssertEqual(ranked.first?.word, expected, "\(roman) ranked \(ranked.map(\.word))")
-            XCTAssertTrue(RomanRanker.isSafeAutoCommit(ranked), "\(roman) should auto-commit")
+            XCTAssertEqual(RomanRanker.isSafeAutoCommit(ranked), commits, "\(roman) auto-commit")
         }
     }
 }

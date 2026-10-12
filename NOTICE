@@ -94,7 +94,10 @@ Modifications made in this fork
 - BK-trees are stored as flat arrays rather than a node object per word,
   to hold a tree per Latin language within the extension's memory.
 - Khmer typos are auto-corrected on space and ។ (AkkharaKit/KhmerAutocorrect.swift),
-  gated by an offline benchmark. Khmer phrases are split into words even
+  gated by an offline benchmark.
+- The Khmer n-gram counts were recounted from about 670 million words of
+  Khmer Wikipedia and FineWeb-2 web text (tools/khmer_ngrams/build.py).
+  Upstream's dictionary words and romanisations are kept as they were. Khmer phrases are split into words even
   where the dictionary knows them whole.
 - Swipe typing on the Khmer and Latin layouts (AkkharaKit/SwipeDecoder.swift,
   SwipeLexicon.swift, SwipePath.swift) is new; upstream has none.
@@ -102,7 +105,7 @@ Modifications made in this fork
   Khmer or English keywords, with a searchable emoji panel
   (AkkharaKit/EmojiCatalog.swift); upstream has none.
 
-The rest of the suggestion engine -- the Khmer n-gram database, word
+The rest of the suggestion engine -- the Khmer dictionary, word
 segmentation (bar the phrase splitting above), the BK-tree
 fuzzy-correction structure, and the Roman2Khmer model -- is upstream's work.
 
@@ -113,3 +116,11 @@ AkkharaKit/emoji.tsv and AkkharaKit/emoji-keywords.tsv are generated from
 Unicode's emoji-test.txt and the Unicode CLDR English and Khmer emoji
 annotations. Copyright (C) Unicode, Inc. Used under the Unicode License v3
 (https://www.unicode.org/license.txt).
+
+The Khmer n-gram counts in akkhara.sqlite (lang 0) are derived from:
+    - Khmer Wikipedia (https://km.wikipedia.org), CC BY-SA 4.0, by its
+      contributors;
+    - FineWeb-2 (https://huggingface.co/datasets/HuggingFaceFW/fineweb-2),
+      the khm_Khmr subset, ODC-By 1.0, by Hugging Face, built from Common
+      Crawl.
+Only counts of words and word sequences are distributed, not the text.
