@@ -582,7 +582,10 @@ class KeyboardViewController: UIInputViewController {
                     && self.language == .english && SharedStore.romanCorrectionEnabled
                     && SharedStore.wordLearningEnabled
                     && self.fieldAllowsCorrection && self.emojiView == nil
-                if let autocorrection {
+                // A mend that looks the same (ប្រឆំាង → ប្រឆាំង) still applies on
+                // space, but two identical-looking words in the bar would only
+                // puzzle: the bar shows the plain suggestions.
+                if let autocorrection, !KhmerAutocorrect.looksSame(autocorrection.word, autocorrection.correction) {
                     // iOS's bar: the typed word in quotes, then the correction.
                     self.pendingAutocorrection = autocorrection
                     let rest = suggestions.filter { $0 != autocorrection.correction }
@@ -590,7 +593,7 @@ class KeyboardViewController: UIInputViewController {
                         self.addingEmoji(for: typed, to: [autocorrection.word, autocorrection.correction] + rest),
                         highlighting: autocorrection.correction, quoting: autocorrection.word, canTeach: canTeach)
                 } else {
-                    self.pendingAutocorrection = nil
+                    self.pendingAutocorrection = autocorrection
                     var candidates = offersTyped ? [typed] + suggestions.filter { $0 != typed } : suggestions
                     // Backspace removed the space after an auto-correction:
                     // lead with the word as first typed, to go back to it.
@@ -1372,7 +1375,9 @@ extension KeyboardViewController: KeyButtonDelegate {
             textDocumentProxy.insertText(suffix)
             return false
         }
-        revertOffer = (pending.word, pending.correction)
+        // Nothing to go back to when the mend changed nothing visible.
+        revertOffer = KhmerAutocorrect.looksSame(pending.word, pending.correction)
+            ? nil : (pending.word, pending.correction)
         lastApplied = (String(before.dropLast(pending.word.count)) + pending.correction, pending.word)
         // Khmer is written without spaces, so the space that converts a roman
         // word to Khmer only commits it, as on a pinyin keyboard.

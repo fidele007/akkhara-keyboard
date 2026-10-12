@@ -152,6 +152,12 @@ final class KhmerAutocorrectTests: XCTestCase {
         XCTAssertEqual(mended("ម៉្យាង", words: ["ម្យ៉ាង"]), "ម៉្យាង")   // a shifter may precede a subscript
     }
 
+    func testMendsThatChangeNoGlyphLookTheSame() {
+        XCTAssertTrue(KhmerAutocorrect.looksSame("ប្រឆំាង", "ប្រឆាំង"))
+        XCTAssertFalse(KhmerAutocorrect.looksSame("សមេ្តច", "សម្តេច"))   // the vowel moves
+        XCTAssertFalse(KhmerAutocorrect.looksSame("មាម", "មាន"))
+    }
+
     func testChangeIsTheDifferingTail() {
         XCTAssertEqual(KhmerAutocorrect.change(from: "ទៅប្រឆំាង", to: "ទៅប្រឆាំង")?.span, "ំាង")
         XCTAssertNil(KhmerAutocorrect.change(from: "ទៅ", to: "ទៅ"))

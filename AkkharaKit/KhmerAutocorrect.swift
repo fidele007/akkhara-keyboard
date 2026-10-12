@@ -91,6 +91,18 @@ enum KhmerAutocorrect {
                                   with: "$2$1", options: .regularExpression)
     }
 
+    /// Whether `a` and `b` render the same: they differ only in the mends that
+    /// change no glyph (េី / ើ, េា / ោ, ំា / ាំ, ំុ / ុំ).
+    static func looksSame(_ a: String, _ b: String) -> Bool {
+        func shown(_ text: String) -> String {
+            text.replacingOccurrences(of: "េី", with: "ើ", options: .literal)
+                .replacingOccurrences(of: "េា", with: "ោ", options: .literal)
+                .replacingOccurrences(of: "ំា", with: "ាំ", options: .literal)
+                .replacingOccurrences(of: "ំុ", with: "ុំ", options: .literal)
+        }
+        return shown(a) == shown(b)
+    }
+
     /// Mends are judged on this many scalars either side.
     static let mendWindow = 20
 
