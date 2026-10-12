@@ -5,17 +5,17 @@
 //  Khmer auto-correction: which spans of a spaceless Khmer run to replace
 //  when space is pressed, and whether each correction is sure enough to
 //  apply without asking. Khmer runs on without spaces, so the last few
-//  words of the run are checked, not just the last one. Precision first. A word is left alone
-//  unless the dictionary can't read it and it is one edit from a clearly
-//  most-likely word.
+//  words of the run are checked, not just the last one. Precision first.
+//  First the run is mended: marks typed in an order that's never correct
+//  Khmer (ប្រឆំាង, សមេ្តច) are put right where that makes a word. Then a word
+//  is left alone unless the dictionary can't read it and it is one edit
+//  (a neighbouring key or a look-alike) from a clearly most-likely word.
 //
 //  ml/roman2khmer/comparison/compare_khmer_autocorrect.py mirrors this
-//  step for step and holds it to the ship gate. On 6000 samples it changed
-//  no correctly typed dictionary word and 1-1.6% of unknown words (names,
-//  new words), and fixed 31% of one-typo words at the end of the run and
-//  22% inside it, where the word after a typo helps pick its correction
-//  (under 0.8% to the wrong word). Change both files together
-//  and re-run the script.
+//  step for step and holds it to the ship gate; its results tables have
+//  the numbers, on held-out text and on real typos mined from it
+//  (tools/khmer_ngrams/mine_typos.py). Change both files together and
+//  re-run the script.
 //
 
 import Foundation
@@ -78,17 +78,89 @@ enum KhmerAutocorrect {
 
     private static let coeng: Unicode.Scalar = "\u{17D2}"
 
-    /// Vowels typed as two scalars (េ + ី for ើ): a common typo that renders
-    /// almost the same.
+    /// Vowels typed as two scalars (េ + ី for ើ), marks typed in the other
+    /// order (ំ before ា or ុ) and a vowel typed before the subscript it
+    /// follows (ស្រី្ត, never correct Khmer): common typos that render the same
+    /// or nearly. Register shifters (៉ ៊) may precede a subscript, so stay.
     static func normalize(_ text: String) -> String {
         text.replacingOccurrences(of: "េី", with: "ើ", options: .literal)
             .replacingOccurrences(of: "េា", with: "ោ", options: .literal)
+            .replacingOccurrences(of: "ំា", with: "ាំ", options: .literal)
+            .replacingOccurrences(of: "ំុ", with: "ុំ", options: .literal)
+            .replacingOccurrences(of: "([\u{17B6}-\u{17C5}\u{17D0}])((?:\u{17D2}[\u{1780}-\u{17A2}])+)",
+                                  with: "$2$1", options: .regularExpression)
     }
 
-    /// Folds spelling variants that are both correct (្ដ / ្ត), so neither
-    /// is ever "corrected" into the other.
+    /// Mends are judged on this many scalars either side.
+    static let mendWindow = 20
+
+    /// `run` with each spot `normalize` would change mended where the mended
+    /// text then reads as a dictionary word (judged on `mendWindow` scalars
+    /// either side): what normalize changes is never correct Khmer, so it
+    /// needs no guess. Elsewhere it stays as typed: a vowel before a
+    /// subscript is also what a dropped consonant leaves (មា្រុក for មាស្រុក),
+    /// and moving it wouldn't make a word.
+    /// - Parameter segments: the dictionary segmentation of a piece of text.
+    static func mend(_ run: String, segments: (String) -> [Segment]) -> String {
+        var scalars = Array(run.unicodeScalars)
+        var i = 0
+        while i < scalars.count {
+            guard let (length, fixed) = mendable(scalars, at: i) else {
+                i += 1
+                continue
+            }
+            var candidate = scalars
+            candidate.replaceSubrange(i..<(i + length), with: fixed)
+            let lo = max(0, i - mendWindow), hi = min(candidate.count, i + fixed.count + mendWindow)
+            let pieces = segments(String(String.UnicodeScalarView(candidate[lo..<hi])))
+            let start = i - lo, end = start + fixed.count
+            var at = (hi - lo) - pieces.reduce(0) { $0 + $1.text.unicodeScalars.count }
+            for piece in pieces {
+                let next = at + piece.text.unicodeScalars.count
+                if at <= start && end <= next {
+                    if !piece.isUnknown { scalars = candidate }
+                    break
+                }
+                at = next
+            }
+            i += 1
+        }
+        return String(String.UnicodeScalarView(scalars))
+    }
+
+    /// The spot `normalize` would change starting at `i`, as (its length,
+    /// the mended scalars).
+    private static func mendable(_ s: [Unicode.Scalar], at i: Int) -> (Int, [Unicode.Scalar])? {
+        let pairs: [(Unicode.Scalar, Unicode.Scalar, [Unicode.Scalar])] = [
+            ("េ", "ី", ["ើ"]), ("េ", "ា", ["ោ"]), ("ំ", "ា", ["ា", "ំ"]), ("ំ", "ុ", ["ុ", "ំ"]),
+        ]
+        if i + 1 < s.count, let pair = pairs.first(where: { $0.0 == s[i] && $0.1 == s[i + 1] }) {
+            return (2, pair.2)
+        }
+        guard (0x17B6...0x17C5).contains(s[i].value) || s[i].value == 0x17D0 else { return nil }
+        var j = i + 1
+        while j + 1 < s.count, s[j] == coeng, (0x1780...0x17A2).contains(s[j + 1].value) { j += 2 }
+        guard j > i + 1 else { return nil }
+        return (j - i, Array(s[(i + 1)..<j]) + [s[i]])
+    }
+
+    /// The trailing span of `typed` that differs from `text`, and what
+    /// replaces it; nil when they are the same.
+    static func change(from typed: String, to text: String) -> (span: String, correction: String)? {
+        let a = Array(typed.unicodeScalars), b = Array(text.unicodeScalars)
+        guard a != b else { return nil }
+        var p = 0
+        while p < min(a.count, b.count) && a[p] == b[p] { p += 1 }
+        return (String(String.UnicodeScalarView(a[p...])), String(String.UnicodeScalarView(b[p...])))
+    }
+
+    /// Folds spelling variants that are both correct (្ដ / ្ត, ឲ្យ / ឱ្យ), so
+    /// neither is ever "corrected" into the other. Not `normalize`: what it
+    /// mends is a typo, and folding it too made every such typo look like a
+    /// correct variant, never corrected.
     static func fold(_ text: String) -> String {
-        normalize(text).replacingOccurrences(of: "្ដ", with: "្ត", options: .literal)
+        text.replacingOccurrences(of: "្ដ", with: "្ត", options: .literal)
+            .replacingOccurrences(of: "ឲ", with: "ឱ", options: .literal)
     }
 
     /// One orthographic syllable: a base (consonant or independent vowel), up

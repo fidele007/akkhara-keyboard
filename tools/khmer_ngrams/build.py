@@ -190,9 +190,15 @@ def is_boundary(ch):
     return ch.isspace() or ch == ZWSP or unicodedata.category(ch)[0] in "PS"
 
 
+VOWEL_BEFORE_SUBSCRIPT = re.compile("([\u17B6-\u17C5\u17D0])((?:\u17D2[\u1780-\u17A2])+)")
+
+
 def normalize(text):
-    """KhmerAutocorrect.normalize: vowels typed as two scalars."""
-    return text.replace("េី", "ើ").replace("េា", "ោ")
+    """KhmerAutocorrect.normalize: vowels typed as two scalars, marks typed
+    in the other order, a vowel typed before its subscript."""
+    text = (text.replace("េី", "ើ").replace("េា", "ោ")
+            .replace("ំា", "ាំ").replace("ំុ", "ុំ"))
+    return VOWEL_BEFORE_SUBSCRIPT.sub(r"\2\1", text)
 
 
 UNK = None   # a chunk no dictionary word covers: breaks the n-grams around it

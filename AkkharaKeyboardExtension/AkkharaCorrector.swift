@@ -591,19 +591,21 @@ final class AkkharaCorrector {
     }
 
     /// The auto-correction of the spaceless Khmer run `run`, as (typed span,
-    /// correction), or nil to leave it as typed. `prevOne` and `prevTwo` are
-    /// the words before the run; spans `isKept` are left alone. Nil until the
-    /// trees are built.
+    /// correction), or nil to leave it as typed: the run mended
+    /// (KhmerAutocorrect.mend), then its typos fixed. `prevOne` and `prevTwo`
+    /// are the words before the run; spans `isKept` are left alone. Nil until
+    /// the trees are built.
     func khmerAutocorrection(run: String, prevOne: String, prevTwo: String,
                              isKept: (String) -> Bool) -> (word: String, correction: String)? {
         stateLock.lock()
         let trees = treeSet
         stateLock.unlock()
         guard let trees, let dictionary else { return nil }
-        let segments = trees.segmenter.dictionarySegments(of: run)
+        let mended = KhmerAutocorrect.mend(run) { trees.segmenter.dictionarySegments(of: $0) }
+        let segments = trees.segmenter.dictionarySegments(of: mended)
         // ponytail: every unknown chunk costs a few tree searches and queries
         // per keystroke; cache by prefix if long runs of names feel slow.
-        let fixed = KhmerAutocorrect.correctRun(run: run, segments: segments, isKept: isKept) { prefix, segments, next in
+        let fixed = KhmerAutocorrect.correctRun(run: mended, segments: segments, isKept: isKept) { prefix, segments, next in
             KhmerAutocorrect.analyze(
                 run: prefix, segments: segments,
                 prevOne: prevOne, prevTwo: prevTwo, next: next,
@@ -614,11 +616,12 @@ final class AkkharaCorrector {
                         .map { ($0.word, $0.distance) }
                 },
                 ngramCounts: { dictionary.counts(for: $0, gram: $1, lang: AkkharaDictionary.langKhmer) })
-        }
-        if let fixed { return (fixed.span, fixed.correction) }
-        return KhmerAutocorrect.knownMisspelling(in: segments).flatMap {
-            isKept($0.span) ? nil : ($0.span, $0.correction)
-        }
+        } ?? KhmerAutocorrect.knownMisspelling(in: segments).flatMap { isKept($0.span) ? nil : $0 }
+        let text = fixed.map {
+            String(String.UnicodeScalarView(mended.unicodeScalars.dropLast($0.span.unicodeScalars.count))) + $0.correction
+        } ?? mended
+        guard let change = KhmerAutocorrect.change(from: run, to: text), !isKept(change.span) else { return nil }
+        return (change.span, change.correction)
     }
 
     /// Whether `candidate` is safe to silently auto-correct the composing

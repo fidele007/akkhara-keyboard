@@ -80,12 +80,32 @@ what was meant: old 0.87% / 0.84%, recounted 0.81% / 0.58% (end / mid).
 edit_penalty 0.03, ill_margin 30, mid x2, which passes on test (typo 21.7%
 / 0.95%, typo_mid 16.9% / 0.61%) with little headroom; not adopted yet.
 
-Usage: python -m comparison.compare_khmer_autocorrect [--tune] [--n N] [--db DB] [--text HELDOUT]
+Results, 2026-10-12, real typos: tools/khmer_ngrams/mine_typos.py found
+6,923 in the held-out documents (29% marks in the wrong order, 44%
+substitutions -- mostly look-alikes like ្ឋ/្ធ, ិ/ី, ៍/៏ -- 13% missing,
+12% extra). `--real` scores the test half (split by misspelling); "fixed"
+compares as normalized, and a mend that renders the same (looks_same)
+counts as no change. On the same samples, seed 2, --n 4000:
+
+                                 typo fixed/wrong  typo_mid fixed/wrong  real fixed/wrong
+  neither                          21.4% / 1.26%     14.5% / 0.56%       15.0% / 1.49%
+  mend only                        21.1% / 1.34%     14.3% / 0.47%       22.1% / 1.15%
+  look-alikes only                 21.7% / 1.26%     14.5% / 0.56%       19.0% / 1.44%
+  both (ships)                     21.5% / 1.34%     14.3% / 0.47%       26.0% / 1.10%
+
+(fold no longer normalizes, which also lets the synthetic vowel-split
+typos count; hence n and the "neither" row differ from the table above.)
+Of the real mark-order typos, 98.7% are mended (by construction: the miner
+labels them with normalize, so this shows coverage, not precision).
+heldout changed stays 1.30%, heldout_mid 0.70%.
+
+Usage: python -m comparison.compare_khmer_autocorrect [--tune] [--n N] [--db DB] [--text HELDOUT] [--real TYPOS]
        (needs `pip install rapidfuzz`)
 """
 
 import argparse
 import gzip
+import zlib
 import itertools
 import json
 import math
@@ -155,9 +175,15 @@ def keyboard_distance(a, b):
     return cost[len(a)]
 
 
+VOWEL_BEFORE_SUBSCRIPT = re.compile("([\u17B6-\u17C5\u17D0])((?:\u17D2[\u1780-\u17A2])+)")
+
+
 def normalize(text):
-    """KhmerAutocorrect.normalize: vowel-order typos typed as two scalars."""
-    return text.replace("េី", "ើ").replace("េា", "ោ")
+    """KhmerAutocorrect.normalize: vowels typed as two scalars, marks typed
+    in the other order, a vowel typed before its subscript."""
+    text = (text.replace("េី", "ើ").replace("េា", "ោ")
+            .replace("ំា", "ាំ").replace("ំុ", "ុំ"))
+    return VOWEL_BEFORE_SUBSCRIPT.sub(r"\2\1", text)
 
 
 # One orthographic syllable: a base (consonant or independent vowel), up to
@@ -189,9 +215,48 @@ def syllable_start(run, index):
     return index
 
 
+MENDABLE = re.compile("េី|េា|ំា|ំុ|([\u17B6-\u17C5\u17D0])((?:\u17D2[\u1780-\u17A2])+)")
+MEND_WINDOW = 20      # KhmerAutocorrect.mendWindow
+
+
+def mend(lex, run, exclude=None, segment=None):
+    """KhmerAutocorrect.mend: `run` with each spot `normalize` would change
+    mended where the mended text then reads as a dictionary word (judged on
+    MEND_WINDOW scalars either side). Elsewhere it stays as typed: a vowel
+    before a subscript is also what a dropped consonant leaves (មា្រុក for
+    មាស្រុក), and moving it wouldn't make a word. `segment` defaults to the
+    dictionary segmenter."""
+    segment = segment or (lambda text: segments(lex, text, exclude))
+    pos = 0
+    while (m := MENDABLE.search(run, pos)):
+        fixed = normalize(m.group(0))
+        candidate = run[:m.start()] + fixed + run[m.end():]
+        lo = max(0, m.start() - MEND_WINDOW)
+        window = candidate[lo:m.start() + len(fixed) + MEND_WINDOW]
+        pieces = segment(window)
+        start, end = m.start() - lo, m.start() - lo + len(fixed)
+        at = len(window) - sum(len(t) for t, _ in pieces)
+        for text, unknown in pieces:
+            if at <= start and end <= at + len(text):
+                if not unknown:
+                    run = candidate
+                break
+            at += len(text)
+        pos = m.start() + 1
+    return run
+
+
+def looks_same(text):
+    """`text` with the mends that render the same applied (េី, េា, ំា, ំុ):
+    such a mend changes nothing the user sees, so it's neither a fix nor an
+    error. Moving a vowel after its subscript does show."""
+    return (text.replace("េី", "ើ").replace("េា", "ោ")
+            .replace("ំា", "ាំ").replace("ំុ", "ុំ"))
+
+
 def fold(text):
     """KhmerAutocorrect.fold: spelling variants that are both correct."""
-    return normalize(text).replace("្ដ", "្ត")
+    return text.replace("្ដ", "្ត").replace("ឲ", "ឱ")
 
 
 class Lexicon:
@@ -377,7 +442,9 @@ def run_choices(lex, run, prev_one, prev_two, exclude=None):
     pressed right after it (e = u) and after the segment that follows it
     (e = u + 1), as [(end offset in run, candidates)] per segment. An
     unknown chunk with another one within the next two segments is the same
-    misspelled word (ឆ្|នា|ា), judged at its last chunk."""
+    misspelled word (ឆ្|នា|ា), judged at its last chunk. The run is
+    mended first (correct_run gets the mended run)."""
+    run = mend(lex, run, exclude)
     segs = segments(lex, run, exclude)
     n = len(segs)
     ends = list(itertools.accumulate((len(t) for t, _ in segs),
@@ -396,7 +463,8 @@ def correct_run(run, choices, params):
     right. Each unknown chunk is judged by `decide` as if space were pressed
     after it or after the next segment; when both fire differently it's left
     alone. Inside the run, where the word's end is a guess, the margins are
-    `mid_scale` times stricter. A fix never reaches back into an earlier one."""
+    `mid_scale` times stricter. A fix never reaches back into an earlier one.
+    `run` is the mended run (mend), as run_choices judged it."""
     base = {k: v for k, v in params.items() if k != "mid_scale"}
     mid = dict(base, margin=base["margin"] * params["mid_scale"],
                ill_margin=base["ill_margin"] * params["mid_scale"])
@@ -476,6 +544,19 @@ def text_trigrams(lex, path, n, seed):
     return out
 
 
+def real_samples(path, half):
+    """Real typos mined by tools/khmer_ngrams/mine_typos.py, as "real"
+    samples: the run as typed, as meant, and its context. `half` 0 or 1 keeps
+    one half, split by misspelling, so a threshold tuned on one half is
+    tested on misspellings it never saw."""
+    out = []
+    for line in open(path, encoding="utf-8"):
+        typed, intended, span, _word, _kind, o1, o2 = line.rstrip("\n").split("\t")
+        if zlib.crc32(span.encode()) % 2 == half:
+            out.append(("real", typed, intended, o1, o2, None))
+    return out
+
+
 def build_samples(lex, n, seed, text=None):
     """[(condition, run, intended_text, prev_one, prev_two, exclude)], the
     words drawn from the trigram table by count, or from held-out `text`."""
@@ -517,23 +598,24 @@ def build_samples(lex, n, seed, text=None):
 
 
 def precompute(lex, samples):
-    return [(cond, run, intended, run_choices(lex, run, o1, o2, exclude))
+    return [(cond, run, intended, mend(lex, run, exclude), run_choices(lex, run, o1, o2, exclude))
             for cond, run, intended, o1, o2, exclude in samples]
 
 
-CONDITIONS = ("clean", "heldout", "heldout_mid", "typo", "typo_mid")
+CONDITIONS = ("clean", "heldout", "heldout_mid", "typo", "typo_mid", "real")
 
 
 def evaluate(pre, params):
     stats = {c: {"n": 0, "changed": 0, "fixed": 0, "wrong": 0} for c in CONDITIONS}
-    for cond, run, intended, choices in pre:
+    for cond, run, intended, mended, choices in pre:
         s = stats[cond]
         s["n"] += 1
-        text = correct_run(run, choices, params)
-        if text == run:
+        text = correct_run(mended, choices, params)
+        if looks_same(text) == looks_same(run):
             continue
         s["changed"] += 1
-        if fold(text) == fold(intended):
+        # Mending other spots too is right: compare as normalized.
+        if normalize(fold(text)) == normalize(fold(intended)):
             s["fixed"] += 1
         else:
             s["wrong"] += 1
@@ -561,7 +643,9 @@ def report(label, stats):
     parts = [f"clean changed {pct(c['changed'], c['n']):.2f}% (n={c['n']})"]
     for h in ("heldout", "heldout_mid"):
         parts.append(f"{h} changed {pct(stats[h]['changed'], stats[h]['n']):.2f}%")
-    for t in ("typo", "typo_mid"):
+    for t in ("typo", "typo_mid", "real"):
+        if not stats[t]["n"]:
+            continue
         parts.append(f"{t} fixed {pct(stats[t]['fixed'], stats[t]['n']):.1f}% "
                      f"wrong {pct(stats[t]['wrong'], stats[t]['n']):.2f}% (n={stats[t]['n']})")
     print(f"{label}: " + " | ".join(parts) + f" | gate {'PASS' if passes(stats) else 'FAIL'}")
@@ -572,19 +656,28 @@ PARITY_FIXTURE = REPO / "AkkharaKeyboardTests" / "KhmerAutocorrectParity.json"
 
 def export_parity(lex, n=400, seed=7):
     """Cases the Swift decision must reproduce on the real dictionary: runs
-    with an unknown chunk to decide, with this script's segmentation and
-    the run as corrected. Held-out rows are skipped (the Swift test can't
-    remove a word)."""
+    with something to mend or an unknown chunk to decide, the segmentations
+    this script used (of the mend windows and of the mended run), and the run
+    as corrected. Held-out rows are skipped (the Swift test can't remove a
+    word)."""
     cases = []
     for cond, run, _, o1, o2, exclude in build_samples(lex, n, seed):
         if exclude is not None:
             continue
+        windows = {}
+
+        def segment(text):
+            windows[text] = segments(lex, text, None)
+            return windows[text]
+
+        mended = mend(lex, run, segment=segment)
         choices = run_choices(lex, run, o1, o2)
-        if not choices:
+        if not choices and mended == run:
             continue
         cases.append({"run": run, "prevOne": o1, "prevTwo": o2,
-                      "segments": [[t, u] for t, u in segments(lex, run, None)],
-                      "corrected": correct_run(run, choices, SHIPPED)})
+                      "windows": {k: [[t, u] for t, u in v] for k, v in windows.items()},
+                      "segments": [[t, u] for t, u in segments(lex, mended, None)],
+                      "corrected": correct_run(mended, choices, SHIPPED)})
     PARITY_FIXTURE.write_text(json.dumps(cases, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     fixed = sum(c["corrected"] != c["run"] for c in cases)
     print(f"wrote {len(cases)} cases ({fixed} corrected) to {PARITY_FIXTURE}")
@@ -595,6 +688,8 @@ def main():
     parser.add_argument("--n", type=int, default=3000)
     parser.add_argument("--db", help="akkhara.sqlite to evaluate (default: the keyboard's)")
     parser.add_argument("--text", help="draw the words from this held-out file, not the trigram table")
+    parser.add_argument("--real", help="also score real typos mined by tools/khmer_ngrams/mine_typos.py "
+                                       "(dev half when tuning, test half otherwise)")
     parser.add_argument("--tune", action="store_true")
     parser.add_argument("--export-parity", action="store_true",
                         help=f"write {PARITY_FIXTURE.relative_to(REPO)} for KhmerAutocorrectTests")
@@ -604,12 +699,14 @@ def main():
     if args.export_parity:
         export_parity(lex)
         return
-    test = precompute(lex, build_samples(lex, args.n, seed=2, text=args.text))
+    test = precompute(lex, build_samples(lex, args.n, seed=2, text=args.text)
+                      + (real_samples(args.real, 1) if args.real else []))
     if not args.tune:
         report(f"shipped {SHIPPED}", evaluate(test, SHIPPED))
         return
 
-    dev = precompute(lex, build_samples(lex, args.n, seed=1, text=args.text))
+    dev = precompute(lex, build_samples(lex, args.n, seed=1, text=args.text)
+                     + (real_samples(args.real, 0) if args.real else []))
     grid = dict(min_scalars=[2, 3], min_count=[20, 50],
                 margin=[10.0, 20.0, 50.0], d2_min_scalars=[6, 99],
                 edit_penalty=[0.03, 0.1, 0.3], ill_margin=[5.0, 10.0, 30.0],

@@ -45,6 +45,10 @@ enum Levenshtein {
         ("អ", "ថួូឃោះវ"), ("ះ", "អូោវៅហណ"), ("ហ", "ះោៅណភគឲ"), ("គ", "ហៅភឲផឡ"), ("ឡ", "គភផ"),
         ("ឋ", "ឿឌឍ"), ("ឍ", "ឋឌធខ"), ("ខ", "ឍធថឃ"), ("ឃ", "ខថអវ"), ("វ", "ឃអះណ"),
         ("ណ", "វះហឲ"), ("ឲ", "ណហគ"),
+        // Khmer — look-alikes, confused in real text as often as neighbouring
+        // keys (subscript ្ឋ / ្ធ, ស៊ី typed សុី, ៍ / ៏ / ៌). Mined from web
+        // text by tools/khmer_ngrams/mine_typos.py.
+        ("ឋ", "ធ"), ("៊", "៉ុ"), ("ណ", "ន"), ("ិ", "ឹ"), ("ត", "ថ"), ("ឧ", "ឩ"), ("៍", "៏៌"), ("៏", "៌"),
         // Latin accents: a missing or wrong accent is one slip (etait, ca,
         // dèjà), like a neighbouring key. Mirrored in tools/latin_ngrams/evaluate.py.
         ("é", "eèêë"), ("è", "eéêë"), ("ê", "eéèë"), ("ë", "eéèê"),

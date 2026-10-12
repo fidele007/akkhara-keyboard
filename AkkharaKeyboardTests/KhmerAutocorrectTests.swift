@@ -131,6 +131,33 @@ final class KhmerAutocorrectTests: XCTestCase {
         XCTAssertNil(correctedRun([("ទៅ", false), ("មាន", false)]))
     }
 
+    // MARK: - Mending
+
+    private func mended(_ run: String, words: Set<String>) -> String {
+        // A stand-in segmenter: one known piece when the window is a word.
+        KhmerAutocorrect.mend(run) { [KhmerAutocorrect.Segment(text: $0, isUnknown: !words.contains($0))] }
+    }
+
+    func testMarksInTheWrongOrderAreMended() {
+        XCTAssertEqual(mended("ប្រឆំាង", words: ["ប្រឆាំង"]), "ប្រឆាំង")
+        XCTAssertEqual(mended("សមេ្តច", words: ["សម្តេច"]), "សម្តេច")   // vowel before its subscript
+    }
+
+    func testMendThatMakesNoWordIsLeftAsTyped() {
+        // ស dropped from មាស្រុក: moving ា after ្រ gives no word.
+        XCTAssertEqual(mended("មា្រុក", words: ["មាស្រុក"]), "មា្រុក")
+        XCTAssertEqual(mended("ម៉្យាង", words: ["ម្យ៉ាង"]), "ម៉្យាង")   // a shifter may precede a subscript
+    }
+
+    func testChangeIsTheDifferingTail() {
+        XCTAssertEqual(KhmerAutocorrect.change(from: "ទៅប្រឆំាង", to: "ទៅប្រឆាំង")?.span, "ំាង")
+        XCTAssertNil(KhmerAutocorrect.change(from: "ទៅ", to: "ទៅ"))
+    }
+
+    func testBothSpellingsOfOyIsLeftAlone() {
+        XCTAssertEqual(KhmerAutocorrect.fold("ឲ្យ"), KhmerAutocorrect.fold("ឱ្យ"))
+    }
+
     // MARK: - Text rules
 
     func testWellFormedSyllables() {
@@ -178,6 +205,8 @@ final class KhmerAutocorrectTests: XCTestCase {
 
         struct Case: Decodable {
             let run, prevOne, prevTwo: String
+            /// The segmentations of the mend windows, and of the mended run.
+            let windows: [String: [[Segment]]]
             let segments: [[Segment]]
             let corrected: String
             enum Segment: Decodable {
@@ -192,14 +221,24 @@ final class KhmerAutocorrectTests: XCTestCase {
         let cases = try JSONDecoder().decode([Case].self, from: Data(contentsOf: fixture))
         XCTAssertGreaterThan(cases.count, 100)
         var mismatches = 0
-        for c in cases {
-            let segments = c.segments.map { pair -> KhmerAutocorrect.Segment in
+        func decode(_ pairs: [[Case.Segment]]) -> [KhmerAutocorrect.Segment] {
+            pairs.map { pair in
                 guard case .text(let text) = pair[0], case .unknown(let unknown) = pair[1] else {
                     fatalError("malformed fixture segment")
                 }
                 return KhmerAutocorrect.Segment(text: text, isUnknown: unknown)
             }
-            let result = KhmerAutocorrect.correctRun(run: c.run, segments: segments, isKept: { _ in false }) {
+        }
+        for c in cases {
+            let mended = KhmerAutocorrect.mend(c.run) { window in
+                guard let pairs = c.windows[window] else {
+                    XCTFail("\(c.run): mend looked at \(window), which the script didn't")
+                    return []
+                }
+                return decode(pairs)
+            }
+            let segments = decode(c.segments)
+            let result = KhmerAutocorrect.correctRun(run: mended, segments: segments, isKept: { _ in false }) {
                 prefix, segments, next in
                 KhmerAutocorrect.analyze(
                     run: prefix, segments: segments, prevOne: c.prevOne, prevTwo: c.prevTwo, next: next,
@@ -214,10 +253,10 @@ final class KhmerAutocorrectTests: XCTestCase {
                         return Dictionary(uniqueKeysWithValues: keys.compactMap { key in table[key].map { (key, $0) } })
                     })
             }
-            let scalars = Array(c.run.unicodeScalars)
+            let scalars = Array(mended.unicodeScalars)
             let corrected = result.map {
                 String(String.UnicodeScalarView(scalars.dropLast($0.span.unicodeScalars.count))) + $0.correction
-            } ?? c.run
+            } ?? mended
             if corrected != c.corrected {
                 mismatches += 1
                 if mismatches <= 10 {
