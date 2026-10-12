@@ -1065,7 +1065,12 @@ extension KeyboardViewController: KeyButtonDelegate {
         // The swipe already retracted the key it started on; when no word
         // comes out, type that key rather than silently losing it.
         let typeStartKey = { [weak self] in self?.handle(action: button.key.action) }
-        guard page == .normal,
+        // English shift is the same keys in capitals, so a swipe there (as
+        // auto-capitalization leaves it at a sentence start) decodes like one
+        // on the normal page and is capitalized after.
+        let shifted = language == .english && page == .shift
+        let capsLocked = isCapsLocked
+        guard page == .normal || shifted,
               let lexicon = SwipeEngine.shared.lexicon(for: language),
               let keyboardView,
               // A lexicon built for another layout would index the wrong keys.
@@ -1095,6 +1100,9 @@ extension KeyboardViewController: KeyButtonDelegate {
                 guard !previousWord.isEmpty, previousWord != "<s>" else { return 0 }
                 return dictionary?.counts(for: ["\(previousWord) \(candidate)"],
                                           lang: langCode).values.first ?? 0
+            }.map { word in
+                guard shifted else { return word }
+                return capsLocked ? word.uppercased() : word.prefix(1).uppercased() + word.dropFirst()
             }
             DispatchQueue.main.async {
                 guard let top = words.first else { typeStartKey(); return }

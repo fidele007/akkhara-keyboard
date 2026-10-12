@@ -68,14 +68,17 @@ final class SwipeEngine {
             }
 
             // Accented letters are the popup alternates of their base keys,
-            // so était swipes as e-t-a-i-t. A word two languages share is kept once.
+            // so était swipes as e-t-a-i-t. A word two languages share is kept
+            // once, at its higher count: French's 18 "morning" must not stand
+            // for English's 1512, or "mourning" (the same path) outranks it.
             var latinLexicon = SwipeLexicon(grid: latinGrid)
-            var seen = Set<String>()
+            var counts: [String: Int] = [:]
             for language in languages {
                 dictionary.forEachUnigram(lang: language.dbLang) { word, _, count in
-                    if seen.insert(word).inserted { latinLexicon.insert(word: word, count: count) }
+                    counts[word] = max(counts[word] ?? 0, count)
                 }
             }
+            for (word, count) in counts { latinLexicon.insert(word: word, count: count) }
 
             self.lock.lock()
             if generation == self.generation {
