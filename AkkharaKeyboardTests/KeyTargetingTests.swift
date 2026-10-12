@@ -74,6 +74,111 @@ final class KeyTargetingTests: XCTestCase {
         _ = try benchmark(lang: AkkharaDictionary.langKhmer, pages: [base, shift], pitch: pitch, rareFrom: 10_000)
     }
 
+    /// Khmer as the keyboard sees it: TypingBenchmarkText's sentences typed
+    /// without spaces on NiDA's base page, SHIFT characters flicked on their
+    /// key, so each key weighs both its characters. The odds are those of
+    /// the word being typed (`nextCharacterCounts(unspaced:)`), the segmenter
+    /// assumed to find where it began; at each word's first character that is
+    /// still the previous word, which may have ended. Also printed for the
+    /// same text with each word's second character swapped for its nearest
+    /// key: words the dictionary lacks.
+    func testTargetingOnKhmerText() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let dictionary = try XCTUnwrap(AkkharaDictionary(
+            path: root.appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path))
+        let sentences = try String(contentsOf: root.appendingPathComponent("AkkharaKeyboardTests/TypingBenchmarkText.txt"),
+                                   encoding: .utf8)
+            .split(separator: "\n").filter { !$0.hasPrefix("#") }
+            .map { $0.split(separator: " ").map(String.init) }
+
+        let layout = KhmerLayout.nida, width: CGFloat = 393
+        let pitch = width * layout.keyWidth / 100
+        var frames: [Unicode.Scalar: CGRect] = [:]
+        // Each single-scalar character's key (by label), and whether it's flicked.
+        var keyOf: [Unicode.Scalar: (key: Unicode.Scalar, flick: Bool)] = [:]
+        var shiftOf: [Unicode.Scalar: Unicode.Scalar] = [:]
+        for (r, row) in layout.rows.enumerated() {
+            let keyWidth = width * (r == layout.rows.count - 1 ? layout.lastRowKeyWidth : layout.keyWidth) / 100
+            let start = (width - CGFloat(row.count) * keyWidth) / 2
+            for (j, spec) in row.enumerated() {
+                guard spec.label.unicodeScalars.count == 1, let label = spec.label.unicodeScalars.first else { continue }
+                frames[label] = CGRect(x: start + CGFloat(j) * keyWidth + 3.7, y: CGFloat(r) * 54 + 5.5,
+                                       width: keyWidth - 7.4, height: 43)
+                keyOf[label] = (label, false)
+                if let shift = spec.shift, shift.unicodeScalars.count == 1, let s = shift.unicodeScalars.first {
+                    shiftOf[label] = s
+                    if keyOf[s] == nil { keyOf[s] = (label, true) }
+                }
+            }
+        }
+        func nearestKey(to point: CGPoint) -> Unicode.Scalar {
+            frames.min { distance($0.value, point) < distance($1.value, point) }!.key
+        }
+        let unknown = sentences.map { words in
+            words.map { word -> String in
+                var scalars = Array(word.unicodeScalars)
+                guard scalars.count >= 3, let key = keyOf[scalars[1]], !key.flick, let frame = frames[key.key],
+                      let near = frames.filter({ $0.key != key.key })
+                        .min(by: { distance($0.value, CGPoint(x: frame.midX, y: frame.midY))
+                                    < distance($1.value, CGPoint(x: frame.midX, y: frame.midY)) })?.key
+                else { return word }
+                scalars[1] = near
+                return String(String.UnicodeScalarView(scalars))
+            }
+        }
+
+        var cache: [String: [Unicode.Scalar: Int]] = [:]
+        func keyCounts(after prefix: String) -> [Unicode.Scalar: Int] {
+            if let hit = cache[prefix] { return hit }
+            let counts = dictionary.nextCharacterCounts(unspaced: prefix, lang: AkkharaDictionary.langKhmer)
+            var keys: [Unicode.Scalar: Int] = [:]
+            for label in frames.keys {
+                keys[label] = (counts[label] ?? 0) + (shiftOf[label].flatMap { counts[$0] } ?? 0)
+            }
+            cache[prefix] = keys
+            return keys
+        }
+        func errors(_ sentences: [[String]], spread: Double, targeted: Bool) -> Double {
+            var random = SplitMix(seed: 7)
+            var wrong = 0, total = 0
+            for _ in 0..<20 {
+                for words in sentences {
+                    var previous = ""
+                    for word in words {
+                        var typed = ""
+                        for intended in word.unicodeScalars {
+                            guard let (key, flick) = keyOf[intended], let frame = frames[key] else {
+                                typed.unicodeScalars.append(intended)  // held for, not scored
+                                continue
+                            }
+                            let point = CGPoint(x: frame.midX + random.gaussian() * spread * pitch,
+                                                y: frame.midY + random.gaussian() * spread * pitch)
+                            let counts = targeted ? keyCounts(after: typed.isEmpty ? previous : typed) : [:]
+                            let hit = KeyTargeting.letter(at: point, keys: frames, counts: counts, pitch: pitch)
+                                ?? nearestKey(to: point)
+                            typed.unicodeScalars.append(flick ? shiftOf[hit] ?? hit : hit)
+                            total += 1
+                            if hit != key { wrong += 1 }
+                        }
+                        previous = typed
+                    }
+                }
+            }
+            return Double(wrong) / Double(total)
+        }
+
+        for spread in [0.2, 0.3] {
+            let before = errors(sentences, spread: spread, targeted: false)
+            let after = errors(sentences, spread: spread, targeted: true)
+            let unknownBefore = errors(unknown, spread: spread, targeted: false)
+            let unknownAfter = errors(unknown, spread: spread, targeted: true)
+            print(String(format: "KeyTargeting Khmer text spread %.1f: %.1f%% → %.1f%% wrong keys, with unknown words %.1f%% → %.1f%%",
+                         spread, before * 100, after * 100, unknownBefore * 100, unknownAfter * 100))
+            XCTAssertLessThan(after, before * 0.8)
+            XCTAssertLessThan(unknownAfter - unknownBefore, 0.015)
+        }
+    }
+
     typealias Rates = (before: Double, after: Double)
 
     /// Wrong-character rates for common, rare and unknown words of `lang` at

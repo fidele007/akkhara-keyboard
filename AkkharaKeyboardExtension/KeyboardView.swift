@@ -131,11 +131,17 @@ final class KeyboardView: UIView {
     private func likelyLetterButton(at point: CGPoint) -> KeyButton? {
         guard let counts = nextLetterCounts?(), !counts.isEmpty else { return nil }
         var buttons: [Unicode.Scalar: KeyButton] = [:]
+        var keyCounts: [Unicode.Scalar: Int] = [:]
         for button in buttonRows.joined() {
-            if let letter = letter(of: button) { buttons[letter] = button }
+            guard let letter = letter(of: button) else { continue }
+            buttons[letter] = button
+            // A key is as likely as the characters it types: tapped, and
+            // flicked to its sub-label (a Khmer key's SHIFT character).
+            let flicked = button.key.subLabel?.unicodeScalars.first.flatMap { counts[$0] } ?? 0
+            keyCounts[letter] = (counts[letter] ?? 0) + flicked
         }
         let pitch = SwipeDecoder.pitch(of: buttons.values.map(\.center))
-        return KeyTargeting.letter(at: point, keys: buttons.mapValues(\.frame), counts: counts, pitch: pitch)
+        return KeyTargeting.letter(at: point, keys: buttons.mapValues(\.frame), counts: keyCounts, pitch: pitch)
             .flatMap { buttons[$0] }
     }
 

@@ -79,9 +79,11 @@ final class AkkharaDictionary {
 
     /// How often each character follows `prefix` across the words of
     /// `langs`, summed over word counts: after "th", e far outweighs w. Empty
-    /// when no word continues `prefix`.
+    /// when no word continues `prefix`; an empty prefix gives the characters
+    /// words start with.
     func nextCharacterCounts(prefix: String, langs: [Int32]) -> [Unicode.Scalar: Int] {
-        guard !prefix.isEmpty, !langs.isEmpty, let upper = Self.upperBound(of: prefix) else { return [:] }
+        guard !langs.isEmpty else { return [:] }
+        let upper = Self.upperBound(of: prefix) ?? "\u{10FFFF}"
         var counts: [Unicode.Scalar: Int] = [:]
         // The language list is Int32s, so it's safe to inline.
         let sql = """
@@ -99,6 +101,28 @@ final class AkkharaDictionary {
         }
         return counts
     }
+
+    /// `nextCharacterCounts` for Khmer, written without spaces: as often as
+    /// `prefix` is a whole word, the next character may start another word
+    /// instead, so the characters words start with get that share.
+    func nextCharacterCounts(unspaced prefix: String, lang: Int32) -> [Unicode.Scalar: Int] {
+        var counts = nextCharacterCounts(prefix: prefix, langs: [lang])
+        let ends = Double(self.counts(for: [prefix], gram: 1, lang: lang)[prefix] ?? 0)
+        guard ends > 0 else { return counts }
+        if wordStarts[lang] == nil {
+            wordStarts[lang] = nextCharacterCounts(prefix: "", langs: [lang])
+        }
+        let starts = wordStarts[lang] ?? [:]
+        let total = Double(starts.values.reduce(0, +))
+        for (scalar, count) in starts {
+            counts[scalar, default: 0] += Int(ends * Double(count) / total)
+        }
+        return counts
+    }
+
+    /// The characters `lang`'s words start with, by summed count; filled on
+    /// first use by `nextCharacterCounts(unspaced:lang:)` (main thread only).
+    private var wordStarts: [Int32: [Unicode.Scalar: Int]] = [:]
 
     /// Candidates starting with `prefix` (any word when empty), in tiers:
     /// after `prevOne prevTwo`, after `prevTwo`, then (with `unigrams`)

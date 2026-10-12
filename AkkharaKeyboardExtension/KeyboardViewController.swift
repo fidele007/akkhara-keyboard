@@ -73,8 +73,9 @@ class KeyboardViewController: UIInputViewController {
     /// keyboard view, latest last; backspace takes the last one back. Read
     /// against the word before the cursor, which it must spell (`taps(for:)`).
     private var letterTaps: [(letter: Unicode.Scalar, point: CGPoint)] = []
-    /// The last `nextLetterCounts()` answer and the word it was for.
-    private var lastLetterCounts: (prefix: String, counts: [Unicode.Scalar: Int])?
+    /// The last `nextLetterCounts()` answer and the text before the cursor
+    /// it was for.
+    private var lastLetterCounts: (before: String, counts: [Unicode.Scalar: Int])?
 
     /// True while the bar shows next-word predictions (nothing being composed):
     /// picking one must append, not replace the previous word.
@@ -475,19 +476,28 @@ class KeyboardViewController: UIInputViewController {
             || proxy.keyboardType == .webSearch
     }
 
-    /// How often each letter continues the Latin word before the cursor in
-    /// the enabled languages, for `KeyboardView`'s key targets. Nil where
-    /// letters should type as drawn: Khmer, a field that opts out of
-    /// correction, autocorrection off, or no word begun.
+    /// How often each character continues the word before the cursor, for
+    /// `KeyboardView`'s key targets: the Latin word in the enabled
+    /// languages, or the Khmer word the segmenter finds at the end of the
+    /// spaceless run. Nil where keys should type as drawn: a field that opts
+    /// out of correction, autocorrection off, or a Latin word not begun.
     private func nextLetterCounts() -> [Unicode.Scalar: Int]? {
-        guard language == .english, teaching == nil, !isSearchingEmoji,
-              SharedStore.autoCorrectionEnabled, fieldAllowsCorrection,
-              case let prefix = Self.trailingWord(in: textDocumentProxy.documentContextBeforeInput ?? "").lowercased(),
-              LatinText.isLatinWord(prefix) else { return nil }
-        if let last = lastLetterCounts, last.prefix == prefix { return last.counts }
-        let counts = AkkharaCorrector.shared.dictionary?
-            .nextCharacterCounts(prefix: prefix, langs: SharedStore.latinLanguages.map(\.dbLang)) ?? [:]
-        lastLetterCounts = (prefix, counts)
+        guard teaching == nil, !isSearchingEmoji, SharedStore.autoCorrectionEnabled, fieldAllowsCorrection,
+              let dictionary = AkkharaCorrector.shared.dictionary else { return nil }
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        if let last = lastLetterCounts, last.before == before { return last.counts }
+        let counts: [Unicode.Scalar: Int]
+        let word = Self.trailingWord(in: before)
+        if language == .khmer {
+            guard word.isEmpty || Self.containsKhmer(word) else { return nil }
+            counts = dictionary.nextCharacterCounts(unspaced: composingContext(before: before).word,
+                                                    lang: AkkharaDictionary.langKhmer)
+        } else {
+            let prefix = word.lowercased()
+            guard LatinText.isLatinWord(prefix) else { return nil }
+            counts = dictionary.nextCharacterCounts(prefix: prefix, langs: SharedStore.latinLanguages.map(\.dbLang))
+        }
+        lastLetterCounts = (before, counts)
         return counts
     }
 
