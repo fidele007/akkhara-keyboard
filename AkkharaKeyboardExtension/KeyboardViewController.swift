@@ -73,6 +73,8 @@ class KeyboardViewController: UIInputViewController {
     /// keyboard view, latest last; backspace takes the last one back. Read
     /// against the word before the cursor, which it must spell (`taps(for:)`).
     private var letterTaps: [(letter: Unicode.Scalar, point: CGPoint)] = []
+    /// The last `nextLetterCounts()` answer and the word it was for.
+    private var lastLetterCounts: (prefix: String, counts: [Unicode.Scalar: Int])?
 
     /// True while the bar shows next-word predictions (nothing being composed):
     /// picking one must append, not replace the previous word.
@@ -369,6 +371,7 @@ class KeyboardViewController: UIInputViewController {
 
         let view = KeyboardView(theme: theme)
         view.delegate = self
+        view.nextLetterCounts = { [weak self] in self?.nextLetterCounts() }
         view.translatesAutoresizingMaskIntoConstraints = false
         let grid = currentGrid()   // also refreshes lastReturnKeyType
         gridRowCount = grid.count
@@ -470,6 +473,22 @@ class KeyboardViewController: UIInputViewController {
         return proxy.autocorrectionType != .no
             || ((proxy.keyboardType ?? .default) == .default && proxy.spellCheckingType != .no)
             || proxy.keyboardType == .webSearch
+    }
+
+    /// How often each letter continues the Latin word before the cursor in
+    /// the enabled languages, for `KeyboardView`'s key targets. Nil where
+    /// letters should type as drawn: Khmer, a field that opts out of
+    /// correction, autocorrection off, or no word begun.
+    private func nextLetterCounts() -> [Unicode.Scalar: Int]? {
+        guard language == .english, teaching == nil, !isSearchingEmoji,
+              SharedStore.autoCorrectionEnabled, fieldAllowsCorrection,
+              case let prefix = Self.trailingWord(in: textDocumentProxy.documentContextBeforeInput ?? "").lowercased(),
+              LatinText.isLatinWord(prefix) else { return nil }
+        if let last = lastLetterCounts, last.prefix == prefix { return last.counts }
+        let counts = AkkharaCorrector.shared.dictionary?
+            .nextCharacterCounts(prefix: prefix, langs: SharedStore.latinLanguages.map(\.dbLang)) ?? [:]
+        lastLetterCounts = (prefix, counts)
+        return counts
     }
 
     /// Recompute candidates and refresh the bar. While a word is being typed we

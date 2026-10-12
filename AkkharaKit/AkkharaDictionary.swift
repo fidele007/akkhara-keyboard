@@ -77,6 +77,29 @@ final class AkkharaDictionary {
         ranked(prefix: "", prevOne: prevOne, prevTwo: prevTwo, langs: langs, limit: limit, unigrams: false)
     }
 
+    /// How often each character follows `prefix` across the words of
+    /// `langs`, summed over word counts: after "th", e far outweighs w. Empty
+    /// when no word continues `prefix`.
+    func nextCharacterCounts(prefix: String, langs: [Int32]) -> [Unicode.Scalar: Int] {
+        guard !prefix.isEmpty, !langs.isEmpty, let upper = Self.upperBound(of: prefix) else { return [:] }
+        var counts: [Unicode.Scalar: Int] = [:]
+        // The language list is Int32s, so it's safe to inline.
+        let sql = """
+            SELECT substr(keyword, ?, 1), SUM(count) FROM ngram
+            WHERE gram = 1 AND keyword > ? AND keyword < ? AND lang IN (\(langs.map(String.init).joined(separator: ",")))
+            GROUP BY 1
+            """
+        query(sql) { stmt in
+            sqlite3_bind_int(stmt, 1, Int32(prefix.unicodeScalars.count + 1))
+            sqlite3_bind_text(stmt, 2, prefix, -1, SQLITE_TRANSIENT)
+            sqlite3_bind_text(stmt, 3, upper, -1, SQLITE_TRANSIENT)
+        } row: { stmt in
+            guard let next = column(stmt, 0)?.unicodeScalars.first else { return }
+            counts[next, default: 0] += Int(sqlite3_column_int64(stmt, 1))
+        }
+        return counts
+    }
+
     /// Candidates starting with `prefix` (any word when empty), in tiers:
     /// after `prevOne prevTwo`, after `prevTwo`, then (with `unigrams`)
     /// alone. Each tier is ranked by count blended with the user's use;

@@ -114,8 +114,36 @@ final class KeyboardView: UIView {
     /// the system keyboard.
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let view = super.hitTest(point, with: event)
+        if view === self || (view as? KeyButton).map({ letter(of: $0) != nil }) == true,
+           let target = likelyLetterButton(at: point) {
+            return target
+        }
         guard view === self, bounds.contains(point) else { return view }
         return nearestButton(to: point) ?? view
+    }
+
+    /// How often each letter continues the word being typed, asked as a tap
+    /// lands; nil or empty when the letters should keep their drawn shapes.
+    var nextLetterCounts: (() -> [Unicode.Scalar: Int]?)?
+
+    /// The letter key a tap on or between letters means once the word so far
+    /// is weighed in (see `KeyTargeting`); nil without odds to weigh.
+    private func likelyLetterButton(at point: CGPoint) -> KeyButton? {
+        guard let counts = nextLetterCounts?(), !counts.isEmpty else { return nil }
+        var buttons: [Unicode.Scalar: KeyButton] = [:]
+        for button in buttonRows.joined() {
+            if let letter = letter(of: button) { buttons[letter] = button }
+        }
+        let pitch = SwipeDecoder.pitch(of: buttons.values.map(\.center))
+        return KeyTargeting.letter(at: point, keys: buttons.mapValues(\.frame), counts: counts, pitch: pitch)
+            .flatMap { buttons[$0] }
+    }
+
+    /// The lowercase letter `button` types, if it types a single letter.
+    private func letter(of button: KeyButton) -> Unicode.Scalar? {
+        guard case .character(let text) = button.key.action, case let scalars = text.lowercased().unicodeScalars,
+              scalars.count == 1, let letter = scalars.first, CharacterSet.letters.contains(letter) else { return nil }
+        return letter
     }
 
     private func nearestButton(to point: CGPoint) -> KeyButton? {
@@ -154,10 +182,7 @@ final class KeyboardView: UIView {
     func letterKeyCentres() -> [Unicode.Scalar: CGPoint] {
         var centres: [Unicode.Scalar: CGPoint] = [:]
         for button in buttonRows.joined() {
-            if case .character(let text) = button.key.action, case let scalars = text.lowercased().unicodeScalars,
-               scalars.count == 1, let letter = scalars.first, CharacterSet.letters.contains(letter) {
-                centres[letter] = button.center
-            }
+            if let letter = letter(of: button) { centres[letter] = button.center }
         }
         return centres
     }
