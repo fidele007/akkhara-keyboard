@@ -40,25 +40,70 @@ final class KeyTargetingTests: XCTestCase {
     }
 
     /// Words typed with taps scattered around each key's centre, read with
-    /// and without the word's odds; the letters after the first are scored.
-    /// Dictionary words should come out with fewer wrong letters, and words
-    /// it lacks with not many more.
+    /// and without the word's odds; the characters after the first are
+    /// scored. Dictionary words should come out with fewer wrong letters, and
+    /// words it lacks with not many more.
     func testTargetingCutsTypos() throws {
+        let results = try benchmark(lang: AkkharaDictionary.langEnglish, pages: [keys], pitch: pitch, rareFrom: 20_000)
+        for result in results {
+            XCTAssertLessThan(result.common.after, result.common.before * 0.8)
+            XCTAssertLessThan(result.rare.after, result.rare.before)
+            XCTAssertLessThan(result.unknown.after - result.unknown.before, 0.015)
+        }
+    }
+
+    /// The same on Khmer NiDA at iPhone width, each character tapped on the
+    /// page that holds it (a SHIFT character by flick, on its key).
+    func testTargetingOnKhmer() throws {
+        let layout = KhmerLayout.nida
+        let width: CGFloat = 393
+        var base: [Unicode.Scalar: CGRect] = [:], shift: [Unicode.Scalar: CGRect] = [:]
+        for (r, row) in layout.rows.enumerated() {
+            let keyWidth = width * (r == layout.rows.count - 1 ? layout.lastRowKeyWidth : layout.keyWidth) / 100
+            let start = (width - CGFloat(row.count) * keyWidth) / 2
+            for (j, spec) in row.enumerated() {
+                let frame = CGRect(x: start + CGFloat(j) * keyWidth + 3.7, y: CGFloat(r) * 54 + 5.5,
+                                   width: keyWidth - 7.4, height: 43)
+                for (page, text) in [(0, spec.label), (1, spec.shift ?? spec.label)]
+                where text.unicodeScalars.count == 1 {
+                    if page == 0 { base[text.unicodeScalars.first!] = frame } else { shift[text.unicodeScalars.first!] = frame }
+                }
+            }
+        }
+        let pitch = width * layout.keyWidth / 100
+        _ = try benchmark(lang: AkkharaDictionary.langKhmer, pages: [base, shift], pitch: pitch, rareFrom: 10_000)
+    }
+
+    typealias Rates = (before: Double, after: Double)
+
+    /// Wrong-character rates for common, rare and unknown words of `lang` at
+    /// two tap spreads, printed. Each character is tapped on the first of
+    /// `pages` holding it, and read among that page's keys.
+    private func benchmark(lang: Int32, pages: [[Unicode.Scalar: CGRect]], pitch: CGFloat,
+                           rareFrom: Int) throws -> [(common: Rates, rare: Rates, unknown: Rates)] {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let dictionary = try XCTUnwrap(AkkharaDictionary(
             path: root.appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path))
+        func page(of scalar: Unicode.Scalar) -> [Unicode.Scalar: CGRect]? { pages.first { $0[scalar] != nil } }
         var words: [String] = []
-        dictionary.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, _, _ in
-            if word.count >= 3, word.unicodeScalars.allSatisfy({ keys[$0] != nil }) { words.append(word) }
+        dictionary.forEachUnigram(lang: lang) { word, _, _ in
+            if word.unicodeScalars.count >= 3, word.unicodeScalars.allSatisfy({ page(of: $0) != nil }) {
+                words.append(word)
+            }
         }
-        let common = Array(words.prefix(1000)), rare = Array(words.dropFirst(20_000).prefix(1000))
+        let common = Array(words.prefix(1000)), rare = Array(words.dropFirst(rareFrom).prefix(1000))
         // Names and slang the dictionary lacks: a common word with its third
-        // letter swapped for the next one along the row, where not a word.
-        let known = Set(words), row = Array("qwertyuiopasdfghjklzxcvbnm".unicodeScalars)
+        // character swapped for the nearest other key on its page, where
+        // that is not a word.
+        let known = Set(words)
         let unknown = common.compactMap { word -> String? in
             var scalars = Array(word.unicodeScalars)
-            guard let at = row.firstIndex(of: scalars[2]), at + 1 < row.count else { return nil }
-            scalars[2] = row[at + 1]
+            guard let keys = page(of: scalars[2]), let frame = keys[scalars[2]],
+                  let near = keys.filter({ $0.key != scalars[2] })
+                    .min(by: { distance($0.value, CGPoint(x: frame.midX, y: frame.midY))
+                                < distance($1.value, CGPoint(x: frame.midX, y: frame.midY)) })?.key
+            else { return nil }
+            scalars[2] = near
             let made = String(String.UnicodeScalarView(scalars))
             return known.contains(made) ? nil : made
         }
@@ -66,7 +111,7 @@ final class KeyTargetingTests: XCTestCase {
         var cache: [String: [Unicode.Scalar: Int]] = [:]
         func counts(_ prefix: String) -> [Unicode.Scalar: Int] {
             if let hit = cache[prefix] { return hit }
-            let counts = dictionary.nextCharacterCounts(prefix: prefix, langs: [AkkharaDictionary.langEnglish])
+            let counts = dictionary.nextCharacterCounts(prefix: prefix, langs: [lang])
             cache[prefix] = counts
             return counts
         }
@@ -76,11 +121,11 @@ final class KeyTargetingTests: XCTestCase {
             for word in words {
                 var typed = ""
                 for (index, intended) in word.unicodeScalars.enumerated() {
-                    let key = keys[intended]!
+                    let keys = page(of: intended)!, key = keys[intended]!
                     let point = CGPoint(x: key.midX + random.gaussian() * spread * pitch,
                                         y: key.midY + random.gaussian() * spread * pitch)
                     let counts = targeted && index > 0 ? counts(typed) : [:]
-                    let hit = letter(at: point, counts: counts)
+                    let hit = KeyTargeting.letter(at: point, keys: keys, counts: counts, pitch: pitch)
                         ?? keys.min { distance($0.value, point) < distance($1.value, point) }!.key
                     typed.unicodeScalars.append(hit)
                     if index > 0 { total += 1; if hit != intended { wrong += 1 } }
@@ -89,19 +134,16 @@ final class KeyTargetingTests: XCTestCase {
             return Double(wrong) / Double(total)
         }
 
-        for spread in [0.2, 0.3] {
-            let commonBefore = errors(common, spread: spread, targeted: false)
-            let commonAfter = errors(common, spread: spread, targeted: true)
-            let rareBefore = errors(rare, spread: spread, targeted: false)
-            let rareAfter = errors(rare, spread: spread, targeted: true)
-            let unknownBefore = errors(unknown, spread: spread, targeted: false)
-            let unknownAfter = errors(unknown, spread: spread, targeted: true)
-            print(String(format: "KeyTargeting spread %.1f: common words %.1f%% → %.1f%% wrong letters, rare %.1f%% → %.1f%%, unknown %.1f%% → %.1f%%",
-                         spread, commonBefore * 100, commonAfter * 100, rareBefore * 100, rareAfter * 100,
-                         unknownBefore * 100, unknownAfter * 100))
-            XCTAssertLessThan(commonAfter, commonBefore * 0.8)
-            XCTAssertLessThan(rareAfter, rareBefore)
-            XCTAssertLessThan(unknownAfter - unknownBefore, 0.015)
+        return [0.2, 0.3].map { spread in
+            func rates(_ words: [String]) -> Rates {
+                (errors(words, spread: spread, targeted: false), errors(words, spread: spread, targeted: true))
+            }
+            let result = (common: rates(common), rare: rates(rare), unknown: rates(unknown))
+            print(String(format: "KeyTargeting lang %d spread %.1f: common words %.1f%% → %.1f%% wrong, rare %.1f%% → %.1f%%, unknown %.1f%% → %.1f%%",
+                         lang, spread, result.common.before * 100, result.common.after * 100,
+                         result.rare.before * 100, result.rare.after * 100,
+                         result.unknown.before * 100, result.unknown.after * 100))
+            return result
         }
     }
 
