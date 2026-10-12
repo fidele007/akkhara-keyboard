@@ -50,6 +50,14 @@ enum SharedStore {
         set { defaults?.set(newValue, forKey: khmerRepeatKey) }
     }
 
+    /// A dot on Khmer keys whose hold popup has more than the shift
+    /// character (default on).
+    static var holdDotsEnabled: Bool {
+        get { defaults?.object(forKey: holdDotsKey) as? Bool ?? true }
+        set { defaults?.set(newValue, forKey: holdDotsKey) }
+    }
+    private static let holdDotsKey = "key_km_hold_dots"
+
     /// The languages the Latin layout suggests and corrects in, in the
     /// user's order: the first leads when nothing typed says otherwise.
     /// Empty leaves the layout to roman→Khmer alone. Until the user picks,

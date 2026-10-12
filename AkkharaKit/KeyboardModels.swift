@@ -79,6 +79,13 @@ extension Key {
     /// only the closed-mouth face.smiling, not the system keyboard's glyph.
     static let grinningFaceIcon = "akkhara.grinning.face"
 
+    /// Whether holding the key offers Khmer characters found on no key of
+    /// their own, which KeyButton marks with a dot. Latin accents and the
+    /// digit row's Latin digits stay unmarked, as on the system keyboard.
+    var holdsMoreCharacters: Bool {
+        alternates.contains { $0.unicodeScalars.contains { (0x1780...0x17FF).contains($0.value) } }
+    }
+
     /// The subscript form (្ + consonant) of a Khmer consonant, or nil for
     /// anything else.
     static func subscriptForm(of text: String) -> String? {

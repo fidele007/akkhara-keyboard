@@ -12,6 +12,15 @@ final class KeyAlternatesTests: XCTestCase {
         XCTAssertEqual(KeyAlternates.items(for: key("ល")), ["ឡ", "៖"])
     }
 
+    func testOnlyKeysHidingKhmerCharactersGetTheDot() {
+        XCTAssertTrue(key("ផ").holdsMoreCharacters)
+        XCTAssertFalse(key("ក").holdsMoreCharacters)
+        // A digit key whose popup only adds the Latin digit.
+        XCTAssertFalse(Key(label: "១", subLabel: "!", alternates: ["1"], action: .character("១")).holdsMoreCharacters)
+        // English accents.
+        XCTAssertFalse(Key(label: "e", alternates: ["é", "è"], action: .character("e")).holdsMoreCharacters)
+    }
+
     func testKeysWithoutAlternatesOfferOnlyTheSubLabel() {
         XCTAssertEqual(KeyAlternates.items(for: key("ក")), ["គ"])
     }

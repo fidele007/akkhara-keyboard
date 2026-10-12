@@ -316,7 +316,7 @@ struct TipsView: View {
         List {
             Section("Both keyboards") {
                 tip("Tap ⇄ to switch between Khmer and English.", "arrow.left.arrow.right", .switchLanguage)
-                tip("Long-press a key to insert its secondary symbol.", "hand.tap", .longPress)
+                tip("Touch and hold a key to type its secondary symbol. A dot on a key means it holds more, such as ៀ on ផ.", "hand.tap", .longPress)
                 tip("Hold or slide the space bar to move the cursor.", "character.cursor.ibeam", .spaceSlide)
                 tip("Swipe across the letters to type a whole word, then tap a suggestion to correct it.", "scribble.variable", .swipe)
             }

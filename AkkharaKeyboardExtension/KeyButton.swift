@@ -49,6 +49,10 @@ final class KeyButton: UIView {
     /// main label; see `showFlick`.
     private let flickLabel = UILabel()
     private let iconView = UIImageView()
+    /// Marks a key whose hold popup has more than its shift character.
+    private let moreDot = UIView()
+    /// SharedStore.holdDotsEnabled, read once per keyboard build.
+    static var showsHoldDots = true
 
     private var longPressTimer: Timer?
     private var repeatDelayTimer: Timer?
@@ -139,6 +143,14 @@ final class KeyButton: UIView {
                 subLabel.minimumScaleFactor = 0.6
                 addSubview(subLabel)
             }
+            if key.holdsMoreCharacters {
+                accessibilityHint = SharedStore.localized("Touch and hold for more characters.")
+            }
+            if key.holdsMoreCharacters, Self.showsHoldDots {
+                moreDot.backgroundColor = theme.subLabelText
+                moreDot.isUserInteractionEnabled = false
+                addSubview(moreDot)
+            }
         }
     }
 
@@ -186,6 +198,11 @@ final class KeyButton: UIView {
             }
             flickLabel.bounds = mainLabel.bounds
             flickLabel.center = mainLabel.center
+            // Bottom-right, clear of the sub-label above and of marks below the base.
+            let side: CGFloat = 4
+            moreDot.frame = CGRect(x: bounds.width - side - 4, y: bounds.height - side - 4,
+                                   width: side, height: side)
+            moreDot.layer.cornerRadius = side / 2
         }
     }
 

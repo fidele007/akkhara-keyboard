@@ -190,7 +190,9 @@ class KeyboardViewController: UIInputViewController {
 
         // Same for the font. The extension runs in a separate process, so the
         // App Group value must be refreshed before deciding whether to rebuild.
-        let layoutChanged = refreshSelectedLayout()
+        // The switch is read before the layout so a rebuild for either uses it.
+        let dotsChanged = refreshHoldDots()
+        let layoutChanged = refreshSelectedLayout() || dotsChanged
         if !refreshSelectedFont() && !layoutChanged {
             // Light/dark may have changed while the keyboard was off screen.
             rebuildIfAppearanceChanged()
@@ -293,6 +295,15 @@ class KeyboardViewController: UIInputViewController {
         let selected = KeyboardFont(rawValue: SharedStore.keyboardFontRaw) ?? .system
         guard selected != KeyboardFont.current else { return false }
         KeyboardFont.current = selected
+        buildKeyboard()
+        return true
+    }
+
+    /// Picks up the hold-dot switch from the container app.
+    private func refreshHoldDots() -> Bool {
+        let enabled = SharedStore.holdDotsEnabled
+        guard enabled != KeyButton.showsHoldDots else { return false }
+        KeyButton.showsHoldDots = enabled
         buildKeyboard()
         return true
     }

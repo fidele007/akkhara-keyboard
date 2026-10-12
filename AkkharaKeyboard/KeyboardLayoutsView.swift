@@ -13,6 +13,7 @@ import UniformTypeIdentifiers
 struct KeyboardLayoutsView: View {
     @State private var selectedName = SharedStore.selectedLayoutName
     @State private var customLayouts = SharedStore.customLayouts
+    @State private var holdDots = SharedStore.holdDotsEnabled
     /// The layout open in the editor, and the name it had (nil for a new one).
     @State private var editing: (layout: KhmerLayout, originalName: String?)?
     @State private var isImporting = false
@@ -29,8 +30,15 @@ struct KeyboardLayoutsView: View {
     var body: some View {
         List {
             Section {
-                LayoutPreview(layout: selected)
+                LayoutPreview(layout: selected, holdDots: holdDots)
                     .padding(.vertical, 4)
+            }
+
+            Section {
+                Toggle("Show dots on keys with more characters", isOn: $holdDots)
+                    .onChange(of: holdDots) { value in SharedStore.holdDotsEnabled = value }
+            } footer: {
+                Text("A dot marks a key that holds more characters than the one in its corner, such as ៀ on ផ. Touch and hold the key to see them.")
             }
 
             Section("Built-in") {
@@ -213,9 +221,10 @@ struct ActivityView: UIViewControllerRepresentable {
 /// The whole alphabet page drawn small, keys at their real proportions.
 struct LayoutPreview: View {
     let layout: KhmerLayout
+    var holdDots = SharedStore.holdDotsEnabled
 
     var body: some View {
-        GridPreview(grid: KeyboardLayouts.khmerAlphabet(layout, shifted: false))
+        GridPreview(grid: KeyboardLayouts.khmerAlphabet(layout, shifted: false), holdDots: holdDots)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: layout.name))
     }
@@ -227,6 +236,8 @@ struct GridPreview: View {
     let grid: KeyboardGrid
     var rowHeight: CGFloat = 36
     var pressed: (Key) -> Bool = { _ in false }
+    /// Dots on keys that hold more characters, as the keyboard draws them.
+    var holdDots = true
     var finger: CGSize = .zero
     /// Letters to swipe across, and how far along the swipe is (0...1).
     var swipe: (letters: [String], progress: Double)? = nil
@@ -309,6 +320,11 @@ struct GridPreview: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(RoundedRectangle(cornerRadius: 5)
             .fill(key.isSpecial ? Color(.tertiarySystemFill) : Color(.secondarySystemFill)))
+        .overlay(alignment: .bottomTrailing) {
+            if holdDots, key.holdsMoreCharacters {
+                Circle().fill(Color.secondary).frame(width: 3, height: 3).padding(3)
+            }
+        }
         .padding(1.5)
         .scaleEffect(down ? 0.9 : 1)
         .overlay {
