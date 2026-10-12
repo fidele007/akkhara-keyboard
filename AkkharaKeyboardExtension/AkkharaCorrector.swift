@@ -92,12 +92,16 @@ final class AkkharaCorrector {
     private var building = false
     /// SharedStore.customMappingsVersion the current trees were built with.
     private var builtMappingsVersion = -1
+    /// The Khmer layout whose neighbouring keys the Khmer tree measures typos with.
+    private var builtKhmerLayout: KhmerLayout?
     private var readyObservers: [() -> Void] = []
 
     var isReady: Bool { ready }
 
     /// Rebuild the trees when the user edited the custom dictionary in the
-    /// container app since they were built, and the Latin trees when they
+    /// container app or picked another Khmer layout (whose neighbouring keys
+    /// the Khmer tree measures typos with) since they were built, and the
+    /// Latin trees when they
     /// changed the Latin languages. The old trees keep serving until the
     /// replacements are swapped in. Called whenever the keyboard appears.
     func refreshIfNeeded() {
@@ -105,7 +109,8 @@ final class AkkharaCorrector {
             buildLatinTreesInBackground()
         }
         guard ready, !building,
-              builtMappingsVersion != SharedStore.customMappingsVersion else { return }
+              builtMappingsVersion != SharedStore.customMappingsVersion
+                || builtKhmerLayout != SharedStore.selectedLayout else { return }
         buildTreesInBackground()
     }
 
@@ -409,12 +414,13 @@ final class AkkharaCorrector {
         guard let dictionary, !building else { return }
         building = true
         let mappingsVersion = SharedStore.customMappingsVersion
+        let layout = SharedStore.selectedLayout
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self else { return }
             // Khmer words feed the Khmer tree; their romanisations (the `other`
             // column) feed the roman→Khmer tree, mapping each romanisation back
             // to its Khmer word.
-            let khmer = BKTree()
+            let khmer = BKTree(table: Levenshtein.table(khmerLayout: layout))
             let roman = BKTree()
             var romanEntries: [(roman: String, word: String)] = []
             var khmerCounts: [String: Int] = [:]
@@ -475,6 +481,7 @@ final class AkkharaCorrector {
                 self.treeSet = set
                 self.stateLock.unlock()
                 self.builtMappingsVersion = mappingsVersion
+                self.builtKhmerLayout = layout
                 self.building = false
                 self.ready = true
                 let observers = self.readyObservers

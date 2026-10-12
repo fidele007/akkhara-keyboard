@@ -105,6 +105,37 @@ struct KhmerLayout: Codable, Equatable, Identifiable {
     var sideKeyWidth: CGFloat {
         max(lastRowKeyWidth, (100 - CGFloat(rows.last?.count ?? 0) * lastRowKeyWidth) / 2)
     }
+
+    /// Characters one slip apart on this layout: keys that touch on the same
+    /// page (beside, above, below and diagonally, rows centred as
+    /// KeyboardView lays them out), and a key's label and shift character (a
+    /// missed or stray shift: ក / គ, ិ / ី on NiDA). Single scalars only.
+    /// Mirrored by compare_khmer_autocorrect.layout_neighbours.
+    var neighbours: [Unicode.Scalar: Set<Unicode.Scalar>] {
+        var keys: [(row: Int, x: CGFloat, label: String, shift: String)] = []
+        for (r, row) in rows.enumerated() {
+            let width = r == rows.count - 1 ? lastRowKeyWidth : keyWidth
+            let start = (100 - CGFloat(row.count) * width) / 2
+            for (j, spec) in row.enumerated() {
+                keys.append((r, start + (CGFloat(j) + 0.5) * width, spec.label, spec.shift ?? spec.label))
+            }
+        }
+        var table: [Unicode.Scalar: Set<Unicode.Scalar>] = [:]
+        func pair(_ a: String, _ b: String) {
+            guard a != b, a.unicodeScalars.count == 1, b.unicodeScalars.count == 1,
+                  let x = a.unicodeScalars.first, let y = b.unicodeScalars.first else { return }
+            table[x, default: []].insert(y)
+            table[y, default: []].insert(x)
+        }
+        for (i, a) in keys.enumerated() {
+            pair(a.label, a.shift)
+            for b in keys[(i + 1)...] where abs(a.row - b.row) <= 1 && abs(a.x - b.x) <= keyWidth * 1.01 {
+                pair(a.label, b.label)
+                pair(a.shift, b.shift)
+            }
+        }
+        return table
+    }
 }
 
 // MARK: - Built-in layouts

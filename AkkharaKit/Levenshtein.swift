@@ -5,7 +5,9 @@
 //  Keyboard-aware edit distance, ported from the Android Levenshtein class.
 //  Substituting a character for a physically adjacent key costs 1; any other
 //  substitution costs 2; insertions/deletions cost 1. This biases corrections
-//  toward likely fat-finger mistakes.
+//  toward likely fat-finger mistakes. Khmer keys are adjacent on the layout
+//  the user types on (KhmerLayout.neighbours), shift slips and look-alikes
+//  included; Android's table followed its own layout.
 //
 //  Operates on Unicode scalars, not Characters: Swift graphemes cluster Khmer
 //  base + combining marks (e.g. "ស្តី" is 2 Characters but 4 scalars), which
@@ -17,9 +19,25 @@ import Foundation
 
 enum Levenshtein {
 
-    /// Neighbouring keys per character (QWERTY + the Khmer layout), used to make
-    /// adjacent-key substitutions cheap.
-    private static let neighbors: [Unicode.Scalar: Set<Unicode.Scalar>] = build([
+    /// Characters one slip apart: substituting one for the other costs 1.
+    typealias Table = [Unicode.Scalar: Set<Unicode.Scalar>]
+
+    /// The default table: `fixed` plus the default Khmer layout's neighbours.
+    static let defaultTable = table(khmerLayout: .default)
+
+    /// `fixed` plus the neighbours on `layout` (KhmerLayout.neighbours): the
+    /// Khmer tree measures typos on the layout the user types on.
+    static func table(khmerLayout layout: KhmerLayout) -> Table {
+        var table = fixed
+        for (key, others) in layout.neighbours {
+            table[key, default: []].formUnion(others)
+        }
+        return table
+    }
+
+    /// Neighbouring QWERTY keys, Latin accents and Khmer look-alikes; the
+    /// Khmer keys come from the layout (`table(khmerLayout:)`).
+    private static let fixed: Table = build([
         // QWERTY
         ("q", "wa"), ("w", "esaq"), ("e", "rdsw"), ("r", "tfde"), ("t", "ygfr"),
         // "y"/"i" aren't QWERTY-adjacent, but they're the same cheap
@@ -31,20 +49,6 @@ enum Levenshtein {
         ("h", "yujnbg"), ("j", "uikmnh"), ("k", "iolmj"), ("l", "opk"),
         ("z", "asx"), ("x", "sdcz"), ("c", "dfvx"), ("v", "fgbc"), ("b", "ghnv"),
         ("n", "hjmb"), ("m", "jkn"),
-        // Khmer — main layer
-        ("ំ", "េាៃ"), ("េ", "ំាៃែស"), ("ែ", "េៃសដរ"), ("រ", "ែសដងត"), ("ត", "រដងយទ"),
-        ("យ", "តងទុ្"), ("ុ", "យទ្ញិ"), ("ិ", "ុ្ញីក"), ("ី", "ិញកល់"), ("់", "ីកល"),
-        ("ា", "ំេៃ"), ("ៃ", "ាំេែសើ"), ("ស", "ៃេែើដរច"), ("ដ", "សែរចងតជ"), ("ង", "ដរតជយទព"),
-        ("ទ", "ងតយពុ្ប"), ("្", "ទយុបញិន"), ("ញ", "្ុិនីកម"), ("ក", "ញិីមល់"), ("ល", "កី់"),
-        ("ើ", "ៃសច"), ("ច", "ើសដជ"), ("ជ", "ចដងព"), ("ព", "ជងទប"), ("ប", "ពទ្ន"),
-        ("ន", "ប្ញម"), ("ម", "នញក"),
-        // Khmer — shift layer
-        ("ឈ", "ឆៀឿ"), ("ឆ", "ឈៀឿឹឌ"), ("ឹ", "ឆឿឌឺធ"), ("ឺ", "ឹឌធួថ"), ("ួ", "ឺធថូអ"),
-        ("ូ", "ួថដោះ"), ("ោ", "ូដះៅហ"), ("ៅ", "ោះហភគ"), ("ភ", "ៅហគផឡ"), ("ផ", "ភគឡ"),
-        ("ៀ", "ឈឆឿ"), ("ឿ", "ៀឈឆឹឌឋ"), ("ឌ", "ឿឆឹឋឺធឍ"), ("ធ", "ឌឹឺឍួថខ"), ("ថ", "ធឺួខូអឃ"),
-        ("អ", "ថួូឃោះវ"), ("ះ", "អូោវៅហណ"), ("ហ", "ះោៅណភគឲ"), ("គ", "ហៅភឲផឡ"), ("ឡ", "គភផ"),
-        ("ឋ", "ឿឌឍ"), ("ឍ", "ឋឌធខ"), ("ខ", "ឍធថឃ"), ("ឃ", "ខថអវ"), ("វ", "ឃអះណ"),
-        ("ណ", "វះហឲ"), ("ឲ", "ណហគ"),
         // Khmer — look-alikes, confused in real text as often as neighbouring
         // keys (subscript ្ឋ / ្ធ, ស៊ី typed សុី, ៍ / ៏ / ៌). Mined from web
         // text by tools/khmer_ngrams/mine_typos.py.
@@ -78,17 +82,18 @@ enum Levenshtein {
     /// The keys next to `character` (one slip away), in a fixed order.
     static func neighbours(of character: Character) -> [Character] {
         guard character.unicodeScalars.count == 1, let scalar = character.unicodeScalars.first else { return [] }
-        return (neighbors[scalar] ?? []).map(Character.init).sorted()
+        return (defaultTable[scalar] ?? []).map(Character.init).sorted()
     }
 
-    private static func costOfSubstitution(_ a: Unicode.Scalar, _ b: Unicode.Scalar) -> Int {
+    private static func costOfSubstitution(_ a: Unicode.Scalar, _ b: Unicode.Scalar,
+                                           _ table: Table = defaultTable) -> Int {
         if a == b { return 0 }
-        if neighbors[a]?.contains(b) == true { return 1 }
+        if table[a]?.contains(b) == true { return 1 }
         return 2
     }
 
     /// Edit distance between two words using the keyboard-aware substitution cost.
-    static func distance(_ lhs: [Unicode.Scalar], _ rhs: [Unicode.Scalar]) -> Int {
+    static func distance(_ lhs: [Unicode.Scalar], _ rhs: [Unicode.Scalar], table: Table = defaultTable) -> Int {
         if lhs == rhs { return 0 }
         if lhs.isEmpty { return rhs.count }
         if rhs.isEmpty { return lhs.count }
@@ -100,7 +105,7 @@ enum Levenshtein {
         for i in 1..<(rhs.count + 1) {
             newCost[0] = i
             for j in 1..<lhsLength {
-                let replace = cost[j - 1] + costOfSubstitution(lhs[j - 1], rhs[i - 1])
+                let replace = cost[j - 1] + costOfSubstitution(lhs[j - 1], rhs[i - 1], table)
                 let insert = cost[j] + 1
                 let delete = newCost[j - 1] + 1
                 newCost[j] = min(insert, delete, replace)

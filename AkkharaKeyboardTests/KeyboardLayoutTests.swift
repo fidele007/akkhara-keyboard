@@ -291,4 +291,27 @@ final class KeyboardLayoutTests: XCTestCase {
         XCTAssertEqual(bare.flickText(downward: false, subscripts: true), "\u{17D2}ល")
         XCTAssertNil(bare.flickText(downward: true, subscripts: true))
     }
+
+    // MARK: - Neighbouring keys
+
+    private func neighbours(_ layout: KhmerLayout, _ key: Character) -> Set<Character> {
+        Set((layout.neighbours[key.unicodeScalars.first!] ?? []).map(Character.init))
+    }
+
+    /// NiDA's ក: ្ and ល beside it, ុ ិ ោ above, ន ម ើ below (the last row
+    /// sits one key in), and គ on its shift page. compare_khmer_autocorrect.py
+    /// computes the same.
+    func testNeighboursFollowTheLayout() {
+        XCTAssertEqual(neighbours(.nida, "ក"), ["្", "ល", "ុ", "ិ", "ោ", "ន", "ម", "ើ", "គ"])
+        XCTAssertEqual(neighbours(.nida, "ត"), ["រ", "យ", "ថ", "ង", "ហ", "ទ"])
+        XCTAssertNotEqual(neighbours(.khmerlang, "ក"), neighbours(.nida, "ក"))
+    }
+
+    func testTypoDistanceUsesTheGivenLayout() {
+        // ោ sits above and right of ក on NiDA; on Khmerlang it's a shift
+        // character elsewhere.
+        let ka = Array("ក".unicodeScalars), oo = Array("ោ".unicodeScalars)
+        XCTAssertEqual(Levenshtein.distance(ka, oo, table: Levenshtein.table(khmerLayout: .nida)), 1)
+        XCTAssertEqual(Levenshtein.distance(ka, oo, table: Levenshtein.table(khmerLayout: .khmerlang)), 2)
+    }
 }

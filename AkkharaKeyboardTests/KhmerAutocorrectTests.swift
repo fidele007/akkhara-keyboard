@@ -105,8 +105,9 @@ final class KhmerAutocorrectTests: XCTestCase {
     // MARK: - Whole run
 
     func testTypoInsideTheRunIsFixed() {
-        // Space comes after ទៅ, a word after the typo.
-        let result = correctedRun([("មាម", true), ("ទៅ", false)])
+        // Space comes after ទៅ, a word after the typo; មាន ទៅ is a common
+        // pair, which settles it over កាល (ម and ក are NiDA neighbours).
+        let result = correctedRun([("មាម", true), ("ទៅ", false)], bigrams: ["មាន ទៅ": 500])
         XCTAssertEqual(result?.span, "មាមទៅ")
         XCTAssertEqual(result?.correction, "មានទៅ")
     }
@@ -127,7 +128,9 @@ final class KhmerAutocorrectTests: XCTestCase {
     }
 
     func testCorrectRunLeavesKeptSpansAlone() {
-        XCTAssertNil(correctedRun([("មាម", true), ("ទៅ", false)], isKept: { $0 == "មាម" }))
+        let pair = ["មាន ទៅ": 500]
+        XCTAssertNotNil(correctedRun([("មាម", true), ("ទៅ", false)], bigrams: pair))
+        XCTAssertNil(correctedRun([("មាម", true), ("ទៅ", false)], bigrams: pair, isKept: { $0 == "មាម" }))
         XCTAssertNil(correctedRun([("ទៅ", false), ("មាន", false)]))
     }
 

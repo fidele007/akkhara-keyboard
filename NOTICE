@@ -95,6 +95,9 @@ Modifications made in this fork
   to hold a tree per Latin language within the extension's memory.
 - Khmer typos are auto-corrected on space and ។ (AkkharaKit/KhmerAutocorrect.swift),
   gated by an offline benchmark.
+- Typo distances treat Khmer keys as neighbours on the layout the user has
+  chosen (AkkharaKit/KhmerLayout.swift), not on Android's, and count a
+  missed shift and look-alike characters as one slip.
 - The Khmer n-gram counts were recounted from about 670 million words of
   Khmer Wikipedia and FineWeb-2 web text (tools/khmer_ngrams/build.py).
   Upstream's dictionary words and romanisations are kept as they were. Khmer phrases are split into words even

@@ -99,6 +99,20 @@ Of the real mark-order typos, 98.7% are mended (by construction: the miner
 labels them with normalize, so this shows coverage, not precision).
 heldout changed stays 1.30%, heldout_mid 0.70%.
 
+Neighbouring keys from the layout (2026-10-12): the Khmer table was
+Android's, for the Khmerlang layout; it now comes from the layout typed on
+(KhmerLayout.neighbours: touching keys, diagonals too, plus each key's
+label / shift, a missed shift). Here: NiDA, the default. The synthetic
+typos are drawn on NiDA too; seed 2, --n 4000:
+
+                          heldout  typo fixed/wrong  typo_mid fixed/wrong  real fixed/wrong
+  Khmerlang table          1.30%    17.5% / 1.35%     11.9% / 0.75%        26.3% / 1.13%
+  NiDA neighbours          1.52%    22.2% / 1.45%     14.7% / 0.72%        24.2% / 0.89%
+  + shift slips (ships)    1.35%    22.8% / 1.45%     15.0% / 0.66%        26.1% / 0.92%
+
+The real typos come from text typed on many keyboards, so they gain the
+least; someone typing on NiDA gains the typo rows.
+
 Usage: python -m comparison.compare_khmer_autocorrect [--tune] [--n N] [--db DB] [--text HELDOUT] [--real TYPOS]
        (needs `pip install rapidfuzz`)
 """
@@ -141,11 +155,56 @@ SHIPPED = dict(min_scalars=2, min_count=50, margin=20.0, d2_min_scalars=99,
 
 # MARK: - Mirrors of the Swift code
 
+KHMER_LAYOUT_SWIFT = REPO / "AkkharaKit" / "KhmerLayout.swift"
+
+
+def layout_rows(name="NiDA"):
+    """[(label, shift or None)] per row of a built-in layout, parsed from
+    KhmerLayout.swift so the two can't drift."""
+    src = KHMER_LAYOUT_SWIFT.read_text(encoding="utf-8")
+    start = src.index(f'KhmerLayout(name: "{name}", rows: [')
+    body = src[start:src.index("\n    ])", start)]
+    return [[(a, b or None) for a, b in re.findall(r'k\("([^"]+)"(?:, "([^"]+)")?', row)]
+            for row in re.findall(r"\[(k\(.*?)\](?=,?\s*(?:\n|$))", body, re.S)]
+
+
+def layout_neighbours(name="NiDA"):
+    """KhmerLayout.neighbours: keys touching on the same page (rows centred,
+    the last one with its own key width), and each key's label and shift."""
+    rows = layout_rows(name)
+    width = 100 / max(max(len(r) for r in rows[:-1]), 1)
+    last_width = min(width, 100 / (len(rows[-1]) + 2))
+    keys = []
+    for r, row in enumerate(rows):
+        w = last_width if r == len(rows) - 1 else width
+        start = (100 - len(row) * w) / 2
+        for j, (label, shift) in enumerate(row):
+            keys.append((r, start + (j + 0.5) * w, label, shift or label))
+    table = {}
+
+    def pair(a, b):
+        if a != b and len(a) == 1 and len(b) == 1:
+            table.setdefault(a, set()).add(b)
+            table.setdefault(b, set()).add(a)
+
+    for i, (r1, x1, l1, s1) in enumerate(keys):
+        pair(l1, s1)
+        for r2, x2, l2, s2 in keys[i + 1:]:
+            if abs(r1 - r2) <= 1 and abs(x1 - x2) <= width * 1.01:
+                pair(l1, l2)
+                pair(s1, s2)
+    return table
+
+
 def load_neighbors():
+    """Levenshtein.defaultTable: the fixed pairs parsed from Levenshtein.swift
+    plus the default (NiDA) layout's neighbours."""
     text = LEVENSHTEIN_SWIFT.read_text(encoding="utf-8")
     body = text[text.index("build(["):text.index("])")]
     neighbors = {}
     for key, chars in re.findall(r'\("(.)", "([^"]*)"\)', body):
+        neighbors.setdefault(key, set()).update(chars)
+    for key, chars in layout_neighbours().items():
         neighbors.setdefault(key, set()).update(chars)
     for key, chars in list(neighbors.items()):
         for other in chars:

@@ -28,6 +28,13 @@ final class BKTree {
     private var nextSibling: [Int32] = []
     /// Each node's distance from its parent: the edge label.
     private var edge: [UInt8] = []
+    /// What counts as a one-slip substitution. Fixed for the tree's life: its
+    /// pruning is only valid while every distance is measured the same way.
+    private let table: Levenshtein.Table
+
+    init(table: Levenshtein.Table = Levenshtein.defaultTable) {
+        self.table = table
+    }
 
     var count: Int { words.count }
 
@@ -39,7 +46,7 @@ final class BKTree {
         let chars = Array(word.unicodeScalars)
         var node = 0
         while true {
-            let distance = Levenshtein.distance(Array(words[node].unicodeScalars), chars)
+            let distance = Levenshtein.distance(Array(words[node].unicodeScalars), chars, table: table)
             if distance == 0 {
                 // Same word already present: accumulate the alternate payload.
                 others[node] = others[node] + "_" + other
@@ -64,7 +71,7 @@ final class BKTree {
         while let node = stack.popLast() {
             // Same argument order as add — the tree's pruning is only valid
             // when insertion and lookup measure distance identically.
-            let distance = Levenshtein.distance(Array(words[node].unicodeScalars), query)
+            let distance = Levenshtein.distance(Array(words[node].unicodeScalars), query, table: table)
             if distance <= tolerance {
                 results.append(BKResult(word: words[node], distance: distance, other: others[node]))
             }
