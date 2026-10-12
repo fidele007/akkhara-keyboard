@@ -305,11 +305,12 @@ struct LearningSettingsView: View {
 
 struct TipsView: View {
     private func tip(_ text: LocalizedStringKey, _ icon: String, _ demo: TipDemo.Kind) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label(text, systemImage: icon)
+        // Collapsed by default: a long list of looping demos is hard to scan.
+        DisclosureGroup {
             TipDemo(kind: demo)
+        } label: {
+            Label(text, systemImage: icon)
         }
-        .padding(.vertical, 4)
     }
 
     var body: some View {
@@ -330,6 +331,12 @@ struct TipsView: View {
                 tip("Type ។ twice to get ៕, the end-of-text mark.", "arrow.2.squarepath", .doubleStop)
             }
 
+            Section("Khmerism layout") {
+                tip("ំ and ់ sit beside the space bar. Flick ំ down to type ។.", "space", .khmerismStop)
+                tip("Flick a top-row letter down to type its digit, such as ១ on ហ.", "number", .khmerismDigit)
+                tip("Hold ៉ to get the mark that suits the letter before it, such as ៏ after ក.", "hand.point.up.left", .khmerismDiacritic)
+            }
+
             Section("Latin keyboard") {
                 tip("Type a Khmer word in Latin letters to get it in Khmer script.", "character.bubble", .roman)
                 tip("Tap the pencil to type the Khmer for a roman word the bar doesn't know. It remembers it.", "pencil", .teach)
@@ -348,9 +355,52 @@ struct TipsView: View {
 /// A looping animation on the real key layouts, driven purely by the clock so it needs no state.
 struct TipDemo: View {
     enum Kind { case switchLanguage, longPress, spaceSlide, swipe, flick, flickDown, roman, teach, logo, paste, hideKeyboard,
-         doubleVowel, khnhom, doubleStop, diacritic }
+         doubleVowel, khnhom, doubleStop, diacritic, khmerismStop, khmerismDigit, khmerismDiacritic }
 
     let kind: Kind
+    /// The Khmer layout drawn: Khmerism for its own tips, otherwise the
+    /// user's layout when it has the keys the demo presses where its tip
+    /// says, NiDA (the layout the tips are written for) when it doesn't.
+    private let layout: KhmerLayout
+
+    init(kind: Kind) {
+        self.kind = kind
+        switch kind {
+        case .khmerismStop, .khmerismDigit, .khmerismDiacritic: layout = .khmerism
+        default:
+            let mine = SharedStore.selectedLayout
+            layout = Self.fits(kind, mine) ? mine : .nida
+        }
+    }
+
+    private static func fits(_ kind: Kind, _ layout: KhmerLayout) -> Bool {
+        let keys = KeyboardLayouts.khmerAlphabet(layout, shifted: kind == .khnhom).joined()
+        func key(_ c: String) -> Key? { keys.first { $0.action == .character(c) } }
+        func has(_ cs: String...) -> Bool { cs.allSatisfy { key($0) != nil } }
+        switch kind {
+        case .longPress: return key("ផ")?.alternates.contains("ៀ") == true
+        case .swipe: return has("ខ", "ម", "េ", "រ")
+        case .flick: return has("រ")
+        case .flickDown: return key("ក")?.subLabel == "គ"
+        case .doubleVowel: return has("ក", "ា")
+        case .khnhom: return has("ញ", "ំ")
+        case .doubleStop: return has("។")
+        case .diacritic: return has("ក") && key("់")?.alternates.contains("៏") == true
+        default: return true
+        }
+    }
+
+    /// The key a flick-down demo flicks and what it types.
+    private var flickDown: (key: String, typed: String) {
+        switch kind {
+        case .khmerismStop: return ("ំ", "។")
+        case .khmerismDigit: return ("ហ", "១")
+        default: return ("ក", "គ")
+        }
+    }
+
+    /// The diacritic key a diacritic demo holds.
+    private var markKey: String { kind == .khmerismDiacritic ? "៉" : "់" }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let period = 3.0
@@ -377,10 +427,11 @@ struct TipDemo: View {
     private func grid(_ p: Double) -> KeyboardGrid {
         switch kind {
         case .switchLanguage: return KeyboardLayouts.grid(language: p < 0.45 ? .khmer : .english, page: .normal)
-        case .longPress, .swipe: return KeyboardLayouts.grid(language: .khmer, page: .normal)
-        case .flick, .flickDown, .doubleVowel, .doubleStop, .diacritic: return KeyboardLayouts.grid(language: .khmer, page: .normal)
+        case .longPress, .swipe, .flick, .flickDown, .doubleVowel, .doubleStop, .diacritic,
+             .khmerismStop, .khmerismDigit, .khmerismDiacritic:
+            return KeyboardLayouts.khmerAlphabet(layout, shifted: false)
         // ញ and ំ are shift characters on NiDA.
-        case .khnhom: return KeyboardLayouts.grid(language: .khmer, page: .shift)
+        case .khnhom: return KeyboardLayouts.khmerAlphabet(layout, shifted: true)
         case .teach: return KeyboardLayouts.grid(language: p < 0.4 ? .english : .khmer, page: .normal)
         default: return KeyboardLayouts.grid(language: .english, page: .normal)
         }
@@ -394,7 +445,9 @@ struct TipDemo: View {
         case .spaceSlide: return { within(p, 0.1, 0.9) && $0.action == .space }
         case .swipe: return { _ in false }
         case .flick: return { within(p, 0.2, 0.7) && $0.action == .character("រ") }
-        case .flickDown: return { within(p, 0.2, 0.7) && $0.action == .character("ក") }
+        case .flickDown, .khmerismStop, .khmerismDigit:
+            let key = flickDown.key
+            return { within(p, 0.2, 0.7) && $0.action == .character(key) }
         case .teach: return { _ in false }
         case .roman:
             let t = 5 * seg(p, 0.05, 0.45)
@@ -410,9 +463,10 @@ struct TipDemo: View {
                 || (within(p, 0.45, 0.6) && $0.action == .character("ំ")) }
         case .doubleStop:
             return { (within(p, 0.15, 0.25) || within(p, 0.35, 0.45)) && $0.action == .character("។") }
-        case .diacritic:
+        case .diacritic, .khmerismDiacritic:
+            let mark = markKey
             return { (within(p, 0.05, 0.15) && $0.action == .character("ក"))
-                || (within(p, 0.3, 0.8) && $0.action == .character("់")) }
+                || (within(p, 0.3, 0.8) && $0.action == .character(mark)) }
         }
     }
 
@@ -420,7 +474,7 @@ struct TipDemo: View {
         switch kind {
         case .spaceSlide: return CGSize(width: -50 * seg(p, 0.25, 0.8), height: 0)
         case .flick: return CGSize(width: 0, height: -26 * seg(p, 0.3, 0.55))
-        case .flickDown: return CGSize(width: 0, height: 26 * seg(p, 0.3, 0.55))
+        case .flickDown, .khmerismStop, .khmerismDigit: return CGSize(width: 0, height: 26 * seg(p, 0.3, 0.55))
         default: return .zero
         }
     }
@@ -453,13 +507,15 @@ struct TipDemo: View {
         case .swipe: Text(verbatim: p < 0.65 ? "" : "ខ្មែរ")
         case .flick: Text(verbatim: p > 0.65 ? "ក្រ" : "ក")
         case .flickDown: Text(verbatim: p > 0.65 ? "គ" : "ក")
+        case .khmerismStop: Text(verbatim: p > 0.65 ? "ទៅ។" : "ទៅ")
+        case .khmerismDigit: Text(verbatim: p > 0.65 ? "១" : "")
         case .doubleVowel: Text(verbatim: p < 0.05 ? "" : p < 0.3 ? "ក" : p < 0.5 ? "កា" : "កាំ")
         case .khnhom: Text(verbatim: p < 0.15 ? "" : p < 0.45 ? "ញ" : "ខ្ញុំ")
         case .doubleStop: Text(verbatim: p < 0.15 ? "" : p < 0.35 ? "។" : "៕")
-        case .diacritic:
+        case .diacritic, .khmerismDiacritic:
             if within(p, 0.4, 0.8) {
                 // The key's popup as the real keyboard builds it after ក: the adapted mark first.
-                let key = KeyboardLayouts.grid(language: .khmer, page: .normal).joined().first { $0.action == .character("់") }
+                let key = KeyboardLayouts.khmerAlphabet(layout, shifted: false).joined().first { $0.action == .character(markKey) }
                 let items = key.map { KeyAlternates.items(for: TypingRules.adaptingDiacritic($0, to: "៏")) } ?? []
                 HStack(spacing: 0) {
                     HStack(spacing: 0) {

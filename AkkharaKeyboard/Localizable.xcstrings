@@ -1462,6 +1462,46 @@
           }
         }
       }
+    },
+    "Khmerism layout" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ប្លង់ Khmerism"
+          }
+        }
+      }
+    },
+    "ំ and ់ sit beside the space bar. Flick ំ down to type ។." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ំ និង ់ នៅក្បែរគ្រាប់ចុចដកឃ្លា។ អូស ំ ចុះក្រោម ដើម្បីវាយ ។"
+          }
+        }
+      }
+    },
+    "Flick a top-row letter down to type its digit, such as ១ on ហ." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អូសអក្សរជួរខាងលើចុះក្រោម ដើម្បីវាយលេខរបស់វា ដូចជា ១ លើ ហ។"
+          }
+        }
+      }
+    },
+    "Hold ៉ to get the mark that suits the letter before it, such as ៏ after ក." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "សង្កត់ ៉ ដើម្បីបានសញ្ញាដែលត្រូវនឹងព្យញ្ជនៈមុន ដូចជា ៏ ក្រោយ ក។"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
