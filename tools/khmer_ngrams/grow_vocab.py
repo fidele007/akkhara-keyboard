@@ -28,9 +28,10 @@ typos. To auto-correction each looks like a typo. Words from:
               ទូរសព្ទ).
 
 Only well-formed, normalized Khmer the dictionary can't already read is
-written. A name or common word one typo from a dictionary word --typo-ratio
-times as common is dropped: a typo listed as a word would never be corrected
-again. Dictionary headwords and kept words aren't filtered: they are words.
+written. The Khmer Dictionary 2022 is the reference spelling: its headwords
+and the kept words are always written; a name or common word one typo from
+one of its headwords, or from a dictionary word --typo-ratio times as
+common, is dropped: a typo listed as a word would never be corrected again.
 
 The words don't join the dictionary itself: as words the segmenter would
 cut typos with them (ម៉ាស|ុីន for ម៉ាសុីន), costing more fixes than they save
@@ -143,8 +144,9 @@ def main():
         f = fold(word)
         return any(f in w and f != w for w in folded)
 
-    for (word,) in sqlite3.connect(args.dictionary).execute("SELECT keyword FROM entry"):
-        candidates[word.strip()] = ("dictionary", unknown.get(word.strip(), 0))
+    dictionary = {w.strip() for (w,) in sqlite3.connect(args.dictionary).execute("SELECT keyword FROM entry")}
+    for word in dictionary:
+        candidates[word] = ("dictionary", unknown.get(word, 0))
     for line in open(args.keep, encoding="utf-8"):
         if line.strip() and not line.startswith("#"):
             candidates[line.split("#")[0].strip()] = ("keep", 0)
@@ -163,6 +165,8 @@ def main():
         elif source not in ("dictionary", "keep") and any(
                 known[w] >= args.typo_ratio * max(n, 1) for w in one_typo(word, words)):
             why["one typo from a much commoner word"] += 1
+        elif source not in ("dictionary", "keep") and any(True for _ in one_typo(word, dictionary)):
+            why["one typo from a Khmer Dictionary 2022 word"] += 1   # its spelling is the reference
         else:
             added.append((word, source, n))
     print(", ".join(f"{k}: {v:,}" for k, v in why.items()), file=sys.stderr)
