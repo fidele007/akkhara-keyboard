@@ -4,7 +4,8 @@ leaves alone though the dictionary lacks them.
 
     python3 tools/khmer_ngrams/grow_vocab.py \\
         --names ~/.cache/akkhara-khmer-names \\
-        --dictionary New.Khmer.Dictionary.2022.sqlite --max-docs 500000 \\
+        --dictionary New.Khmer.Dictionary.2022.sqlite --dictionary chuonnath.sqlite \\
+        --max-docs 500000 \\
         ~/.cache/akkhara-khmer-corpus/kmwiki-latest-pages-articles.xml.bz2 \\
         ~/.cache/akkhara-khmer-corpus/fineweb2-khm.parquet
 
@@ -12,8 +13,10 @@ leaves alone though the dictionary lacks them.
 mostly names, loanwords, variant spellings and words it simply lacks, rarely
 typos. To auto-correction each looks like a typo. Words from:
 
-  dictionary  every headword of the Khmer Dictionary 2022, its variants
-              (ម.ព. entries: អនុម័តិ for អនុម័ត) too;
+  dictionary  every headword of the reference dictionaries, variants
+              (ម.ព. entries) too: the Khmer Dictionary 2022 (អនុម័តិ beside
+              អនុម័ត) and Chuon Nath's (ទូរស័ព្ទ, where the 2022 one has
+              ទូរសព្ទ);
   names       the Cambodia Gazetteer (provinces to villages, NCDD 2024, via
               Open Development Cambodia), Khmer Wikipedia titles Wikidata
               calls a person or a place, and kname's given names and
@@ -28,9 +31,9 @@ typos. To auto-correction each looks like a typo. Words from:
               ទូរសព្ទ).
 
 Only well-formed, normalized Khmer the dictionary can't already read is
-written. The Khmer Dictionary 2022 is the reference spelling: its headwords
-and the kept words are always written; a name or common word one typo from
-one of its headwords, or from a dictionary word --typo-ratio times as
+written. The dictionaries are the reference spelling: their headwords and
+the kept words are always written; a name or common word one typo from one
+of their headwords, or from a dictionary word --typo-ratio times as
 common, is dropped: a typo listed as a word would never be corrected again.
 
 The words don't join the dictionary itself: as words the segmenter would
@@ -98,7 +101,8 @@ def main():
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
     parser.add_argument("--db", default=os.path.join(root, "AkkharaKeyboardExtension/akkhara.sqlite"))
     parser.add_argument("--out", default=os.path.join(root, "AkkharaKeyboardExtension/KhmerWords.txt"))
-    parser.add_argument("--dictionary", required=True, help="Khmer Dictionary 2022 sqlite (table entry, column keyword)")
+    parser.add_argument("--dictionary", required=True, action="append",
+                        help="a reference dictionary sqlite (table entry, column keyword); repeatable")
     parser.add_argument("--keep", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "khmer-keep.txt"))
     parser.add_argument("--names", required=True, help="folder with gazetteer-2024.xlsx, kmwiki-titles.json, kname.json")
     parser.add_argument("--min-count", type=int, default=200, help="occurrences a common chunk needs")
@@ -144,7 +148,8 @@ def main():
         f = fold(word)
         return any(f in w and f != w for w in folded)
 
-    dictionary = {w.strip() for (w,) in sqlite3.connect(args.dictionary).execute("SELECT keyword FROM entry")}
+    dictionary = {w.strip() for path in args.dictionary
+                  for (w,) in sqlite3.connect(path).execute("SELECT keyword FROM entry")}
     for word in dictionary:
         candidates[word] = ("dictionary", unknown.get(word, 0))
     for line in open(args.keep, encoding="utf-8"):
@@ -166,7 +171,7 @@ def main():
                 known[w] >= args.typo_ratio * max(n, 1) for w in one_typo(word, words)):
             why["one typo from a much commoner word"] += 1
         elif source not in ("dictionary", "keep") and any(True for _ in one_typo(word, dictionary)):
-            why["one typo from a Khmer Dictionary 2022 word"] += 1   # its spelling is the reference
+            why["one typo from a reference dictionary word"] += 1   # its spelling is the reference
         else:
             added.append((word, source, n))
     print(", ".join(f"{k}: {v:,}" for k, v in why.items()), file=sys.stderr)

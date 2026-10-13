@@ -134,6 +134,8 @@ AkkharaKeyboardExtension/KhmerWords.txt (tools/khmer_ngrams/grow_vocab.py)
 lists words from:
     - វចនានុក្រមខ្មែរ ២០២២ (Khmer Dictionary 2022): its headwords, used
       with permission; no definitions are distributed;
+    - វចនានុក្រមខ្មែរ (the Khmer dictionary of Samdech Sangha Raja Chuon
+      Nath): its headwords; no definitions are distributed;
     - the Cambodia Gazetteer (NCDD, 2024, via Open Development Cambodia,
       https://data.opendevelopmentcambodia.net): place names;
     - Khmer Wikipedia article titles of people and places, CC BY-SA 4.0, by

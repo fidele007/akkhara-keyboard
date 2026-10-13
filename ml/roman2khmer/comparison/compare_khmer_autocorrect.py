@@ -133,7 +133,7 @@ not (the place name អូឬស្សី). A stricter margin as you type (5x, 1
 changed nothing measurable.
 
 Words the dictionary lacks (2026-10-13): KhmerWords.txt (Khmer Dictionary
-2022 headwords and variants, names, ទូរស័ព្ទ...; grow_vocab.py) are
+2022 and Chuon Nath headwords and variants, names...; grow_vocab.py) are
 spellings never corrected; and no span starting with a vowel sign or mark
 is judged alone (is_dependent: a dictionary word had cut ម៉ាស|ុីន, and ុីន
 went to មុន). As you type, on 2000 held-out runs with an unknown chunk

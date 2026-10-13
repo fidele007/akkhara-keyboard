@@ -1,6 +1,7 @@
-# Spellings auto-correction leaves alone that neither the dictionary nor the
-# Khmer Dictionary 2022 lists. One per line; "#" starts a comment.
-ទូរស័ព្ទ    # beside ទូរសព្ទ: both are correct
+# Spellings auto-correction leaves alone that neither the keyboard nor the
+# reference dictionaries (Khmer Dictionary 2022, Chuon Nath) list. One per
+# line; "#" starts a comment.
+ទូរស័ព្ទ    # beside ទូរសព្ទ: both are correct (Chuon Nath has it too)
 ព្យុងយ៉ាំង   # Pyongyang
 ស្វាយអន្ទរ   # a district
 អភិវឌ្ឍ
