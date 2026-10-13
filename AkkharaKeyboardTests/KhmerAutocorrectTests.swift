@@ -81,6 +81,14 @@ final class KhmerAutocorrectTests: XCTestCase {
         XCTAssertNil(correction([("អ", true), ("បរិមាណ", false)]))
     }
 
+    func testChunkStartingWithAVowelSignIsNeverAWordAlone() {
+        // ាន can't be a word: it's judged with ការ before it, never alone
+        // as មាន missing its consonant.
+        let candidates = analysis([("ការ", false), ("ាន", true)])?.candidates ?? []
+        XCTAssertFalse(candidates.contains { $0.span == "ាន" })
+        XCTAssertNotEqual(correction([("ការ", false), ("ាន", true)])?.correction, "មាន")
+    }
+
     // MARK: - Corrected
 
     func testAdjacentKeyTypoIsFixed() {
@@ -220,7 +228,10 @@ final class KhmerAutocorrectTests: XCTestCase {
         let words = grams[1, default: [:]].keys.filter { $0 != "<s>" }
         let tree = BKTree()
         for word in words { tree.add(word, other: "") }
-        let folded = Set(words.map(KhmerAutocorrect.fold))
+        // As AkkharaCorrector: KhmerWords.txt joins the known spellings.
+        let extra = try String(contentsOf: root.appendingPathComponent("AkkharaKeyboardExtension/KhmerWords.txt"),
+                               encoding: .utf8).split(separator: "\n").map(String.init)
+        let folded = Set((words + extra).map(KhmerAutocorrect.fold))
         let maxWordScalars = min(words.map { $0.unicodeScalars.count }.max() ?? 1, 24)
 
         struct Case: Decodable {

@@ -132,6 +132,27 @@ before), most of them right when read (ពន្ឋ -> ពន្ធ, ធ្វ�
 not (the place name អូឬស្សី). A stricter margin as you type (5x, 10x)
 changed nothing measurable.
 
+Words the dictionary lacks (2026-10-13): KhmerWords.txt (Khmer Dictionary
+2022 headwords and variants, names, ទូរស័ព្ទ...; grow_vocab.py) are
+spellings never corrected; and no span starting with a vowel sign or mark
+is judged alone (is_dependent: a dictionary word had cut ម៉ាស|ុីន, and ុីន
+went to មុន). As you type, on 2000 held-out runs with an unknown chunk
+("unknown changed", which also counts real typos in them), and 1500 mined
+real typos whose typed form isn't a Khmer Dictionary 2022 word:
+
+                                 unknown changed  real fixed / wrong
+  before                              3.8%          40.0% / 0.5%
+  dangling rule only                  4.3%          42.1% / 0.1%
+  + KhmerWords.txt (ships)            3.0%          41.9% / 0.1%
+  words added to the dictionary       3.0%          34.5% / 0.6%  (*)
+
+(*) measured before the labels were cleaned, when "before" scored 39.2%.
+
+The last row is why the words aren't dictionary words: the segmenter cut
+typos with them (ម៉ាស|ុីន, អនុម័ត|ិ), leaving chunks too short to fix.
+Also dropping a trailing mark (អនុម័ត|ិ -> អនុម័ត) doubled "unknown
+changed": it cut សិល្បៈ, លក្ខណៈ, ភាគី the dictionary lacks.
+
 Usage: python -m comparison.compare_khmer_autocorrect [--tune] [--n N] [--db DB] [--text HELDOUT] [--real TYPOS]
        (needs `pip install rapidfuzz`)
 """
@@ -155,6 +176,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import config
 
 REPO = config.ROOT.parent.parent
+KHMER_WORDS = REPO / "AkkharaKeyboardExtension" / "KhmerWords.txt"
 LEVENSHTEIN_SWIFT = REPO / "AkkharaKit" / "Levenshtein.swift"
 if not LEVENSHTEIN_SWIFT.exists():
     LEVENSHTEIN_SWIFT = REPO / "AkkharaKeyboardExtension" / "Levenshtein.swift"
@@ -353,6 +375,9 @@ class Lexicon:
         self.folded = {}
         for w in self.words:
             self.folded.setdefault(fold(w), set()).add(w)
+        # AkkharaCorrector: KhmerWords.txt joins the known spellings, not the words.
+        for w in open(KHMER_WORDS, encoding="utf-8").read().split():
+            self.folded.setdefault(fold(w), set()).add(w)
 
     def count(self, word, exclude):
         return 0 if word == exclude else self.counts.get(word, 0)
@@ -381,6 +406,12 @@ class Lexicon:
 
     def is_variant_of_known(self, span, exclude):
         return bool(self.folded.get(fold(span), set()) - {exclude})
+
+
+def is_dependent(ch):
+    """KhmerAutocorrect.isDependent: a vowel sign, mark or coeng, which
+    belongs to the letter before it; no word starts with one."""
+    return "\u17B6" <= ch <= "\u17D3" or ch == "\u17DD"
 
 
 def segments(lex, run, exclude):
@@ -486,7 +517,7 @@ def candidates(lex, run, prev_one, prev_two, exclude=None, segs=None, next_word=
             continue   # the span must cover the unknown chunk
         if lex.is_variant_of_known(span, exclude):
             return None
-        if splits_subscript(run, span):
+        if splits_subscript(run, span) or is_dependent(span[0]):
             continue
         before = context[:len(context) - k]
         p1, p2 = before[-2], before[-1]

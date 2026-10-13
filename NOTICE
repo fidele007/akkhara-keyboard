@@ -94,7 +94,9 @@ Modifications made in this fork
 - BK-trees are stored as flat arrays rather than a node object per word,
   to hold a tree per Latin language within the extension's memory.
 - Khmer typos are auto-corrected on space and ។ (AkkharaKit/KhmerAutocorrect.swift),
-  gated by an offline benchmark.
+  gated by an offline benchmark. Words in
+  AkkharaKeyboardExtension/KhmerWords.txt (dictionary headwords, variant
+  spellings and names the dictionary lacks) are never corrected.
 - Typo distances treat Khmer keys as neighbours on the layout the user has
   chosen (AkkharaKit/KhmerLayout.swift), not on Android's, and count a
   missed shift and look-alike characters as one slip.
@@ -127,3 +129,14 @@ The Khmer n-gram counts in akkhara.sqlite (lang 0) are derived from:
       the khm_Khmr subset, ODC-By 1.0, by Hugging Face, built from Common
       Crawl.
 Only counts of words and word sequences are distributed, not the text.
+
+AkkharaKeyboardExtension/KhmerWords.txt (tools/khmer_ngrams/grow_vocab.py)
+lists words from:
+    - វចនានុក្រមខ្មែរ ២០២២ (Khmer Dictionary 2022): its headwords, used
+      with permission; no definitions are distributed;
+    - the Cambodia Gazetteer (NCDD, 2024, via Open Development Cambodia,
+      https://data.opendevelopmentcambodia.net): place names;
+    - Khmer Wikipedia article titles of people and places, CC BY-SA 4.0, by
+      its contributors, typed via Wikidata (CC0);
+    - kname (https://github.com/sovanken/kname), MIT License,
+      Copyright (c) 2025 Sovankên: given names and surnames.

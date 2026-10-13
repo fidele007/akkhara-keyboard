@@ -469,7 +469,17 @@ final class AkkharaCorrector {
             }
             let romanRanker = RomanRanker(entries: romanEntries, generated: generated,
                                           counts: khmerCounts)
-            let foldedKhmer = Set(khmerCounts.keys.map(KhmerAutocorrect.fold))
+            // Words auto-correction leaves alone though the dictionary lacks
+            // them: Khmer Dictionary 2022 headwords, names, variant spellings
+            // (tools/khmer_ngrams/grow_vocab.py). Not dictionary words: as
+            // words the segmenter would cut typos with them.
+            var foldedKhmer = Set(khmerCounts.keys.map(KhmerAutocorrect.fold))
+            if let url = Bundle.main.url(forResource: "KhmerWords", withExtension: "txt"),
+               let text = try? String(contentsOf: url, encoding: .utf8) {
+                for line in text.split(separator: "\n") {
+                    foldedKhmer.insert(KhmerAutocorrect.fold(String(line)))
+                }
+            }
             let segmenter = KhmerSegmenter(counts: khmerCounts,
                                            maxWordScalars: maxWordScalars,
                                            ml: MLWordSegmenter())

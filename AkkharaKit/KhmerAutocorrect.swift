@@ -196,6 +196,11 @@ enum KhmerAutocorrect {
         (0x1780...0x17B3).contains(scalar.value)
     }
 
+    /// A vowel sign, mark or coeng: it belongs to the letter before it.
+    static func isDependent(_ scalar: Unicode.Scalar) -> Bool {
+        (0x17B6...0x17D3).contains(scalar.value) || scalar.value == 0x17DD
+    }
+
     /// Whether replacing `spanLength` trailing scalars would cut a consonant
     /// from its subscript (ល|្មុត must not become ល|មុត), at either end.
     static func splitsSubscript(_ run: [Unicode.Scalar], spanLength: Int) -> Bool {
@@ -270,6 +275,11 @@ enum KhmerAutocorrect {
             if segments.count - k > firstUnknown { continue }   // must cover the unknown chunk
             if isVariantOfKnown(fold(span)) { return nil }
             if splitsSubscript(scalars, spanLength: spanLength) { continue }
+            // No Khmer word starts with a vowel sign or mark: a chunk like ុីន
+            // is the end of a word cut off by a dictionary word (ម៉ាស|ុីន), so
+            // it's judged only with the chunk before it, never alone against
+            // common words (មុន).
+            if let first = span.unicodeScalars.first, isDependent(first) { continue }
             let before = context.dropLast(k)
             let (one, two) = (before[before.count - 2], before[before.count - 1])
             for hit in search(normalize(span)) {
