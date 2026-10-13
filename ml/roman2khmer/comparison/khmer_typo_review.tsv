@@ -122,3 +122,103 @@ run	prev_one	prev_two	typed	proposed	kind	verdict	right	note
 ត្រូវបានហាមឃាត់ចាក់ផ្សាយលើទូរទស្សនិ៍	<s>	<s>	ទូរទស្សនិ៍	ទូរទស្សន៍	extra character	yes		
 ទឹកអប់ទេព្វិរូរបស់ខ្ញុំ	ព្រះ	<unk>	្វិ	រវិ	other character	unsure		
 សូត្រចប់មួយតេ្រ	<s>	<s>	តេ្រ	ត្រ	extra character	unsure		
+ការឃ្លាតឆ្ងាយនេះធ្វើឲ្យអ្នកគាំទ្រមានការព្រួយបារម្មណ៍ពីសុខទុក្ខរបស់លោកនៅកន្លែងហ្វឹកហាត់ទាហានជាខ្លាំង	<s>	<s>	រម្មណ៍	អារម្មណ៍	borderline: two edits away	no	បារម្ភ	the correct phrase is ព្រួយបារម្ភ
+ប៉ូលិសដឹងអំពីការបង្ហោះតាមអ៊ីនធើណិតដោយជនជាតិមីយ៉ាន់ម៉ាដែលកំពុងធ្វើការឬរស់នៅក្នុងប្រទេសសិង្ហបុរី	និយាយ	ថា	អ៊ីនធើណិត	អ៊ីនធឺណិត	borderline: two edits away	yes		
+រួមទាំងប្រពន្ឋ	<s>	មួន	ន្ឋ	នា	borderline: two edits away	no	ប្រពន្ធ	the correct word is ប្រពន្ធ
+ចំពោះការអភិវឌ្ឈន៍ចំពោះវិញមានភាពរីកចំរើននិងងាយស្រួលជាងមុន	<s>	<s>	វឌ្ឈន៍	វឌ្ឍន	borderline: two edits away	no	ការអភិវឌ្ឍ	the correct word is ការអភិវឌ្ឍ
+ចេញពីក្តិតប្តីអញ	ពី	ហើរ	ក្តិ	ក្តៅ	borderline: two edits away	no	ក្ដិត	the correct word is ក្ដិត
+សមាគមន៍គ្រូឳសថបូរាណរតនគីរី	<s>	<num>	ឳសថ	សេ	borderline: two edits away	no	ឱសថ	
+ទ្ឋអ្វីដើម្បីធ្វើការរាំងខ្ទប់ប្រជាពលរដ្ឋមិនឱ្យទៅដាក់ញត្តិបែបនេះនោះទេ	<s>	<s>	ទ្ឋ	ទស	borderline: two edits away	unsure		
+ជាតំបន់អភិវឌ្ឈន៏មាទឹកនិងភ្លេីង	ទី	ពេទ្យ	វឌ្ឈ	វឌ្ឍន	borderline: two edits away	yes		
+ម៉ូណូស៊ីត	កាប	<unk>	ម៉ូណូ	ម៉ូតូ	borderline: two edits away	no	not a typo	
+សួនហ្វុក	<unk>	វៀន	ហ្វុក	ហ្វឹក	borderline: two edits away	no	not a typo	
+មានព្រំប្រទល់ជាមួយនឹងទ្វីបអាហ្វ្រិច	<unk>	បួង	អាហ្វ្រិច	អាហ្វ្រិក	borderline: two edits away	yes		
+ហើយប្រាប់បង្ហាញផ្លូវទៅភ្នំគន្ធមាទន៍	ឱ្យ	ពាណិជ	មាទន៍	មាន	borderline: two edits away	unsure		
+នៅពេលដែលពួកគេបានស្គាល់រសជាតិឆ្ញាញ់	ដោយ	ងាយ	ឆ្ញាញ់	ឆ្ងាញ់	borderline: two edits away	yes		
+ទោះល្បែងចុងក្រោយក្លាយម្តេចម្តា	<s>	<s>	ម្តេ	ម្តង	borderline: two edits away	unsure		
+មានធម្មារម្មណ៍ជាទីបំផុត	ជា	ដើម	រម្មណ៍	អារម្មណ៍	borderline: two edits away	no	not a typo	the correct word is ធម្មារម្មណ៍
+តិបត្តិ	គេ	<unk>	តិបត្តិ	វិបត្តិ	borderline: two edits away	unsure		
+គឺស្ថិតនៅលើការជុសជុល	ទាំង	ពីរ	ជុសជុល	ជួសជុល	borderline: two edits away	yes		
+យ៉ាងច្បាស់លាស់របស់ផ្នែកស្រាវជ្រាវនិងអភិវឌ្ឃ	និង	ពិសោធន៍	វឌ្ឃ	វឌ្ឍន	borderline: two edits away	no	អភិវឌ្ឍ	the correct word is អភិវឌ្ឍ
+ជាទាសៈឈ្មោះវីជកៈ	កំសត់	ម្នាក់	ជកៈ	ជន	borderline: two edits away	no	not a typo	
+មានសិទ្ឋដើម្បីរារាំង	<s>	<s>	សិទ្ឋ	សិទ្ធិ	borderline: two edits away	yes		
+អ្នកនឹងដឹងឆាប់រហ័សដែលយើងបានទទួលបានកម្រិតល្អនៃការគ្រប់គ្រងលើរឿងនេះហើយនឹងតែងតែត្រូវបានស្មោះត្រង់របស់យើងហេតុដើម្បីធ្វើឱ្យស្រលាញ់រប្រកួតសម្រាប់កាម្ភៈទីតាំងសម្រាប់ទាំងអស់នៃការរបស់អ្នកទាំងអស់	ទូរស	<unk>	កាម្ភៈ	កុម្ភៈ	borderline: two edits away	unsure		
+បានសម្រេចផ្ទន្ទាទោសឈ្មោះ	វរ	<unk>	ផ្ទន្ទា	ផ្ដន្ទា	borderline: two edits away	yes		
+និងខាងកងរាជអវុហត្ថស្រុកឱរ៉ាល់ប្រចាំការឃុំត្រពាំងជោ	ត្រពាំង	<unk>	អវុ	អាវុធ	borderline: two edits away	yes		
+លក្ខន្តិៈ	នឹង	ច្បាប់	ន្តិៈ	សន្តិ	borderline: two edits away	no		the whole correct word is លក្ខន្តិកៈ
+ជញ្ជាំងនិងដំបូលប្រកសង្ខី	<unk>	កាច់	សង្ខី	ស្ដី	borderline: two edits away	no	ស័ង្កសី	
+ទូរទស្សណ៍ហង្សមាស	នោះ	ទៅ	ទស្សណ៍	ទស្សន	borderline: two edits away	no	ទស្សន៍	the whole correct word is ទូរទស្សន៍
+ការលេងល្បែងប្រជ្ញា	កុមារ	ដូចជា	ប្រជ្ញា	ប្រជា	borderline: two edits away	no	ប្រាជ្ញា	
+លាបពណ៎ដាក់គ្នា	ពិសា	អសុរោះ	ពណ៎	ពណ៌	borderline: two edits away	yes		
+និងអ្នកបរិភោភ	អ្នក	ប្រើប្រាស់	បរិភោភ	បរិភោគ	borderline: two edits away	yes		
+ដើម្បីបង្កើនបរិមាណអវកាសដែលអ្នកត្រូវធ្វើការជាមួយនៅពេលលាងចានឌីវីឌីឌីសឌឺឌៀរឌឺឌ័ររបស់ឌីសអេសប្រើថតធំ	<s>	<s>	សអេស	សេ	borderline: two edits away	no	not a typo	
+គឺមានតំម្លៃប្រហាក់ប្រហែលនឹងឧបករណ៍ធ្វើតេស្តការមានផ្ទៃពោះផ្សេងទៀតដែលមានលក់ក្នុងទីផ្សារនាពេលបច្នុប្បន្ននេះ	<num>	ដុល្លារ	បច្នុប្បន្ន	បច្ចុប្បន្ន	borderline: two edits away	yes		
+សម្រាប់ទៅបោះពុម្ផលំដាប់បញ្ច្រាស់	សម្រាប់	<oth>	ពុម្ផ	ពុម្ព	borderline: two edits away	yes		
+តែងតែមានទំនុកចិត្តលើកិច្ចសហប្រតិបត្កិការ	ប៊	<unk>	បត្កិ	បង្ក	borderline: two edits away	no		the whole correct word is សហប្រតិបត្តិការ
+អ្នកដែលឧហ្សាហ៍កើតរោគផ្តាសាយព្រោះប្រព័ន្ធការពារមេរោគមិនរឹងមាំ	<s>	<s>	ហ៍	ហៅ	borderline: two edits away	no		the whole correct word is ឧស្សាហ៍
+ខេម៉ារិ	ហៅ	ថា	ម៉ារិ	ម៉ាក	borderline: two edits away	no	not a typo	
+និងមីស៉ីលទៅកាន់អ៉ីស្រាអែល	រូ	<unk>	ស៉ីល	ស៊ី	borderline: two edits away	no	not a typo	the word is មីស៊ីល
+គឺភិភ្ខុ	សមាជិក	ព្រះអង្គ	ភិភ្ខុ	ភិក្ខុ	borderline: two edits away	yes		
+វិជានន្តិ	<unk>	<unk>	នន្តិ	បន្ត	borderline: two edits away	unsure		
+ខ្នងភាគច្រើនសង់ឡើងពីឈើប្រក់សង្គ័សី	ចំនួន	<num>	សង្គ័	សង្គម	borderline: two edits away	no	ស័ង្ក	the whole correct word is ស័ង្កសី
+ជាវីដេងូនៅក្នុង	ថត	<oth>	ដេងូ	ដឹង	borderline: two edits away	unsure		
+ចៅខូចកំសត់តាំងពីតូចជាកូនធម៍	ប្រាប់	ថា	ធម៍	ធម៌	borderline: rival too close	yes		
+លួយបន្ទាប់មកវាឡើងពណ៏ក្រហមនិង	<s>	<s>	ពណ៏	ពណ៌	borderline: rival too close	yes		
+វិថីឧញ៉ាឌិន	<s>	<s>	ឧញ៉ា	ឧកញ៉ា	borderline: rival too close	yes		
+មឺុនដុល្លារ	ជាង	<num>	មឺុន	មុន	borderline: rival too close	no	ម៉ឺន	
+មន្ត្រីមកពីទីភ្នាក់ងារអភិវឌ្ឃន៍អន្តរជាតិស៊ុយអែដ	<s>	<s>	អភិវឌ្ឃន៍	អភិវឌ្ឍន៍	borderline: rival too close	yes		
+កំនើត	<s>	<s>	កំនើត	កំណើត	borderline: rival too close	yes		
+វាប៉ះពាល់សិទ្ធិខ្លាំងដល់ពួកយើងហ្នឹងណ៎ា	អនុវត្ត	<unk>	ណ៎ា	ណា	borderline: rival too close	yes		
+ភោជនីយដ្ឋា	<unk>	<oth>	ដ្ឋា	រដ្ឋា	borderline: rival too close	no	ដ្ឋាន	The whole correct word is ភោជនីយដ្ឋាន
+វិបត្តសង្គម	<s>	<s>	វិបត្ត	វិបត្តិ	borderline: rival too close	yes		
+ពុទ្ឋសាសនា	ទៀត	មាន	ពុទ្ឋ	ពុទ្ធ	borderline: rival too close	yes		
+ការតាមស៉ើបអង្កេតរហូតឈានដល់ការបង្ក្រាបបានជនសង្ស័យទាំង	ទៀត	ថា	ស៉ើប	ស៊ើប	borderline: rival too close	yes		
+រដ្ឋមន្រ្តីការបរទេសនៃសាធារណរដ្ឋឥណ្ឌូនេស៉ី	ស៊ូ	ឌី	ឥណ្ឌូនេស៉ី	ឥណ្ឌូនេស៊ី	borderline: rival too close	yes		
+សូមបញ្ជាក់ថាថ្មីៗនេះមានសេចក្តីរាយការណ៍អំពីបទល្មើសព្រៃឈើបានកើតឡើងយ៉ាងគគ្រឹកគគ្រេងចេញដឹកជញ្ជូនចេញទៅស្រុកយួនដែលមេឈ្មួញត្រូវបានគេរាយាការណយ៍ថាមានឈ្មោះហូជីវ៉ៃឈ្មោះណាក់ក្បាលធំដែលជាមន្ត្រីប៉េអឹមខេត្តរតនៈគិរីនិងឈ្មោះនីកាចាញផងដែរដែលធ្វើឲ្យមានាករសង្សយ័ថាចៅហ្វាយខេត្តដែលជាមេបញ្ជាការឯកភាពខេត្តរតនៈគិរីជាបានលាភសក្ការៈបានជាមិនបង្ល្រាប	<s>	<s>	ការណយ៍	ការណ៍	borderline: rival too close	yes		
+វីដឹអូអាចថតជា	សែ	<unk>	វីដឹអូ	វីដេអូ	borderline: rival too close	yes		
+លោកអខាសជាឪពុករបស់	<s>	<num>	អខាស	អាស	borderline: rival too close	no	not a typo	
+ចាប់តាំងពីប្រធានាធិបតីចិនស៊ីជីងពីងឡើ់ងកាន់អំណាចមកលោកបានអនុវត្តគោលនយោបាយពង្រឹងអំណាច	<s>	<s>	ឡើ់ង	ឡើង	borderline: rival too close	yes		
+ប៊ីលនិងថេដ	<s>	<s>	ថេដ	ថេរ	borderline: rival too close	no	not a typo	
+មនុស្សយើងទាំងអស់ក្នុងលោកយើហនេះ	<s>	<s>	យើហ	យើង	borderline: rival too close	yes		
+បានបង្ហាញគម្រោងរបស់នាងតាមទ្វីតធើ	<s>	<oth>	តធើ	តើ	borderline: rival too close	unsure		
+បានចុះខ្សោយវិញនៅដំណើរផ្លូវរបស់វាទៅកាន់ឆ្នេរសមុទ្រកណ្ដាលភាគខាងលិចឧបទ្វិបនៅល្ងាចនេះ	ព្យុះ	នេះ	ឧបទ្វិប	ឧបទ្វីប	borderline: rival too close	yes		
+ឥណ្ធូណេស៊ី	គឺ	ភាសា	ឥណ្ធូណេស៊ី	ឥណ្ឌូណេស៊ី	borderline: rival too close	yes		
+រិដ្ឋា	លោក	<unk>	រិដ្ឋា	រដ្ឋា	borderline: rival too close	unsure		
+វ៉លតុនឌីងអិល	លើភព	លោក	ងអិល	រអិល	borderline: rival too close	no	not a typo	
+សមិត្ធផលនេះឆ្លុះបង្ហាញអោយឃើញ	<s>	<s>	សមិត្ធ	សមិទ្ធ	borderline: rival too close	yes		
+ហើយងងឺត	ដែល	ស្ងាត់	ងងឺត	ងងឹត	borderline: rival too close	yes		
+អវិជ្ចមានទេ	ខ្ញុំ	គឺ	អវិជ្ចមាន	អវិជ្ជមាន	borderline: near tie	yes		
+ដូចជានីយ៉ាស៊ីណាម៉ីត	ឡើង	ក្រហម	ម៉ីត	ម៉ូត	borderline: near tie	no	not a typo	
+សម្តេចសង្ឍរាជ	ឆ្នាំ	<num>	សង្ឍ	សង្ឃ	borderline: near tie	yes		
+ជំងឺគាំងបេះដូងអាចគ្រោះថ្នាក់ដល់ជីវិតបានប្រសិនបើមិនមានការជួយសង្គ្រោះលើប្រព័ន្ធបេះដូងផ្លូវដង្ហើមភ្លាមៗទ	<s>	<s>	ៗទ	ទេ	borderline: near tie	unsure		
+បានយកវត្ងុសំណាកតេស្តពីអ្នកពាក់ព័ន្ធជាមួយទីតាំងទាំងអស់ខាងលើសរុបចំនួន	<unk>	ខេត្ត	វត្ងុ	វត្ថុ	borderline: near tie	yes		
+ប្រាសាទស្រីលក្ខ័ណ៍	គោក	ខ្វិត	លក្ខ័ណ៍	លក្ខណ៍	borderline: near tie	yes		
+យុឹម	ចំណែក	លោក	យុឹម	យឹម	borderline: near tie	no	not a typo	
+ពេលនឹងរ៉េម៉ូតូបុិសដួស	ចំក្បាល	<unk>	បុិស	បុក	borderline: near tie	no	ប៊ិះ	
+សក្លភាវបជូ	ជា	<unk>	បជូ	បូ	borderline: near tie	unsure		
+កិត្តិសង្គហបន្ឌិត	លោក	ជំទាវ	បន្ឌិត	បណ្ឌិត	borderline: near tie	yes		
+ត៎ោះ	<s>	<s>	ត៎ោះ	តោះ	borderline: near tie	yes		
+ហើយពួកទាំងនេះតែងតែប្រព្រិត្តិទង្វើរថោកទាបទាំងដែលខ្លួនវានៅស្លៀកពាក់ស្បង់តែម្ដង	ប្រពន្ធ	តែម្ដង	ប្រព្រិត្តិ	ប្រព្រឹត្តិ	borderline: near tie	yes		
+ដ្រាយវើហ្សិននិងរ៉េអ័រសឺរៈអាំងវឺតទ័រពីក្រុមហ៊ុនចេននីសអេឡិចត្រូ	<s>	<s>	សអេ	សេ	borderline: near tie	no	not a typo	
+ជ្រាលជ្រៅលើសពីមិត្តភ្តិទៅទៀត	រូប	នេះ	មិត្តភ្តិ	មិត្តភក្តិ	borderline: near tie	yes		
+ប្ខ	<unk>	<unk>	ប្ខ	បក្ខ	borderline: near tie	unsure		
+ដើម្បីឱ្យកុំព្យួទ័រចាប់ផ្តើមធ្វើការ	កាន់	<oth>	កុំព្យួទ័រ	កុំព្យូទ័រ	borderline: fixed, narrowly	yes		
+ពីគោលប្រព័ន្ឋ	កំពស់	<oth>	ប្រព័ន្ឋ	ប្រព័ន្ធ	borderline: fixed, narrowly	yes		
+ដែលអាចធានាបាននូវនិរន្តភាពកំនើនសេដ្ឋកិច្ច	<unk>	ភាព	កំនើន	កំណើន	borderline: fixed, narrowly	yes		
+និងអែលឌើរហូមមើរ	មើ	<unk>	លឌើ	លើ	borderline: fixed, narrowly	no	not a typo	
+សមត្ថភាពស្រាវជ្រាវនិងអភិវឌ្ន៍	<s>	<s>	អភិវឌ្ន៍	អភិវឌ្ឍន៍	borderline: fixed, narrowly	yes		
+តាមដានទំព័រហ្វ៊េសប៊ុកស្រាបៀរ	<s>	<s>	ហ្វ៊េសប៊ុក	ហ្វេសប៊ុក	borderline: fixed, narrowly	yes		
+ក្រុមរដ្ឋអិុស្លាមអះអាងកាលពីថ្ងៃទី	<oth>	ថា	អិុ	ឱ្យ	borderline: fixed, narrowly	no	អ៊ី	The whole correct word is ឥស្លាម or អ៊ីស្លាម
+លើកទឹកចិត្តដល់អ្នកវិនិយោគកសិដ្ឋានដាំដំណាំកសិម្ម	<s>	<num>	កសិម្ម	កសិកម្ម	borderline: fixed, narrowly	yes		
+បូសារិនជ័យបណ្ឌឹតថាគុល	ឈ្មោះ	ថា	បណ្ឌឹត	បណ្ឌិត	borderline: fixed, narrowly	yes		
+និងបង្កើនមូលដ្ឋានអ្នកគាំទ្ររបស់អ្នកនៅលើវេទិកាស្ទ្រីមតន្ត្រីដ៏ពេញនិយម	របស់	អ្នក	មតន្ត្រី	មន្ត្រី	borderline: fixed, narrowly	no	not a typo	
+គ្រឿងហ្គេមអេឡិចត្រូនិចធំជាងស្មាតហ្វូន	<s>	<s>	មអេ	មេ	borderline: fixed, narrowly	no	not a typo	
+សូមទស្សនាវីដេអុខាងក្រោមនេះ	<s>	<s>	វីដេអុ	វីដេអូ	borderline: fixed, narrowly	yes		
+ពិធីគៅរពទង់ជាតិ	<s>	<s>	គៅរព	គោរព	borderline: fixed, narrowly	yes		
+នៅពេលការរាតត្បតមិនធ្លាប់មាននៃវីរុសដែលត្រូវបានគេដឹងថា	<s>	<s>	រាតត្បត	រាតត្បាត	borderline: fixed, narrowly	yes		
+បុរសម្នាក់ស្លាប់និងម្នាក់ទៀតបាក់ជើងស្តំាដោយសារបើកម៉ូតូល្មើសល្បឿនសង្ស័យស្រវឹងដល់ចំណុចកោងបានរេចង្កូតរេបុកគោយន្តកន្រ្តៃចំហៀងខាងឆ្វេង	ខេត្ត	កំពង់ធំ	ស្តំា	ស្តា	borderline: fixed, narrowly	no	ស្ដាំ	
+ពីរដ្ឋធានីកូឡាឡំពួរ	ហើរ	<oth>	ឡាឡំ	ឡាំ	borderline: fixed, narrowly	no	ឡាឡាំ	It's the city កូឡាឡាំពួរ
+មួយសន្ធុះក្រោយមកក៏និយាយលែងចេញ	ទៀត	ថា	សន្ធុះ	សន្ទុះ	borderline: fixed, narrowly	yes		
+ហើយត្រូវការមនុស្សដែលមានមច្ចាស់ការលើខ្លួនឯង	<s>	<s>	មច្ចាស់	ម្ចាស់	borderline: fixed, narrowly	yes		
+និងបន្ឋូរបន្ថយទោសឲ្យបានលឿន	រៀបចំ	កាត់ទោស	បន្ឋូរ	បន្ធូរ	borderline: fixed, narrowly	yes		
+ពាក្យដែលនិមយមប្រើបំផុតសម្រាប់វប្បធម៌មួយនេះនោះគឺ	<s>	<s>	និមយម	និយម	borderline: fixed, narrowly	yes		

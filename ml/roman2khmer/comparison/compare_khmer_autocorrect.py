@@ -187,9 +187,23 @@ typos, standardizations as no change) and the review:
   gate 2.0               4.3%          65.1% / 0.7%        69/86           6/23
 
 "unknown changed" now also counts typos fixed in them (ពុម្ភ, តម្លើង, រនតគិរី);
-the rest are names (ភ្នៀត, សាល់ម៉ាន). Gate 2.0 waits on the review of borderline
-cases (khmer-typo-check2). The shipped table is learned from all the mined
+the rest are names (ភ្នៀត, សាល់ម៉ាន). The shipped table is learned from all the mined
 typos.
+
+The second review, of 100 cases the keyboard was borderline on, said no to
+most corrections two slips away (13 yes, 20 no, 7 unsure). On both rounds
+(fixed of the right proposals, and wrong proposals still changed):
+
+                    round 1 (sample)   round 2 (borderline)
+  before slips        48/86, 1/23         12/53, 1/35
+  gate 1.75 (ships)   59/86, 2/23         24/53, 6/35
+  gate 2.0            69/86, 6/23         34/53, 8/35
+
+Most of the gain is rivals that need unlearned slips dropping to
+editPenalty^3, so the likeliest word wins its margin: scored no lower than
+editPenalty^distance, round 2 falls back to 12/53. The wrong ones it lets
+through are names one slip from a word (អខាស, ថេដ, យុឹម) and pieces of longer
+words (ដ្ឋា of ភោជនីយដ្ឋាន).
 
 Usage: python -m comparison.compare_khmer_autocorrect [--tune] [--n N] [--db DB] [--text HELDOUT] [--real TYPOS]
        (needs `pip install rapidfuzz`)
@@ -203,6 +217,7 @@ from collections import Counter
 import itertools
 import json
 import math
+import os
 import random
 import re
 import sqlite3
@@ -1031,15 +1046,17 @@ REVIEW = Path(__file__).with_name("khmer_typo_review.tsv")
 
 def evaluate_review(lex, params, path=REVIEW):
     """Mined typos a native speaker checked (khmer_typo_review.tsv), typed
-    out as you type: of those whose proposed fix is right, how many get it
-    (fixed), get something else (wrong) or stay (missed); of those whose
-    proposal is wrong, how many are still changed (wrong)."""
+    out as you type, per round (the first, a sample; the second, cases the
+    keyboard was borderline on): of those whose proposed fix is right, how
+    many get it (fixed), get something else (wrong) or stay (missed); of
+    those whose proposal is wrong, how many are still changed."""
     n = lambda t: normalize(looks_same(canonical(t)))
     out = Counter()
     for row in csv.DictReader(open(path, encoding="utf-8"), delimiter="\t"):
         run, span, verdict = row["run"], row["typed"], row["verdict"]
         if verdict not in ("yes", "no"):
             continue
+        group = "borderline" if row["kind"].startswith("borderline") else "sample"
         typed = type_out(lex, run, row["prev_one"], row["prev_two"], params)
         i = run.find(span)
         head, tail = n(run[:i]), n(run[i + len(span):])
@@ -1050,14 +1067,15 @@ def evaluate_review(lex, params, path=REVIEW):
             middle = row["proposed"] if fix in t and (typo not in t or typo in fix) else span if typo in t else None
             middle = middle and n(middle)
         if verdict == "yes":
-            out["yes fixed" if middle == n(row["proposed"]) and typed != run
+            out[group, "yes fixed" if middle == n(row["proposed"]) and typed != run
                 else "yes missed" if typed == run or middle == n(span) else "yes wrong"] += 1
         else:
-            out["no left" if typed == run or middle == n(span) else "no changed"] += 1
-    yes = out["yes fixed"] + out["yes missed"] + out["yes wrong"]
-    no = out["no left"] + out["no changed"]
-    print(f"reviewed typos: fixed {out['yes fixed']}/{yes}, wrong {out['yes wrong']}, missed {out['yes missed']}; "
-          f"wrong proposals still changed {out['no changed']}/{no}")
+            out[group, "no left" if typed == run or middle == n(span) else "no changed"] += 1
+    for group in ("sample", "borderline"):
+        yes = sum(out[group, k] for k in ("yes fixed", "yes missed", "yes wrong"))
+        no = out[group, "no left"] + out[group, "no changed"]
+        print(f"reviewed typos ({group}): fixed {out[group, 'yes fixed']}/{yes}, wrong {out[group, 'yes wrong']}, "
+              f"missed {out[group, 'yes missed']}; wrong proposals still changed {out[group, 'no changed']}/{no}")
     return out
 
 
