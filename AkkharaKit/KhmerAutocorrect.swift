@@ -84,7 +84,7 @@ enum KhmerAutocorrect {
     /// follows (ស្រី្ត, never correct Khmer): common typos that render the same
     /// or nearly. Register shifters (៉ ៊) may precede a subscript, so stay.
     static func normalize(_ text: String) -> String {
-        text.replacingOccurrences(of: "េី", with: "ើ", options: .literal)
+        roLast(text).replacingOccurrences(of: "េី", with: "ើ", options: .literal)
             .replacingOccurrences(of: "េា", with: "ោ", options: .literal)
             .replacingOccurrences(of: "ំា", with: "ាំ", options: .literal)
             .replacingOccurrences(of: "ំុ", with: "ុំ", options: .literal)
@@ -92,11 +92,19 @@ enum KhmerAutocorrect {
                                   with: "$2$1", options: .regularExpression)
     }
 
+    /// Coeng RO stored after the other subscript, as Unicode wants and the
+    /// dictionaries spell it (ស្ត្រ, not ស្រ្ត): both render the same, so it's
+    /// never a guess.
+    static func roLast(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{17D2}\u{179A}(\u{17D2}[\u{1780}-\u{1799}\u{179B}-\u{17A2}])",
+                                  with: "$1\u{17D2}\u{179A}", options: .regularExpression)
+    }
+
     /// Whether `a` and `b` render the same: they differ only in the mends that
-    /// change no glyph (េី / ើ, េា / ោ, ំា / ាំ, ំុ / ុំ).
+    /// change no glyph (េី / ើ, េា / ោ, ំា / ាំ, ំុ / ុំ, ្រ្ត / ្ត្រ).
     static func looksSame(_ a: String, _ b: String) -> Bool {
         func shown(_ text: String) -> String {
-            text.replacingOccurrences(of: "េី", with: "ើ", options: .literal)
+            roLast(text).replacingOccurrences(of: "េី", with: "ើ", options: .literal)
                 .replacingOccurrences(of: "េា", with: "ោ", options: .literal)
                 .replacingOccurrences(of: "ំា", with: "ាំ", options: .literal)
                 .replacingOccurrences(of: "ំុ", with: "ុំ", options: .literal)
@@ -115,7 +123,7 @@ enum KhmerAutocorrect {
     /// and moving it wouldn't make a word.
     /// - Parameter segments: the dictionary segmentation of a piece of text.
     static func mend(_ run: String, segments: (String) -> [Segment]) -> String {
-        var scalars = Array(run.unicodeScalars)
+        var scalars = Array(roLast(run).unicodeScalars)
         var i = 0
         while i < scalars.count {
             guard let (length, fixed) = mendable(scalars, at: i) else {
@@ -228,6 +236,14 @@ enum KhmerAutocorrect {
         "សំរាក": "សម្រាក", "សំរស់": "សម្រស់", "ជំរើស": "ជម្រើស", "ជំរះ": "ជម្រះ",
         "ទំរង់": "ទម្រង់", "ទំរាំ": "ទម្រាំ", "គំរោង": "គម្រោង", "ចំនាយ": "ចំណាយ",
         "ចំនាំ": "ចំណាំ", "ចំនី": "ចំណី", "អនុញាតិ": "អនុញ្ញាត",
+        // Spellings neither the Khmer Dictionary 2022 nor Chuon Nath's has,
+        // approved by hand (tools/khmer_ngrams: build/khmer-standard-candidates.tsv).
+        "អោយ": "ឱ្យ", "ច័ន្ទ": "ចន្ទ", "ឧស្សាហ": "ឧស្សាហ៍", "សម្លេង": "សំឡេង",
+        "ប៉ូលីស": "ប៉ូលិស", "ប្រសិទ្ធិ": "ប្រសិទ្ធ", "ដុល្លា": "ដុល្លារ", "កំពស់": "កម្ពស់",
+        "អារម្មណ": "អារម្មណ៍", "កុម្មុយនិស្ត": "កុម្មុយនីស្ត", "ខ្មាស់": "ខ្មាស", "កំសត់": "កម្សត់",
+        "អោប": "ឱប", "កុម្ភះ": "កុម្ភៈ", "ឧទាហរណ": "ឧទាហរណ៍", "សំលាញ់": "សម្លាញ់",
+        "សំរិត": "សម្រិត", "រមណីដ្ឋាន": "រមណីយដ្ឋាន", "អង្គ្លេស": "អង់គ្លេស", "ខ្ចិល": "ខ្ជិល",
+        "អភព្វ": "អភ័ព្វ", "ឧបនិស្សយ": "ឧបនិស្ស័យ",
     ]
 
     /// The correction when the run ends in a known misspelling, as whole

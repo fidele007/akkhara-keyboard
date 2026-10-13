@@ -281,9 +281,18 @@ VOWEL_BEFORE_SUBSCRIPT = re.compile("([\u17B6-\u17C5\u17D0])((?:\u17D2[\u1780-\u
 def normalize(text):
     """KhmerAutocorrect.normalize: vowels typed as two scalars, marks typed
     in the other order, a vowel typed before its subscript."""
-    text = (text.replace("េី", "ើ").replace("េា", "ោ")
+    text = (ro_last(text).replace("េី", "ើ").replace("េា", "ោ")
             .replace("ំា", "ាំ").replace("ំុ", "ុំ"))
     return VOWEL_BEFORE_SUBSCRIPT.sub(r"\2\1", text)
+
+
+RO_FIRST = re.compile("\u17D2\u179A(\u17D2[\u1780-\u1799\u179B-\u17A2])")
+
+
+def ro_last(text):
+    """KhmerAutocorrect.roLast: coeng RO after the other subscript (ស្ត្រ,
+    not ស្រ្ត), as the dictionaries spell it; both render the same."""
+    return RO_FIRST.sub("\\1\u17D2\u179A", text)
 
 
 # One orthographic syllable: a base (consonant or independent vowel), up to
@@ -327,6 +336,7 @@ def mend(lex, run, exclude=None, segment=None):
     មាស្រុក), and moving it wouldn't make a word. `segment` defaults to the
     dictionary segmenter."""
     segment = segment or (lambda text: segments(lex, text, exclude))
+    run = ro_last(run)
     pos = 0
     while (m := MENDABLE.search(run, pos)):
         fixed = normalize(m.group(0))
@@ -350,7 +360,7 @@ def looks_same(text):
     """`text` with the mends that render the same applied (េី, េា, ំា, ំុ):
     such a mend changes nothing the user sees, so it's neither a fix nor an
     error. Moving a vowel after its subscript does show."""
-    return (text.replace("េី", "ើ").replace("េា", "ោ")
+    return (ro_last(text).replace("េី", "ើ").replace("េា", "ោ")
             .replace("ំា", "ាំ").replace("ំុ", "ុំ"))
 
 

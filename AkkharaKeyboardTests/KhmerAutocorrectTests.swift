@@ -165,6 +165,19 @@ final class KhmerAutocorrectTests: XCTestCase {
         XCTAssertEqual(mended("សមេ្តច", words: ["សម្តេច"]), "សម្តេច")   // vowel before its subscript
     }
 
+    func testRoIsStoredAfterTheOtherSubscript() {
+        // The same glyphs either way, so it's mended even outside a word.
+        XCTAssertEqual(mended("ប្រវត្តិសាស្រ្ត", words: []), "ប្រវត្តិសាស្ត្រ")
+        XCTAssertEqual(mended("ស្ត្រី", words: []), "ស្ត្រី")
+        XCTAssertTrue(KhmerAutocorrect.looksSame("តន្រ្តី", "តន្ត្រី"))
+    }
+
+    func testSpellingsTheDictionariesRejectAreStandardized() {
+        XCTAssertEqual(KhmerAutocorrect.knownMisspelling(in: [.init(text: "អោយ", isUnknown: false)])?.correction, "ឱ្យ")
+        XCTAssertEqual(KhmerAutocorrect.knownMisspelling(in: [.init(text: "ថ្ងៃ", isUnknown: false),
+                                                              .init(text: "ច័ន្ទ", isUnknown: false)])?.correction, "ចន្ទ")
+    }
+
     func testMendThatMakesNoWordIsLeftAsTyped() {
         // ស dropped from មាស្រុក: moving ា after ្រ gives no word.
         XCTAssertEqual(mended("មា្រុក", words: ["មាស្រុក"]), "មា្រុក")
