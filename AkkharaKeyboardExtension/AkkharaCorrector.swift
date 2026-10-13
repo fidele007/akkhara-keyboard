@@ -482,6 +482,12 @@ final class AkkharaCorrector {
                     }
                 }
             }
+            // Known misspellings stay findable, as their standard form
+            // (KhmerAutocorrect.analyze, specialCases below), so a typo of one
+            // (ដូល្លា for ដុល្លា) still reaches the standard ដុល្លារ.
+            for misspelling in KhmerAutocorrect.knownMisspellings.keys where khmerCounts[misspelling] == nil {
+                khmer.add(misspelling, other: "")
+            }
             // User-defined mappings from the container app (Android's
             // SpellCorrector.addKhmerWord): joins both trees and the segmenter.
             var customRoman: [String: String] = [:]
@@ -580,7 +586,8 @@ final class AkkharaCorrector {
                                          misspelling: KhmerAutocorrect.normalize(word),
                                          lang: AkkharaDictionary.langKhmer,
                                          tolerance: tolerance, prevOne: prevOne, prevTwo: prevTwo,
-                                         isStartSentence: isStartSentence, specialCases: [:])
+                                         isStartSentence: isStartSentence,
+                                         specialCases: KhmerAutocorrect.knownMisspellings)
         } else {
             // Latin input: interleave roman→Khmer transliterations with
             // corrections in the Latin languages, 2 roman then 2 Latin —

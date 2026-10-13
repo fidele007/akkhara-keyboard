@@ -84,27 +84,31 @@ enum KhmerAutocorrect {
     /// follows (ស្រី្ត, never correct Khmer): common typos that render the same
     /// or nearly. Register shifters (៉ ៊) may precede a subscript, so stay.
     static func normalize(_ text: String) -> String {
-        roLast(text).replacingOccurrences(of: "េី", with: "ើ", options: .literal)
+        canonical(text).replacingOccurrences(of: "េី", with: "ើ", options: .literal)
             .replacingOccurrences(of: "េា", with: "ោ", options: .literal)
             .replacingOccurrences(of: "ំា", with: "ាំ", options: .literal)
             .replacingOccurrences(of: "ំុ", with: "ុំ", options: .literal)
+            .replacingOccurrences(of: "([\u{17B6}-\u{17C5}])([\u{17C9}\u{17CA}])", with: "$2$1", options: .regularExpression)
             .replacingOccurrences(of: "([\u{17B6}-\u{17C5}\u{17D0}])((?:\u{17D2}[\u{1780}-\u{17A2}])+)",
                                   with: "$2$1", options: .regularExpression)
     }
 
-    /// Coeng RO stored after the other subscript, as Unicode wants and the
-    /// dictionaries spell it (ស្ត្រ, not ស្រ្ត): both render the same, so it's
-    /// never a guess.
-    static func roLast(_ text: String) -> String {
+    /// Encodings of the same glyphs that are never the right one, made
+    /// right with no guess: coeng RO stored after the other subscript, as
+    /// Unicode wants and the dictionaries spell it (ស្ត្រ, not ស្រ្ត), and the
+    /// deprecated independent vowels ឣ and ឤ (អ, អា).
+    static func canonical(_ text: String) -> String {
         text.replacingOccurrences(of: "\u{17D2}\u{179A}(\u{17D2}[\u{1780}-\u{1799}\u{179B}-\u{17A2}])",
                                   with: "$1\u{17D2}\u{179A}", options: .regularExpression)
+            .replacingOccurrences(of: "\u{17A3}", with: "\u{17A2}", options: .literal)
+            .replacingOccurrences(of: "\u{17A4}", with: "\u{17A2}\u{17B6}", options: .literal)
     }
 
     /// Whether `a` and `b` render the same: they differ only in the mends that
-    /// change no glyph (េី / ើ, េា / ោ, ំា / ាំ, ំុ / ុំ, ្រ្ត / ្ត្រ).
+    /// change no glyph (េី / ើ, េា / ោ, ំា / ាំ, ំុ / ុំ, canonical).
     static func looksSame(_ a: String, _ b: String) -> Bool {
         func shown(_ text: String) -> String {
-            roLast(text).replacingOccurrences(of: "េី", with: "ើ", options: .literal)
+            canonical(text).replacingOccurrences(of: "េី", with: "ើ", options: .literal)
                 .replacingOccurrences(of: "េា", with: "ោ", options: .literal)
                 .replacingOccurrences(of: "ំា", with: "ាំ", options: .literal)
                 .replacingOccurrences(of: "ំុ", with: "ុំ", options: .literal)
@@ -123,7 +127,7 @@ enum KhmerAutocorrect {
     /// and moving it wouldn't make a word.
     /// - Parameter segments: the dictionary segmentation of a piece of text.
     static func mend(_ run: String, segments: (String) -> [Segment]) -> String {
-        var scalars = Array(roLast(run).unicodeScalars)
+        var scalars = Array(canonical(run).unicodeScalars)
         var i = 0
         while i < scalars.count {
             guard let (length, fixed) = mendable(scalars, at: i) else {
@@ -157,6 +161,10 @@ enum KhmerAutocorrect {
         ]
         if i + 1 < s.count, let pair = pairs.first(where: { $0.0 == s[i] && $0.1 == s[i + 1] }) {
             return (2, pair.2)
+        }
+        // A register shifter typed after the vowel (ម្យា៉ង for ម្យ៉ាង).
+        if i + 1 < s.count, (0x17B6...0x17C5).contains(s[i].value), s[i + 1] == "\u{17C9}" || s[i + 1] == "\u{17CA}" {
+            return (2, [s[i + 1], s[i]])
         }
         guard (0x17B6...0x17C5).contains(s[i].value) || s[i].value == 0x17D0 else { return nil }
         var j = i + 1
@@ -320,7 +328,8 @@ enum KhmerAutocorrect {
             let before = context.dropLast(k)
             let (one, two) = (before[before.count - 2], before[before.count - 1])
             for hit in search(normalize(span)) {
-                raw.append((span, hit.word, hit.distance, one, two))
+                // A known misspelling found (ដុល្លា) stands for its standard form.
+                raw.append((span, knownMisspellings[hit.word] ?? hit.word, hit.distance, one, two))
             }
         }
 

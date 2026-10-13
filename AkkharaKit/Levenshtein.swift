@@ -53,6 +53,10 @@ enum Levenshtein {
         // keys (subscript ្ឋ / ្ធ, ស៊ី typed សុី, ៍ / ៏ / ៌). Mined from web
         // text by tools/khmer_ngrams/mine_typos.py.
         ("ឋ", "ធ"), ("៊", "៉ុ"), ("ណ", "ន"), ("ិ", "ឹ"), ("ត", "ថ"), ("ឧ", "ឩ"), ("៍", "៏៌"), ("៏", "៌"),
+        // Confirmed by a native speaker's review of mined typos
+        // (ml/roman2khmer/comparison/khmer_typo_review.tsv): វឌ្ឈនា, ទណ្ទ,
+        // កម្ចេច, បច្ឆ័យ, ភ្ញៀរ, វាឃ្មិន, រដ្ផា, វិជ្ផមាន, ស្បឿយ.
+        ("ឍ", "ឈឃ"), ("ទ", "ឌច"), ("ឆ", "ច"), ("រ", "វ"), ("ឃ", "គ"), ("ផ", "ឋជ"), ("ឿ", "ើ"),
         // Latin accents: a missing or wrong accent is one slip (etait, ca,
         // dèjà), like a neighbouring key. Mirrored in tools/latin_ngrams/evaluate.py.
         ("é", "eèêë"), ("è", "eéêë"), ("ê", "eéèë"), ("ë", "eéèê"),

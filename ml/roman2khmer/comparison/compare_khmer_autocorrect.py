@@ -162,13 +162,25 @@ with the standardizations as no change: unknown changed 3.0%, real fixed
 from the standard one), wrong 0.1%. ឧស្សាហ isn't one: the segmenter's piece
 of ឧស្សាហកម្ម, not a misspelling of ឧស្សាហ៍.
 
+A native speaker's review of 123 mined typos (khmer_typo_review.tsv,
+--review): 86 typos whose proposed fix is right, 23 whose proposal is
+wrong. Known misspellings stay in the search tree as their standard form
+(ដូល្លា finds ដុល្លា, so ដុល្លារ), a shifter typed after the vowel is mended
+(ម្យា៉ង), ឣ is អ, and the look-alikes it confirmed join the table (ឈ/ឍ,
+ទ/ឌ, ្ឆ/្ច, រ/វ, ឃ/គ, ផ/ឋ...): reviewed typos fixed 41 -> 48 of 86, none
+to a wrong word; 1 of the 23 still changed (បូព៍ា -> បូព៌, for បូព៌ា). Mined
+real typos (standardizations as no change) 41.3% -> 44.1%; unknown text
+changed 3.0%, clean 0%.
+
 Usage: python -m comparison.compare_khmer_autocorrect [--tune] [--n N] [--db DB] [--text HELDOUT] [--real TYPOS]
        (needs `pip install rapidfuzz`)
 """
 
 import argparse
+import csv
 import gzip
 import zlib
+from collections import Counter
 import itertools
 import json
 import math
@@ -285,24 +297,27 @@ def keyboard_distance(a, b):
     return cost[len(a)]
 
 
+SHIFTER_AFTER_VOWEL = re.compile("([\u17B6-\u17C5])([\u17C9\u17CA])")
 VOWEL_BEFORE_SUBSCRIPT = re.compile("([\u17B6-\u17C5\u17D0])((?:\u17D2[\u1780-\u17A2])+)")
 
 
 def normalize(text):
     """KhmerAutocorrect.normalize: vowels typed as two scalars, marks typed
     in the other order, a vowel typed before its subscript."""
-    text = (ro_last(text).replace("េី", "ើ").replace("េា", "ោ")
+    text = (canonical(text).replace("េី", "ើ").replace("េា", "ោ")
             .replace("ំា", "ាំ").replace("ំុ", "ុំ"))
+    text = SHIFTER_AFTER_VOWEL.sub(r"\2\1", text)
     return VOWEL_BEFORE_SUBSCRIPT.sub(r"\2\1", text)
 
 
 RO_FIRST = re.compile("\u17D2\u179A(\u17D2[\u1780-\u1799\u179B-\u17A2])")
 
 
-def ro_last(text):
-    """KhmerAutocorrect.roLast: coeng RO after the other subscript (ស្ត្រ,
-    not ស្រ្ត), as the dictionaries spell it; both render the same."""
-    return RO_FIRST.sub("\\1\u17D2\u179A", text)
+def canonical(text):
+    """KhmerAutocorrect.canonical: coeng RO after the other subscript (ស្ត្រ,
+    not ស្រ្ត), as the dictionaries spell it, and the deprecated ឣ, ឤ as
+    អ, អា; both render the same."""
+    return RO_FIRST.sub("\\1\u17D2\u179A", text).replace("\u17A3", "\u17A2").replace("\u17A4", "\u17A2\u17B6")
 
 
 # One orthographic syllable: a base (consonant or independent vowel), up to
@@ -334,7 +349,7 @@ def syllable_start(run, index):
     return index
 
 
-MENDABLE = re.compile("េី|េា|ំា|ំុ|([\u17B6-\u17C5\u17D0])((?:\u17D2[\u1780-\u17A2])+)")
+MENDABLE = re.compile("េី|េា|ំា|ំុ|[\u17B6-\u17C5][\u17C9\u17CA]|([\u17B6-\u17C5\u17D0])((?:\u17D2[\u1780-\u17A2])+)")
 MEND_WINDOW = 20      # KhmerAutocorrect.mendWindow
 
 
@@ -346,7 +361,7 @@ def mend(lex, run, exclude=None, segment=None):
     មាស្រុក), and moving it wouldn't make a word. `segment` defaults to the
     dictionary segmenter."""
     segment = segment or (lambda text: segments(lex, text, exclude))
-    run = ro_last(run)
+    run = canonical(run)
     pos = 0
     while (m := MENDABLE.search(run, pos)):
         fixed = normalize(m.group(0))
@@ -411,7 +426,7 @@ def looks_same(text):
     """`text` with the mends that render the same applied (េី, េា, ំា, ំុ):
     such a mend changes nothing the user sees, so it's neither a fix nor an
     error. Moving a vowel after its subscript does show."""
-    return (ro_last(text).replace("េី", "ើ").replace("េា", "ោ")
+    return (canonical(text).replace("េី", "ើ").replace("េា", "ោ")
             .replace("ំា", "ាំ").replace("ំុ", "ុំ"))
 
 
@@ -430,7 +445,8 @@ class Lexicon:
             self.grams[gram][keyword] = count
         conn.close()
         self.counts = {w: c for w, c in self.grams[1].items() if w != "<s>"}
-        self.words = list(self.counts)
+        # AkkharaCorrector's tree: known misspellings too (candidates maps them).
+        self.words = list(self.counts) + [w for w in KNOWN_MISSPELLINGS if w not in self.counts]
         self.max_word = min(max(len(w) for w in self.words), 24)
         self.log_total = math.log(max(sum(self.counts.values()), 1))
         self.folded = {}
@@ -590,6 +606,7 @@ def candidates(lex, run, prev_one, prev_two, exclude=None, segs=None, next_word=
         before = context[:len(context) - k]
         p1, p2 = before[-2], before[-1]
         for word, d in lex.search(normalize(span), exclude):
+            word = KNOWN_MISSPELLINGS.get(word, word)   # ដុល្លា stands for ដុល្លារ
             out.append((span, word, d, lex.count(word, exclude),
                         context_probability(lex, word, p1, p2) * next_probability(lex, word, next_word)))
     tail_len = sum(len(t) for t, _ in segs[-MAX_MERGED:])
@@ -917,6 +934,41 @@ def export_parity(lex, n=400, seed=7):
     print(f"wrote {len(cases)} cases ({fixed} corrected) to {PARITY_FIXTURE}")
 
 
+REVIEW = Path(__file__).with_name("khmer_typo_review.tsv")
+
+
+def evaluate_review(lex, params, path=REVIEW):
+    """Mined typos a native speaker checked (khmer_typo_review.tsv), typed
+    out as you type: of those whose proposed fix is right, how many get it
+    (fixed), get something else (wrong) or stay (missed); of those whose
+    proposal is wrong, how many are still changed (wrong)."""
+    n = lambda t: normalize(looks_same(canonical(t)))
+    out = Counter()
+    for row in csv.DictReader(open(path, encoding="utf-8"), delimiter="\t"):
+        run, span, verdict = row["run"], row["typed"], row["verdict"]
+        if verdict not in ("yes", "no"):
+            continue
+        typed = type_out(lex, run, row["prev_one"], row["prev_two"], params)
+        i = run.find(span)
+        head, tail = n(run[:i]), n(run[i + len(span):])
+        t = n(typed)
+        middle = t[len(head):len(t) - len(tail)] if t.startswith(head) and t.endswith(tail) else None
+        if middle is None:   # something else in the run was fixed too: look for the spot itself
+            fix, typo = n(row["proposed"]), n(span)
+            middle = row["proposed"] if fix in t and (typo not in t or typo in fix) else span if typo in t else None
+            middle = middle and n(middle)
+        if verdict == "yes":
+            out["yes fixed" if middle == n(row["proposed"]) and typed != run
+                else "yes missed" if typed == run or middle == n(span) else "yes wrong"] += 1
+        else:
+            out["no left" if typed == run or middle == n(span) else "no changed"] += 1
+    yes = out["yes fixed"] + out["yes missed"] + out["yes wrong"]
+    no = out["no left"] + out["no changed"]
+    print(f"reviewed typos: fixed {out['yes fixed']}/{yes}, wrong {out['yes wrong']}, missed {out['yes missed']}; "
+          f"wrong proposals still changed {out['no changed']}/{no}")
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--n", type=int, default=3000)
@@ -927,6 +979,7 @@ def main():
     parser.add_argument("--real", help="also score real typos mined by tools/khmer_ngrams/mine_typos.py "
                                        "(dev half when tuning, test half otherwise)")
     parser.add_argument("--tune", action="store_true")
+    parser.add_argument("--review", action="store_true", help=f"score {REVIEW.name} only")
     parser.add_argument("--export-parity", action="store_true",
                         help=f"write {PARITY_FIXTURE.relative_to(REPO)} for KhmerAutocorrectTests")
     args = parser.parse_args()
@@ -934,6 +987,9 @@ def main():
     lex = Lexicon(args.db)
     if args.export_parity:
         export_parity(lex)
+        return
+    if args.review:
+        evaluate_review(lex, SHIPPED)
         return
     test = precompute(lex, build_samples(lex, args.n, seed=2, text=args.text)
                       + (real_samples(args.real, 1) if args.real else []))

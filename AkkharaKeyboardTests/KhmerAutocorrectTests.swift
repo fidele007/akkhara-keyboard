@@ -176,11 +176,27 @@ final class KhmerAutocorrectTests: XCTestCase {
         XCTAssertEqual(mended("សមេ្តច", words: ["សម្តេច"]), "សម្តេច")   // vowel before its subscript
     }
 
-    func testRoIsStoredAfterTheOtherSubscript() {
+    func testCanonicalEncodingsAreMended() {
         // The same glyphs either way, so it's mended even outside a word.
         XCTAssertEqual(mended("ប្រវត្តិសាស្រ្ត", words: []), "ប្រវត្តិសាស្ត្រ")
         XCTAssertEqual(mended("ស្ត្រី", words: []), "ស្ត្រី")
         XCTAssertTrue(KhmerAutocorrect.looksSame("តន្រ្តី", "តន្ត្រី"))
+        XCTAssertEqual(mended("ឣភិវឌ្ឍ", words: []), "អភិវឌ្ឍ")   // deprecated ឣ
+    }
+
+    func testShifterTypedAfterTheVowelIsMended() {
+        XCTAssertEqual(mended("ម្យា៉ង", words: ["ម្យ៉ាង"]), "ម្យ៉ាង")
+        XCTAssertEqual(mended("មៃ៉", words: ["ម៉ៃ"]), "ម៉ៃ")
+    }
+
+    func testATypoOfAKnownMisspellingReachesTheStandardForm() {
+        // ដូល្លា is one slip from ដុល្លា, which stands for ដុល្លារ.
+        let analysis = KhmerAutocorrect.analyze(
+            run: "ដូល្លា", segments: [.init(text: "ដូល្លា", isUnknown: true)], prevOne: "<s>", prevTwo: "<s>",
+            maxWordScalars: 24, isVariantOfKnown: { _ in false },
+            search: { _ in [(word: "ដុល្លា", distance: 1)] },
+            ngramCounts: { _, gram in gram == 1 ? ["ដុល្លារ": 4000, "<s>": 100_000] : [:] })
+        XCTAssertEqual(analysis?.candidates.map(\.word), ["ដុល្លារ"])
     }
 
     func testSpellingsTheDictionariesRejectAreStandardized() {
