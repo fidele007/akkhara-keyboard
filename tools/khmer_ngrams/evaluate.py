@@ -8,6 +8,15 @@ The held-out file is build.py's: one segmented sentence per line. At sampled
 positions whose word is in the dictionary, the keyboard's next-word tiers
 (AkkharaDictionary.nextWords: after both words, then after the last one)
 give the top 3; reports how often the word is first and in the top 3.
+
+--keystrokes N types N held-out sentences out a scalar at a time and counts
+the scalars the bar saves (keystrokes_saved): a next word before the word's
+first scalar, a completion after. Each database splits the raw text with its
+own words, so it compares vocabularies too. 2026-10-13, 2000 sentences:
+shipped 72.0% (next word 29.8%, completing 42.3%); with 191 compounds whose
+piece seldom stands alone (ឧស្សាហកម្ម) 72.1%; with all 2,260 dictionary
+compounds of known words 71.8% (next word 27.5%, completing 44.3%). An upper
+bound: picking a suggestion counts as free.
 """
 import argparse
 import gzip
@@ -55,13 +64,66 @@ def top3(db, prev_one, prev_two):
     return out[:3]
 
 
+def completions(db, prefix, prev_one, prev_two, limit=3):
+    """AkkharaDictionary.completions (without the user's own counts): words
+    starting with `prefix` seen after both words, then after the last one,
+    then by frequency."""
+    out = []
+    for gram, context in ((3, f"{prev_one} {prev_two} "), (2, f"{prev_two} "), (1, "")):
+        if "<unk>" in context:
+            continue
+        key = context + prefix
+        rows = db.execute("SELECT keyword FROM ngram WHERE lang = 0 AND gram = ? AND keyword >= ? AND keyword < ? "
+                          "ORDER BY count DESC LIMIT ?", (gram, key, key + "\U0010ffff", limit * 3)).fetchall()
+        for (keyword,) in rows:
+            word = keyword[len(context):]
+            if word != prefix and " " not in word and not word.startswith("<") and word not in out:
+                out.append(word)
+        if len(out) >= limit:
+            break
+    return out[:limit]
+
+
+def keystrokes_saved(db, texts):
+    """Share of Khmer scalars the bar saves on `texts` (raw, spaceless): each
+    word is typed a scalar at a time until it shows among the top 3, next
+    words before its first scalar, completions after. Each database splits
+    the text with its own words, so different vocabularies compare fairly."""
+    from build import Segmenter
+    seg = Segmenter(dict(db.execute("SELECT keyword, count FROM ngram WHERE lang = 0 AND gram = 1 AND keyword != ?",
+                                    (START,))))
+    next_saved = typed_saved = total = 0
+    for text in texts:
+        one, two = START, START
+        for word, unknown in seg.segments(text):
+            total += len(word)
+            if not unknown:
+                if word in top3(db, one, two):
+                    next_saved += len(word)
+                else:
+                    for k in range(1, len(word)):
+                        if word in completions(db, word[:k], one, two):
+                            typed_saved += len(word) - k
+                            break
+            one, two = two, "<unk>" if unknown else word
+    return 100 * next_saved / total, 100 * typed_saved / total
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--heldout", required=True)
     parser.add_argument("--n", type=int, default=20_000)
     parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--keystrokes", type=int, default=0,
+                        help="also score keystrokes saved on this many held-out sentences (next word + completion)")
     parser.add_argument("dbs", nargs="+")
     args = parser.parse_args()
+    texts = []
+    if args.keystrokes:
+        with gzip.open(args.heldout, "rt", encoding="utf-8") as f:
+            lines = [line.split() for line in f]
+        texts = random.Random(args.seed).sample(
+            ["".join(t) for t in lines if len(t) >= 3 and not any(x.startswith("<") for x in t)], args.keystrokes)
     sample = positions(args.heldout, args.n, args.seed)
     for path in args.dbs:
         db = sqlite3.connect(path)
@@ -70,6 +132,9 @@ def main():
             guesses = top3(db, one, two)
             first += bool(guesses) and guesses[0] == word
             top += word in guesses
+        if texts:
+            nxt, comp = keystrokes_saved(db, texts)
+            print(f"{path}: keystrokes saved {nxt + comp:.1f}% (next word {nxt:.1f}%, completing the word {comp:.1f}%)")
         db.close()
         print(f"{path}: next word first {100 * first / len(sample):.1f}%, "
               f"top 3 {100 * top / len(sample):.1f}% (n={len(sample)})")
