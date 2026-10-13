@@ -42,6 +42,7 @@ import bz2
 import gzip
 import math
 import multiprocessing
+import os
 import re
 import sqlite3
 import sys
@@ -191,14 +192,31 @@ def is_boundary(ch):
 
 
 VOWEL_BEFORE_SUBSCRIPT = re.compile("([\u17B6-\u17C5\u17D0])((?:\u17D2[\u1780-\u17A2])+)")
+SHIFTER_AFTER_VOWEL = re.compile("([\u17B6-\u17C5])([\u17C9\u17CA])")
+RO_FIRST = re.compile("\u17D2\u179A(\u17D2[\u1780-\u1799\u179B-\u17A2])")
 
 
 def normalize(text):
-    """KhmerAutocorrect.normalize: vowels typed as two scalars, marks typed
-    in the other order, a vowel typed before its subscript."""
+    """KhmerAutocorrect.normalize: canonical encodings (ស្ត្រ for ស្រ្ត, អ for
+    ឣ), vowels typed as two scalars, marks typed in the other order, a
+    shifter after its vowel, a vowel typed before its subscript."""
+    text = RO_FIRST.sub("\\1\u17D2\u179A", text).replace("\u17A3", "\u17A2").replace("\u17A4", "\u17A2\u17B6")
     text = (text.replace("េី", "ើ").replace("េា", "ោ")
             .replace("ំា", "ាំ").replace("ំុ", "ុំ"))
+    text = SHIFTER_AFTER_VOWEL.sub(r"\2\1", text)
     return VOWEL_BEFORE_SUBSCRIPT.sub(r"\2\1", text)
+
+
+def known_misspellings():
+    """KhmerAutocorrect.knownMisspellings, read from the Swift source."""
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../AkkharaKit/KhmerAutocorrect.swift"),
+               encoding="utf-8").read()
+    block = src[src.index("static let knownMisspellings"):]
+    block = block[block.index("= [") + 3:]
+    return dict(re.findall(r'"([^"]+)": "([^"]+)"', block[:block.index("]")]))
+
+
+KNOWN_MISSPELLINGS = known_misspellings()
 
 
 UNK = None   # a chunk no dictionary word covers: breaks the n-grams around it
@@ -218,7 +236,8 @@ def sentences(text, segmenter):
         for khmer, run in split_script(piece):
             if khmer:
                 for text, unk in segmenter.segments(run):
-                    sentence.append(UNK if unk else text)
+                    # As the keyboard: a known misspelling counts as its standard form.
+                    sentence.append(UNK if unk else KNOWN_MISSPELLINGS.get(text, text))
             elif all(c.isdigit() for c in run):
                 sentence.append(NUM)
             else:
@@ -279,6 +298,11 @@ _segmenter = None
 
 def _init_worker(counts):
     global _segmenter
+    # As AkkharaCorrector's segmenter: known misspellings read as words, so
+    # they're found whole and counted as their standard form (sentences).
+    counts = dict(counts)
+    for misspelling, standard in KNOWN_MISSPELLINGS.items():
+        counts.setdefault(misspelling, counts.get(standard, 1))
     _segmenter = Segmenter(counts)
 
 

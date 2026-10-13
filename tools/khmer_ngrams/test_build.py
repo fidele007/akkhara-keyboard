@@ -19,5 +19,8 @@ assert f"ទៅ {OTH}" not in bigrams              # never predicted
 assert f"{UNK} ផ្សារ" not in bigrams and trigrams[f"{START} {START} ទៅ"] == 1
 assert not any("None" in k for k in list(bigrams) + list(trigrams))
 
+# A known misspelling counts as its standard form; ស្រ្ត is stored ស្ត្រ.
+assert list(sentences("ធ្វើអោយ ស្រ្តី", Segmenter({"ធ្វើ": 9, "អោយ": 5, "ឱ្យ": 5, "ស្ត្រី": 5}))) == [["ធ្វើ", "ឱ្យ", "ស្ត្រី"]]
+
 assert strip_wikitext("{{a|{{b}}}}[[ទំព័រ|ផ្សារ]] '''ទៅ'''<ref>x</ref>") == "ផ្សារ ទៅ"
 print("ok")
