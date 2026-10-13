@@ -222,6 +222,9 @@ final class KeyButton: UIView {
     // MARK: - Touch handling
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        // Before this key types anything, so the other key's tap lands first.
+        trailView?.abandonSwipes(besides: self)
+        abandonedSwipe = false
         didFireLongPress = false
         didCommitOnDown = false
         isSwiping = false
@@ -292,7 +295,7 @@ final class KeyButton: UIView {
     /// swipe typing on, the flick waits for touch-up: a word swiped upward
     /// starts exactly like a flick, and firing early hijacked it.
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first, let container = superview else { return }
+        guard let touch = touches.first, let container = superview, !abandonedSwipe else { return }
 
         if isSwiping {
             swipePath.append(touch.location(in: container))
@@ -395,6 +398,20 @@ final class KeyButton: UIView {
     private func hideAlternates() {
         alternatesPopup?.removeFromSuperview()
         alternatesPopup = nil
+    }
+
+    /// Another finger landed mid-swipe: two-thumb typing, where this thumb
+    /// slid as it lifted. Type the key it started on, as a tap, and ignore the
+    /// rest of the touch.
+    func abandonSwipe() {
+        guard isSwiping else { return }
+        isSwiping = false
+        swipeEnabled = false
+        sawSecondFinger = true
+        abandonedSwipe = true
+        swipePath = []
+        trailView?.clearSwipeTrail()
+        delegate?.keyButton(self, didTap: key)
     }
 
     /// Take over the touch as a word gesture.
@@ -513,7 +530,7 @@ final class KeyButton: UIView {
             return
         }
         if isFlickPending { fireSubLabel() }
-        finishTouch(deliverTap: !didFireLongPress && !didCommitOnDown && !key.isRepeatable)
+        finishTouch(deliverTap: !didFireLongPress && !didCommitOnDown && !key.isRepeatable && !abandonedSwipe)
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -523,20 +540,29 @@ final class KeyButton: UIView {
 
     private var maxTravel: CGFloat = 0
     private var sawSecondFinger = false
+    /// This touch's swipe was cut short by another finger; see `abandonSwipe`.
+    private var abandonedSwipe = false
     private var retracted = false
 
     /// Records any touch that travelled half a key or ended as more than a
     /// tap, for diagnosing mis-swipes (see `SharedStore.gestureLog`).
     private func logGesture() {
         guard SharedStore.swipeEnabled, key.action != .space else { return }
-        let outcome = isSwiping ? "swipe" : isMovingCursor ? "cursor" : flickText != nil ? "flick"
+        let outcome = abandonedSwipe ? "swipe→tap" : isSwiping ? "swipe" : isMovingCursor ? "cursor" : flickText != nil ? "flick"
             : didFireLongPress ? "hold" : "tap"
         let keys = maxTravel / max(min(bounds.width, bounds.height), 1)
         guard outcome != "tap" || keys >= 0.5 else { return }
         SharedStore.logGesture(String(format: "%@ key=%@ travel=%.2fkw %@%@%@",
-            ISO8601DateFormatter().string(from: Date()), String(describing: key.action), keys, outcome,
+            Self.logDateFormatter.string(from: Date()), String(describing: key.action), keys, outcome,
             retracted ? " retracted" : "", sawSecondFinger ? " 2fingers" : ""))
     }
+
+    /// Milliseconds, to tell overlapping thumbs from alternating ones.
+    private static let logDateFormatter: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions.insert(.withFractionalSeconds)
+        return formatter
+    }()
 
     private func finishTouch(deliverTap: Bool) {
         logGesture()

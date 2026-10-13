@@ -103,6 +103,14 @@ final class KeyboardView: UIView {
         (buttonRows.joined() + retiredButtons).contains { $0 !== button && $0.isTracking }
     }
 
+    /// A new finger is down: any other key's swipe was a thumb sliding as it
+    /// lifted, not a word. See `KeyButton.abandonSwipe`.
+    func abandonSwipes(besides button: KeyButton) {
+        for other in buttonRows.joined() + retiredButtons where other !== button {
+            other.abandonSwipe()
+        }
+    }
+
     func clearSwipeTrail() {
         swipeTrail.clear()
     }
