@@ -48,12 +48,23 @@ final class KhmerAutocorrectTests: XCTestCase {
 
     // MARK: - Known misspellings
 
-    func testKnownMisspellingIsCorrectedAsWholeWord() {
-        let hit = KhmerAutocorrect.knownMisspelling(in: [.init(text: "ទៅ", isUnknown: false), .init(text: "សំរាប់", isUnknown: false)])
-        XCTAssertEqual(hit?.span, "សំរាប់")
-        XCTAssertEqual(hit?.correction, "សម្រាប់")
+    private func standardized(_ segments: [(String, Bool)], settled: Bool = false) -> String {
+        KhmerAutocorrect.standardize(run: segments.map(\.0).joined(),
+                                     segments: segments.map { .init(text: $0.0, isUnknown: $0.1) },
+                                     settled: settled).run
+    }
+
+    func testKnownMisspellingIsStandardizedAsWholeWord() {
+        XCTAssertEqual(standardized([("ទៅ", false), ("សំរាប់", false)]), "ទៅសម្រាប់")
+        // Anywhere in the run, not just at its end: Khmer is seldom spaced.
+        XCTAssertEqual(standardized([("ធ្វើ", false), ("អោយ", false), ("គេ", false)]), "ធ្វើឱ្យគេ")
         // Part of a longer word, not the word itself.
-        XCTAssertNil(KhmerAutocorrect.knownMisspelling(in: [.init(text: "ចំនាយល", isUnknown: true)]))
+        XCTAssertEqual(standardized([("ចំនាយល", true)]), "ចំនាយល")
+        // As you type, only once a whole segment follows.
+        XCTAssertEqual(standardized([("ធ្វើ", false), ("អោយ", false), ("គេ", false)], settled: true), "ធ្វើអោយគេ")
+        XCTAssertEqual(standardized([("អោយ", false), ("គេ", false), ("ប", false)], settled: true), "ឱ្យគេប")
+        // Typed on into the standard form (ដុល្លា|រក of ដុល្លារក្នុង): left alone.
+        XCTAssertEqual(standardized([("ដុល្លា", false), ("រក", false), ("ន", false)], settled: true), "ដុល្លារកន")
     }
 
     // MARK: - Left as typed
@@ -173,9 +184,8 @@ final class KhmerAutocorrectTests: XCTestCase {
     }
 
     func testSpellingsTheDictionariesRejectAreStandardized() {
-        XCTAssertEqual(KhmerAutocorrect.knownMisspelling(in: [.init(text: "អោយ", isUnknown: false)])?.correction, "ឱ្យ")
-        XCTAssertEqual(KhmerAutocorrect.knownMisspelling(in: [.init(text: "ថ្ងៃ", isUnknown: false),
-                                                              .init(text: "ច័ន្ទ", isUnknown: false)])?.correction, "ចន្ទ")
+        XCTAssertEqual(standardized([("អោយ", false)]), "ឱ្យ")
+        XCTAssertEqual(standardized([("ថ្ងៃ", false), ("ច័ន្ទ", false)]), "ថ្ងៃចន្ទ")
     }
 
     func testMendThatMakesNoWordIsLeftAsTyped() {
@@ -284,9 +294,10 @@ final class KhmerAutocorrectTests: XCTestCase {
                 }
                 return decode(pairs)
             }
-            let segments = decode(c.segments)
             for (settled, expected) in [(false, c.corrected), (true, c.settledCorrected)] {
-                let result = KhmerAutocorrect.correctRun(run: mended, segments: segments, settled: settled,
+                let (standard, segments) = KhmerAutocorrect.standardize(run: mended, segments: decode(c.segments),
+                                                                        settled: settled)
+                let result = KhmerAutocorrect.correctRun(run: standard, segments: segments, settled: settled,
                                                          isKept: { _ in false }) { prefix, segments, next in
                     KhmerAutocorrect.analyze(
                         run: prefix, segments: segments, prevOne: c.prevOne, prevTwo: c.prevTwo, next: next,
@@ -301,10 +312,10 @@ final class KhmerAutocorrectTests: XCTestCase {
                             return Dictionary(uniqueKeysWithValues: keys.compactMap { key in table[key].map { (key, $0) } })
                         })
                 }
-                let scalars = Array(mended.unicodeScalars)
+                let scalars = Array(standard.unicodeScalars)
                 let corrected = result.map {
                     String(String.UnicodeScalarView(scalars.dropLast($0.span.unicodeScalars.count))) + $0.correction
-                } ?? mended
+                } ?? standard
                 if corrected != expected {
                     mismatches += 1
                     if mismatches <= 10 {

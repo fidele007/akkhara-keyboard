@@ -228,9 +228,9 @@ enum KhmerAutocorrect {
 
     // MARK: - Known misspellings
 
-    /// Old or wrong spellings that are dictionary words (so `analyze` leaves
-    /// them alone) but have a standard form far more common in the corpus.
-    /// Whole words only; the standard form must itself be a safe correction.
+    /// Old or wrong spellings with a standard form (the 21 after the first 15
+    /// are spellings neither reference dictionary has). Whole words only; the
+    /// standard form must itself be a safe correction.
     static let knownMisspellings: [String: String] = [
         "សំរាប់": "សម្រាប់", "សំរេច": "សម្រេច", "សំរួល": "សម្រួល", "សំរាល": "សម្រាល",
         "សំរាក": "សម្រាក", "សំរស់": "សម្រស់", "ជំរើស": "ជម្រើស", "ជំរះ": "ជម្រះ",
@@ -238,7 +238,7 @@ enum KhmerAutocorrect {
         "ចំនាំ": "ចំណាំ", "ចំនី": "ចំណី", "អនុញាតិ": "អនុញ្ញាត",
         // Spellings neither the Khmer Dictionary 2022 nor Chuon Nath's has,
         // approved by hand (tools/khmer_ngrams: build/khmer-standard-candidates.tsv).
-        "អោយ": "ឱ្យ", "ច័ន្ទ": "ចន្ទ", "ឧស្សាហ": "ឧស្សាហ៍", "សម្លេង": "សំឡេង",
+        "អោយ": "ឱ្យ", "ច័ន្ទ": "ចន្ទ", "សម្លេង": "សំឡេង",
         "ប៉ូលីស": "ប៉ូលិស", "ប្រសិទ្ធិ": "ប្រសិទ្ធ", "ដុល្លា": "ដុល្លារ", "កំពស់": "កម្ពស់",
         "អារម្មណ": "អារម្មណ៍", "កុម្មុយនិស្ត": "កុម្មុយនីស្ត", "ខ្មាស់": "ខ្មាស", "កំសត់": "កម្សត់",
         "អោប": "ឱប", "កុម្ភះ": "កុម្ភៈ", "ឧទាហរណ": "ឧទាហរណ៍", "សំលាញ់": "សម្លាញ់",
@@ -246,15 +246,36 @@ enum KhmerAutocorrect {
         "អភព្វ": "អភ័ព្វ", "ឧបនិស្សយ": "ឧបនិស្ស័យ",
     ]
 
-    /// The correction when the run ends in a known misspelling, as whole
-    /// segments (so ចំនាយ inside a longer unknown word is left alone).
-    static func knownMisspelling(in segments: [Segment]) -> (span: String, correction: String)? {
-        var span = ""
-        for segment in segments.reversed().prefix(maxMerged) {
-            span = segment.text + span
-            if let fix = knownMisspellings[span] { return (span, fix) }
+    /// `run` with each known misspelling standardized, anywhere in it, since
+    /// Khmer is seldom spaced (ធ្វើអោយគេ): spans of whole segments only, so
+    /// ចំនាយ inside a longer unknown word is left alone. A fix becomes one
+    /// known segment, so the typos around it are judged as usual. As you type
+    /// (`settled`) only where a whole segment follows, as in `correctRun`.
+    /// - Parameter segments: the dictionary segmentation of `run`'s tail.
+    static func standardize(run: String, segments: [Segment], settled: Bool = false,
+                            isKept: (String) -> Bool = { _ in false }) -> (run: String, segments: [Segment]) {
+        let last = segments.count - (settled ? 3 : 1)
+        var out: [Segment] = []
+        var i = 0
+        next: while i < segments.count {
+            for k in stride(from: min(maxMerged, segments.count - i), through: 1, by: -1) where i + k - 1 <= last {
+                let span = segments[i..<(i + k)].map(\.text).joined()
+                // ដុល្លា|រក... already goes on as ដុល្លារ: nothing to fix.
+                let rest = segments[(i + k)...].map(\.text).joined()
+                if let fix = knownMisspellings[span], !isKept(span),
+                   !(fix.hasPrefix(span) && rest.hasPrefix(String(fix.dropFirst(span.count)))) {
+                    out.append(Segment(text: fix, isUnknown: false))
+                    i += k
+                    continue next
+                }
+            }
+            out.append(segments[i])
+            i += 1
         }
-        return nil
+        guard out != segments else { return (run, segments) }
+        let covered = segments.reduce(0) { $0 + $1.text.unicodeScalars.count }
+        let head = String(String.UnicodeScalarView(run.unicodeScalars.dropLast(covered)))
+        return (head + out.map(\.text).joined(), out)
     }
 
     // MARK: - Decision

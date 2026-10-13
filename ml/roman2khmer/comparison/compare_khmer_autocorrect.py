@@ -153,6 +153,15 @@ typos with them (ម៉ាស|ុីន, អនុម័ត|ិ), leaving chunks
 Also dropping a trailing mark (អនុម័ត|ិ -> អនុម័ត) doubled "unknown
 changed": it cut សិល្បៈ, លក្ខណៈ, ភាគី the dictionary lacks.
 
+Known misspellings are standardized anywhere in the run (standardize), and
+80 spellings merged into their dictionary forms in akkhara.sqlite (ស្រ្ត to
+ស្ត្រ, អោយ to ឱ្យ): the segmenter still reads them as words, or an unknown
+អោយ merges with a typo beside it (ធ្ចើអោយ) and neither is fixed. Scored
+with the standardizations as no change: unknown changed 3.0%, real fixed
+41.8% -> 41.3% (typos of a merged form, ប្រសិទ្ឋិ, ដូល្លា, are now two edits
+from the standard one), wrong 0.1%. ឧស្សាហ isn't one: the segmenter's piece
+of ឧស្សាហកម្ម, not a misspelling of ឧស្សាហ៍.
+
 Usage: python -m comparison.compare_khmer_autocorrect [--tune] [--n N] [--db DB] [--text HELDOUT] [--real TYPOS]
        (needs `pip install rapidfuzz`)
 """
@@ -177,6 +186,7 @@ import config
 
 REPO = config.ROOT.parent.parent
 KHMER_WORDS = REPO / "AkkharaKeyboardExtension" / "KhmerWords.txt"
+KHMER_AUTOCORRECT_SWIFT = REPO / "AkkharaKit" / "KhmerAutocorrect.swift"
 LEVENSHTEIN_SWIFT = REPO / "AkkharaKit" / "Levenshtein.swift"
 if not LEVENSHTEIN_SWIFT.exists():
     LEVENSHTEIN_SWIFT = REPO / "AkkharaKeyboardExtension" / "Levenshtein.swift"
@@ -356,6 +366,47 @@ def mend(lex, run, exclude=None, segment=None):
     return run
 
 
+def _known_misspellings():
+    src = KHMER_AUTOCORRECT_SWIFT.read_text(encoding="utf-8")
+    block = src[src.index("static let knownMisspellings"):]
+    block = block[block.index("= [") + 3:]
+    return dict(re.findall(r'"([^"]+)": "([^"]+)"', block[:block.index("]")]))
+
+
+KNOWN_MISSPELLINGS = _known_misspellings()   # KhmerAutocorrect.knownMisspellings
+
+
+def standardize(run, segs, settled=False):
+    """KhmerAutocorrect.standardize: each known misspelling made standard,
+    anywhere in the run, as whole segments; each fix one known segment. As
+    you type, only where a whole segment follows. (run, segs)."""
+    last = len(segs) - (3 if settled else 1)
+    out, i = [], 0
+    while i < len(segs):
+        for k in range(min(MAX_MERGED, len(segs) - i), 0, -1):
+            span = "".join(t for t, _ in segs[i:i + k])
+            fix = KNOWN_MISSPELLINGS.get(span, "")
+            rest = "".join(t for t, _ in segs[i + k:])
+            if i + k - 1 <= last and fix and not (fix.startswith(span) and rest.startswith(fix[len(span):])):
+                out.append((fix, False))
+                i += k
+                break
+        else:
+            out.append(segs[i])
+            i += 1
+    if out == segs:
+        return run, segs
+    head = run[:len(run) - sum(len(t) for t, _ in segs)]
+    return head + "".join(t for t, _ in out), out
+
+
+def prepare(lex, run, exclude=None, settled=False):
+    """AkkharaCorrector.khmerAutocorrection before correctRun: `run` mended,
+    then standardized. (run, segs)."""
+    run = mend(lex, run, exclude)
+    return standardize(run, segments(lex, run, exclude), settled)
+
+
 def looks_same(text):
     """`text` with the mends that render the same applied (េី, េា, ំា, ំុ):
     such a mend changes nothing the user sees, so it's neither a fix nor an
@@ -391,6 +442,13 @@ class Lexicon:
 
     def count(self, word, exclude):
         return 0 if word == exclude else self.counts.get(word, 0)
+
+    def segment_count(self, word, exclude):
+        """AkkharaCorrector's segmenter counts: known misspellings read as
+        words too, counted as their standard form."""
+        if word in KNOWN_MISSPELLINGS and word not in self.counts:
+            return self.count(KNOWN_MISSPELLINGS[word], exclude) or 1
+        return self.count(word, exclude)
 
     def search(self, query, exclude):
         """BKTree.search(query, tolerance: SEARCH_TOLERANCE). Plain Levenshtein
@@ -454,7 +512,7 @@ def _segments(lex, run, exclude):
             continue
         relax(i, i + 1, 0, -2 * lex.log_total, True)
         for length in range(1, min(lex.max_word, n - i) + 1):
-            c = lex.count(s[i:i + length], exclude)
+            c = lex.segment_count(s[i:i + length], exclude)
             if c:
                 relax(i, i + length, length, math.log(c + 1) - lex.log_total, False)
 
@@ -578,14 +636,13 @@ def run_choices(lex, run, prev_one, prev_two, exclude=None, settled=False):
     (e = u + 1), as [(end offset in run, candidates)] per segment. An
     unknown chunk with another one within the next two segments is the same
     misspelled word (ឆ្|នា|ា), judged at its last chunk. The run is
-    mended first (correct_run gets the mended run).
+    prepared first (correct_run gets the prepared run).
 
     `settled`: as you type, before any space. The last segment is the word
     being typed and is never touched; a chunk is judged only once a whole
     segment follows its span (e <= n - 3), so always with the stricter
     inside-the-run margins, and the reach counts back from the typed word."""
-    run = mend(lex, run, exclude)
-    segs = segments(lex, run, exclude)
+    run, segs = prepare(lex, run, exclude, settled)
     n = len(segs)
     ends = list(itertools.accumulate((len(t) for t, _ in segs),
                                      initial=len(run) - sum(len(t) for t, _ in segs)))[1:]
@@ -610,11 +667,12 @@ def type_out(lex, typed, prev_one, prev_two, params, exclude=None):
         text += ch
         choices = run_choices(lex, text, prev_one, prev_two, exclude, settled=True)
         mended = mend(lex, text, exclude)
-        fixed = correct_run(mended, choices, params) if choices else mended
-        # Only a typo fix that shows; a mend alone waits for space.
+        standard = prepare(lex, text, exclude, settled=True)[0]
+        fixed = correct_run(standard, choices, params) if choices else standard
+        # Only a fix that shows; a mend alone waits for space.
         if fixed != mended and looks_same(fixed) != looks_same(text):
             text = fixed
-    return correct_run(mend(lex, text, exclude), run_choices(lex, text, prev_one, prev_two, exclude), params)
+    return correct_run(prepare(lex, text, exclude)[0], run_choices(lex, text, prev_one, prev_two, exclude), params)
 
 
 def correct_run(run, choices, params):
@@ -757,7 +815,7 @@ def build_samples(lex, n, seed, text=None):
 
 
 def precompute(lex, samples):
-    return [(cond, run, intended, mend(lex, run, exclude), run_choices(lex, run, o1, o2, exclude))
+    return [(cond, run, intended, prepare(lex, run, exclude)[0], run_choices(lex, run, o1, o2, exclude))
             for cond, run, intended, o1, o2, exclude in samples]
 
 
@@ -852,8 +910,8 @@ def export_parity(lex, n=400, seed=7):
         cases.append({"run": run, "prevOne": o1, "prevTwo": o2,
                       "windows": {k: [[t, u] for t, u in v] for k, v in windows.items()},
                       "segments": [[t, u] for t, u in segments(lex, mended, None)],
-                      "corrected": correct_run(mended, choices, SHIPPED),
-                      "settledCorrected": correct_run(mended, settled, SHIPPED)})
+                      "corrected": correct_run(prepare(lex, run)[0], choices, SHIPPED),
+                      "settledCorrected": correct_run(prepare(lex, run, settled=True)[0], settled, SHIPPED)})
     PARITY_FIXTURE.write_text(json.dumps(cases, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     fixed = sum(c["corrected"] != c["run"] for c in cases)
     print(f"wrote {len(cases)} cases ({fixed} corrected) to {PARITY_FIXTURE}")

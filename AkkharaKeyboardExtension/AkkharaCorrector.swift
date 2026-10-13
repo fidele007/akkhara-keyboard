@@ -523,7 +523,14 @@ final class AkkharaCorrector {
                     foldedKhmer.insert(KhmerAutocorrect.fold(String(line)))
                 }
             }
-            let segmenter = KhmerSegmenter(counts: khmerCounts,
+            // The segmenter alone reads known misspellings as words (counted as
+            // their standard form), so standardize finds them whole: an
+            // unknown អោយ would merge with a typo beside it (ធ្ចើអោយ).
+            var segmenterCounts = khmerCounts
+            for (misspelling, standard) in KhmerAutocorrect.knownMisspellings where segmenterCounts[misspelling] == nil {
+                segmenterCounts[misspelling] = khmerCounts[standard] ?? 1
+            }
+            let segmenter = KhmerSegmenter(counts: segmenterCounts,
                                            maxWordScalars: maxWordScalars,
                                            ml: MLWordSegmenter())
             DispatchQueue.main.async {
@@ -652,8 +659,9 @@ final class AkkharaCorrector {
 
     /// The auto-correction of the spaceless Khmer run `run`, as (typed span,
     /// correction), or nil to leave it as typed: the run mended
-    /// (KhmerAutocorrect.mend), then its typos fixed. `prevOne` and `prevTwo`
-    /// are the words before the run; spans `isKept` are left alone. Nil until
+    /// (KhmerAutocorrect.mend) and its known misspellings standardized, then
+    /// its typos fixed. `prevOne` and `prevTwo` are the words before the
+    /// run; spans `isKept` are left alone. Nil until
     /// the trees are built. `settled`: as you type (KhmerAutocorrect.correctRun),
     /// and only a fix that shows, never a mend alone.
     func khmerAutocorrection(run: String, prevOne: String, prevTwo: String, settled: Bool = false,
@@ -663,10 +671,11 @@ final class AkkharaCorrector {
         stateLock.unlock()
         guard let trees, let dictionary else { return nil }
         let mended = KhmerAutocorrect.mend(run) { trees.segmenter.dictionarySegments(of: $0) }
-        let segments = trees.segmenter.dictionarySegments(of: mended)
+        let (standard, segments) = KhmerAutocorrect.standardize(
+            run: mended, segments: trees.segmenter.dictionarySegments(of: mended), settled: settled, isKept: isKept)
         // ponytail: every unknown chunk costs a few tree searches and queries
         // per keystroke; cache by prefix if long runs of names feel slow.
-        let fixed = KhmerAutocorrect.correctRun(run: mended, segments: segments, settled: settled,
+        let fixed = KhmerAutocorrect.correctRun(run: standard, segments: segments, settled: settled,
                                                 isKept: isKept) { prefix, segments, next in
             KhmerAutocorrect.analyze(
                 run: prefix, segments: segments,
@@ -678,11 +687,11 @@ final class AkkharaCorrector {
                         .map { ($0.word, $0.distance) }
                 },
                 ngramCounts: { dictionary.counts(for: $0, gram: $1, lang: AkkharaDictionary.langKhmer) })
-        } ?? (settled ? nil : KhmerAutocorrect.knownMisspelling(in: segments).flatMap { isKept($0.span) ? nil : $0 })
-        if settled && fixed == nil { return nil }
+        }
+        if settled && fixed == nil && standard == mended { return nil }
         let text = fixed.map {
-            String(String.UnicodeScalarView(mended.unicodeScalars.dropLast($0.span.unicodeScalars.count))) + $0.correction
-        } ?? mended
+            String(String.UnicodeScalarView(standard.unicodeScalars.dropLast($0.span.unicodeScalars.count))) + $0.correction
+        } ?? standard
         guard let change = KhmerAutocorrect.change(from: run, to: text), !isKept(change.span),
               !(settled && KhmerAutocorrect.looksSame(change.span, change.correction)) else { return nil }
         return (change.span, change.correction)

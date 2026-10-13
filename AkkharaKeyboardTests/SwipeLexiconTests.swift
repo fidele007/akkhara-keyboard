@@ -148,7 +148,7 @@ final class SwipeLexiconTests: XCTestCase {
             if lexicon.keySequence(of: String(cString: raw)) != nil { covered += 1 }
         }
 
-        XCTAssertEqual(total, 23080, "the shipped dictionary changed size")
+        XCTAssertEqual(total, 23081, "the shipped dictionary changed size")
         let percent = Double(covered) / Double(total) * 100
         print("swipe coverage over the shipped Khmer lexicon: \(covered)/\(total) = \(percent)%")
         XCTAssertGreaterThan(percent, 99.0,
