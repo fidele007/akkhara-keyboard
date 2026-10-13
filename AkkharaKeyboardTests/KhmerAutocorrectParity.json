@@ -1430,7 +1430,7 @@
     true
    ]
   ],
-  "corrected": "អ្នកស្រីបា្ន",
+  "corrected": "អ្នកស្រីគ្នា",
   "settledCorrected": "អ្នកស្រីបា្ន"
  },
  {
@@ -1456,7 +1456,7 @@
     false
    ]
   ],
-  "corrected": "អ្នកសរ្ីបាន",
+  "corrected": "អ្នកស្រីបាន",
   "settledCorrected": "អ្នកសរ្ីបាន"
  },
  {
@@ -1726,7 +1726,7 @@
     true
    ]
   ],
-  "corrected": "រូបមន្តនះេ",
+  "corrected": "រូបមន្តនេះ",
   "settledCorrected": "រូបមន្តនះេ"
  },
  {
@@ -3214,7 +3214,7 @@
     true
    ]
   ],
-  "corrected": "ជាតិថ្ៃង",
+  "corrected": "ជាតិថ្ងៃ",
   "settledCorrected": "ជាតិថ្ៃង"
  },
  {
@@ -3661,7 +3661,7 @@
     false
    ]
   ],
-  "corrected": "យ៉ាងដូច្នេះ",
+  "corrected": "យ៉ាងដីូចនេះ",
   "settledCorrected": "យ៉ាងដីូចនេះ"
  },
  {
@@ -3904,7 +3904,7 @@
     false
    ]
   ],
-  "corrected": "កហ្លងទៅ",
+  "corrected": "កន្លងទៅ",
   "settledCorrected": "កហ្លងទៅ"
  },
  {
@@ -4070,7 +4070,7 @@
     false
    ]
   ],
-  "corrected": "ទ្រចិនខាងត្ូបង",
+  "corrected": "ទ្រចិនខាងត្បូង",
   "settledCorrected": "ទ្រចិនខាងត្ូបង"
  },
  {
@@ -5323,7 +5323,7 @@
     false
    ]
   ],
-  "corrected": "មានអារមមណ៍ថា",
+  "corrected": "មានអារម្មណ៍ថា",
   "settledCorrected": "មានអារមមណ៍ថា"
  },
  {
@@ -5516,7 +5516,7 @@
     false
    ]
   ],
-  "corrected": "ច្បាប់របស់កមពុជា",
+  "corrected": "ច្បាប់របស់កម្ពុជា",
   "settledCorrected": "ច្បាប់របស់កមពុជា"
  },
  {
@@ -6610,7 +6610,7 @@
     false
    ]
   ],
-  "corrected": "អ្នកត្រូថការ",
+  "corrected": "អ្នកត្រូវការ",
   "settledCorrected": "អ្នកត្រូថការ"
  },
  {
@@ -7017,7 +7017,7 @@
     false
    ]
   ],
-  "corrected": "រួមចំែកដល់",
+  "corrected": "រួមចំណែកដល់",
   "settledCorrected": "រួមចំែកដល់"
  },
  {
@@ -7415,7 +7415,7 @@
     false
    ]
   ],
-  "corrected": "របស់ខលួននៅ",
+  "corrected": "របស់ខ្លួននៅ",
   "settledCorrected": "របស់ខលួននៅ"
  },
  {
@@ -7821,7 +7821,7 @@
     false
    ]
   ],
-  "corrected": "ដូចឡ្នានៃ",
+  "corrected": "ដូចគ្នានៃ",
   "settledCorrected": "ដូចឡ្នានៃ"
  },
  {
@@ -8770,7 +8770,7 @@
     false
    ]
   ],
-  "corrected": "ព័ត៌មានប្ថែមអំពី",
+  "corrected": "ព័ត៌មានបន្ថែមអំពី",
   "settledCorrected": "ព័ត៌មានប្ថែមអំពី"
  },
  {
@@ -9731,7 +9731,7 @@
     true
    ]
   ],
-  "corrected": "ប្រចាំកម្ពុជានោ",
+  "corrected": "ប្រចាំកម្ពុជានៅ",
   "settledCorrected": "ប្រចាំកម្ពុជានោ"
  },
  {
@@ -10685,7 +10685,7 @@
     false
    ]
   ],
-  "corrected": "ពរះរាជ",
+  "corrected": "ព្រះរាជ",
   "settledCorrected": "ពរះរាជ"
  },
  {
@@ -10869,7 +10869,7 @@
     true
    ]
   ],
-  "corrected": "គណនីរបសោ់",
+  "corrected": "គណនីរបស់",
   "settledCorrected": "គណនីរបសោ់"
  },
  {
@@ -10932,7 +10932,7 @@
     false
    ]
   ],
-  "corrected": "បានពនិិត្យឃើញ",
+  "corrected": "បានពិនិត្យឃើញ",
   "settledCorrected": "បានពនិិត្យឃើញ"
  },
  {
@@ -11793,7 +11793,7 @@
     false
    ]
   ],
-  "corrected": "របស់យកើងត្រូវ",
+  "corrected": "របស់យើងត្រូវ",
   "settledCorrected": "របស់យកើងត្រូវ"
  },
  {
@@ -12681,7 +12681,7 @@
     true
    ]
   ],
-  "corrected": "ម្ក",
+  "corrected": "មក",
   "settledCorrected": "ម្ក"
  },
  {
@@ -13245,7 +13245,7 @@
     false
    ]
   ],
-  "corrected": "ហើយមលិនមាន",
+  "corrected": "ហើយមិនមាន",
   "settledCorrected": "ហើយមលិនមាន"
  },
  {
@@ -13694,7 +13694,7 @@
     false
    ]
   ],
-  "corrected": "ញ្រះអង្គ",
+  "corrected": "ព្រះអង្គ",
   "settledCorrected": "ញ្រះអង្គ"
  },
  {
@@ -14341,7 +14341,7 @@
     false
    ]
   ],
-  "corrected": "រំពឹងថានឹង",
+  "corrected": "រំពឹងថានឹតង",
   "settledCorrected": "រំពឹងថានឹតង"
  },
  {
@@ -14960,7 +14960,7 @@
     false
    ]
   ],
-  "corrected": "ជងំឺនេះ",
+  "corrected": "ជំងឺនេះ",
   "settledCorrected": "ជងំឺនេះ"
  },
  {

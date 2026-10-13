@@ -68,6 +68,9 @@ final class AkkharaCorrector {
         /// Every Khmer word, folded (KhmerAutocorrect.fold), so a correct
         /// spelling variant is never auto-corrected.
         let foldedKhmer: Set<String>
+        /// How often each Khmer slip happens (KhmerSlips.tsv), on the Khmer
+        /// tree's layout.
+        let slips: KhmerAutocorrect.SlipModel?
     }
 
     /// Guards `treeSet`: `correct`/`segmenter` run on the keyboard's suggestion
@@ -463,7 +466,8 @@ final class AkkharaCorrector {
             // Khmer words feed the Khmer tree; their romanisations (the `other`
             // column) feed the roman→Khmer tree, mapping each romanisation back
             // to its Khmer word.
-            let khmer = BKTree(table: Levenshtein.table(khmerLayout: layout))
+            let khmerTable = Levenshtein.table(khmerLayout: layout)
+            let khmer = BKTree(table: khmerTable)
             let roman = BKTree()
             var romanEntries: [(roman: String, word: String)] = []
             var khmerCounts: [String: Int] = [:]
@@ -539,10 +543,13 @@ final class AkkharaCorrector {
             let segmenter = KhmerSegmenter(counts: segmenterCounts,
                                            maxWordScalars: maxWordScalars,
                                            ml: MLWordSegmenter())
+            let slips = Bundle.main.url(forResource: "KhmerSlips", withExtension: "tsv")
+                .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+                .map { KhmerAutocorrect.SlipModel(tsv: $0, table: khmerTable) }
             DispatchQueue.main.async {
                 let set = TreeSet(khmer: khmer, roman: roman, romanRanker: romanRanker,
                                   segmenter: segmenter,
-                                  customRoman: customRoman, foldedKhmer: foldedKhmer)
+                                  customRoman: customRoman, foldedKhmer: foldedKhmer, slips: slips)
                 self.stateLock.lock()
                 self.treeSet = set
                 self.stateLock.unlock()
@@ -683,7 +690,7 @@ final class AkkharaCorrector {
         // ponytail: every unknown chunk costs a few tree searches and queries
         // per keystroke; cache by prefix if long runs of names feel slow.
         let fixed = KhmerAutocorrect.correctRun(run: standard, segments: segments, settled: settled,
-                                                isKept: isKept) { prefix, segments, next in
+                                                slips: trees.slips, isKept: isKept) { prefix, segments, next in
             KhmerAutocorrect.analyze(
                 run: prefix, segments: segments,
                 prevOne: prevOne, prevTwo: prevTwo, next: next,
@@ -811,7 +818,7 @@ final class AkkharaCorrector {
         let updated = TreeSet(khmer: trees.khmer, roman: trees.roman,
                               romanRanker: trees.romanRanker, segmenter: trees.segmenter,
                               customRoman: customRoman,
-                              foldedKhmer: trees.foldedKhmer)
+                              foldedKhmer: trees.foldedKhmer, slips: trees.slips)
         stateLock.lock()
         treeSet = updated
         stateLock.unlock()

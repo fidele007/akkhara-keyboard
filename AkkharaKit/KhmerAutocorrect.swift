@@ -60,8 +60,111 @@ enum KhmerAutocorrect {
         /// Both margins are this many times stricter for a word inside the
         /// run, where its end is a guess.
         var midScale = 3.0
+        /// With learned slips (SlipModel), well-formed text is corrected only
+        /// to a word this few ordinary slips away: log(channel) / log(editPenalty).
+        var slipGate = 1.75
 
         static let shipped = Thresholds()
+    }
+
+    /// One edit turning the intended word into what was typed: a scalar
+    /// for another (វ → រ), one left out (typed ""), one added (intended ""),
+    /// or two swapped (ម៌ → ៌ម).
+    struct Slip: Hashable {
+        let intended: String
+        let typed: String
+    }
+
+    /// How often each slip happens in real Khmer typing (KhmerSlips.tsv,
+    /// tools/khmer_ngrams/learn_slips.py), so a common slip (្ធ typed ្ឋ, ី
+    /// typed ិ) costs less than an ordinary one and a correction two common
+    /// slips away can pass.
+    struct SlipModel {
+        /// How much likelier than an ordinary slip each learned one is.
+        let factors: [Slip: Double]
+        /// The keyboard distance for slips not learned (BKTree's).
+        let table: Levenshtein.Table
+
+        /// From KhmerSlips.tsv: intended<TAB>typed<TAB>factor per line.
+        init(tsv: String, table: Levenshtein.Table) {
+            var factors: [Slip: Double] = [:]
+            for line in tsv.split(separator: "\n", omittingEmptySubsequences: true) {
+                let fields = line.split(separator: "\t", omittingEmptySubsequences: false)
+                guard fields.count == 3, let factor = Double(fields[2]) else { continue }
+                factors[Slip(intended: String(fields[0]), typed: String(fields[1]))] = factor
+            }
+            self.factors = factors
+            self.table = table
+        }
+
+        /// How likely `word` was typed as `span`, relative to an exact match:
+        /// a learned slip weighs editPenalty x its factor, any other
+        /// editPenalty per keyboard edit, as without the model. Two slips or
+        /// more count only when each is learned and at most one adds or
+        /// drops a scalar (two is mostly a word cut in the wrong place:
+        /// ារម្មណ៍ fixed as ាអារម្មណ៍); otherwise editPenalty^3.
+        func channel(span: String, word: String, editPenalty p: Double) -> Double {
+            let edits = KhmerAutocorrect.slips(typed: Array(normalize(span).unicodeScalars),
+                                               intended: Array(word.unicodeScalars))
+            var weight = 1.0
+            for slip in edits {
+                if let factor = factors[slip] {
+                    weight *= min(max(p * factor, p * p), 0.9)
+                } else {
+                    let cost = slip.intended.unicodeScalars.count == 2 ? 2
+                        : Levenshtein.distance(Array(slip.intended.unicodeScalars), Array(slip.typed.unicodeScalars),
+                                               table: table)
+                    weight *= pow(p, Double(cost))
+                }
+            }
+            let indels = edits.filter { $0.intended.unicodeScalars.count != $0.typed.unicodeScalars.count }.count
+            if edits.count > 1 && (edits.contains { factors[$0] == nil } || indels > 1) {
+                weight = min(weight, p * p * p)
+            }
+            return weight
+        }
+    }
+
+    /// The slips turning `intended` into `typed` (Damerau-Levenshtein on
+    /// scalars), in order.
+    static func slips(typed: [Unicode.Scalar], intended: [Unicode.Scalar]) -> [Slip] {
+        let n = intended.count, m = typed.count
+        var d = [[Int]](repeating: [Int](repeating: 0, count: m + 1), count: n + 1)
+        for i in 0...n { d[i][0] = i }
+        for j in 0...m { d[0][j] = j }
+        func swapped(_ i: Int, _ j: Int) -> Bool {
+            i > 1 && j > 1 && intended[i - 1] == typed[j - 2] && intended[i - 2] == typed[j - 1]
+        }
+        if n > 0 && m > 0 {
+            for i in 1...n {
+                for j in 1...m {
+                    d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1,
+                                  d[i - 1][j - 1] + (intended[i - 1] == typed[j - 1] ? 0 : 1))
+                    if swapped(i, j) && intended[i - 1] != typed[j - 1] { d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1) }
+                }
+            }
+        }
+        func string(_ scalars: ArraySlice<Unicode.Scalar>) -> String { String(String.UnicodeScalarView(scalars)) }
+        var out: [Slip] = []
+        var i = n, j = m
+        while i > 0 || j > 0 {
+            if i > 0 && j > 0 && intended[i - 1] == typed[j - 1] && d[i][j] == d[i - 1][j - 1] {
+                i -= 1; j -= 1
+            } else if swapped(i, j) && d[i][j] == d[i - 2][j - 2] + 1 {
+                out.append(Slip(intended: string(intended[(i - 2)..<i]), typed: string(typed[(j - 2)..<j])))
+                i -= 2; j -= 2
+            } else if i > 0 && j > 0 && d[i][j] == d[i - 1][j - 1] + 1 {
+                out.append(Slip(intended: string(intended[(i - 1)..<i]), typed: string(typed[(j - 1)..<j])))
+                i -= 1; j -= 1
+            } else if i > 0 && d[i][j] == d[i - 1][j] + 1 {
+                out.append(Slip(intended: string(intended[(i - 1)..<i]), typed: ""))
+                i -= 1
+            } else {
+                out.append(Slip(intended: "", typed: string(typed[(j - 1)..<j])))
+                j -= 1
+            }
+        }
+        return out.reversed()
     }
 
     /// A span joins at most this many trailing segments...
@@ -389,7 +492,7 @@ enum KhmerAutocorrect {
     ///   - analyze: `analyze` for a prefix of the run, its segments and the
     ///     known word after it.
     static func correctRun(run: String, segments: [Segment], thresholds t: Thresholds = .shipped,
-                           settled: Bool = false, isKept: (String) -> Bool,
+                           settled: Bool = false, slips: SlipModel? = nil, isKept: (String) -> Bool,
                            analyze: (_ prefix: String, _ segments: [Segment], _ next: String?) -> Analysis?)
         -> (span: String, correction: String)? {
         let scalars = Array(run.unicodeScalars)
@@ -418,7 +521,7 @@ enum KhmerAutocorrect {
                 && !(e + 1 < segments.count && segments[e + 1].text.unicodeScalars.first == coeng) {
                 let after = e + 1 < segments.count && !segments[e + 1].isUnknown ? segments[e + 1].text : nil
                 guard let fix = decide(analyze(text(..<ends[e]), Array(segments[...e]), after),
-                                       thresholds: ends[e] == scalars.count ? t : inside),
+                                       thresholds: ends[e] == scalars.count ? t : inside, slips: slips),
                       !isKept(fix.span) else { continue }
                 let start = ends[e] - fix.span.unicodeScalars.count
                 if start >= done { options.append((start, ends[e], fix.correction)) }
@@ -439,13 +542,17 @@ enum KhmerAutocorrect {
     /// The correction to apply, or nil to leave the text as typed. Candidates
     /// score P(word | context) × editPenalty^distance (a noisy channel); the
     /// best must beat every other word by `margin`.
-    static func decide(_ analysis: Analysis?,
-                       thresholds t: Thresholds = .shipped) -> (span: String, correction: String)? {
+    static func decide(_ analysis: Analysis?, thresholds t: Thresholds = .shipped,
+                       slips: SlipModel? = nil) -> (span: String, correction: String)? {
         guard let analysis else { return nil }
-        var best: [String: (score: Double, candidate: Candidate)] = [:]
+        let slips = slips?.factors.isEmpty == false ? slips : nil
+        var best: [String: (score: Double, candidate: Candidate, slips: Double)] = [:]
         for c in analysis.candidates {
-            let score = c.contextProbability * pow(t.editPenalty, Double(c.distance))
-            if score > best[c.word]?.score ?? -1 { best[c.word] = (score, c) }
+            // The noisy channel: learned slips, else editPenalty per edit.
+            let channel = slips?.channel(span: c.span, word: c.word, editPenalty: t.editPenalty)
+                ?? pow(t.editPenalty, Double(c.distance))
+            let score = c.contextProbability * channel
+            if score > best[c.word]?.score ?? -1 { best[c.word] = (score, c, log(channel) / log(t.editPenalty)) }
         }
         // Ties break by word so the pick is deterministic.
         let ranked = best.values.sorted { ($0.score, $1.candidate.word) > ($1.score, $0.candidate.word) }
@@ -459,7 +566,8 @@ enum KhmerAutocorrect {
         if span.starts(with: word) || span.reversed().starts(with: word.reversed()) { return nil }
         let spanScalars = span.count
         guard c.count >= t.minCount, spanScalars >= t.minScalars else { return nil }
-        if c.distance > 1 && !analysis.isIllFormed && spanScalars < t.twoEditMinScalars { return nil }
+        if !analysis.isIllFormed && (slips == nil ? c.distance > 1 && spanScalars < t.twoEditMinScalars
+                                                  : top.slips > t.slipGate + 1e-9) { return nil }
         if ranked.count > 1,
            top.score < (analysis.isIllFormed ? t.illFormedMargin : t.margin) * ranked[1].score {
             return nil

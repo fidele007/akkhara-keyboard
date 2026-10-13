@@ -164,6 +164,30 @@ final class KhmerAutocorrectTests: XCTestCase {
         XCTAssertNil(correctedRun([("ទៅ", false), ("មាន", false)]))
     }
 
+    // MARK: - Learned slips
+
+    func testSlipsAlignATypoWithItsWord() {
+        func slips(_ typed: String, _ intended: String) -> [KhmerAutocorrect.Slip] {
+            KhmerAutocorrect.slips(typed: Array(typed.unicodeScalars), intended: Array(intended.unicodeScalars))
+        }
+        XCTAssertEqual(slips("ភ្ញៀរ", "ភ្ញៀវ"), [.init(intended: "វ", typed: "រ")])
+        XCTAssertEqual(slips("ធ៌ម", "ធម៌"), [.init(intended: "ម៌", typed: "៌ម")])
+        XCTAssertEqual(slips("ការិយល័យ", "ការិយាល័យ"), [.init(intended: "ា", typed: "")])
+        XCTAssertEqual(slips("ទៅ", "ទៅ"), [])
+    }
+
+    func testCommonSlipsPassTheGateAndRareOnesDont() {
+        let model = KhmerAutocorrect.SlipModel(tsv: "ធ\tឋ\t2.0\nី\tិ\t2.0\n", table: Levenshtein.defaultTable)
+        // One common slip costs less than an ordinary one.
+        XCTAssertGreaterThan(model.channel(span: "សិទ្ឋិ", word: "សិទ្ធិ", editPenalty: 0.1), 0.1)
+        // Two common slips: about two ordinary ones, under the gate.
+        let two = model.channel(span: "សិទ្ឋិ", word: "សីទ្ធិ", editPenalty: 0.1)
+        XCTAssertLessThan(log(two) / log(0.1), KhmerAutocorrect.Thresholds.shipped.slipGate)
+        // Two slips, one of them never seen: editPenalty^3, over it.
+        let rare = model.channel(span: "សិទ្ឋក", word: "សិទ្ធិ", editPenalty: 0.1)
+        XCTAssertGreaterThan(log(rare) / log(0.1), KhmerAutocorrect.Thresholds.shipped.slipGate)
+    }
+
     // MARK: - Mending
 
     private func mended(_ run: String, words: Set<String>) -> String {
@@ -271,6 +295,9 @@ final class KhmerAutocorrectTests: XCTestCase {
         let extra = try String(contentsOf: root.appendingPathComponent("AkkharaKeyboardExtension/KhmerWords.txt"),
                                encoding: .utf8).split(separator: "\n").map(String.init)
         let folded = Set((words + extra).map(KhmerAutocorrect.fold))
+        let slips = KhmerAutocorrect.SlipModel(
+            tsv: try String(contentsOf: root.appendingPathComponent("AkkharaKeyboardExtension/KhmerSlips.tsv"), encoding: .utf8),
+            table: Levenshtein.defaultTable)
         let maxWordScalars = min(words.map { $0.unicodeScalars.count }.max() ?? 1, 24)
 
         struct Case: Decodable {
@@ -314,7 +341,7 @@ final class KhmerAutocorrectTests: XCTestCase {
                 let (standard, segments) = KhmerAutocorrect.standardize(run: mended, segments: decode(c.segments),
                                                                         settled: settled)
                 let result = KhmerAutocorrect.correctRun(run: standard, segments: segments, settled: settled,
-                                                         isKept: { _ in false }) { prefix, segments, next in
+                                                         slips: slips, isKept: { _ in false }) { prefix, segments, next in
                     KhmerAutocorrect.analyze(
                         run: prefix, segments: segments, prevOne: c.prevOne, prevTwo: c.prevTwo, next: next,
                         maxWordScalars: maxWordScalars,

@@ -172,6 +172,25 @@ to a wrong word; 1 of the 23 still changed (បូព៍ា -> បូព៌, for
 real typos (standardizations as no change) 41.3% -> 44.1%; unknown text
 changed 3.0%, clean 0%.
 
+Learned slips (2026-10-13, SlipModel / channel, KhmerSlips.tsv from
+tools/khmer_ngrams/learn_slips.py): each slip weighs editPenalty x how
+often it happens (factor (count / median) ** 0.5, slips seen in 5+ distinct
+typos), others editPenalty per keyboard edit as before; well-formed text is
+corrected only within slip_gate ordinary slips. Several slips must each be
+learned and add or drop at most one scalar between them (two: ារម្មណ៍ fixed
+as ាអារម្មណ៍). Learned on the dev half, scored on the test half (mined real
+typos, standardizations as no change) and the review:
+
+                    unknown changed  real fixed / wrong  review fixed  bad proposals changed
+  before                 3.0%          44.1% / 0.1%        48/86           1/23
+  gate 1.75 (ships)      3.5%          52.2% / 0.2%        59/86           2/23
+  gate 2.0               4.3%          65.1% / 0.7%        69/86           6/23
+
+"unknown changed" now also counts typos fixed in them (ពុម្ភ, តម្លើង, រនតគិរី);
+the rest are names (ភ្នៀត, សាល់ម៉ាន). Gate 2.0 waits on the review of borderline
+cases (khmer-typo-check2). The shipped table is learned from all the mined
+typos.
+
 Usage: python -m comparison.compare_khmer_autocorrect [--tune] [--n N] [--db DB] [--text HELDOUT] [--real TYPOS]
        (needs `pip install rapidfuzz`)
 """
@@ -213,7 +232,7 @@ MAX_REACH = 3            # KhmerAutocorrect.maxReach: unknown chunks within the 
 
 # Shipped thresholds (KhmerAutocorrect.Thresholds.shipped); --tune explores.
 SHIPPED = dict(min_scalars=2, min_count=50, margin=20.0, d2_min_scalars=99,
-               edit_penalty=0.1, ill_margin=10.0, mid_scale=3.0)
+               edit_penalty=0.1, ill_margin=10.0, mid_scale=3.0, slip_gate=1.75)
 
 
 # MARK: - Mirrors of the Swift code
@@ -295,6 +314,74 @@ def keyboard_distance(a, b):
             new[j] = min(cost[j] + 1, new[j - 1] + 1, cost[j - 1] + sub)
         cost = new
     return cost[len(a)]
+
+
+def slips(typed, intended):
+    """KhmerAutocorrect.slips: the edits turning `intended` into `typed`
+    (Damerau-Levenshtein on scalars), as (intended, typed) pieces: ("វ", "រ")
+    a substitution, ("ា", "") a scalar left out, ("", "ុ") one added,
+    ("ម៌", "៌ម") two swapped."""
+    n, m = len(intended), len(typed)
+    d = [[i + j if i == 0 or j == 0 else 0 for j in range(m + 1)] for i in range(n + 1)]
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (intended[i - 1] != typed[j - 1]))
+            if i > 1 and j > 1 and intended[i - 1] == typed[j - 2] and intended[i - 2] == typed[j - 1] \
+                    and intended[i - 1] != typed[j - 1]:
+                d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
+    out, i, j = [], n, m
+    while i or j:
+        if i and j and intended[i - 1] == typed[j - 1] and d[i][j] == d[i - 1][j - 1]:
+            i, j = i - 1, j - 1
+        elif i > 1 and j > 1 and intended[i - 1] == typed[j - 2] and intended[i - 2] == typed[j - 1] \
+                and d[i][j] == d[i - 2][j - 2] + 1:
+            out.append((intended[i - 2:i], typed[j - 2:j]))
+            i, j = i - 2, j - 2
+        elif i and j and d[i][j] == d[i - 1][j - 1] + 1:
+            out.append((intended[i - 1], typed[j - 1]))
+            i, j = i - 1, j - 1
+        elif i and d[i][j] == d[i - 1][j] + 1:
+            out.append((intended[i - 1], ""))
+            i -= 1
+        else:
+            out.append(("", typed[j - 1]))
+            j -= 1
+    return out[::-1]
+
+
+KHMER_SLIPS = REPO / "AkkharaKeyboardExtension" / "KhmerSlips.tsv"
+
+
+def load_slips():
+    """KhmerSlips.tsv (tools/khmer_ngrams/learn_slips.py): slip -> factor."""
+    if not KHMER_SLIPS.exists():
+        return {}
+    rows = (line.rstrip("\n").split("\t") for line in open(KHMER_SLIPS, encoding="utf-8"))
+    return {(a, b): float(f) for a, b, f in rows}
+
+
+SLIPS = load_slips()
+
+
+def channel(span, word, edit_penalty):
+    """KhmerAutocorrect.SlipModel.channel: how likely `word` was typed as
+    `span`, relative to an exact match. A learned slip weighs editPenalty x
+    its factor; any other what it always did, editPenalty per keyboard edit.
+    Two slips or more only count when each is a learned one and at most
+    one adds or drops a scalar: otherwise they're editPenalty^3, too
+    unlikely to pass the gate."""
+    out = slips(normalize(span), word)
+    w = 1.0
+    for a, b in out:
+        if (a, b) in SLIPS:
+            w *= min(max(edit_penalty * SLIPS[(a, b)], edit_penalty ** 2), 0.9)
+        else:
+            w *= edit_penalty ** (2 if len(a) == 2 else keyboard_distance(a, b))
+    # ...and at most one of them adds or drops a scalar: two (ារម្មណ៍ for
+    # អារម្មណ៍ fixed as ាអារម្មណ៍) is mostly a word cut in the wrong place.
+    if len(out) > 1 and (any(s not in SLIPS for s in out) or sum(len(a) != len(b) for a, b in out) > 1):
+        w = min(w, edit_penalty ** 3)
+    return w
 
 
 SHIFTER_AFTER_VOWEL = re.compile("([\u17B6-\u17C5])([\u17C9\u17CA])")
@@ -614,9 +701,10 @@ def candidates(lex, run, prev_one, prev_two, exclude=None, segs=None, next_word=
     return not is_well_formed(tail_text), out
 
 
-def decide(cands, min_scalars, min_count, margin, d2_min_scalars, edit_penalty, ill_margin):
+def decide(cands, min_scalars, min_count, margin, d2_min_scalars, edit_penalty, ill_margin, slip_gate=None):
     """KhmerAutocorrect.decide: (span, word) or None. A candidate scores
-    P(word | context) x edit_penalty^distance (a noisy channel). A span that
+    P(word | context) x the channel (a noisy channel): learned slips
+    (`channel`, with `slip_gate`), else edit_penalty^distance. A span that
     isn't well-formed Khmer can't be an unknown word, so it needs only
     `ill_margin` and may be two edits away."""
     if not cands:
@@ -626,7 +714,11 @@ def decide(cands, min_scalars, min_count, margin, d2_min_scalars, edit_penalty, 
         return None
     best = {}
     for span, word, d, count, ctx in cands:
-        s = ctx * edit_penalty ** d
+        # With learned slips, d becomes the effective distance: log(channel) / log(edit_penalty).
+        ch = channel(span, word, edit_penalty) if slip_gate is not None and SLIPS else edit_penalty ** d
+        s = ctx * ch
+        if slip_gate is not None and SLIPS:
+            d = math.log(ch) / math.log(edit_penalty)
         if word not in best or s > best[word][0]:
             best[word] = (s, span, d, count)
     ranked = sorted(best.items(), key=lambda kv: -kv[1][0])
@@ -639,7 +731,7 @@ def decide(cands, min_scalars, min_count, margin, d2_min_scalars, edit_penalty, 
         return None
     if count < min_count or len(span) < min_scalars:
         return None
-    if d > 1 and not ill and len(span) < d2_min_scalars:
+    if not ill and (d > slip_gate + 1e-9 if slip_gate is not None and SLIPS else d > 1 and len(span) < d2_min_scalars):
         return None
     if len(ranked) > 1 and s < (ill_margin if ill else margin) * ranked[1][1][0]:
         return None
