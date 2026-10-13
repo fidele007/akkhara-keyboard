@@ -45,6 +45,13 @@ final class AkkharaCorrector {
     /// The word the user picked from the bar for a misspelling, by the
     /// misspelling lowercased (tesy → test). Guarded by `keptLock` too.
     private var learnedCorrections: [String: String]
+    /// Words kept once (TypingRules.keepsForGood), lowercased, saved in the
+    /// keyboard's own defaults. Main thread only.
+    private var keptOnce = Set(UserDefaults.standard.stringArray(forKey: keptOnceKey) ?? [])
+    private static let keptOnceKey = "keptOnceWords"
+    /// Words kept once, left alone until the keyboard is next shown.
+    /// Guarded by `keptLock`.
+    private var keptForNow: Set<String> = []
     private let keptLock = NSLock()
     private let saveQueue = DispatchQueue(label: "akkhara.learned-words.save", qos: .utility)
 
@@ -268,8 +275,11 @@ final class AkkharaCorrector {
             keptLock.lock()
             let forgotten = Array(keptWords.values)
             keptWords = [:]
+            keptForNow = []
             learnedCorrections = [:]
             keptLock.unlock()
+            keptOnce = []
+            saveKeptOnce()
             forgotten.forEach(UITextChecker.unlearnWord)
             saveKept([])
             saveCorrections([:])
@@ -283,6 +293,7 @@ final class AkkharaCorrector {
             removals.forEach(UITextChecker.unlearnWord)
             keptLock.lock()
             for word in removals { keptWords[word.lowercased()] = nil }
+            keptForNow.subtract(removals.map { $0.lowercased() })
             let kept = Array(keptWords.values)
             let gone = Set(removals.map { $0.lowercased() })
             learnedCorrections = learnedCorrections.filter { !gone.contains($0.key) && !gone.contains($0.value.lowercased()) }
@@ -290,6 +301,8 @@ final class AkkharaCorrector {
             keptLock.unlock()
             saveKept(kept)
             saveCorrections(corrections)
+            keptOnce.subtract(removals.map { $0.lowercased() })
+            saveKeptOnce()
         }
         savePersonal()
         mirrorLearnedWords()
@@ -322,11 +335,28 @@ final class AkkharaCorrector {
     /// checker learns it here too, so both stores are dropped together when
     /// the word is removed in the app — a word learned but not kept would
     /// stay accepted forever, with nothing to remove it from.
+    /// The first keep of a word holds only until the keyboard is next shown
+    /// (TypingRules.keepsForGood): a stray tap on the quoted word mustn't
+    /// make a typo a word for good.
     /// Off when the user disables learning. Main thread only.
     func keep(_ word: String) {
         guard SharedStore.wordLearningEnabled, !word.isEmpty else { return }
+        keptLock.lock()
+        let isKeptForGood = keptWords[word.lowercased()] != nil
+        keptLock.unlock()
+        if !isKeptForGood {
+            let forGood = TypingRules.keepsForGood(word, keptOnce: &keptOnce)
+            saveKeptOnce()
+            if !forGood {
+                keptLock.lock()
+                keptForNow.insert(word.lowercased())
+                keptLock.unlock()
+                return
+            }
+        }
         UITextChecker.learnWord(word)
         keptLock.lock()
+        keptForNow.remove(word.lowercased())
         let isNew = keptWords[word.lowercased()] != word
         keptWords[word.lowercased()] = word
         let words = Array(keptWords.values)
@@ -335,6 +365,17 @@ final class AkkharaCorrector {
         keptLock.unlock()
         if isNew { saveKept(words) }
         if unlearned { saveCorrections(corrections) }
+    }
+
+    private func saveKeptOnce() {
+        UserDefaults.standard.set(keptOnce.sorted(), forKey: Self.keptOnceKey)
+    }
+
+    /// Words kept once go back to being corrected (keep).
+    func forgetKeptForNow() {
+        keptLock.lock()
+        keptForNow = []
+        keptLock.unlock()
     }
 
     // MARK: - Learned corrections
@@ -369,11 +410,13 @@ final class AkkharaCorrector {
         let stored = typed.first?.isUppercase == true ? word.prefix(1).lowercased() + word.dropFirst() : word
         keptLock.lock()
         let unkept = keptWords.removeValue(forKey: key)
+        keptForNow.remove(key)
         let words = Array(keptWords.values)
         let isNew = learnedCorrections[key] != stored
         learnedCorrections[key] = stored
         let corrections = learnedCorrections
         keptLock.unlock()
+        if keptOnce.remove(key) != nil { saveKeptOnce() }
         if let unkept {
             UITextChecker.unlearnWord(unkept)
             saveKept(words)
@@ -391,7 +434,7 @@ final class AkkharaCorrector {
     /// auto-correction.
     func isKept(_ word: String) -> Bool {
         keptLock.lock(); defer { keptLock.unlock() }
-        return keptWords[word.lowercased()] != nil
+        return keptWords[word.lowercased()] != nil || keptForNow.contains(word.lowercased())
     }
 
     /// Whether `span` is part of something the user kept. Khmer runs on
@@ -399,7 +442,7 @@ final class AkkharaCorrector {
     func isKept(inside span: String) -> Bool {
         let lower = span.lowercased()
         keptLock.lock(); defer { keptLock.unlock() }
-        return keptWords.keys.contains { $0.contains(lower) }
+        return keptWords.keys.contains { $0.contains(lower) } || keptForNow.contains { $0.contains(lower) }
     }
 
     /// Kept words that extend `prefix` (case-insensitively), shortest first.

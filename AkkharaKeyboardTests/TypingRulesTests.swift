@@ -144,4 +144,12 @@ final class TypingRulesTests: XCTestCase {
         XCTAssertNil(TypingRules.deadKeyComposition(accent: "´", letter: "t"))
         XCTAssertNil(TypingRules.deadKeyComposition(accent: "´", letter: " "))
     }
+
+    func testAWordIsKeptForGoodOnItsSecondKeep() {
+        var keptOnce: Set<String> = []
+        XCTAssertFalse(TypingRules.keepsForGood("whay", keptOnce: &keptOnce))
+        XCTAssertTrue(TypingRules.keepsForGood("Whay", keptOnce: &keptOnce))
+        XCTAssertTrue(keptOnce.isEmpty)
+        XCTAssertFalse(TypingRules.keepsForGood("tesy", keptOnce: &keptOnce), "each word counts its own keeps")
+    }
 }

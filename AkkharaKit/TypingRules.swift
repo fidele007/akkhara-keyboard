@@ -172,6 +172,16 @@ enum TypingRules {
         return best?.language
     }
 
+    /// Whether keeping `word` over its auto-correction keeps it for good: the
+    /// second keep does. The first only notes it in `keptOnce`, so a slip
+    /// kept by a stray tap (whay over what) is corrected again next time.
+    static func keepsForGood(_ word: String, keptOnce: inout Set<String>) -> Bool {
+        let key = word.lowercased()
+        if keptOnce.remove(key) != nil { return true }
+        keptOnce.insert(key)
+        return false
+    }
+
     /// A Latin-language word used at least this often reads as that language
     /// even when it is also a roman spelling (you, do, ban).
     static let commonEnglishCount = 2000
