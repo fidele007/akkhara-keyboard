@@ -210,6 +210,8 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        TouchLog.paused = textDocumentProxy.isSecureTextEntry == true
+        TouchLog.add("appear")
         // The extension process survives across presentations; pick up custom
         // dictionary edits and Latin language changes made in the container
         // app since the trees and swipe lexicons were built.
@@ -284,6 +286,8 @@ class KeyboardViewController: UIInputViewController {
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
+        TouchLog.paused = textDocumentProxy.isSecureTextEntry == true
+        TouchLog.add("textDidChange text=\(TouchLog.tail(textDocumentProxy.documentContextBeforeInput))")
         // Relabel the return key when moving to a field with a different action.
         let returnType = textDocumentProxy.returnKeyType ?? .default
         if returnType != lastReturnKeyType {
@@ -964,6 +968,7 @@ class KeyboardViewController: UIInputViewController {
     /// `replacement`, robust to the host's backspace granularity (see
     /// TextReplacer).
     private func replaceBeforeCursor(scalarCount: Int, with replacement: String) {
+        TouchLog.add("replace \(scalarCount) of \(TouchLog.tail(textDocumentProxy.documentContextBeforeInput)) with \(replacement)")
         let proxy = textDocumentProxy
         TextReplacer.replaceBeforeCursor(scalarCount: scalarCount, replacement: replacement,
                                          context: { proxy.documentContextBeforeInput },
@@ -1125,7 +1130,10 @@ extension KeyboardViewController: KeyButtonDelegate {
         } else if key.action == .backspace {
             _ = letterTaps.popLast()
         }
+        TouchLog.paused = textDocumentProxy.isSecureTextEntry == true
+        TouchLog.add("tap \(button.logName) text=\(TouchLog.tail(textDocumentProxy.documentContextBeforeInput))")
         handle(action: key.action)
+        TouchLog.add("  → text=\(TouchLog.tail(textDocumentProxy.documentContextBeforeInput))")
     }
 
     /// Where each letter of `word` was tapped, when the latest letter taps
@@ -1145,6 +1153,7 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     /// A character picked from a key's hold-to-reveal popup.
     func keyButton(_ button: KeyButton, didSelect text: String) {
+        TouchLog.add("select \(text) from \(button.logName)")
         if let emojiView, emojiView.isSearching { emojiView.query += text; return }
         suggestionBar.pasteOffer = nil
         UIDevice.current.playInputClick()
@@ -1883,6 +1892,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
     /// `replacing` overrides the text replaced, which is otherwise the
     /// composing word.
     private func commit(suggestion: String, replacing: String? = nil, followWithPredictions: Bool = true) {
+        TouchLog.add("commit \(suggestion) replacing=\(replacing ?? "-") text=\(TouchLog.tail(textDocumentProxy.documentContextBeforeInput))")
         // A pick for a word the cursor is inside replaces all of it: the
         // cursor first moves to its end, as there is no forward delete.
         let tail = suggestionsAreNextWords || replacing != nil ? "" : cursorWordTail()

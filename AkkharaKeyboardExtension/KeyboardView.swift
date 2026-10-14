@@ -122,12 +122,20 @@ final class KeyboardView: UIView {
     /// the system keyboard.
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let view = super.hitTest(point, with: event)
+        let result: UIView?
         if view === self || (view as? KeyButton).map({ letter(of: $0) != nil }) == true,
            let target = likelyLetterButton(at: point) {
-            return target
+            result = target
+        } else if view === self, bounds.contains(point) {
+            result = nearestButton(to: point) ?? view
+        } else {
+            result = view
         }
-        guard view === self, bounds.contains(point) else { return view }
-        return nearestButton(to: point) ?? view
+        func name(_ view: UIView?) -> String {
+            (view as? KeyButton)?.logName ?? (view === self ? "gap" : view.map { "\(type(of: $0))" } ?? "nil")
+        }
+        TouchLog.add(String(format: "hit (%.0f,%.0f) on %@ → %@", point.x, point.y, name(view), name(result)))
+        return result
     }
 
     /// How often each letter continues the word being typed, asked as a tap

@@ -165,6 +165,13 @@ enum SharedStore {
         gestureLog = Array((gestureLog + [line]).suffix(200))
     }
 
+    /// TEMPORARY: the keyboard's touch log (TouchLog), copied out from Settings.
+    static var touchLog: [String] {
+        get { defaults?.synchronize(); return defaults?.stringArray(forKey: touchLogKey) ?? [] }
+        set { defaults?.set(newValue, forKey: touchLogKey); defaults?.synchronize() }
+    }
+    private static let touchLogKey = "key_touch_log"
+
     /// "Record corrections": the keyboard logs what you do with its
     /// corrections (TypingLog), to improve the model. Off by default; it
     /// needs Full Access to write the log.

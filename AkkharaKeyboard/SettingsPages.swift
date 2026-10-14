@@ -193,6 +193,14 @@ struct TypingSettingsView: View {
             } footer: {
                 Text("While Swipe typing is on, the keyboard logs your last 200 swipes to help diagnose mis-swipes.")
             }
+            Section {
+                Button("Copy touch log") {
+                    UIPasteboard.general.string = SharedStore.touchLog.joined(separator: "\n")
+                }
+                Button("Clear touch log", role: .destructive) { SharedStore.touchLog = [] }
+            } footer: {
+                Text("Temporary, for finding missed key presses: the keyboard logs every key touch and what it typed (never in password fields). Clear it, type until a press goes missing, then copy it.")
+            }
         }
         .navigationTitle("Typing")
     }
