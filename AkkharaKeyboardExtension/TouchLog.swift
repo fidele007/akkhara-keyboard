@@ -15,12 +15,17 @@ enum TouchLog {
     /// since the log holds what is typed.
     static var enabled = false
 
-    /// Off in password, one-time code and card number fields, so none of
-    /// those is ever written down.
-    private static var paused = false
+    /// The field being typed in, checked on every line: nothing is written
+    /// down in a password, one-time code or card number field.
+    private static weak var proxy: UITextDocumentProxy?
 
-    static func pause(for proxy: UITextDocumentProxy) {
-        paused = proxy.isSecureTextEntry == true
+    static func watch(_ proxy: UITextDocumentProxy) {
+        self.proxy = proxy
+    }
+
+    private static var isSensitiveField: Bool {
+        guard let proxy else { return true }
+        return proxy.isSecureTextEntry == true
             || [.password, .newPassword, .oneTimeCode, .creditCardNumber].contains(proxy.textContentType ?? .name)
     }
 
@@ -37,7 +42,7 @@ enum TouchLog {
     /// Main thread. Buffered, and written out off the main thread at most
     /// twice a second, so logging never holds up a key.
     static func add(_ line: @autoclosure () -> String) {
-        guard enabled, !paused else { return }
+        guard enabled, !isSensitiveField else { return }
         pending.append(time() + " " + line())
         guard !flushScheduled else { return }
         flushScheduled = true
@@ -45,7 +50,11 @@ enum TouchLog {
             let batch = pending
             pending = []
             flushScheduled = false
-            queue.async { SharedStore.touchLog = Array((SharedStore.touchLog + batch).suffix(1500)) }
+            queue.async {
+                // Switched off (and so deleted) since the keyboard appeared.
+                guard SharedStore.touchLogEnabled else { DispatchQueue.main.async { enabled = false }; return }
+                SharedStore.touchLog = Array((SharedStore.touchLog + batch).suffix(1500))
+            }
         }
     }
 

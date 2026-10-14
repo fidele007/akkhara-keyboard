@@ -211,7 +211,7 @@ class KeyboardViewController: UIInputViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         TouchLog.enabled = SharedStore.touchLogEnabled
-        TouchLog.pause(for: textDocumentProxy)
+        TouchLog.watch(textDocumentProxy)
         TouchLog.add("appear")
         // The extension process survives across presentations; pick up custom
         // dictionary edits and Latin language changes made in the container
@@ -287,7 +287,7 @@ class KeyboardViewController: UIInputViewController {
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
-        TouchLog.pause(for: textDocumentProxy)
+        TouchLog.watch(textDocumentProxy)
         TouchLog.add("textDidChange text=\(TouchLog.tail(textDocumentProxy.documentContextBeforeInput))")
         // Relabel the return key when moving to a field with a different action.
         let returnType = textDocumentProxy.returnKeyType ?? .default
@@ -1131,7 +1131,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         } else if key.action == .backspace {
             _ = letterTaps.popLast()
         }
-        TouchLog.pause(for: textDocumentProxy)
+        TouchLog.watch(textDocumentProxy)
         TouchLog.add("tap \(button.logName) text=\(TouchLog.tail(textDocumentProxy.documentContextBeforeInput))")
         handle(action: key.action)
         TouchLog.add("  → text=\(TouchLog.tail(textDocumentProxy.documentContextBeforeInput))")
