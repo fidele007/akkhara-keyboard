@@ -195,12 +195,12 @@
         }
       }
     },
-    "Applies to Khmer letters on the keys and in suggestions. Latin always uses the system font. Text you type uses each app's own font. Changes apply the next time the keyboard opens." : {
+    "Applies to Khmer letters on the keys and in suggestions; text you type keeps each app's font. Changes apply the next time the keyboard opens." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "អនុវត្តចំពោះអក្សរខ្មែរលើគ្រាប់ចុច និងក្នុងការណែនាំ។ អក្សរឡាតាំងប្រើពុម្ពអក្សររបស់ប្រព័ន្ធជានិច្ច។ អត្ថបទដែលអ្នកវាយប្រើពុម្ពអក្សររបស់កម្មវិធីនីមួយៗ។ ការផ្លាស់ប្ដូរនឹងមានប្រសិទ្ធភាពនៅពេលបើកក្ដារចុចលើកក្រោយ។"
+            "value" : "អនុវត្តចំពោះអក្សរខ្មែរលើគ្រាប់ចុច និងក្នុងការណែនាំ។ អត្ថបទដែលអ្នកវាយប្រើពុម្ពអក្សររបស់កម្មវិធីនីមួយៗ។ ការផ្លាស់ប្ដូរនឹងមានប្រសិទ្ធភាពនៅពេលបើកក្ដារចុចលើកក្រោយ។"
           }
         }
       }
@@ -989,12 +989,12 @@
         }
       }
     },
-    "“Learn from my typing” ranks the words you use, in Khmer, English and French, higher in suggestions and corrections. It remembers the words you keep over an auto-correction so they aren't corrected again, and the word you pick for a misspelling so it's corrected that way next time. It saves the roman spellings you pick for Khmer words to your custom dictionary. What it learns stays on this device. “Forget learned words” keeps saved spellings; delete those in the custom dictionary." : {
+    "Ranks the words you use, in Khmer, English and French, higher in suggestions, and remembers the corrections you undo or pick. Roman spellings you pick for Khmer words go to your custom dictionary, and “Forget learned words” keeps them. Everything stays on this device." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«រៀនពីការវាយរបស់ខ្ញុំ» ដាក់ពាក្យដែលអ្នកប្រើញឹកញាប់ ជាភាសាខ្មែរ អង់គ្លេស និងបារាំង ឲ្យនៅខាងមុខក្នុងការណែនាំ និងការកែ។ វាចងចាំពាក្យដែលអ្នករក្សាទុកជំនួសការកែស្វ័យប្រវត្តិ ដើម្បីកុំឲ្យកែវាទៀត និងពាក្យដែលអ្នកជ្រើសរើសសម្រាប់ពាក្យសរសេរខុស ដើម្បីកែវាដូច្នោះនៅលើកក្រោយ។ វារក្សាទុកអក្ខរាវិរុទ្ធឡាតាំងដែលអ្នកជ្រើសរើសសម្រាប់ពាក្យខ្មែរ ទៅក្នុងវចនានុក្រមផ្ទាល់ខ្លួនរបស់អ្នក។ អ្វីដែលវារៀននៅតែលើឧបករណ៍នេះ។ «លុបពាក្យដែលបានរៀន» មិនលុបអក្ខរាវិរុទ្ធដែលបានរក្សាទុកទេ សូមលុបវានៅក្នុងវចនានុក្រមផ្ទាល់ខ្លួន។"
+            "value" : "ដាក់ពាក្យដែលអ្នកប្រើ ជាភាសាខ្មែរ អង់គ្លេស និងបារាំង ឲ្យនៅខាងមុខក្នុងការណែនាំ ហើយចងចាំការកែដែលអ្នកមិនយក ឬដែលអ្នកជ្រើសរើស។ អក្ខរាវិរុទ្ធឡាតាំងដែលអ្នកជ្រើសរើសសម្រាប់ពាក្យខ្មែរ ត្រូវបានរក្សាទុកក្នុងវចនានុក្រមផ្ទាល់ខ្លួនរបស់អ្នក ហើយ «លុបពាក្យដែលបានរៀន» មិនលុបវាទេ។ អ្វីៗទាំងអស់នៅតែលើឧបករណ៍នេះ។"
           }
         }
       }
@@ -1063,12 +1063,12 @@
         }
       }
     },
-    "Suggestions, auto-correction and swipe typing use every checked language, led by the language of the sentence you’re typing. Until the keyboard can tell, the first checked language leads; drag to reorder. With none checked, the Latin layout offers only Khmer for roman words." : {
+    "Suggestions, corrections and swipe typing use every checked language, favoring the one you’re typing in. Drag to choose which leads at first. With none checked, the Latin layout suggests only Khmer." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ការណែនាំ ការកែដោយស្វ័យប្រវត្តិ និងការវាយដោយអូស ប្រើគ្រប់ភាសាដែលបានធីក ដោយផ្ដល់អាទិភាពដល់ភាសានៃប្រយោគដែលអ្នកកំពុងវាយ។ រហូតដល់ក្ដារចុចអាចដឹងភាសានោះ ភាសាដែលបានធីកមុនគេនឹងនាំមុខ៖ អូសដើម្បីរៀបលំដាប់ឡើងវិញ។ ប្រសិនបើមិនធីកភាសាណាទេ ប្លង់ឡាតាំងនឹងណែនាំតែពាក្យខ្មែរសម្រាប់ពាក្យរ៉ូម៉ាំងប៉ុណ្ណោះ។"
+            "value" : "ការណែនាំ ការកែ និងការវាយដោយអូស ប្រើគ្រប់ភាសាដែលបានធីក ដោយផ្ដល់អាទិភាពដល់ភាសាដែលអ្នកកំពុងវាយ។ អូសដើម្បីជ្រើសភាសាដែលនាំមុខដំបូង។ ប្រសិនបើមិនធីកភាសាណាទេ ប្លង់ឡាតាំងនឹងណែនាំតែពាក្យខ្មែរប៉ុណ្ណោះ។"
           }
         }
       }
@@ -1293,12 +1293,12 @@
         }
       }
     },
-    "Adds a clipboard button to the keyboard’s quick settings (tap the Akkhara logo). It lists your snippets, then what you copied or pasted in the last day, up to 20 items. The keyboard keeps text you copy while it’s open, and what was copied elsewhere when you open the list. It skips one-time codes, passwords, and anything a password manager marks as private. This needs Full Access, and everything stays on this device." : {
+    "Adds a clipboard button to quick settings (tap the Akkhara logo) listing your snippets and up to 20 items copied in the last day. Skips one-time codes and passwords. Needs Full Access; everything stays on this device." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "បន្ថែមប៊ូតុងក្ដារតម្បៀតខ្ទាស់ទៅក្នុងការកំណត់រហ័សរបស់ក្ដារចុច (ចុចរូបសញ្ញាអក្ខរ)។ វាបង្ហាញអត្ថបទខ្លីៗរបស់អ្នក បន្ទាប់មកអ្វីដែលអ្នកបានចម្លង ឬបិទភ្ជាប់ក្នុងមួយថ្ងៃចុងក្រោយ រហូតដល់ ២០ ធាតុ។ ក្ដារចុចរក្សាទុកអត្ថបទដែលអ្នកចម្លងខណៈពេលវាបើក និងអ្វីដែលបានចម្លងនៅកន្លែងផ្សេងនៅពេលអ្នកបើកបញ្ជី។ វារំលងលេខកូដប្រើតែម្ដង ពាក្យសម្ងាត់ និងអ្វីដែលកម្មវិធីគ្រប់គ្រងពាក្យសម្ងាត់សម្គាល់ថាឯកជន។ មុខងារនេះត្រូវការ Full Access ហើយអ្វីៗទាំងអស់នៅតែលើឧបករណ៍នេះ។"
+            "value" : "បន្ថែមប៊ូតុងក្ដារតម្បៀតខ្ទាស់ទៅក្នុងការកំណត់រហ័ស (ចុចរូបសញ្ញាអក្ខរ) ដែលបង្ហាញអត្ថបទខ្លីៗរបស់អ្នក និងអ្វីដែលបានចម្លងក្នុងមួយថ្ងៃចុងក្រោយ រហូតដល់ ២០ ធាតុ។ វារំលងលេខកូដប្រើតែម្ដង និងពាក្យសម្ងាត់។ ត្រូវការ Full Access ហើយអ្វីៗទាំងអស់នៅតែលើឧបករណ៍នេះ។"
           }
         }
       }
@@ -1323,12 +1323,12 @@
         }
       }
     },
-    "“Roman → Khmer suggestions” offers the Khmer spelling of a word typed in Latin letters. With Auto-Correction on, space converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. “Repeat sign ៗ” turns ក្រុម typed twice into ក្រុមៗ when you press space or punctuation; with Auto-Correction off it only offers ក្រុមៗ. Changes apply the next time the keyboard opens." : {
+    "“Roman → Khmer suggestions” suggests Khmer for words typed in Latin letters; with Auto-Correction on, space converts a word with one clear Khmer spelling. “Repeat sign ៗ” turns ក្រុម typed twice into ក្រុមៗ, or only suggests it with Auto-Correction off. Changes apply the next time the keyboard opens." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«ការណែនាំពីឡាតាំង → ខ្មែរ» ណែនាំអក្ខរាវិរុទ្ធខ្មែរនៃពាក្យដែលវាយដោយអក្សរឡាតាំង។ ពេលបើក «កែអក្ខរាវិរុទ្ធស្វ័យប្រវត្តិ» ដកឃ្លានឹងប្ដូរពាក្យឡាតាំងទៅជាខ្មែរ ពេលពាក្យនោះមានអក្ខរាវិរុទ្ធខ្មែរច្បាស់លាស់តែមួយ ដូចក្ដារចុចពិនយិន។ «សញ្ញាស្ទួន ៗ» ប្ដូរ ក្រុម ដែលវាយពីរដង ទៅជា ក្រុមៗ ពេលចុចដកឃ្លា ឬវណ្ណយុត្តិ ហើយបើបិទការកែស្វ័យប្រវត្តិ វាគ្រាន់តែណែនាំ ក្រុមៗ។ ការផ្លាស់ប្ដូរនឹងមានប្រសិទ្ធភាពនៅពេលបើកក្ដារចុចលើកក្រោយ។"
+            "value" : "«ការណែនាំពីឡាតាំង → ខ្មែរ» ណែនាំពាក្យខ្មែរសម្រាប់ពាក្យដែលវាយដោយអក្សរឡាតាំង ហើយពេលបើកការកែស្វ័យប្រវត្តិ ដកឃ្លានឹងប្ដូរពាក្យដែលមានអក្ខរាវិរុទ្ធខ្មែរច្បាស់លាស់តែមួយ។ «សញ្ញាស្ទួន ៗ» ប្ដូរ ក្រុម ដែលវាយពីរដង ទៅជា ក្រុមៗ ឬគ្រាន់តែណែនាំវា ពេលបិទការកែស្វ័យប្រវត្តិ។ ការផ្លាស់ប្ដូរនឹងមានប្រសិទ្ធភាពនៅពេលបើកក្ដារចុចលើកក្រោយ។"
           }
         }
       }
@@ -1363,12 +1363,12 @@
         }
       }
     },
-    "Auto-Correction fixes an obvious typo when you press space or punctuation, in English and in Khmer. With Roman → Khmer on, it also converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. A Khmer word the keyboard doesn't know, such as a name, is left as you typed it. Backspace right after a correction puts your word back, and the keyboard won't correct that word again. Auto-Capitalization and the “.” shortcut work on the Latin keyboard: double tapping the space bar inserts a period followed by a space. Smart Punctuation types curly quotes and turns -- into —." : {
+    "Auto-Correction fixes obvious typos in English and Khmer when you press space or punctuation, but leaves unknown Khmer words like names alone. Backspace right after a correction to undo it for good. “.” Shortcut: double tap space on the Latin keyboard for “. ”. Smart Punctuation types curly quotes and turns -- into —." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ការកែអក្ខរាវិរុទ្ធស្វ័យប្រវត្តិ នឹងកែពាក្យដែលវាយខុសច្បាស់ៗ ពេលអ្នកចុចដកឃ្លា ឬវណ្ណយុត្តិ ទាំងភាសាអង់គ្លេស និងខ្មែរ។ ពេលបើក «ការណែនាំពីឡាតាំង → ខ្មែរ» វាក៏ប្ដូរពាក្យឡាតាំងទៅជាខ្មែរដែរ ពេលពាក្យនោះមានអក្ខរាវិរុទ្ធខ្មែរច្បាស់លាស់តែមួយ ដូចក្ដារចុចពិនយិន។ ពាក្យខ្មែរដែលក្ដារចុចមិនស្គាល់ ដូចជាឈ្មោះ នឹងទុកដដែលតាមដែលអ្នកបានវាយ។ ចុចលុបភ្លាមៗបន្ទាប់ពីការកែ ដើម្បីយកពាក្យរបស់អ្នកមកវិញ ហើយក្ដារចុចនឹងមិនកែពាក្យនោះទៀតទេ។ អក្សរធំស្វ័យប្រវត្តិ និងផ្លូវកាត់ “.” ដំណើរការលើក្ដារចុចឡាតាំង៖ ចុចរបារដកឃ្លាពីរដង ដើម្បីបញ្ចូលចំណុច និងដកឃ្លាមួយ។ វណ្ណយុត្តិឆ្លាតវៃ វាយសញ្ញាសម្រង់កោង ហើយប្ដូរ -- ទៅជា —។"
+            "value" : "ការកែអក្ខរាវិរុទ្ធស្វ័យប្រវត្តិ កែពាក្យដែលវាយខុសច្បាស់ៗ ជាភាសាអង់គ្លេស និងខ្មែរ ពេលអ្នកចុចដកឃ្លា ឬវណ្ណយុត្តិ តែទុកពាក្យខ្មែរដែលវាមិនស្គាល់ ដូចជាឈ្មោះ ដដែល។ ចុចលុបភ្លាមៗបន្ទាប់ពីការកែ ដើម្បីយកពាក្យរបស់អ្នកមកវិញ ហើយវានឹងមិនកែពាក្យនោះទៀតទេ។ ផ្លូវកាត់ “.”៖ ចុចរបារដកឃ្លាពីរដងលើក្ដារចុចឡាតាំង ដើម្បីបញ្ចូល “. ”។ វណ្ណយុត្តិឆ្លាតវៃ វាយសញ្ញាសម្រង់កោង ហើយប្ដូរ -- ទៅជា —។"
           }
         }
       }
@@ -1553,12 +1553,12 @@
         }
       }
     },
-    "While on, the keyboard records what you do with its corrections: the ones it makes, the ones you undo, and the words you pick for a misspelling or a roman word, each with the few words around it, not the rest of what you type. They stay on this device until you export them to help improve the keyboard. Needs “Allow Full Access”." : {
+    "Records the corrections the keyboard makes, the ones you undo, and the words you pick, each with only the few words around it. They stay on this device until you export them to help improve the keyboard. Needs Full Access." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ពេលបើក ក្ដារចុចកត់ត្រាអ្វីដែលអ្នកធ្វើចំពោះការកែតម្រូវរបស់វា៖ ការកែដែលវាធ្វើ ការកែដែលអ្នកមិនយក និងពាក្យដែលអ្នកជ្រើសសម្រាប់ពាក្យសរសេរខុស ឬពាក្យឡាតាំង ដោយមានតែពាក្យពីរបីនៅជុំវិញ មិនមែនអ្វីៗផ្សេងទៀតដែលអ្នកវាយនោះទេ។ វានៅលើឧបករណ៍នេះ រហូតដល់អ្នកនាំចេញ ដើម្បីជួយកែលម្អក្ដារចុច។ ត្រូវការ “Allow Full Access”។"
+            "value" : "កត់ត្រាការកែដែលក្ដារចុចធ្វើ ការកែដែលអ្នកមិនយក និងពាក្យដែលអ្នកជ្រើស ដោយមានតែពាក្យពីរបីនៅជុំវិញ។ វានៅលើឧបករណ៍នេះ រហូតដល់អ្នកនាំចេញ ដើម្បីជួយកែលម្អក្ដារចុច។ ត្រូវការ Full Access។"
           }
         }
       }

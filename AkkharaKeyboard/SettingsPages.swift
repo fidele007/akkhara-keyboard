@@ -32,7 +32,7 @@ struct FontSettingsView: View {
                 }
                 .padding(.vertical, 2)
             } footer: {
-                Text("Applies to Khmer letters on the keys and in suggestions. Latin always uses the system font. Text you type uses each app's own font. Changes apply the next time the keyboard opens.")
+                Text("Applies to Khmer letters on the keys and in suggestions; text you type keeps each app's font. Changes apply the next time the keyboard opens.")
             }
         }
         .navigationTitle("Font")
@@ -94,7 +94,7 @@ struct LatinKeyboardView: View {
             } header: {
                 Text("Languages")
             } footer: {
-                Text("Suggestions, auto-correction and swipe typing use every checked language, led by the language of the sentence you’re typing. Until the keyboard can tell, the first checked language leads; drag to reorder. With none checked, the Latin layout offers only Khmer for roman words.")
+                Text("Suggestions, corrections and swipe typing use every checked language, favoring the one you’re typing in. Drag to choose which leads at first. With none checked, the Latin layout suggests only Khmer.")
             }
         }
         .toolbar { EditButton() }
@@ -132,7 +132,7 @@ struct TypingSettingsView: View {
                         SharedStore.smartPunctuationEnabled = value
                     }
             } footer: {
-                Text("Auto-Correction fixes an obvious typo when you press space or punctuation, in English and in Khmer. With Roman → Khmer on, it also converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. A Khmer word the keyboard doesn't know, such as a name, is left as you typed it. Backspace right after a correction puts your word back, and the keyboard won't correct that word again. Auto-Capitalization and the “.” shortcut work on the Latin keyboard: double tapping the space bar inserts a period followed by a space. Smart Punctuation types curly quotes and turns -- into —.")
+                Text("Auto-Correction fixes obvious typos in English and Khmer when you press space or punctuation, but leaves unknown Khmer words like names alone. Backspace right after a correction to undo it for good. “.” Shortcut: double tap space on the Latin keyboard for “. ”. Smart Punctuation types curly quotes and turns -- into —.")
             }
 
             Section {
@@ -146,7 +146,7 @@ struct TypingSettingsView: View {
             } header: {
                 Text("Real-word correction")
             } footer: {
-                Text("Fixes a slip that makes another real English word, such as “I came form the office” → “from”. Word statistics checks the two words before it as soon as you press space. The neural model reads the whole sentence and fixes the word once you’ve typed the next one; it changes fewer correct words, but it is experimental: it was trained on text licensed for testing only, so it’s off by default.")
+                Text("Fixes a typo that makes another English word, like “I came form the office” → “from”. Word statistics fixes it when you press space. The neural model reads the whole sentence and fixes it after the next word, with fewer false fixes; it’s experimental and off by default, as it was trained on text licensed for testing only.")
             }
 
             Section {
@@ -161,7 +161,7 @@ struct TypingSettingsView: View {
             } header: {
                 Text("Khmer")
             } footer: {
-                Text("“Roman → Khmer suggestions” offers the Khmer spelling of a word typed in Latin letters. With Auto-Correction on, space converts a roman word to Khmer when it has one clear Khmer spelling, like a pinyin keyboard. “Repeat sign ៗ” turns ក្រុម typed twice into ក្រុមៗ when you press space or punctuation; with Auto-Correction off it only offers ក្រុមៗ. Changes apply the next time the keyboard opens.")
+                Text("“Roman → Khmer suggestions” suggests Khmer for words typed in Latin letters; with Auto-Correction on, space converts a word with one clear Khmer spelling. “Repeat sign ៗ” turns ក្រុម typed twice into ក្រុមៗ, or only suggests it with Auto-Correction off. Changes apply the next time the keyboard opens.")
             }
 
             Section {
@@ -179,7 +179,7 @@ struct TypingSettingsView: View {
                 }
                 Button("Clear swipe log", role: .destructive) { SharedStore.gestureLog = [] }
             } footer: {
-                Text("While Swipe typing is on, the keyboard keeps the last 200 touches that moved half a key or more, with the key and distance, to help diagnose mis-swipes.")
+                Text("While Swipe typing is on, the keyboard logs your last 200 swipes to help diagnose mis-swipes.")
             }
         }
         .navigationTitle("Typing")
@@ -201,7 +201,7 @@ struct ClipboardSettingsView: View {
                         SharedStore.clipboardHistoryEnabled = value
                     }
             } footer: {
-                Text("Adds a clipboard button to the keyboard’s quick settings (tap the Akkhara logo). It lists your snippets, then what you copied or pasted in the last day, up to 20 items. The keyboard keeps text you copy while it’s open, and what was copied elsewhere when you open the list. It skips one-time codes, passwords, and anything a password manager marks as private. This needs Full Access, and everything stays on this device.")
+                Text("Adds a clipboard button to quick settings (tap the Akkhara logo) listing your snippets and up to 20 items copied in the last day. Skips one-time codes and passwords. Needs Full Access; everything stays on this device.")
             }
 
             Section {
@@ -286,7 +286,7 @@ struct LearningSettingsView: View {
                         Text("The keyboard clears them the next time it opens.")
                     }
             } footer: {
-                Text("“Learn from my typing” ranks the words you use, in Khmer, English and French, higher in suggestions and corrections. It remembers the words you keep over an auto-correction so they aren't corrected again, and the word you pick for a misspelling so it's corrected that way next time. It saves the roman spellings you pick for Khmer words to your custom dictionary. What it learns stays on this device. “Forget learned words” keeps saved spellings; delete those in the custom dictionary.")
+                Text("Ranks the words you use, in Khmer, English and French, higher in suggestions, and remembers the corrections you undo or pick. Roman spellings you pick for Khmer words go to your custom dictionary, and “Forget learned words” keeps them. Everything stays on this device.")
             }
 
             Section {
@@ -309,7 +309,7 @@ struct LearningSettingsView: View {
                         }
                 }
             } footer: {
-                Text("While on, the keyboard records what you do with its corrections: the ones it makes, the ones you undo, and the words you pick for a misspelling or a roman word, each with the few words around it, not the rest of what you type. They stay on this device until you export them to help improve the keyboard. Needs “Allow Full Access”.")
+                Text("Records the corrections the keyboard makes, the ones you undo, and the words you pick, each with only the few words around it. They stay on this device until you export them to help improve the keyboard. Needs Full Access.")
             }
             .onAppear {
                 recorded = SharedStore.typingLogURL.map { TypingLog.events(at: $0).count } ?? 0
