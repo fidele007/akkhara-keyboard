@@ -298,9 +298,14 @@ enum SharedStore {
         set {
             defaults?.set(newValue, forKey: keyboardFontKey)
             defaults?.synchronize()
+            CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                                 CFNotificationName(keyboardFontChanged), nil, nil, true)
         }
     }
     private static let keyboardFontKey = "key_keyboard_font"
+    /// Posted across processes when the font changes, so a keyboard the host
+    /// keeps on screen picks it up without reading the setting per keystroke.
+    static let keyboardFontChanged = "com.forcefidele.akkhara-keyboard.font-changed" as CFString
 
     /// The layout (Khmer or English) the keyboard last showed, restored the
     /// next time it opens.

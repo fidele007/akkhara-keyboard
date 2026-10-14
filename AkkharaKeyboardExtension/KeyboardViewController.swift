@@ -168,6 +168,16 @@ class KeyboardViewController: UIInputViewController {
         KeyboardLayouts.khmerLayout = SharedStore.selectedLayout
         KeyboardLayouts.latinLayout = SharedStore.latinLayout
         buildKeyboard()
+        // Covers hosts that keep the input view alive while the user changes
+        // the font in the container app, without touching Latin key labels.
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(), Unmanaged.passUnretained(self).toOpaque(),
+            { _, observer, _, _, _ in
+                guard let observer else { return }
+                // Delivered on the main run loop; deinit unregisters first.
+                _ = Unmanaged<KeyboardViewController>.fromOpaque(observer).takeUnretainedValue().refreshSelectedFont()
+            },
+            SharedStore.keyboardFontChanged, nil, .deliverImmediately)
         if #available(iOS 17.0, *) {
             registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in
                 self.rebuildIfAppearanceChanged()
@@ -191,6 +201,11 @@ class KeyboardViewController: UIInputViewController {
         if SharedStore.realWordModel == .neural {
             DispatchQueue.global(qos: .utility).async { _ = NeuralLM.bundled }
         }
+    }
+
+    deinit {
+        CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(),
+                                                Unmanaged.passUnretained(self).toOpaque())
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -269,9 +284,6 @@ class KeyboardViewController: UIInputViewController {
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
-        // Covers hosts that keep the input view alive while the user changes
-        // the setting in the container app, without touching Latin key labels.
-        _ = refreshSelectedFont()
         // Relabel the return key when moving to a field with a different action.
         let returnType = textDocumentProxy.returnKeyType ?? .default
         if returnType != lastReturnKeyType {
