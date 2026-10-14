@@ -37,12 +37,21 @@ struct KeyboardLayoutsView: View {
             Section {
                 Toggle("Show dots on keys with more characters", isOn: $holdDots)
                     .onChange(of: holdDots) { value in SharedStore.holdDotsEnabled = value }
+                TipRow("Touch and hold a key to type its secondary symbol. A dot on a key means it holds more, such as ៀ on ផ.", "hand.tap", .longPress)
             } footer: {
                 Text("A dot marks a key that holds more characters than the one in its corner, such as ៀ on ផ. Touch and hold the key to see them.")
             }
 
             Section("Built-in") {
                 ForEach(KhmerLayout.builtIns) { row($0, custom: false) }
+            }
+
+            if selected.name == KhmerLayout.khmerism.name {
+                Section("Khmerism layout") {
+                    TipRow("ំ and ់ sit beside the space bar. Flick ំ down to type ។.", "space", .khmerismStop)
+                    TipRow("Flick a top-row letter down to type its digit, such as ១ on ហ.", "number", .khmerismDigit)
+                    TipRow("Hold ៉ to get the mark that suits the letter before it, such as ៏ after ក.", "hand.point.up.left", .khmerismDiacritic)
+                }
             }
 
             Section {

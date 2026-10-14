@@ -154,6 +154,10 @@ struct TypingSettingsView: View {
                     .onChange(of: romanEnabled) { value in
                         SharedStore.romanCorrectionEnabled = value
                     }
+                if romanEnabled {
+                    TipRow("Type a Khmer word in Latin letters to get it in Khmer script.", "character.bubble", .roman)
+                    TipRow("Tap the pencil to type the Khmer for a roman word the bar doesn't know. It remembers it.", "pencil", .teach)
+                }
                 Toggle("Repeat sign ៗ", isOn: $repeatEnabled)
                     .onChange(of: repeatEnabled) { value in
                         SharedStore.khmerRepeatEnabled = value
@@ -169,6 +173,9 @@ struct TypingSettingsView: View {
                     .onChange(of: swipeEnabled) { value in
                         SharedStore.swipeEnabled = value
                     }
+                if swipeEnabled {
+                    TipRow("Swipe across the letters to type a whole word, then tap a suggestion to correct it.", "scribble.variable", .swipe)
+                }
             } footer: {
                 Text("Works on both the Khmer and Latin layouts: drag across the keys to type a whole word, and tap a suggestion to correct it.")
             }
@@ -332,14 +339,31 @@ struct LearningSettingsView: View {
     }
 }
 
-struct TipsView: View {
-    private func tip(_ text: LocalizedStringKey, _ icon: String, _ demo: TipDemo.Kind) -> some View {
-        // Collapsed by default: a long list of looping demos is hard to scan.
+/// A tip with its demo, collapsed by default: a long list of looping demos is hard to scan.
+/// Shown on the Tips page and under the option it belongs to.
+struct TipRow: View {
+    let text: LocalizedStringKey
+    let icon: String
+    let demo: TipDemo.Kind
+
+    init(_ text: LocalizedStringKey, _ icon: String, _ demo: TipDemo.Kind) {
+        self.text = text
+        self.icon = icon
+        self.demo = demo
+    }
+
+    var body: some View {
         DisclosureGroup {
             TipDemo(kind: demo)
         } label: {
             Label(text, systemImage: icon)
         }
+    }
+}
+
+struct TipsView: View {
+    private func tip(_ text: LocalizedStringKey, _ icon: String, _ demo: TipDemo.Kind) -> some View {
+        TipRow(text, icon, demo)
     }
 
     var body: some View {
