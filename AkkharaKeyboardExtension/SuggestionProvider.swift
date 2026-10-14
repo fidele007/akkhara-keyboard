@@ -284,9 +284,10 @@ final class SuggestionProvider {
             }
         } else if isValid(word, in: lead, isLead: true) {
             // The neural model judges an English real word once the next
-            // word is typed (neuralLookbackCorrection), not here.
-            guess = usesNeuralModel(for: lead) ? nil
-                : corrector.realWordCorrection(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo)
+            // word is typed (neuralLookbackCorrection), bar its apostrophe
+            // twin (Ill be → I'll), which only an apostrophe tells apart.
+            guess = corrector.realWordCorrection(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo,
+                                                 twinsOnly: usesNeuralModel(for: lead))
         } else {
             // A word of another enabled language only (French dont, "of
             // which") gives way to the sentence language's apostrophe or

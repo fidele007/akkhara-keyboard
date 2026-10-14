@@ -88,6 +88,10 @@ final class CorrectionRankerTests: XCTestCase {
             ("i", "met", "wang", nil),       // nothing strongly predicted
             ("to", "buy", "an", nil),        // common: "to buy an" is merely rare
             ("i", "know", "an", nil),
+            ("<s>", "<s>", "ill", "I'll"),   // apostrophe twin, 3,622 to 6
+            ("i'll", "be", "tight", "right"),
+            ("i'm", "so", "ill", nil),       // the word itself fits
+            ("he", "was", "ill", nil),
         ]
         for c in cases {
             let fix = CorrectionRanker.realWordCorrection(dictionary: dictionary, tree: tree, word: c.typed,

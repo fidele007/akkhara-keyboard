@@ -653,7 +653,8 @@ final class AkkharaCorrector {
     /// The word in `language` to replace the real word `word` with, when the
     /// words before rule it out (CorrectionRanker.realWordCorrection). Nil
     /// until that language's tree is built.
-    func realWordCorrection(word: String, language: LatinLanguage, prevOne: String, prevTwo: String) -> String? {
+    func realWordCorrection(word: String, language: LatinLanguage, prevOne: String, prevTwo: String,
+                            twinsOnly: Bool = false) -> String? {
         guard let dictionary else { return nil }
         stateLock.lock()
         let trees = latin[language]
@@ -662,7 +663,7 @@ final class AkkharaCorrector {
         return CorrectionRanker.realWordCorrection(dictionary: dictionary, tree: trees.tree, word: word,
                                                    prevOne: prevOne, prevTwo: prevTwo, lang: language.dbLang,
                                                    others: SharedStore.latinLanguages.filter { $0 != language }.map(\.dbLang),
-                                                   specialCases: trees.specialCases)
+                                                   specialCases: trees.specialCases, twinsOnly: twinsOnly)
     }
 
     /// How often the dictionary of `language` has seen `word` (0: never).
