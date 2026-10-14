@@ -1449,7 +1449,14 @@ extension KeyboardViewController: KeyButtonDelegate {
     /// with `typed` in it, as typed.
     private func logCorrection(_ kind: TypingLog.Event.Kind, typed: String, correction: String,
                                before: String, asYouType: Bool = false) {
+        // Never a secure, URL, email or number field, nor one that opts out
+        // of correction: only text the keyboard would correct anyway.
+        let proxy = textDocumentProxy
         guard SharedStore.typingLogEnabled, hasFullAccess, let url = SharedStore.typingLogURL,
+              proxy.isSecureTextEntry != true, fieldAllowsCorrection,
+              [.default, .asciiCapable, .twitter, .webSearch].contains(proxy.keyboardType ?? .default),
+              ![.username, .password, .newPassword, .oneTimeCode, .emailAddress, .URL, .creditCardNumber,
+                .telephoneNumber].contains(proxy.textContentType ?? .name),
               !KhmerAutocorrect.looksSame(typed, correction) else { return }
         let run = Self.trailingWord(in: before)
         let (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: String(before.dropLast(run.count))))
