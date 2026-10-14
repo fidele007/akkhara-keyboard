@@ -243,4 +243,49 @@ final class KeyboardView: UIView {
 // must be installed as `inputView` (see KeyboardViewController.loadView).
 final class ClickingInputView: UIInputView, UIInputViewAudioFeedback {
     var enableInputClicksWhenVisible: Bool { true }
+
+    // TEMPORARY (TouchLog): where a lost tap disappears. Every touch the
+    // system delivers to the keyboard hit-tests here first.
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let view = super.hitTest(point, with: event)
+        TouchLog.add(String(format: "root hit (%.0f,%.0f) in %.0fx%.0f → %@", point.x, point.y,
+                            bounds.width, bounds.height, view.map { "\(type(of: $0))" } ?? "nil"))
+        return view
+    }
+
+    private var loggedSize: CGSize = .zero
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.size != loggedSize else { return }
+        loggedSize = bounds.size
+        TouchLog.add(String(format: "root size %.0fx%.0f", bounds.width, bounds.height))
+    }
+}
+
+/// TEMPORARY (TouchLog): sees every touch delivered to the keyboard before
+/// any key does, and never claims one.
+final class TouchWatcher: UIGestureRecognizer {
+    init() {
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+        delaysTouchesBegan = false
+        delaysTouchesEnded = false
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        for touch in touches {
+            let point = touch.location(in: view)
+            TouchLog.add(String(format: "watch began %@ (%.0f,%.0f) lag=%dms on %@", KeyButton.logID(touch),
+                                point.x, point.y, KeyButton.lag(touch),
+                                (touch.view as? KeyButton)?.logName ?? touch.view.map { "\(type(of: $0))" } ?? "nil"))
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        for touch in touches { TouchLog.add("watch ended \(KeyButton.logID(touch))") }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        for touch in touches { TouchLog.add("watch cancelled \(KeyButton.logID(touch))") }
+    }
 }

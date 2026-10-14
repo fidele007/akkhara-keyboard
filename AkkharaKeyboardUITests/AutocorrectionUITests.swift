@@ -170,6 +170,8 @@ final class AutocorrectionUITests: XCTestCase {
     /// (KhmerAutocorrect.correctRun, settled). ន is a NiDA neighbour of ប.
     /// The bar then offers the text as typed, which puts it back.
     func testKhmerTypoIsFixedAsYouType() {
+        // The undo at the end keeps the typo, which a later run would then leave alone.
+        forgetLearnedWords()
         openKeyboard()
         let next = app.keys["Next Layout"]
         for _ in 0..<3 where !app.keys["ក"].exists { next.tap() }

@@ -160,6 +160,7 @@ class KeyboardViewController: UIInputViewController {
 
     override func loadView() {
         inputView = ClickingInputView(frame: .zero, inputViewStyle: .keyboard)
+        inputView?.addGestureRecognizer(TouchWatcher())
     }
 
     override func viewDidLoad() {
@@ -647,6 +648,9 @@ class KeyboardViewController: UIInputViewController {
             }
             DispatchQueue.main.async {
                 guard self.isCurrent(generation), self.teaching == nil else { return }
+                let barStart = CACurrentMediaTime()
+                TouchLog.add("bar update")
+                defer { TouchLog.add("bar update done \(Int((CACurrentMediaTime() - barStart) * 1000))ms") }
                 // ponytail: fixed hold; suggestions the keyboard asks for as it
                 // appears would otherwise wipe the Full Access hint at once.
                 if let shown = self.fullAccessHintShownAt, Date().timeIntervalSince(shown) < 8 { return }
