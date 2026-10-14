@@ -104,6 +104,9 @@ final class KeyButton: UIView {
         // Continuous ("squircle") corners, sized in layoutSubviews.
         layer.cornerCurve = .continuous
         backgroundColor = restingBackground
+        // Two thumbs on one key while typing fast: without this UIKit drops
+        // the second touch, losing its letter. See `touchesBegan`.
+        isMultipleTouchEnabled = true
         // No drop shadow: sampling the iOS 26 keyboard directly under a key
         // finds the plate colour unchanged. The raised-plate shadow of earlier
         // releases is gone, and adding one is the clearest tell that a keyboard
@@ -221,7 +224,21 @@ final class KeyButton: UIView {
 
     // MARK: - Touch handling
 
+    /// The touch this key is following; another landing on the key ends it.
+    private var currentTouch: UITouch?
+
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches { begin(touch) }
+    }
+
+    private func begin(_ touch: UITouch) {
+        // A finger landing while another still holds the key (rollover onto
+        // the same key): finish the first press as if lifted, then type again.
+        if isTracking {
+            abandonSwipe()
+            endTouch()
+        }
+        currentTouch = touch
         // Before this key types anything, so the other key's tap lands first.
         trailView?.abandonSwipes(besides: self)
         abandonedSwipe = false
@@ -239,7 +256,7 @@ final class KeyButton: UIView {
         sawSecondFinger = false
         retracted = false
         isTracking = true
-        touchStart = touches.first?.location(in: self) ?? .zero
+        touchStart = touch.location(in: self)
         setHighlighted(true)
 
         if key.isRepeatable {
@@ -295,7 +312,8 @@ final class KeyButton: UIView {
     /// swipe typing on, the flick waits for touch-up: a word swiped upward
     /// starts exactly like a flick, and firing early hijacked it.
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let touch = touches.first, let container = superview, !abandonedSwipe else { return }
+        guard let touch = currentTouch, touches.contains(touch), let container = superview, !abandonedSwipe
+        else { return }
 
         if isSwiping {
             swipePath.append(touch.location(in: container))
@@ -506,6 +524,11 @@ final class KeyButton: UIView {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let touch = currentTouch, touches.contains(touch) else { return }
+        endTouch()
+    }
+
+    private func endTouch() {
         if let popup = alternatesPopup {
             // A touch that wandered off the popup commits nothing: better to
             // type no character than the wrong one.
@@ -534,6 +557,7 @@ final class KeyButton: UIView {
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let touch = currentTouch, touches.contains(touch) else { return }
         if isSwiping { trailView?.clearSwipeTrail() }
         finishTouch(deliverTap: false)
     }
@@ -567,6 +591,7 @@ final class KeyButton: UIView {
     private func finishTouch(deliverTap: Bool) {
         logGesture()
         isTracking = false
+        currentTouch = nil
         cancelTimers()
         hidePreview()
         resetFlick()
