@@ -265,7 +265,10 @@ final class ClickingInputView: UIInputView, UIInputViewAudioFeedback {
 /// TEMPORARY (TouchLog): sees every touch delivered to the keyboard before
 /// any key does, and never claims one.
 final class TouchWatcher: UIGestureRecognizer {
-    init() {
+    private let label: String
+
+    init(_ label: String) {
+        self.label = label
         super.init(target: nil, action: nil)
         cancelsTouchesInView = false
         delaysTouchesBegan = false
@@ -275,17 +278,17 @@ final class TouchWatcher: UIGestureRecognizer {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         for touch in touches {
             let point = touch.location(in: view)
-            TouchLog.add(String(format: "watch began %@ (%.0f,%.0f) lag=%dms on %@", KeyButton.logID(touch),
+            TouchLog.add(String(format: "%@ began %@ (%.0f,%.0f) lag=%dms on %@", label, KeyButton.logID(touch),
                                 point.x, point.y, KeyButton.lag(touch),
                                 (touch.view as? KeyButton)?.logName ?? touch.view.map { "\(type(of: $0))" } ?? "nil"))
         }
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
-        for touch in touches { TouchLog.add("watch ended \(KeyButton.logID(touch))") }
+        for touch in touches { TouchLog.add("\(label) ended \(KeyButton.logID(touch))") }
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
-        for touch in touches { TouchLog.add("watch cancelled \(KeyButton.logID(touch))") }
+        for touch in touches { TouchLog.add("\(label) cancelled \(KeyButton.logID(touch))") }
     }
 }

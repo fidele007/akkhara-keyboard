@@ -160,7 +160,7 @@ class KeyboardViewController: UIInputViewController {
 
     override func loadView() {
         inputView = ClickingInputView(frame: .zero, inputViewStyle: .keyboard)
-        inputView?.addGestureRecognizer(TouchWatcher())
+        inputView?.addGestureRecognizer(TouchWatcher("watch"))
     }
 
     override func viewDidLoad() {
@@ -238,6 +238,19 @@ class KeyboardViewController: UIInputViewController {
         updateSuggestions()
         offerClipboardIfNew()
         watchForCopies()
+    }
+
+    /// TEMPORARY (TouchLog): every touch the keyboard's window receives,
+    /// whichever view it lands on, system ones included.
+    private var windowWatcher: TouchWatcher?
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard let window = view.window, windowWatcher?.view !== window else { return }
+        let watcher = TouchWatcher("window")
+        window.addGestureRecognizer(watcher)
+        windowWatcher = watcher
+        TouchLog.add("window \(type(of: window)) \(Int(window.bounds.width))x\(Int(window.bounds.height)) root at y=\(Int(view.convert(CGPoint.zero, to: window).y))")
     }
 
     override func viewWillDisappear(_ animated: Bool) {
