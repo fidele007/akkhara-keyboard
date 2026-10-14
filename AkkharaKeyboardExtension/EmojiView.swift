@@ -66,7 +66,7 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
     init(theme: KeyboardTheme, alphabetKey: KeyButton, backspaceKey: KeyButton) {
         self.theme = theme
         super.init(frame: .zero)
-        backgroundColor = theme.background
+        backgroundColor = theme.plate
 
         let icon = UIImageView(image: UIImage(systemName: "magnifyingglass",
                                               withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)))

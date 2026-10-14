@@ -30,7 +30,7 @@ final class ClipboardView: UIView {
     init(theme: KeyboardTheme, alphabetKey: KeyButton, hint: String) {
         self.theme = theme
         super.init(frame: .zero)
-        backgroundColor = theme.background
+        backgroundColor = theme.plate
 
         rows.axis = .vertical
         rows.spacing = 6

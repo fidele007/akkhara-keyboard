@@ -24,7 +24,7 @@ final class KeyboardView: UIView {
     init(theme: KeyboardTheme) {
         self.theme = theme
         super.init(frame: .zero)
-        backgroundColor = theme.background
+        backgroundColor = theme.plate
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }

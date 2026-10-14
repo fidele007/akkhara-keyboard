@@ -66,7 +66,7 @@ final class SuggestionBarView: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     private func setupView() {
-        backgroundColor = theme.background
+        backgroundColor = theme.plate
 
         logoButton.setImage(UIImage(named: "akkhara-logo")?.withRenderingMode(.alwaysOriginal), for: .normal)
         logoButton.imageView?.contentMode = .scaleAspectFit

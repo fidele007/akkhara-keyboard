@@ -210,6 +210,14 @@ struct KeyboardTheme {
     let subLabelText: UIColor
     let popupBackground: UIColor
 
+    /// Fill for the keyboard's own surface. iOS 27 draws a glass container
+    /// behind the input view, so an opaque plate would hide it; overlays that
+    /// must cover keys (suggestion panel, more button) keep `background`.
+    var plate: UIColor {
+        if #available(iOS 27.0, *) { return .clear }
+        return background
+    }
+
     static let light = KeyboardTheme(
         isDark: false,
         background: UIColor(red: 0.875, green: 0.875, blue: 0.898, alpha: 1.0),   // #DFDFE5
