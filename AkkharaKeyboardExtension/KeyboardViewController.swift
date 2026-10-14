@@ -23,6 +23,9 @@ class KeyboardViewController: UIInputViewController {
     private var typedOnSymbolPage = false
     /// Shift held on by a double tap; typing no longer reverts it.
     private var isCapsLocked = false
+    /// The page when the last key was tapped, so a retracted touch-down
+    /// letter can give back the one-shot shift it used up.
+    private var pageBeforeTap: KeyboardPage = .normal
     /// The mark the diacritic key currently offers (TypingRules.diacriticMark).
     private var diacriticMark = "៉"
     /// When shift was last tapped, to spot the double tap that locks it.
@@ -1146,6 +1149,12 @@ extension KeyboardViewController: KeyButtonDelegate {
     /// hosts differ on how much one backspace removes.
     func keyButton(_ button: KeyButton, didRetract text: String) {
         replaceBeforeCursor(scalarCount: text.unicodeScalars.count, with: "")
+        // The letter typed on touch-down turned shift off; a swipe that
+        // starts there should still be capitalized.
+        if pageBeforeTap == .shift, page == .normal {
+            page = .shift
+            reloadGrid()
+        }
     }
 
     /// Decode a finished swipe and commit its best word, with the runners-up
