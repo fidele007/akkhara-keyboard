@@ -7,12 +7,22 @@
 //  the app's Typing settings. Remove once that is found.
 //
 
-import QuartzCore
+import UIKit
 
 enum TouchLog {
 
-    /// Off in secure fields, so no password is ever written down.
-    static var paused = false
+    /// "Record touch log", read as the keyboard appears: off by default,
+    /// since the log holds what is typed.
+    static var enabled = false
+
+    /// Off in password, one-time code and card number fields, so none of
+    /// those is ever written down.
+    private static var paused = false
+
+    static func pause(for proxy: UITextDocumentProxy) {
+        paused = proxy.isSecureTextEntry == true
+            || [.password, .newPassword, .oneTimeCode, .creditCardNumber].contains(proxy.textContentType ?? .name)
+    }
 
     private static var pending: [String] = []
     private static var flushScheduled = false
@@ -27,7 +37,7 @@ enum TouchLog {
     /// Main thread. Buffered, and written out off the main thread at most
     /// twice a second, so logging never holds up a key.
     static func add(_ line: @autoclosure () -> String) {
-        guard !paused else { return }
+        guard enabled, !paused else { return }
         pending.append(time() + " " + line())
         guard !flushScheduled else { return }
         flushScheduled = true

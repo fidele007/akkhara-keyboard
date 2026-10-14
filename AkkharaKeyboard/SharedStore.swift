@@ -171,6 +171,12 @@ enum SharedStore {
         set { defaults?.set(newValue, forKey: touchLogKey); defaults?.synchronize() }
     }
     private static let touchLogKey = "key_touch_log"
+    /// TEMPORARY: "Record touch log" (default off): the log holds keystrokes.
+    static var touchLogEnabled: Bool {
+        get { defaults?.synchronize(); return defaults?.bool(forKey: touchLogEnabledKey) ?? false }
+        set { defaults?.set(newValue, forKey: touchLogEnabledKey); defaults?.synchronize() }
+    }
+    private static let touchLogEnabledKey = "key_touch_log_enabled"
 
     /// "Record corrections": the keyboard logs what you do with its
     /// corrections (TypingLog), to improve the model. Off by default; it
