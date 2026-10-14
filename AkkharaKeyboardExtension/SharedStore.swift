@@ -165,26 +165,6 @@ enum SharedStore {
         gestureLog = Array((gestureLog + [line]).suffix(200))
     }
 
-    /// TEMPORARY: the keyboard's touch log (TouchLog), copied out from Settings.
-    static var touchLog: [String] {
-        get { defaults?.synchronize(); return defaults?.stringArray(forKey: touchLogKey) ?? [] }
-        set { defaults?.set(newValue, forKey: touchLogKey); defaults?.synchronize() }
-    }
-    private static let touchLogKey = "key_touch_log"
-    /// TEMPORARY: "Record touch log" (default off): the log holds keystrokes.
-    static var touchLogEnabled: Bool {
-        get { defaults?.synchronize(); return defaults?.bool(forKey: touchLogEnabledKey) ?? false }
-        set { defaults?.set(newValue, forKey: touchLogEnabledKey); defaults?.synchronize() }
-    }
-    private static let touchLogEnabledKey = "key_touch_log_enabled"
-    /// TEMPORARY: "Pause suggestions (test)": typing does no suggestion work,
-    /// to see whether that work is what makes the system drop taps.
-    static var suggestionsPaused: Bool {
-        get { defaults?.synchronize(); return defaults?.bool(forKey: suggestionsPausedKey) ?? false }
-        set { defaults?.set(newValue, forKey: suggestionsPausedKey); defaults?.synchronize() }
-    }
-    private static let suggestionsPausedKey = "key_suggestions_paused"
-
     /// "Record corrections": the keyboard logs what you do with its
     /// corrections (TypingLog), to improve the model. Off by default; it
     /// needs Full Access to write the log.

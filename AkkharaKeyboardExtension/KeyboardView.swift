@@ -122,20 +122,12 @@ final class KeyboardView: UIView {
     /// the system keyboard.
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let view = super.hitTest(point, with: event)
-        let result: UIView?
         if view === self || (view as? KeyButton).map({ letter(of: $0) != nil }) == true,
            let target = likelyLetterButton(at: point) {
-            result = target
-        } else if view === self, bounds.contains(point) {
-            result = nearestButton(to: point) ?? view
-        } else {
-            result = view
+            return target
         }
-        func name(_ view: UIView?) -> String {
-            (view as? KeyButton)?.logName ?? (view === self ? "gap" : view.map { "\(type(of: $0))" } ?? "nil")
-        }
-        TouchLog.add(String(format: "hit (%.0f,%.0f) on %@ → %@", point.x, point.y, name(view), name(result)))
-        return result
+        guard view === self, bounds.contains(point) else { return view }
+        return nearestButton(to: point) ?? view
     }
 
     /// How often each letter continues the word being typed, asked as a tap
@@ -243,52 +235,4 @@ final class KeyboardView: UIView {
 // must be installed as `inputView` (see KeyboardViewController.loadView).
 final class ClickingInputView: UIInputView, UIInputViewAudioFeedback {
     var enableInputClicksWhenVisible: Bool { true }
-
-    // TEMPORARY (TouchLog): where a lost tap disappears. Every touch the
-    // system delivers to the keyboard hit-tests here first.
-    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        let view = super.hitTest(point, with: event)
-        TouchLog.add(String(format: "root hit (%.0f,%.0f) in %.0fx%.0f → %@", point.x, point.y,
-                            bounds.width, bounds.height, view.map { "\(type(of: $0))" } ?? "nil"))
-        return view
-    }
-
-    private var loggedSize: CGSize = .zero
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        guard bounds.size != loggedSize else { return }
-        loggedSize = bounds.size
-        TouchLog.add(String(format: "root size %.0fx%.0f", bounds.width, bounds.height))
-    }
-}
-
-/// TEMPORARY (TouchLog): sees every touch delivered to the keyboard before
-/// any key does, and never claims one.
-final class TouchWatcher: UIGestureRecognizer {
-    private let label: String
-
-    init(_ label: String) {
-        self.label = label
-        super.init(target: nil, action: nil)
-        cancelsTouchesInView = false
-        delaysTouchesBegan = false
-        delaysTouchesEnded = false
-    }
-
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        for touch in touches {
-            let point = touch.location(in: view)
-            TouchLog.add(String(format: "%@ began %@ (%.0f,%.0f) lag=%dms on %@", label, KeyButton.logID(touch),
-                                point.x, point.y, KeyButton.lag(touch),
-                                (touch.view as? KeyButton)?.logName ?? touch.view.map { "\(type(of: $0))" } ?? "nil"))
-        }
-    }
-
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
-        for touch in touches { TouchLog.add("\(label) ended \(KeyButton.logID(touch))") }
-    }
-
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
-        for touch in touches { TouchLog.add("\(label) cancelled \(KeyButton.logID(touch))") }
-    }
 }

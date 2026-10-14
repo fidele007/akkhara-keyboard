@@ -7,7 +7,6 @@
 //
 
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct FontSettingsView: View {
     @State private var keyboardFont =
@@ -113,8 +112,6 @@ struct TypingSettingsView: View {
     @State private var romanEnabled = SharedStore.romanCorrectionEnabled
     @State private var repeatEnabled = SharedStore.khmerRepeatEnabled
     @State private var swipeEnabled = SharedStore.swipeEnabled
-    @State private var touchLogEnabled = SharedStore.touchLogEnabled
-    @State private var suggestionsPaused = SharedStore.suggestionsPaused
 
     var body: some View {
         List {
@@ -195,23 +192,6 @@ struct TypingSettingsView: View {
                 Button("Clear swipe log", role: .destructive) { SharedStore.gestureLog = [] }
             } footer: {
                 Text("While Swipe typing is on, the keyboard logs your last 200 swipes to help diagnose mis-swipes.")
-            }
-            Section {
-                Toggle("Record touch log", isOn: $touchLogEnabled)
-                    .onChange(of: touchLogEnabled) { value in
-                        SharedStore.touchLogEnabled = value
-                        if !value { SharedStore.touchLog = [] }
-                    }
-                Button("Copy touch log") {
-                    // This device only, and gone from the clipboard after two minutes.
-                    UIPasteboard.general.setItems([[UTType.plainText.identifier: SharedStore.touchLog.joined(separator: "\n")]],
-                                                  options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
-                }
-                Button("Clear touch log", role: .destructive) { SharedStore.touchLog = [] }
-                Toggle("Pause suggestions (test)", isOn: $suggestionsPaused)
-                    .onChange(of: suggestionsPaused) { SharedStore.suggestionsPaused = $0 }
-            } footer: {
-                Text("Temporary, for finding missed key presses: while on, the keyboard logs every key touch and the last few characters it typed, on this device only (never in password, code or card fields). Turning it off deletes the log. Clear it, type until a press goes missing, then copy it. “Pause suggestions” stops all suggestion work while typing, to test whether it causes missed presses; reopen the keyboard after changing it.")
             }
         }
         .navigationTitle("Typing")

@@ -160,7 +160,6 @@ class KeyboardViewController: UIInputViewController {
 
     override func loadView() {
         inputView = ClickingInputView(frame: .zero, inputViewStyle: .keyboard)
-        inputView?.addGestureRecognizer(TouchWatcher("watch"))
     }
 
     override func viewDidLoad() {
@@ -211,11 +210,6 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        TouchLog.enabled = SharedStore.touchLogEnabled
-        suggestionsPaused = SharedStore.suggestionsPaused
-        TouchLog.add("suggestions paused=\(suggestionsPaused)")
-        TouchLog.watch(textDocumentProxy)
-        TouchLog.add("appear")
         // The extension process survives across presentations; pick up custom
         // dictionary edits and Latin language changes made in the container
         // app since the trees and swipe lexicons were built.
@@ -240,19 +234,6 @@ class KeyboardViewController: UIInputViewController {
         updateSuggestions()
         offerClipboardIfNew()
         watchForCopies()
-    }
-
-    /// TEMPORARY (TouchLog): every touch the keyboard's window receives,
-    /// whichever view it lands on, system ones included.
-    private var windowWatcher: TouchWatcher?
-
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        guard let window = view.window, windowWatcher?.view !== window else { return }
-        let watcher = TouchWatcher("window")
-        window.addGestureRecognizer(watcher)
-        windowWatcher = watcher
-        TouchLog.add("window \(type(of: window)) \(Int(window.bounds.width))x\(Int(window.bounds.height)) root at y=\(Int(view.convert(CGPoint.zero, to: window).y))")
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -303,8 +284,6 @@ class KeyboardViewController: UIInputViewController {
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
-        TouchLog.watch(textDocumentProxy)
-        TouchLog.add("textDidChange text=\(TouchLog.tail(textDocumentProxy.documentContextBeforeInput))")
         // Relabel the return key when moving to a field with a different action.
         let returnType = textDocumentProxy.returnKeyType ?? .default
         if returnType != lastReturnKeyType {
@@ -567,11 +546,7 @@ class KeyboardViewController: UIInputViewController {
     /// show prefix completions; right after a space we show next-word predictions.
     /// The document context is captured here (the proxy is main-thread-only);
     /// the expensive lookup runs on `suggestionQueue`.
-    /// TEMPORARY: SharedStore.suggestionsPaused, read as the keyboard appears.
-    private var suggestionsPaused = false
-
     private func updateSuggestions() {
-        guard !suggestionsPaused else { return }
         prefetchLetterCounts()
         let actualBefore = textDocumentProxy.documentContextBeforeInput ?? ""
         // The cursor on a word means the whole word: suggestions are for it,
@@ -657,12 +632,9 @@ class KeyboardViewController: UIInputViewController {
         suggestionGeneration += 1
         let generation = suggestionGeneration
         generationLock.unlock()
-        let queued = CACurrentMediaTime()
         suggestionQueue.async { [weak self] in
             guard let self, self.isCurrent(generation) else { return }
-            let started = CACurrentMediaTime()
             let (suggestions, areNextWords, autocorrection) = compute { !self.isCurrent(generation) }
-            let timing = "waited \(Int((started - queued) * 1000))ms, computed \(Int((CACurrentMediaTime() - started) * 1000))ms"
             if let before {
                 self.generationLock.lock()
                 if generation == self.suggestionGeneration { self.settled = (before, autocorrection) }
@@ -670,9 +642,6 @@ class KeyboardViewController: UIInputViewController {
             }
             DispatchQueue.main.async {
                 guard self.isCurrent(generation), self.teaching == nil else { return }
-                let barStart = CACurrentMediaTime()
-                TouchLog.add("bar update (lookup \(timing))")
-                defer { TouchLog.add("bar update done \(Int((CACurrentMediaTime() - barStart) * 1000))ms") }
                 // ponytail: fixed hold; suggestions the keyboard asks for as it
                 // appears would otherwise wipe the Full Access hint at once.
                 if let shown = self.fullAccessHintShownAt, Date().timeIntervalSince(shown) < 8 { return }
@@ -995,7 +964,6 @@ class KeyboardViewController: UIInputViewController {
     /// `replacement`, robust to the host's backspace granularity (see
     /// TextReplacer).
     private func replaceBeforeCursor(scalarCount: Int, with replacement: String) {
-        TouchLog.add("replace \(scalarCount) of \(TouchLog.tail(textDocumentProxy.documentContextBeforeInput)) with \(replacement)")
         let proxy = textDocumentProxy
         TextReplacer.replaceBeforeCursor(scalarCount: scalarCount, replacement: replacement,
                                          context: { proxy.documentContextBeforeInput },
@@ -1157,10 +1125,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         } else if key.action == .backspace {
             _ = letterTaps.popLast()
         }
-        TouchLog.watch(textDocumentProxy)
-        TouchLog.add("tap \(button.logName) text=\(TouchLog.tail(textDocumentProxy.documentContextBeforeInput))")
         handle(action: key.action)
-        TouchLog.add("  → text=\(TouchLog.tail(textDocumentProxy.documentContextBeforeInput))")
     }
 
     /// Where each letter of `word` was tapped, when the latest letter taps
@@ -1180,7 +1145,6 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     /// A character picked from a key's hold-to-reveal popup.
     func keyButton(_ button: KeyButton, didSelect text: String) {
-        TouchLog.add("select \(text) from \(button.logName)")
         if let emojiView, emojiView.isSearching { emojiView.query += text; return }
         suggestionBar.pasteOffer = nil
         UIDevice.current.playInputClick()
@@ -1919,7 +1883,6 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
     /// `replacing` overrides the text replaced, which is otherwise the
     /// composing word.
     private func commit(suggestion: String, replacing: String? = nil, followWithPredictions: Bool = true) {
-        TouchLog.add("commit \(suggestion) replacing=\(replacing ?? "-") text=\(TouchLog.tail(textDocumentProxy.documentContextBeforeInput))")
         // A pick for a word the cursor is inside replaces all of it: the
         // cursor first moves to its end, as there is no forward delete.
         let tail = suggestionsAreNextWords || replacing != nil ? "" : cursorWordTail()

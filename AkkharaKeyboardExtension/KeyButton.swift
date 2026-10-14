@@ -224,21 +224,10 @@ final class KeyButton: UIView {
 
     // MARK: - Touch handling
 
-    /// TEMPORARY (TouchLog): the key as the log names it.
-    var logName: String { key.label.isEmpty ? "\(key.action)" : key.label }
-    static func logID(_ touch: UITouch) -> String {
-        "t" + String(UInt(bitPattern: ObjectIdentifier(touch).hashValue) >> 4 & 0xFFF, radix: 16)
-    }
-    /// How long the touch waited to reach the keyboard: a busy main thread.
-    static func lag(_ touch: UITouch) -> Int { Int((CACurrentMediaTime() - touch.timestamp) * 1000) }
-
     /// The touch this key is following; another landing on the key ends it.
     private var currentTouch: UITouch?
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for touch in touches {
-            TouchLog.add("began \(logName) \(Self.logID(touch)) lag=\(Self.lag(touch))ms holding=\(isTracking) fingers=\(event?.allTouches?.count ?? 0)")
-        }
         for touch in touches { begin(touch) }
     }
 
@@ -535,9 +524,6 @@ final class KeyButton: UIView {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for touch in touches {
-            TouchLog.add("ended \(logName) \(Self.logID(touch)) lag=\(Self.lag(touch))ms current=\(touch === currentTouch)")
-        }
         guard let touch = currentTouch, touches.contains(touch) else { return }
         endTouch()
     }
@@ -571,9 +557,6 @@ final class KeyButton: UIView {
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for touch in touches {
-            TouchLog.add("cancelled \(logName) \(Self.logID(touch)) current=\(touch === currentTouch)")
-        }
         guard let touch = currentTouch, touches.contains(touch) else { return }
         if isSwiping { trailView?.clearSwipeTrail() }
         finishTouch(deliverTap: false)
@@ -606,9 +589,6 @@ final class KeyButton: UIView {
     }()
 
     private func finishTouch(deliverTap: Bool) {
-        TouchLog.add(String(format: "finish %@ tap=%d down=%d hold=%d swipe=%d flick=%d cursor=%d travel=%.2fkw",
-                            logName, deliverTap, didCommitOnDown, didFireLongPress, isSwiping, flickText != nil,
-                            isMovingCursor, maxTravel / max(min(bounds.width, bounds.height), 1)))
         logGesture()
         isTracking = false
         currentTouch = nil
