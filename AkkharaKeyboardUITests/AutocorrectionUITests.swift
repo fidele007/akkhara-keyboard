@@ -220,6 +220,9 @@ final class AutocorrectionUITests: XCTestCase {
             // Real words the next word rules out.
             ("I came form the office", "I came from the office"),
             ("I would like yo go home", "I would like to go home"),
+            // A dropped apostrophe the sentence start rules out, which then
+            // gives the next slip its context.
+            ("Ill be tight back", "I'll be right back"),
         ])
     }
 }

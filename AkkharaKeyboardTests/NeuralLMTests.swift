@@ -30,6 +30,9 @@ final class NeuralLMTests: XCTestCase {
             ("i am going", "too", "the", "to"),
             ("i would like", "yo", "go", "to"),
             ("i will", "bee", "there", "be"),
+            ("i'll be", "tight", "back", "right"),
+            // Only once Ill is I'll (CorrectionRanker.realWordCorrection).
+            ("ill be", "tight", "back", nil),
             // Correct words stay.
             ("i came home", "from", "the", nil),
             ("please fill in the", "form", "and", nil),
