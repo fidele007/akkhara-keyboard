@@ -214,9 +214,11 @@ struct KeyboardTheme {
     /// behind the input view, so an opaque plate would hide it; overlays that
     /// must cover keys (suggestion panel, more button) keep `background`.
     /// Not quite clear: the system hands a touch on a fully transparent
-    /// spot to what lies beneath, so taps between the keys were lost.
+    /// spot to what lies beneath, so taps between the keys were lost. The
+    /// tint leans the way the glass already does (black on dark), so it
+    /// doesn't show against the system's untinted strip above the keyboard.
     var plate: UIColor {
-        if #available(iOS 27.0, *) { return UIColor(white: isDark ? 1 : 0, alpha: 0.02) }
+        if #available(iOS 27.0, *) { return UIColor(white: isDark ? 0 : 1, alpha: 0.02) }
         return background
     }
 
