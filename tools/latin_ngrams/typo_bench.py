@@ -200,6 +200,7 @@ def main(argv=None):
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--long-only", action="store_true",
                         help="skip the cap/margin table and run only the three-typo rules")
+    parser.add_argument("--export", help="write the typo and keep cases to this TSV and stop")
     args = parser.parse_args(argv)
 
     rng = random.Random(args.seed)
@@ -209,6 +210,14 @@ def main(argv=None):
     accepted = spellcheck([w for *_, w in keep_cases] + [t for *_, t in typos], args.lang)
     # A typo the checker accepts is another real word: not this bench's job.
     typo_cases = [c for c in typos if c[3] != c[2] and not accepted[c[3]]]
+    if args.export:
+        # For KeyboardComparisonUITests: context, typed, expected per line.
+        with open(args.export, "w", encoding="utf-8") as f:
+            for kind, cases in (("typo", typo_cases), ("keep", [(*c, c[2]) for c in keep_cases])):
+                for one, two, word, typed in cases:
+                    context = " ".join(w for w in (one, two) if w != "<s>")
+                    f.write(f"{kind}\t{context}\t{typed}\t{word}\n")
+        return
     bench = Bench(model)
     if not args.long_only:
         print(f"{args.lang}: {len(typo_cases)} typo cases, {len(keep_cases)} keep cases "
