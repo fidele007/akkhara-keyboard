@@ -24,6 +24,8 @@ protocol SuggestionBarViewDelegate: AnyObject {
     /// The plus after the candidates was tapped: the user wants to type
     /// the Khmer for the roman word being composed.
     func suggestionBarDidRequestTeach(_ bar: SuggestionBarView)
+    /// The more-suggestions panel opened or closed over the keys.
+    func suggestionBarDidToggleMore(_ bar: SuggestionBarView)
 }
 
 final class SuggestionBarView: UIView {
@@ -44,6 +46,11 @@ final class SuggestionBarView: UIView {
     private let moreButton = UIButton(type: .system)
     private var morePanel: UIView?
     private static let moreWidth: CGFloat = 44
+    /// Pulled in to the chevron while it shows, so candidates never scroll
+    /// under it (it has no fill to hide them on iOS 27).
+    private lazy var scrollTrailing = scrollView.trailingAnchor.constraint(equalTo: trailingAnchor)
+
+    var isShowingMore: Bool { morePanel != nil }
     /// What the stack currently displays: the candidate list, or nil when it
     /// shows the settings strip. Lets `setSuggestions` skip rebuilding ~10
     /// subviews (plus an Auto Layout pass) when a keystroke produced the same
@@ -95,7 +102,6 @@ final class SuggestionBarView: UIView {
         scrollView.addSubview(stack)
 
         moreButton.tintColor = theme.keyText
-        moreButton.backgroundColor = theme.background
         moreButton.accessibilityLabel = SharedStore.localized("More Suggestions")
         moreButton.isHidden = true
         moreButton.addTarget(self, action: #selector(moreTapped), for: .touchUpInside)
@@ -114,7 +120,7 @@ final class SuggestionBarView: UIView {
             logoButton.heightAnchor.constraint(equalToConstant: 34),
 
             scrollView.leadingAnchor.constraint(equalTo: logoButton.trailingAnchor, constant: 4),
-            scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            scrollTrailing,
             scrollView.topAnchor.constraint(equalTo: topAnchor),
             scrollView.bottomAnchor.constraint(equalTo: bottomAnchor),
 
@@ -140,8 +146,8 @@ final class SuggestionBarView: UIView {
         let overflows = displayedSuggestions != nil && pasteOffer == nil
             && stack.frame.width > scrollView.bounds.width + 1
         moreButton.isHidden = !overflows && morePanel == nil
-        let inset: CGFloat = moreButton.isHidden ? 0 : Self.moreWidth
-        if scrollView.contentInset.right != inset { scrollView.contentInset.right = inset }
+        let inset: CGFloat = moreButton.isHidden ? 0 : -Self.moreWidth
+        if scrollTrailing.constant != inset { scrollTrailing.constant = inset }
     }
 
     override func willMove(toSuperview newSuperview: UIView?) {
@@ -253,7 +259,7 @@ final class SuggestionBarView: UIView {
     private func expandMore() {
         guard let superview, let suggestions = displayedSuggestions else { return }
         scrollView.setContentOffset(.zero, animated: false)   // before measuring what the bar hides
-        let visible = scrollView.bounds.inset(by: UIEdgeInsets(top: -1, left: -1, bottom: -1, right: Self.moreWidth - 1))
+        let visible = scrollView.bounds.inset(by: UIEdgeInsets(top: -1, left: -1, bottom: -1, right: -1))
         let buttons = stack.arrangedSubviews.compactMap { $0 as? UIButton }
         let rest = zip(suggestions, buttons)
             .filter { let text = $1.titleLabel ?? $1   // padding may slip under the chevron
@@ -323,7 +329,7 @@ final class SuggestionBarView: UIView {
         scroll.translatesAutoresizingMaskIntoConstraints = false
         scroll.addSubview(rows)
         let panel = UIView()
-        panel.backgroundColor = theme.background
+        panel.backgroundColor = theme.plate
         panel.clipsToBounds = true
         panel.translatesAutoresizingMaskIntoConstraints = false
         panel.addSubview(scroll)
@@ -344,6 +350,7 @@ final class SuggestionBarView: UIView {
             rows.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor)
         ])
         morePanel = panel
+        delegate?.suggestionBarDidToggleMore(self)
         scrollView.isScrollEnabled = false   // the panel already lists everything the bar hides
         // Fade in while the words drop into place; the chevron turns up.
         superview.layoutIfNeeded()
@@ -359,6 +366,7 @@ final class SuggestionBarView: UIView {
     private func collapseMore() {
         guard let panel = morePanel else { return }
         morePanel = nil
+        delegate?.suggestionBarDidToggleMore(self)
         scrollView.isScrollEnabled = true
         panel.isUserInteractionEnabled = false   // let the keys through at once
         UIView.animate(withDuration: 0.2, delay: 0, options: .curveEaseIn, animations: {

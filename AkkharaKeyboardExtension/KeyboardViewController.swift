@@ -1660,6 +1660,10 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         updateSuggestions()
     }
 
+    func suggestionBarDidToggleMore(_ bar: SuggestionBarView) {
+        updateCoveredViews()
+    }
+
     func suggestionBarDidRequestDismiss(_ bar: SuggestionBarView) {
         dismissKeyboard()
     }
@@ -1989,6 +1993,7 @@ extension KeyboardViewController: EmojiViewDelegate {
         ])
         emojiView = emoji
         emojiBottom = bottom
+        updateCoveredViews()
     }
 
     private func closeEmoji() {
@@ -1997,6 +2002,16 @@ extension KeyboardViewController: EmojiViewDelegate {
         emojiBottom = nil
         emoji.removeFromSuperview()
         if emoji.isSearching { applyEmojiSearchState() }
+        updateCoveredViews()
+    }
+
+    /// Overlays are clear on iOS 27 so the system glass shows through, so the
+    /// views they cover are hidden instead of painted over.
+    private func updateCoveredViews() {
+        guard let keyboardView, let suggestionBar else { return }
+        keyboardView.isHidden = clipboardView != nil || (emojiView != nil && !isSearchingEmoji)
+            || suggestionBar.isShowingMore
+        suggestionBar.isHidden = emojiView != nil
     }
 
     func emojiView(_ view: EmojiView, didPick emoji: String) {
@@ -2030,6 +2045,7 @@ extension KeyboardViewController: EmojiViewDelegate {
             // row shows — but behind the panel when it covers the keys.
             view.bringSubviewToFront(searching ? keyboardView as UIView : emojiView)
         }
+        updateCoveredViews()
         barHeightConstraint.constant = barHeight
         reloadGrid()
         updateShift()
@@ -2114,6 +2130,7 @@ extension KeyboardViewController: ClipboardViewDelegate {
             panel.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
         clipboardView = panel
+        updateCoveredViews()
         // Something copied since the history last saw the pasteboard, such as
         // in another app: read it now. The user asked for the clipboard, so
         // iOS's "Allow Paste" question comes when expected.
@@ -2127,6 +2144,7 @@ extension KeyboardViewController: ClipboardViewDelegate {
     private func closeClipboard() {
         clipboardView?.removeFromSuperview()
         clipboardView = nil
+        updateCoveredViews()
     }
 
     func clipboardView(_ view: ClipboardView, didPick text: String) {
