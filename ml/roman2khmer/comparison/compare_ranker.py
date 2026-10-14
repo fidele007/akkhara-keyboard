@@ -52,11 +52,12 @@ recounting the Khmer n-grams from Wikipedia + FineWeb-2
 (The trigram-table samples above flatter whichever database they come from.)
 
 Usage: python -m spelling.g2p --eval   (once, first)
-       python -m comparison.compare_ranker [--tune] [--n N] [--no-model] [--db DB] [--text HELDOUT]
+       python -m comparison.compare_ranker [--tune] [--n N] [--no-model] [--db DB] [--text HELDOUT] [--real [TSV]]
        (needs `pip install rapidfuzz`, plus ai-edge-litert unless --no-model)
 """
 
 import argparse
+import csv
 import json
 import random
 from types import SimpleNamespace
@@ -246,6 +247,33 @@ def report(stats, systems):
           + ", ".join(f"{c}={stats[(next(iter(systems)), c)][0]}" for c in conds))
 
 
+def evaluate_real(d, path, systems):
+    """Roman words the user typed (roman_typing.tsv, from the keyboard's
+    typing log via tools/khmer_ngrams/import_typing_log.py --roman): for
+    the Khmer they kept or picked, how often each system has it first and
+    in the top 2; for Space's auto-commits, how many of those kept it would
+    still commit, and how many of those undone or declined."""
+    rows = list(csv.DictReader(open(path, encoding="utf-8"), delimiter="\t"))
+    print(f"{len(rows)} logged roman words ({path})")
+    for name, system in systems.items():
+        right = top1 = top2 = kept = kept_still = undone = undone_still = 0
+        for r in rows:
+            words, safe = system(d, r["typed"], r["prev_one"], r["prev_two"])
+            commits = bool(safe) and bool(words) and words[0] == r["khmer"]
+            if r["verdict"] == "yes":
+                right += 1
+                top1 += bool(words) and words[0] == r["khmer"]
+                top2 += r["khmer"] in words[:2]
+            if r["kind"].startswith("log: kept"):
+                kept += 1
+                kept_still += commits
+            elif r["verdict"] == "no":
+                undone += 1
+                undone_still += commits
+        print(f"{name:<24} wanted Khmer first {top1}/{right}, top 2 {top2}/{right} | "
+              f"auto-commits kept still made {kept_still}/{kept}, undone or declined still made {undone_still}/{undone}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--n", type=int, default=3000)
@@ -253,6 +281,8 @@ def main():
     parser.add_argument("--no-model", action="store_true")
     parser.add_argument("--db", help="akkhara.sqlite to evaluate (default: the keyboard's)")
     parser.add_argument("--text", help="draw the words from this held-out file, not the trigram table")
+    parser.add_argument("--real", nargs="?", const=str(Path(__file__).with_name("roman_typing.tsv")),
+                        help="score the user's own roman typing (roman_typing.tsv) instead")
     args = parser.parse_args()
 
     # The spelling model trained without the `unseen` spellings, so it can't
@@ -294,6 +324,9 @@ def main():
         model = Model()
         systems["shipped (model)"] = lambda d_, t, p1, p2: model.shipped(t, p2, t in d_.roman_to_words)
         systems["dictionary + model"] = lambda d_, t, p1, p2: dictionary_system(d_, t, p1, p2, model)
+    if args.real:
+        evaluate_real(d, args.real, systems)
+        return
     samples = build_samples(d, args.n, seed=2026, words_meta=meta, text=args.text)
     report(evaluate(d, samples, systems), systems)
 

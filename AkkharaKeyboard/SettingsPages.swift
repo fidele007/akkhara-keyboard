@@ -309,7 +309,7 @@ struct LearningSettingsView: View {
                         }
                 }
             } footer: {
-                Text("While on, the keyboard records what you do with its corrections: the ones it makes, the ones you undo, and the words you pick for a misspelling, each with the few words around it, not the rest of what you type. They stay on this device until you export them to help improve the keyboard. Needs “Allow Full Access”.")
+                Text("While on, the keyboard records what you do with its corrections: the ones it makes, the ones you undo, and the words you pick for a misspelling or a roman word, each with the few words around it, not the rest of what you type. They stay on this device until you export them to help improve the keyboard. Needs “Allow Full Access”.")
             }
             .onAppear {
                 recorded = SharedStore.typingLogURL.map { TypingLog.events(at: $0).count } ?? 0

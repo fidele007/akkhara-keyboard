@@ -1458,12 +1458,22 @@ extension KeyboardViewController: KeyButtonDelegate {
               ![.username, .password, .newPassword, .oneTimeCode, .emailAddress, .URL, .creditCardNumber,
                 .telephoneNumber].contains(proxy.textContentType ?? .name),
               !KhmerAutocorrect.looksSame(typed, correction) else { return }
-        let run = Self.trailingWord(in: before)
-        let (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: String(before.dropLast(run.count))))
         let language = !Self.containsKhmer(correction) ? "latin" : Self.containsKhmer(typed) ? "km" : "roman"
-        let event = TypingLog.Event(kind: kind, time: TypingLog.now(), language: language, typed: typed,
+        var run = Self.trailingWord(in: before)
+        var (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: String(before.dropLast(run.count))))
+        var offered: [String]?, rank: Int?
+        if language == "roman" {
+            // The roman word alone, after the Khmer words before it, as the
+            // bar ranked it (សួស្ដីsomleng: somleng after សួស្ដី).
+            (run, one, two) = composingContext(before: before)
+            offered = Array((suggestionBar.displayedSuggestions ?? []).filter { Self.containsKhmer($0) }.prefix(6))
+            rank = offered?.firstIndex(of: correction)
+        }
+        var event = TypingLog.Event(kind: kind, time: TypingLog.now(), language: language, typed: typed,
                                     correction: correction, run: run, prevOne: one.isEmpty ? "<s>" : one,
                                     prevTwo: two.isEmpty ? "<s>" : two, asYouType: asYouType)
+        event.offered = offered
+        event.rank = rank
         logQueue.async { TypingLog.append(event, to: url) }
     }
 
@@ -1635,7 +1645,10 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             // A word picked for the one typed, not a completion of it.
             let before = textDocumentProxy.documentContextBeforeInput ?? ""
             let typed = composingContext(before: before).word
-            if !typed.isEmpty, !suggestion.hasPrefix(typed), suggestion != pendingAutocorrection?.correction,
+            // A roman word's Khmer counts even as the one space would commit:
+            // the ranker's first pick was right.
+            let romanPick = !Self.containsKhmer(typed) && Self.containsKhmer(suggestion)
+            if !typed.isEmpty, !suggestion.hasPrefix(typed), romanPick || suggestion != pendingAutocorrection?.correction,
                settledRestore()?.typed != suggestion, revertOffer?.word != suggestion {
                 logCorrection(.picked, typed: typed, correction: suggestion, before: before)
             }

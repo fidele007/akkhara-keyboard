@@ -5,7 +5,8 @@
 //  What the user did with the keyboard's corrections, for improving the
 //  model: each applied auto-correction, each one undone or declined, and
 //  each correction picked from the bar, with only the text around it (the
-//  run as typed and the two words before). Off unless the user turns on
+//  run as typed and the two words before) and, for a roman word turned
+//  Khmer, the Khmer candidates the bar showed. Off unless the user turns on
 //  "Record corrections"; kept on the device, in the App Group container,
 //  until exported from Settings or deleted. One JSON object per line, read
 //  by tools/khmer_ngrams/import_typing_log.py.
@@ -42,6 +43,10 @@ enum TypingLog {
         var prevOne: String
         var prevTwo: String
         var asYouType = false
+        /// The Khmer candidates the bar showed (roman → Khmer), and where
+        /// `correction` was among them: 0 when it was the first.
+        var offered: [String]? = nil
+        var rank: Int? = nil
     }
 
     /// The log grows to this, then keeps its newer half.

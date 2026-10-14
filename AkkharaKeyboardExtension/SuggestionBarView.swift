@@ -48,7 +48,7 @@ final class SuggestionBarView: UIView {
     /// shows the settings strip. Lets `setSuggestions` skip rebuilding ~10
     /// subviews (plus an Auto Layout pass) when a keystroke produced the same
     /// candidates as the last one.
-    private var displayedSuggestions: [String]?
+    private(set) var displayedSuggestions: [String]?
     /// The auto-correction the space key would apply; rendered tinted +
     /// underlined so the user knows what space will insert.
     private var displayedHighlight: String?

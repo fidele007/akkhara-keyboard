@@ -1533,16 +1533,6 @@
         }
       }
     },
-    "While on, the keyboard records what you do with its corrections: the ones it makes, the ones you undo, and the words you pick for a misspelling, each with the few words around it, not the rest of what you type. They stay on this device until you export them to help improve the keyboard. Needs “Allow Full Access”." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ពេលបើក ក្ដារចុចកត់ត្រាអ្វីដែលអ្នកធ្វើចំពោះការកែតម្រូវរបស់វា៖ ការកែដែលវាធ្វើ ការកែដែលអ្នកមិនយក និងពាក្យដែលអ្នកជ្រើសសម្រាប់ពាក្យសរសេរខុស ដោយមានតែពាក្យពីរបីនៅជុំវិញ មិនមែនអ្វីៗផ្សេងទៀតដែលអ្នកវាយនោះទេ។ វានៅលើឧបករណ៍នេះ រហូតដល់អ្នកនាំចេញ ដើម្បីជួយកែលម្អក្ដារចុច។ ត្រូវការ “Allow Full Access”។"
-          }
-        }
-      }
-    },
     "Full Access is optional. Akkhara uses it only to offer pasting what you copied, for the clipboard history if you turn it on, to open the Akkhara app from the keyboard's settings button, and to keep your recorded corrections if you turn that on. Without the clipboard history, it reads the clipboard only when you tap Paste. With it, it also keeps text you copy while the keyboard is open, and reads the clipboard when you open the history. The history stays on your device and drops copies after a day." : {
       "localizations" : {
         "km" : {
@@ -1559,6 +1549,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ប្រសិនបើអ្នកបើក “កត់ត្រាការកែតម្រូវ” ក្ដារចុចរក្សាទុកអ្វីដែលអ្នកធ្វើចំពោះការកែតម្រូវរបស់វា ដោយមានពាក្យពីរបីនៅជុំវិញ តែនៅលើឧបករណ៍របស់អ្នកប៉ុណ្ណោះ។ គ្មានអ្វីត្រូវបានផ្ញើទៅណាទេ៖ អ្នកនាំចេញវាដោយខ្លួនឯងពីកម្មវិធី ដើម្បីជួយកែលម្អក្ដារចុច ហើយអាចលុបវានៅទីនោះ។"
+          }
+        }
+      }
+    },
+    "While on, the keyboard records what you do with its corrections: the ones it makes, the ones you undo, and the words you pick for a misspelling or a roman word, each with the few words around it, not the rest of what you type. They stay on this device until you export them to help improve the keyboard. Needs “Allow Full Access”." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ពេលបើក ក្ដារចុចកត់ត្រាអ្វីដែលអ្នកធ្វើចំពោះការកែតម្រូវរបស់វា៖ ការកែដែលវាធ្វើ ការកែដែលអ្នកមិនយក និងពាក្យដែលអ្នកជ្រើសសម្រាប់ពាក្យសរសេរខុស ឬពាក្យឡាតាំង ដោយមានតែពាក្យពីរបីនៅជុំវិញ មិនមែនអ្វីៗផ្សេងទៀតដែលអ្នកវាយនោះទេ។ វានៅលើឧបករណ៍នេះ រហូតដល់អ្នកនាំចេញ ដើម្បីជួយកែលម្អក្ដារចុច។ ត្រូវការ “Allow Full Access”។"
           }
         }
       }
