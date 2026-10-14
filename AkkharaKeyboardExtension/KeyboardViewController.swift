@@ -57,6 +57,8 @@ class KeyboardViewController: UIInputViewController {
     /// extension's CPU budget is small, and at a higher QoS a burst of
     /// keystrokes lets candidate crunching starve the main thread's touch
     /// handling — the bar may lag slightly, key presses must not.
+    /// Writes the typing log (TypingLog) off the main thread.
+    private let logQueue = DispatchQueue(label: "com.forcefidele.akkhara-keyboard.typing-log", qos: .utility)
     private let suggestionQueue = DispatchQueue(label: "com.forcefidele.akkhara-keyboard.suggestions",
                                                 qos: .utility)
     /// Identifies the latest suggestion request. Guarded by `generationLock`:
@@ -819,6 +821,7 @@ class KeyboardViewController: UIInputViewController {
                 guard self.textDocumentProxy.documentContextBeforeInput == before else { return }
                 self.replaceBeforeCursor(scalarCount: fix.word.unicodeScalars.count, with: fix.correction)
                 self.settledRevert = fix
+                self.logCorrection(.applied, typed: fix.word, correction: fix.correction, before: before, asYouType: true)
                 self.updateSuggestions()
             }
         }
@@ -1441,6 +1444,22 @@ extension KeyboardViewController: KeyButtonDelegate {
         return settled.correction
     }
 
+    /// Record what the user did with a correction (TypingLog), while
+    /// "Record corrections" is on. `before` is the text before the cursor
+    /// with `typed` in it, as typed.
+    private func logCorrection(_ kind: TypingLog.Event.Kind, typed: String, correction: String,
+                               before: String, asYouType: Bool = false) {
+        guard SharedStore.typingLogEnabled, hasFullAccess, let url = SharedStore.typingLogURL,
+              !KhmerAutocorrect.looksSame(typed, correction) else { return }
+        let run = Self.trailingWord(in: before)
+        let (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: String(before.dropLast(run.count))))
+        let language = !Self.containsKhmer(correction) ? "latin" : Self.containsKhmer(typed) ? "km" : "roman"
+        let event = TypingLog.Event(kind: kind, time: TypingLog.now(), language: language, typed: typed,
+                                    correction: correction, run: run, prevOne: one.isEmpty ? "<s>" : one,
+                                    prevTwo: two.isEmpty ? "<s>" : two, asYouType: asYouType)
+        logQueue.async { TypingLog.append(event, to: url) }
+    }
+
     private func applyAutocorrection(then suffix: String) -> Bool {
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
         var pending = pendingAutocorrection
@@ -1457,6 +1476,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         revertOffer = KhmerAutocorrect.looksSame(pending.word, pending.correction)
             ? nil : (pending.word, pending.correction)
         lastApplied = (String(before.dropLast(pending.word.count)) + pending.correction, pending.word)
+        logCorrection(.applied, typed: pending.word, correction: pending.correction, before: before)
         // Khmer is written without spaces, so the space that converts a roman
         // word to Khmer only commits it, as on a pinyin keyboard.
         let isRoman = !Self.containsKhmer(pending.word) && Self.containsKhmer(pending.correction)
@@ -1588,6 +1608,11 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         }
         // Undo an as-you-type fix, and never make it again.
         if let restore = settledRestore(), suggestion == restore.typed {
+            if let fix = settledRevert {
+                let before = textDocumentProxy.documentContextBeforeInput ?? ""
+                logCorrection(.undone, typed: fix.word, correction: fix.correction,
+                              before: String(before.dropLast(restore.corrected.count)) + restore.typed, asYouType: true)
+            }
             replaceBeforeCursor(scalarCount: restore.corrected.unicodeScalars.count, with: restore.typed)
             AkkharaCorrector.shared.keep(restore.typed)
             settledRevert = nil
@@ -1595,8 +1620,18 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             return
         }
         // Keeping the typed word over its correction teaches it, as on iOS.
-        if suggestion == pendingAutocorrection?.word {
+        if let pending = pendingAutocorrection, suggestion == pending.word {
             suggestion.split(separator: " ").forEach { AkkharaCorrector.shared.keep(String($0)) }
+            logCorrection(.declined, typed: pending.word, correction: pending.correction,
+                          before: textDocumentProxy.documentContextBeforeInput ?? "")
+        } else if !suggestionsAreNextWords {
+            // A word picked for the one typed, not a completion of it.
+            let before = textDocumentProxy.documentContextBeforeInput ?? ""
+            let typed = composingContext(before: before).word
+            if !typed.isEmpty, !suggestion.hasPrefix(typed), suggestion != pendingAutocorrection?.correction,
+               settledRestore()?.typed != suggestion, revertOffer?.word != suggestion {
+                logCorrection(.picked, typed: typed, correction: suggestion, before: before)
+            }
         }
         // Picking a word for a misspelling teaches the keyboard to correct
         // it that way (tesy → test). Not a completion of the typed letters
@@ -1626,6 +1661,9 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         if let revert = revertOffer, suggestion == revert.word,
            composingContextAtCursor().word == revert.correction {
             AkkharaCorrector.shared.keep(suggestion)
+            let before = textDocumentProxy.documentContextBeforeInput ?? ""
+            logCorrection(.undone, typed: revert.word, correction: revert.correction,
+                          before: String(before.dropLast(revert.correction.count)) + revert.word)
             pending = (word: revert.correction, correction: revert.word)
         }
         revertOffer = nil

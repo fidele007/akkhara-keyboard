@@ -1153,16 +1153,6 @@
         }
       }
     },
-    "Full Access is optional. Akkhara uses it only to offer pasting what you copied, for the clipboard history if you turn it on, and to open the Akkhara app from the keyboard's settings button. Without the clipboard history, it reads the clipboard only when you tap Paste. With it, it also keeps text you copy while the keyboard is open, and reads the clipboard when you open the history. The history stays on your device and drops copies after a day." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Full Access ជាជម្រើស។ អក្ខរប្រើវាតែដើម្បីផ្ដល់ជម្រើសបិទភ្ជាប់អ្វីដែលអ្នកបានចម្លង សម្រាប់ប្រវត្តិក្ដារតម្បៀតខ្ទាស់ ប្រសិនបើអ្នកបើកវា និងដើម្បីបើកកម្មវិធីអក្ខរពីប៊ូតុងការកំណត់របស់ក្ដារចុចប៉ុណ្ណោះ។ បើគ្មានប្រវត្តិក្ដារតម្បៀតខ្ទាស់ទេ វាអានក្ដារតម្បៀតខ្ទាស់តែនៅពេលអ្នកចុច Paste ប៉ុណ្ណោះ។ បើមាន វាក៏រក្សាទុកអត្ថបទដែលអ្នកចម្លងខណៈពេលក្ដារចុចបើក ហើយអានក្ដារតម្បៀតខ្ទាស់នៅពេលអ្នកបើកប្រវត្តិ។ ប្រវត្តិនៅតែលើឧបករណ៍របស់អ្នក ហើយលុបអ្វីដែលបានចម្លងចោលបន្ទាប់ពីមួយថ្ងៃ។"
-          }
-        }
-      }
-    },
     "Clipboard" : {
       "localizations" : {
         "km" : {
@@ -1499,6 +1489,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "សង្កត់ ៉ ដើម្បីបានសញ្ញាដែលត្រូវនឹងព្យញ្ជនៈមុន ដូចជា ៏ ក្រោយ ក។"
+          }
+        }
+      }
+    },
+    "Record corrections" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កត់ត្រាការកែតម្រូវ"
+          }
+        }
+      }
+    },
+    "Export %d recorded corrections" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "នាំចេញការកែតម្រូវ %d ដែលបានកត់ត្រា"
+          }
+        }
+      }
+    },
+    "Delete recorded corrections" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "លុបការកែតម្រូវដែលបានកត់ត្រា"
+          }
+        }
+      }
+    },
+    "Delete recorded corrections?" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "លុបការកែតម្រូវដែលបានកត់ត្រា?"
+          }
+        }
+      }
+    },
+    "While on, the keyboard records what you do with its corrections: the ones it makes, the ones you undo, and the words you pick for a misspelling, each with the few words around it, not the rest of what you type. They stay on this device until you export them to help improve the keyboard. Needs “Allow Full Access”." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ពេលបើក ក្ដារចុចកត់ត្រាអ្វីដែលអ្នកធ្វើចំពោះការកែតម្រូវរបស់វា៖ ការកែដែលវាធ្វើ ការកែដែលអ្នកមិនយក និងពាក្យដែលអ្នកជ្រើសសម្រាប់ពាក្យសរសេរខុស ដោយមានតែពាក្យពីរបីនៅជុំវិញ មិនមែនអ្វីៗផ្សេងទៀតដែលអ្នកវាយនោះទេ។ វានៅលើឧបករណ៍នេះ រហូតដល់អ្នកនាំចេញ ដើម្បីជួយកែលម្អក្ដារចុច។ ត្រូវការ “Allow Full Access”។"
+          }
+        }
+      }
+    },
+    "Full Access is optional. Akkhara uses it only to offer pasting what you copied, for the clipboard history if you turn it on, to open the Akkhara app from the keyboard's settings button, and to keep your recorded corrections if you turn that on. Without the clipboard history, it reads the clipboard only when you tap Paste. With it, it also keeps text you copy while the keyboard is open, and reads the clipboard when you open the history. The history stays on your device and drops copies after a day." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full Access ជាជម្រើស។ អក្ខរប្រើវាតែដើម្បីផ្ដល់ជម្រើសបិទភ្ជាប់អ្វីដែលអ្នកបានចម្លង សម្រាប់ប្រវត្តិក្ដារតម្បៀតខ្ទាស់ ប្រសិនបើអ្នកបើកវា ដើម្បីបើកកម្មវិធីអក្ខរពីប៊ូតុងការកំណត់របស់ក្ដារចុច និងដើម្បីរក្សាទុកការកែតម្រូវដែលបានកត់ត្រា ប្រសិនបើអ្នកបើកមុខងារនោះប៉ុណ្ណោះ។ បើគ្មានប្រវត្តិក្ដារតម្បៀតខ្ទាស់ទេ វាអានក្ដារតម្បៀតខ្ទាស់តែនៅពេលអ្នកចុច Paste ប៉ុណ្ណោះ។ បើមាន វាក៏រក្សាទុកអត្ថបទដែលអ្នកចម្លងខណៈពេលក្ដារចុចបើក ហើយអានក្ដារតម្បៀតខ្ទាស់នៅពេលអ្នកបើកប្រវត្តិ។ ប្រវត្តិនៅតែលើឧបករណ៍របស់អ្នក ហើយលុបអ្វីដែលបានចម្លងចោលបន្ទាប់ពីមួយថ្ងៃ។"
+          }
+        }
+      }
+    },
+    "If you turn on “Record corrections”, the keyboard keeps what you do with its corrections, each with the few words around it, on your device only. Nothing is sent anywhere: you export it yourself, from the app, to help improve the keyboard, and can delete it there." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ប្រសិនបើអ្នកបើក “កត់ត្រាការកែតម្រូវ” ក្ដារចុចរក្សាទុកអ្វីដែលអ្នកធ្វើចំពោះការកែតម្រូវរបស់វា ដោយមានពាក្យពីរបីនៅជុំវិញ តែនៅលើឧបករណ៍របស់អ្នកប៉ុណ្ណោះ។ គ្មានអ្វីត្រូវបានផ្ញើទៅណាទេ៖ អ្នកនាំចេញវាដោយខ្លួនឯងពីកម្មវិធី ដើម្បីជួយកែលម្អក្ដារចុច ហើយអាចលុបវានៅទីនោះ។"
           }
         }
       }

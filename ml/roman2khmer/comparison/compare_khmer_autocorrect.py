@@ -1047,16 +1047,17 @@ REVIEW = Path(__file__).with_name("khmer_typo_review.tsv")
 def evaluate_review(lex, params, path=REVIEW):
     """Mined typos a native speaker checked (khmer_typo_review.tsv), typed
     out as you type, per round (the first, a sample; the second, cases the
-    keyboard was borderline on): of those whose proposed fix is right, how
-    many get it (fixed), get something else (wrong) or stay (missed); of
-    those whose proposal is wrong, how many are still changed."""
+    keyboard was borderline on; then the user's own, from the typing log): of
+    those whose proposed fix is right, how many get it (fixed), get
+    something else (wrong) or stay (missed); of those whose proposal is
+    wrong, how many are still changed."""
     n = lambda t: normalize(looks_same(canonical(t)))
     out = Counter()
     for row in csv.DictReader(open(path, encoding="utf-8"), delimiter="\t"):
         run, span, verdict = row["run"], row["typed"], row["verdict"]
         if verdict not in ("yes", "no"):
             continue
-        group = "borderline" if row["kind"].startswith("borderline") else "sample"
+        group = row["kind"].split(":")[0] if row["kind"].startswith(("borderline", "log")) else "sample"
         typed = type_out(lex, run, row["prev_one"], row["prev_two"], params)
         i = run.find(span)
         head, tail = n(run[:i]), n(run[i + len(span):])
@@ -1071,7 +1072,7 @@ def evaluate_review(lex, params, path=REVIEW):
                 else "yes missed" if typed == run or middle == n(span) else "yes wrong"] += 1
         else:
             out[group, "no left" if typed == run or middle == n(span) else "no changed"] += 1
-    for group in ("sample", "borderline"):
+    for group in [g for g in ("sample", "borderline", "log") if any(k[0] == g for k in out)]:
         yes = sum(out[group, k] for k in ("yes fixed", "yes missed", "yes wrong"))
         no = out[group, "no left"] + out[group, "no changed"]
         print(f"reviewed typos ({group}): fixed {out[group, 'yes fixed']}/{yes}, wrong {out[group, 'yes wrong']}, "

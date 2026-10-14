@@ -157,6 +157,21 @@ enum SharedStore {
         gestureLog = Array((gestureLog + [line]).suffix(200))
     }
 
+    /// "Record corrections": the keyboard logs what you do with its
+    /// corrections (TypingLog), to improve the model. Off by default; it
+    /// needs Full Access to write the log.
+    static var typingLogEnabled: Bool {
+        get { defaults?.synchronize(); return defaults?.bool(forKey: typingLogKey) ?? false }
+        set { defaults?.set(newValue, forKey: typingLogKey); defaults?.synchronize() }
+    }
+    private static let typingLogKey = "key_typing_log"
+
+    /// The log, in the App Group container the app exports it from.
+    static var typingLogURL: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)?
+            .appendingPathComponent("typing-log.jsonl")
+    }
+
     /// Clipboard history: the keyboard keeps what you copy and paste and
     /// lists it, with your pinned snippets, behind a button in the
     /// quick-settings strip (default off: it needs Full Access and keeps what

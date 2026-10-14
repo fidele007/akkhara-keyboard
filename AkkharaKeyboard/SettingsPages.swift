@@ -267,6 +267,9 @@ struct ClipboardSettingsView: View {
 struct LearningSettingsView: View {
     @State private var wordLearning = SharedStore.wordLearningEnabled
     @State private var confirmForget = false
+    @State private var recordCorrections = SharedStore.typingLogEnabled
+    @State private var recorded = 0
+    @State private var confirmDeleteRecorded = false
 
     var body: some View {
         List {
@@ -284,6 +287,32 @@ struct LearningSettingsView: View {
                     }
             } footer: {
                 Text("“Learn from my typing” ranks the words you use, in Khmer, English and French, higher in suggestions and corrections. It remembers the words you keep over an auto-correction so they aren't corrected again, and the word you pick for a misspelling so it's corrected that way next time. It saves the roman spellings you pick for Khmer words to your custom dictionary. What it learns stays on this device. “Forget learned words” keeps saved spellings; delete those in the custom dictionary.")
+            }
+
+            Section {
+                Toggle("Record corrections", isOn: $recordCorrections)
+                    .onChange(of: recordCorrections) { value in
+                        SharedStore.typingLogEnabled = value
+                    }
+                if recorded > 0, let url = SharedStore.typingLogURL {
+                    ShareLink(item: url) {
+                        Label(String(format: SharedStore.localized("Export %d recorded corrections"), recorded),
+                              systemImage: "square.and.arrow.up")
+                    }
+                    Button("Delete recorded corrections", role: .destructive) { confirmDeleteRecorded = true }
+                        .confirmationDialog("Delete recorded corrections?", isPresented: $confirmDeleteRecorded,
+                                            titleVisibility: .visible) {
+                            Button("Delete", role: .destructive) {
+                                if let url = SharedStore.typingLogURL { try? FileManager.default.removeItem(at: url) }
+                                recorded = 0
+                            }
+                        }
+                }
+            } footer: {
+                Text("While on, the keyboard records what you do with its corrections: the ones it makes, the ones you undo, and the words you pick for a misspelling, each with the few words around it, not the rest of what you type. They stay on this device until you export them to help improve the keyboard. Needs “Allow Full Access”.")
+            }
+            .onAppear {
+                recorded = SharedStore.typingLogURL.map { TypingLog.events(at: $0).count } ?? 0
             }
 
             Section {
