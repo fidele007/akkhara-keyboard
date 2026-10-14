@@ -1357,9 +1357,9 @@ extension KeyboardViewController: KeyButtonDelegate {
 
         case .space:
             let before = proxy.documentContextBeforeInput ?? ""
-            if language == .english, SharedStore.periodShortcutEnabled,
-               TypingRules.isPeriodShortcut(before: before) {
-                replaceBeforeCursor(scalarCount: 1, with: ". ")
+            let shortcut = language == .english ? SharedStore.periodShortcutEnabled : SharedStore.khanShortcutEnabled
+            if shortcut, TypingRules.isPeriodShortcut(before: before) {
+                replaceBeforeCursor(scalarCount: 1, with: language == .english ? ". " : "។ ")
                 updateSuggestions()
             } else if !applyAutocorrection(then: " ") {
                 updateSuggestions()

@@ -118,6 +118,15 @@ enum SharedStore {
     }
     private static let periodShortcutKey = "key_period_shortcut"
 
+    /// The Khmer "." shortcut: a double space on the Khmer layout types a
+    /// khan and a space (default off, so a deliberate double space between
+    /// phrases still works).
+    static var khanShortcutEnabled: Bool {
+        get { defaults?.object(forKey: khanShortcutKey) as? Bool ?? false }
+        set { defaults?.set(newValue, forKey: khanShortcutKey) }
+    }
+    private static let khanShortcutKey = "key_khan_shortcut"
+
     /// iOS's Smart Punctuation: curly quotes and "--" → "—" as you type
     /// (default on, as on iOS).
     static var smartPunctuationEnabled: Bool {

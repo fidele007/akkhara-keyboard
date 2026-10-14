@@ -22,6 +22,9 @@ final class TypingRulesTests: XCTestCase {
     func testPeriodShortcutNeedsOneSpaceAfterAWord() {
         XCTAssertTrue(TypingRules.isPeriodShortcut(before: "hello "))
         XCTAssertTrue(TypingRules.isPeriodShortcut(before: "at 5 "))
+        XCTAssertTrue(TypingRules.isPeriodShortcut(before: "សួស្តី "))
+        XCTAssertTrue(TypingRules.isPeriodShortcut(before: "ឆ្នាំ២០២៦ "))
+        XCTAssertFalse(TypingRules.isPeriodShortcut(before: "សួស្តី។ "))
         for text in ["", " ", "hello", "hello. ", "hello  ", "hi, "] {
             XCTAssertFalse(TypingRules.isPeriodShortcut(before: text), text)
         }

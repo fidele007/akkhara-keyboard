@@ -32,7 +32,8 @@ enum TypingRules {
     }
 
     /// Whether a space typed now turns the previous one into ". ": the text
-    /// ends in exactly one space right after a word.
+    /// ends in exactly one space right after a word (Latin or Khmer; the
+    /// caller picks "." or "។").
     static func isPeriodShortcut(before: String) -> Bool {
         guard before.last == " " else { return false }
         let previous = before.dropLast().last

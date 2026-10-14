@@ -106,6 +106,7 @@ struct TypingSettingsView: View {
     @State private var autoCorrection = SharedStore.autoCorrectionEnabled
     @State private var autoCapitalization = SharedStore.autoCapitalizationEnabled
     @State private var periodShortcut = SharedStore.periodShortcutEnabled
+    @State private var khanShortcut = SharedStore.khanShortcutEnabled
     @State private var smartPunctuation = SharedStore.smartPunctuationEnabled
     @State private var realWordModel = SharedStore.realWordModel
     @State private var romanEnabled = SharedStore.romanCorrectionEnabled
@@ -127,12 +128,16 @@ struct TypingSettingsView: View {
                     .onChange(of: periodShortcut) { value in
                         SharedStore.periodShortcutEnabled = value
                     }
+                Toggle("“។” Shortcut", isOn: $khanShortcut)
+                    .onChange(of: khanShortcut) { value in
+                        SharedStore.khanShortcutEnabled = value
+                    }
                 Toggle("Smart Punctuation", isOn: $smartPunctuation)
                     .onChange(of: smartPunctuation) { value in
                         SharedStore.smartPunctuationEnabled = value
                     }
             } footer: {
-                Text("Auto-Correction fixes obvious typos in English and Khmer when you press space or punctuation, but leaves unknown Khmer words like names alone. Backspace right after a correction to undo it for good. “.” Shortcut: double tap space on the Latin keyboard for “. ”. Smart Punctuation types curly quotes and turns -- into —.")
+                Text("Auto-Correction fixes obvious typos in English and Khmer when you press space or punctuation, but leaves unknown Khmer words like names alone. Backspace right after a correction to undo it for good. “.” Shortcut: double tap space on the Latin keyboard for “. ”. “។” Shortcut: the same on the Khmer keyboard for “។ ”. Smart Punctuation types curly quotes and turns -- into —.")
             }
 
             Section {
