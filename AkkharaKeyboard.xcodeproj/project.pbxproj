@@ -525,7 +525,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = AkkharaKeyboard/AkkharaKeyboard.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 54;
+				CURRENT_PROJECT_VERSION = 55;
 				VERSIONING_SYSTEM = "apple-generic";
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				ENABLE_PREVIEWS = YES;
@@ -562,7 +562,7 @@
 				CODE_SIGN_ENTITLEMENTS = AkkharaKeyboard/AkkharaKeyboard.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 54;
+				CURRENT_PROJECT_VERSION = 55;
 				VERSIONING_SYSTEM = "apple-generic";
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				ENABLE_PREVIEWS = YES;
@@ -597,7 +597,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = AkkharaKeyboardExtension/AkkharaKeyboardExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 54;
+				CURRENT_PROJECT_VERSION = 55;
 				VERSIONING_SYSTEM = "apple-generic";
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -628,7 +628,7 @@
 				CODE_SIGN_ENTITLEMENTS = AkkharaKeyboardExtension/AkkharaKeyboardExtension.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 54;
+				CURRENT_PROJECT_VERSION = 55;
 				VERSIONING_SYSTEM = "apple-generic";
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -659,7 +659,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 54;
+				CURRENT_PROJECT_VERSION = 55;
 				VERSIONING_SYSTEM = "apple-generic";
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -680,7 +680,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 54;
+				CURRENT_PROJECT_VERSION = 55;
 				VERSIONING_SYSTEM = "apple-generic";
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -700,7 +700,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 54;
+				CURRENT_PROJECT_VERSION = 55;
 				VERSIONING_SYSTEM = "apple-generic";
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -718,7 +718,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 54;
+				CURRENT_PROJECT_VERSION = 55;
 				VERSIONING_SYSTEM = "apple-generic";
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				GENERATE_INFOPLIST_FILE = YES;
