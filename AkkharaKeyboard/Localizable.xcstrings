@@ -1083,12 +1083,12 @@
         }
       }
     },
-    "Tap the pencil to type the Khmer for a roman word the bar doesn't know. It remembers it." : {
+    "Tap + to type the Khmer for a roman word the bar doesn't know. It remembers it." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ចុចរូបខ្មៅដៃ ដើម្បីវាយជាខ្មែរសម្រាប់ពាក្យឡាតាំងដែលរបារមិនស្គាល់។ ក្តារចុចនឹងចងចាំវា។"
+            "value" : "ចុច + ដើម្បីវាយជាខ្មែរសម្រាប់ពាក្យឡាតាំងដែលរបារមិនស្គាល់។ ក្តារចុចនឹងចងចាំវា។"
           }
         }
       }

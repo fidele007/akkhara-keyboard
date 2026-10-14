@@ -156,7 +156,7 @@ struct TypingSettingsView: View {
                     }
                 if romanEnabled {
                     TipRow("Type a Khmer word in Latin letters to get it in Khmer script.", "character.bubble", .roman)
-                    TipRow("Tap the pencil to type the Khmer for a roman word the bar doesn't know. It remembers it.", "pencil", .teach)
+                    TipRow("Tap + to type the Khmer for a roman word the bar doesn't know. It remembers it.", "plus", .teach)
                 }
                 Toggle("Repeat sign ៗ", isOn: $repeatEnabled)
                     .onChange(of: repeatEnabled) { value in
@@ -392,7 +392,7 @@ struct TipsView: View {
 
             Section("Latin keyboard") {
                 tip("Type a Khmer word in Latin letters to get it in Khmer script.", "character.bubble", .roman)
-                tip("Tap the pencil to type the Khmer for a roman word the bar doesn't know. It remembers it.", "pencil", .teach)
+                tip("Tap + to type the Khmer for a roman word the bar doesn't know. It remembers it.", "plus", .teach)
             }
 
             Section("Suggestion bar") {
@@ -588,7 +588,7 @@ struct TipDemo: View {
                 HStack(spacing: 4) {
                     logo(down: false)
                     ForEach(["kdam", "kdams"], id: \.self) { Text(verbatim: $0).font(.system(size: 18)).frame(maxWidth: .infinity) }
-                    Image(systemName: "pencil").font(.system(size: 16, weight: .medium))
+                    Image(systemName: "plus").font(.system(size: 16, weight: .medium))
                         .frame(width: 44, height: 34).scaleEffect(within(p, 0.25, 0.35) ? 0.85 : 1)
                         .overlay { Circle().fill(Color.primary.opacity(0.3)).frame(width: 26, height: 26).opacity(within(p, 0.25, 0.35) ? 1 : 0) }
                 }

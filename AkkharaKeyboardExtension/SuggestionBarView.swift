@@ -21,7 +21,7 @@ protocol SuggestionBarViewDelegate: AnyObject {
     func suggestionBarDidRequestSettings(_ bar: SuggestionBarView)
     /// The logo was swiped down: hide the keyboard.
     func suggestionBarDidRequestDismiss(_ bar: SuggestionBarView)
-    /// The pencil after the candidates was tapped: the user wants to type
+    /// The plus after the candidates was tapped: the user wants to type
     /// the Khmer for the roman word being composed.
     func suggestionBarDidRequestTeach(_ bar: SuggestionBarView)
 }
@@ -170,11 +170,12 @@ final class SuggestionBarView: UIView {
     /// (mirrors the Android smartbar's setTyping behaviour). `highlighted`
     /// marks the auto-correction the space key would apply; `quoted` is drawn
     /// in quotes, the way iOS shows the typed word it is about to correct.
-    /// `canTeach` adds a pencil after the candidates, for a roman word the
+    /// `canTeach` adds a plus after the candidates, for a roman word the
     /// bar may not have the right Khmer for.
     func setSuggestions(_ suggestions: [String], highlighting highlighted: String? = nil,
                         quoting quoted: String? = nil, canTeach: Bool = false) {
         dismissToast()
+        if !canTeach { teachHint?.removeFromSuperview() }
         if displayedSuggestions == suggestions && displayedHighlight == highlighted
             && displayedQuote == quoted && displayedTeach == canTeach { return }
         showingSettings = false
@@ -208,23 +209,29 @@ final class SuggestionBarView: UIView {
             }
         }
         if canTeach {
-            let pencil = makeTeachButton()
-            stack.addArrangedSubview(pencil)
-            pencil.widthAnchor.constraint(equalToConstant: Self.teachWidth).isActive = true
+            let plus = makeTeachButton()
+            stack.addArrangedSubview(plus)
+            plus.widthAnchor.constraint(equalToConstant: Self.teachWidth).isActive = true
+            if !UserDefaults.standard.bool(forKey: Self.teachHintSeenKey) {
+                UserDefaults.standard.set(true, forKey: Self.teachHintSeenKey)
+                teachHint = showToast(SharedStore.localized("Not the word you want? Tap + to type the Khmer"), for: 4)
+                toast = nil
+            }
         }
     }
 
     private func makeTeachButton() -> UIButton {
-        let pencil = UIButton(type: .system)
-        pencil.setImage(UIImage(systemName: "pencil", withConfiguration:
+        let plus = UIButton(type: .system)
+        plus.setImage(UIImage(systemName: "plus", withConfiguration:
             UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)), for: .normal)
-        pencil.tintColor = theme.keyText
-        pencil.accessibilityLabel = SharedStore.localized("Type the Khmer word")
-        pencil.addTarget(self, action: #selector(teachTapped), for: .touchUpInside)
-        return pencil
+        plus.tintColor = theme.keyText
+        plus.accessibilityLabel = SharedStore.localized("Type the Khmer word")
+        plus.addTarget(self, action: #selector(teachTapped), for: .touchUpInside)
+        return plus
     }
 
     @objc private func teachTapped() {
+        teachHint?.removeFromSuperview()
         delegate?.suggestionBarDidRequestTeach(self)
     }
 
@@ -252,38 +259,58 @@ final class SuggestionBarView: UIView {
             .filter { let text = $1.titleLabel ?? $1   // padding may slip under the chevron
                       return !visible.contains(text.convert(text.bounds, to: scrollView)) }
             .map(\.0)
-        // The pencil trails the candidates, so a long list pushes it off the
+        // The plus trails the candidates, so a long list pushes it off the
         // bar: it ends the expanded list too ("none of these").
         let teachHidden = displayedTeach && (stack.arrangedSubviews.last.map {
             !visible.contains($0.convert($0.bounds, to: scrollView)) } ?? false)
         guard !rest.isEmpty || teachHidden else { return }
 
-        // Flow the words into rows at their own width; full rows stretch
-        // their words to the edge, the last stays left-aligned.
+        // Grouped by script, ranked within each: the script the panel leads
+        // with first, then the other, emoji last. The bar keeps them
+        // interleaved, to offer the best of both.
+        func script(_ word: String) -> Int {
+            if word.unicodeScalars.first?.properties.isEmojiPresentation == true { return 2 }
+            return KeyboardViewController.containsKhmer(word) ? 0 : 1
+        }
+        let lead = rest.map(script).first { $0 != 2 } ?? 0
+        let order = [lead, 1 - lead, 2]
+        let grouped = order.flatMap { group in rest.filter { script($0) == group } }
+
+        // Flow the words into rows at their own width, each group starting a
+        // row; full rows stretch their words to the edge, a group's last row
+        // stays left-aligned.
         var lines: [[UIButton]] = [[]]
+        var groupEnds: Set<Int> = []
         var used: CGFloat = 0
-        for word in rest {
+        var previous: Int?
+        for word in grouped {
             let button = makeButton(word, highlighted: word == displayedHighlight, quoted: word == displayedQuote)
             let width = button.intrinsicContentSize.width
-            if used + width > bounds.width, !lines[lines.count - 1].isEmpty {
+            let group = script(word)
+            if previous.map({ $0 != group }) ?? false {
+                groupEnds.insert(lines.count - 1)
+                lines.append([])
+                used = 0
+            } else if used + width > bounds.width, !lines[lines.count - 1].isEmpty {
                 lines.append([])
                 used = 0
             }
+            previous = group
             lines[lines.count - 1].append(button)
             used += width
         }
         if teachHidden {
-            let pencil = makeTeachButton()
-            pencil.widthAnchor.constraint(equalToConstant: Self.teachWidth).isActive = true
+            let plus = makeTeachButton()
+            plus.widthAnchor.constraint(equalToConstant: Self.teachWidth).isActive = true
             if used + Self.teachWidth > bounds.width, !lines[lines.count - 1].isEmpty { lines.append([]) }
-            lines[lines.count - 1].append(pencil)
+            lines[lines.count - 1].append(plus)
         }
         let rows = UIStackView()
         rows.axis = .vertical
         rows.translatesAutoresizingMaskIntoConstraints = false
         for (index, buttons) in lines.enumerated() {
             let row = UIStackView(arrangedSubviews: buttons)
-            if index == lines.count - 1 {
+            if index == lines.count - 1 || groupEnds.contains(index) {
                 buttons.forEach { $0.setContentHuggingPriority(.required, for: .horizontal) }
                 row.addArrangedSubview(UIView())
             } else {
@@ -469,6 +496,10 @@ final class SuggestionBarView: UIView {
     }
 
     private var toast: UILabel?
+    /// The one-time pill pointing out the plus. Kept out of `toast` so the
+    /// next keystroke doesn't clear it before it can be read.
+    private weak var teachHint: UILabel?
+    private static let teachHintSeenKey = "teach_hint_seen"
 
     /// Remove the toast at once: typing or any other action supersedes it.
     func dismissToast() {
@@ -478,10 +509,13 @@ final class SuggestionBarView: UIView {
 
     /// A brief pill over the bar confirming what a toggle just did; the chips
     /// only dim, which doesn't say which setting changed.
-    private func showToast(_ text: String) {
+    @discardableResult
+    private func showToast(_ text: String, for duration: TimeInterval = 1) -> UILabel {
         dismissToast()
+        teachHint?.removeFromSuperview()
         let label = PaddedLabel()
         label.text = text
+        label.numberOfLines = 0
         label.font = .systemFont(ofSize: 14, weight: .medium)
         label.textColor = .label
         label.backgroundColor = .secondarySystemBackground
@@ -497,12 +531,13 @@ final class SuggestionBarView: UIView {
             label.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -8)
         ])
         toast = label
-        UIView.animate(withDuration: 0.2, delay: 1, options: []) {
+        UIView.animate(withDuration: 0.2, delay: duration, options: []) {
             label.alpha = 0
         } completion: { [weak self] _ in
             label.removeFromSuperview()
             if self?.toast === label { self?.toast = nil }
         }
+        return label
     }
 
     /// A settings-strip toggle showing `text` (narrow, like the iOS space

@@ -144,6 +144,17 @@
         }
       }
     },
+    "Not the word you want? Tap + to type the Khmer": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "មិនមែនពាក្យដែលចង់បាន? ចុច + ដើម្បីវាយពាក្យខ្មែរ"
+          }
+        }
+      }
+    },
     "Type the Khmer word": {
       "extractionState": "manual",
       "localizations": {
