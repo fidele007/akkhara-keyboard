@@ -119,10 +119,9 @@ enum SharedStore {
     private static let periodShortcutKey = "key_period_shortcut"
 
     /// The Khmer "." shortcut: a double space on the Khmer layout types a
-    /// khan and a space (default off, so a deliberate double space between
-    /// phrases still works).
+    /// khan and a space (default on, like the "." shortcut).
     static var khanShortcutEnabled: Bool {
-        get { defaults?.object(forKey: khanShortcutKey) as? Bool ?? false }
+        get { defaults?.object(forKey: khanShortcutKey) as? Bool ?? true }
         set { defaults?.set(newValue, forKey: khanShortcutKey) }
     }
     private static let khanShortcutKey = "key_khan_shortcut"
