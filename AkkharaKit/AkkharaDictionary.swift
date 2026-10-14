@@ -106,13 +106,15 @@ final class AkkharaDictionary {
     /// `prefix` is a whole word, the next character may start another word
     /// instead, so the characters words start with get that share.
     func nextCharacterCounts(unspaced prefix: String, lang: Int32) -> [Unicode.Scalar: Int] {
-        var counts = nextCharacterCounts(prefix: prefix, langs: [lang])
-        let ends = Double(self.counts(for: [prefix], gram: 1, lang: lang)[prefix] ?? 0)
-        guard ends > 0 else { return counts }
         if wordStarts[lang] == nil {
             wordStarts[lang] = nextCharacterCounts(prefix: "", langs: [lang])
         }
         let starts = wordStarts[lang] ?? [:]
+        // A word not begun: every Khmer word's first letter, already counted.
+        guard !prefix.isEmpty else { return starts }
+        var counts = nextCharacterCounts(prefix: prefix, langs: [lang])
+        let ends = Double(self.counts(for: [prefix], gram: 1, lang: lang)[prefix] ?? 0)
+        guard ends > 0 else { return counts }
         let total = Double(starts.values.reduce(0, +))
         for (scalar, count) in starts {
             counts[scalar, default: 0] += Int(ends * Double(count) / total)
@@ -121,7 +123,8 @@ final class AkkharaDictionary {
     }
 
     /// The characters `lang`'s words start with, by summed count; filled on
-    /// first use by `nextCharacterCounts(unspaced:lang:)` (main thread only).
+    /// first use by `nextCharacterCounts(unspaced:lang:)` (one thread only: the
+    /// keyboard's letter-count queue).
     private var wordStarts: [Int32: [Unicode.Scalar: Int]] = [:]
 
     /// Candidates starting with `prefix` (any word when empty), in tiers:

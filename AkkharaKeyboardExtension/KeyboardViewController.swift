@@ -64,6 +64,10 @@ class KeyboardViewController: UIInputViewController {
     private let logQueue = DispatchQueue(label: "com.forcefidele.akkhara-keyboard.typing-log", qos: .utility)
     private let suggestionQueue = DispatchQueue(label: "com.forcefidele.akkhara-keyboard.suggestions",
                                                 qos: .utility)
+    /// Looks up the key-target odds (`prefetchLetterCounts`): one small
+    /// query that must land before the next tap, so not behind the bar.
+    private let letterCountQueue = DispatchQueue(label: "com.forcefidele.akkhara-keyboard.letter-counts",
+                                                 qos: .userInitiated)
     /// Identifies the latest suggestion request. Guarded by `generationLock`:
     /// bumped on the main thread, read on the queue so superseded requests
     /// skip their work and never overwrite a newer bar state.
@@ -487,24 +491,43 @@ class KeyboardViewController: UIInputViewController {
     /// languages, or the Khmer word the segmenter finds at the end of the
     /// spaceless run. Nil where keys should type as drawn: a field that opts
     /// out of correction, autocorrection off, or a Latin word not begun.
+    /// Only reads what `prefetchLetterCounts()` looked up: it is asked in
+    /// hit-testing, as a tap lands, where a query (waiting on the shared
+    /// SQLite connection behind the suggestion lookup) delayed the key.
     private func nextLetterCounts() -> [Unicode.Scalar: Int]? {
-        guard teaching == nil, !isSearchingEmoji, SharedStore.autoCorrectionEnabled, fieldAllowsCorrection,
-              let dictionary = AkkharaCorrector.shared.dictionary else { return nil }
+        guard wantsLetterCounts, let last = lastLetterCounts,
+              last.before == textDocumentProxy.documentContextBeforeInput ?? "" else { return nil }
+        return last.counts
+    }
+
+    private var wantsLetterCounts: Bool {
+        teaching == nil && !isSearchingEmoji && SharedStore.autoCorrectionEnabled && fieldAllowsCorrection
+    }
+
+    /// Looks up `nextLetterCounts()` off the main thread for the text now
+    /// before the cursor, ready by the next tap. A tap that beats it types
+    /// as drawn.
+    private func prefetchLetterCounts() {
+        guard wantsLetterCounts, let dictionary = AkkharaCorrector.shared.dictionary else { return }
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
-        if let last = lastLetterCounts, last.before == before { return last.counts }
-        let counts: [Unicode.Scalar: Int]
-        let word = Self.trailingWord(in: before)
-        if language == .khmer {
-            guard word.isEmpty || Self.containsKhmer(word) else { return nil }
-            counts = dictionary.nextCharacterCounts(unspaced: composingContext(before: before).word,
-                                                    lang: AkkharaDictionary.langKhmer)
-        } else {
-            let prefix = word.lowercased()
-            guard LatinText.isLatinWord(prefix) else { return nil }
-            counts = dictionary.nextCharacterCounts(prefix: prefix, langs: SharedStore.latinLanguages.map(\.dbLang))
+        guard lastLetterCounts?.before != before else { return }
+        let language = self.language
+        letterCountQueue.async { [weak self] in
+            guard let self else { return }
+            var counts: [Unicode.Scalar: Int] = [:]
+            let word = Self.trailingWord(in: before)
+            if language == .khmer {
+                if word.isEmpty || Self.containsKhmer(word) {
+                    counts = dictionary.nextCharacterCounts(unspaced: self.composingContext(before: before).word,
+                                                            lang: AkkharaDictionary.langKhmer)
+                }
+            } else if case let prefix = word.lowercased(), LatinText.isLatinWord(prefix) {
+                counts = dictionary.nextCharacterCounts(prefix: prefix,
+                                                        langs: SharedStore.latinLanguages.map(\.dbLang))
+            }
+            // Serial queue: answers land in the order they were asked.
+            DispatchQueue.main.async { self.lastLetterCounts = (before, counts) }
         }
-        lastLetterCounts = (before, counts)
-        return counts
     }
 
     /// Recompute candidates and refresh the bar. While a word is being typed we
@@ -512,6 +535,7 @@ class KeyboardViewController: UIInputViewController {
     /// The document context is captured here (the proxy is main-thread-only);
     /// the expensive lookup runs on `suggestionQueue`.
     private func updateSuggestions() {
+        prefetchLetterCounts()
         let actualBefore = textDocumentProxy.documentContextBeforeInput ?? ""
         // The cursor on a word means the whole word: suggestions are for it,
         // not for the part up to the cursor. Mid-word, nothing is corrected
