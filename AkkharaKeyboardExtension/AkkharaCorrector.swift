@@ -581,7 +581,7 @@ final class AkkharaCorrector {
         stateLock.unlock()
         guard let trees else {
             if let first = word.first, !CorrectionRanker.isKhmer(first), SharedStore.romanCorrectionEnabled {
-                return dictionary.romanCompletions(prefix: word.lowercased(), limit: 6)
+                return dictionary.romanCompletions(prefix: Self.romanKey(word), limit: 6)
             }
             return []
         }
@@ -603,7 +603,7 @@ final class AkkharaCorrector {
             //
             // Roman→Khmer: the user's custom mapping, then RomanRanker's
             // dictionary ranking.
-            let lower = word.lowercased()
+            let lower = Self.romanKey(word)
             var romanOut: [String] = []
             if SharedStore.romanCorrectionEnabled {
                 if let custom = trees.customRoman[lower] { romanOut.append(custom) }
@@ -720,22 +720,28 @@ final class AkkharaCorrector {
     /// enabled Latin language (ban, mean) unless the words before it are Khmer.
     func isSafeToAutoCommit(candidate: String, word: String, prevOne: String, prevTwo: String,
                             isStartSentence: Bool) -> Bool {
-        let lower = word.lowercased()
+        let lower = word.lowercased(), roman = Self.romanKey(word)
         stateLock.lock()
         let trees = treeSet
         stateLock.unlock()
         guard let trees, let dictionary else { return false }
-        if let custom = trees.customRoman[lower] { return custom == candidate }
+        if let custom = trees.customRoman[roman] { return custom == candidate }
         let khmerContext = [prevOne, prevTwo].contains { $0.first.map(CorrectionRanker.isKhmer) ?? false }
         if !khmerContext, SharedStore.latinLanguages.contains(where: {
             (dictionary.counts(for: [lower], gram: 1, lang: $0.dbLang)[lower] ?? 0) >= TypingRules.commonEnglishCount
         }) {
             return false
         }
-        let ranked = rankRoman(lower, trees: trees, dictionary: dictionary,
+        let ranked = rankRoman(roman, trees: trees, dictionary: dictionary,
                                prevOne: prevOne, prevTwo: prevTwo,
                                isStartSentence: isStartSentence, limit: nil)
         return ranked.first?.word == candidate && RomanRanker.isSafeAutoCommit(ranked)
+    }
+
+    /// A roman word as the roman tables spell it: lowercase, without the
+    /// apostrophes some write between syllables (k'nhom → knhom).
+    static func romanKey(_ word: String) -> String {
+        word.lowercased().filter { $0 != "'" && $0 != "’" }
     }
 
     /// Whether `word` could be roman Khmer rather than English: a spelling the
@@ -745,7 +751,7 @@ final class AkkharaCorrector {
     /// suggestions are off.
     func mayBeRoman(_ word: String) -> Bool {
         guard SharedStore.romanCorrectionEnabled else { return false }
-        let lower = word.lowercased()
+        let lower = Self.romanKey(word)
         stateLock.lock()
         let trees = treeSet
         stateLock.unlock()
@@ -778,7 +784,7 @@ final class AkkharaCorrector {
     /// Saved as a custom mapping, so the user can review or delete it in the
     /// container app. Off when the user disables learning. Main thread only.
     func learn(roman: String, khmer: String) {
-        let lower = roman.lowercased()
+        let lower = Self.romanKey(roman)
         guard SharedStore.wordLearningEnabled,
               !lower.isEmpty, lower.allSatisfy({ $0.isASCII && $0.isLetter }) else { return }
         stateLock.lock()
@@ -796,7 +802,7 @@ final class AkkharaCorrector {
     /// Unlike `learn`, a spelling the dictionary knows is taught too: the user
     /// chose this word. Main thread only.
     func teach(roman: String, khmer: String) {
-        let lower = roman.lowercased()
+        let lower = Self.romanKey(roman)
         guard !lower.isEmpty, lower.allSatisfy({ $0.isASCII && $0.isLetter }),
               khmer.unicodeScalars.contains(where: { (0x1780...0x17FF).contains($0.value) }) else { return }
         stateLock.lock()

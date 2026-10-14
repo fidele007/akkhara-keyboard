@@ -617,7 +617,8 @@ class KeyboardViewController: UIInputViewController {
                 let offersTyped = !Self.containsKhmer(typed) && typed.contains(where: \.isLetter)
                 // A roman word can be taught even when Khmer is on offer: the
                 // one the user wants may not be among the candidates.
-                let canTeach = !areNextWords && typed.count >= 2 && typed.allSatisfy { $0.isASCII && $0.isLetter }
+                let canTeach = !areNextWords && typed.count >= 2
+                    && typed.allSatisfy { ($0.isASCII && $0.isLetter) || $0 == "'" || $0 == "’" }
                     && self.language == .english && SharedStore.romanCorrectionEnabled
                     && SharedStore.wordLearningEnabled
                     && self.fieldAllowsCorrection && self.emojiView == nil
@@ -718,13 +719,8 @@ class KeyboardViewController: UIInputViewController {
             // Converting a roman word to Khmer beats English auto-correction.
             correction = (word, khmer)
         } else {
-            // A word glued to a non-elision apostrophe is the tail of a longer
-            // one (the "hui" of aujourd'hui, the "re" of they're): not judged
-            // alone. After an elision (l'homme) it's a word of its own.
             let head = String(before.dropLast(word.count))
-            let tailOfWord = (head.last == "'" || head.last == "’")
-                && !LatinText.isElision(Self.trailingWord(in: String(head.dropLast())) + "'")
-            correction = autocorrects.english && !tailOfWord
+            correction = autocorrects.english
                 ? joinAutocorrection(before: before, word: word, applied: applied)
                     ?? suggestionProvider.autocorrection(
                     for: word, prevOne: prevOne, prevTwo: prevTwo, taps: taps,
@@ -967,8 +963,22 @@ class KeyboardViewController: UIInputViewController {
 
     /// The run of word characters immediately preceding the cursor (the word
     /// currently being composed), mirroring the Android composing-word buffer.
+    /// An apostrophe between Latin letters is part of the word (don't,
+    /// k'nhom, s'aat), except after a French elision while French is on
+    /// (l'homme ends at the l').
     static func trailingWord(in text: String) -> String {
-        String(text.reversed().prefix { !isBoundary($0) }.reversed())
+        let isLatinLetter = { (c: Character) in c.isLetter && !containsKhmer(String(c)) }
+        var start = text.endIndex
+        while start > text.startIndex {
+            let i = text.index(before: start)
+            if !isBoundary(text[i]) { start = i; continue }
+            guard text[i] == "'" || text[i] == "’", start < text.endIndex, isLatinLetter(text[start]),
+                  i > text.startIndex, isLatinLetter(text[text.index(before: i)]) else { break }
+            let head = String(text[..<i].reversed().prefix(while: isLatinLetter).reversed())
+            if LatinText.isElision(head + "'"), SharedStore.latinLanguages.contains(.french) { break }
+            start = i
+        }
+        return String(text[start...])
     }
 
     /// Whether `character` ends a word run: whitespace, punctuation, a
