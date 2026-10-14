@@ -212,6 +212,8 @@ class KeyboardViewController: UIInputViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         TouchLog.enabled = SharedStore.touchLogEnabled
+        suggestionsPaused = SharedStore.suggestionsPaused
+        TouchLog.add("suggestions paused=\(suggestionsPaused)")
         TouchLog.watch(textDocumentProxy)
         TouchLog.add("appear")
         // The extension process survives across presentations; pick up custom
@@ -565,7 +567,11 @@ class KeyboardViewController: UIInputViewController {
     /// show prefix completions; right after a space we show next-word predictions.
     /// The document context is captured here (the proxy is main-thread-only);
     /// the expensive lookup runs on `suggestionQueue`.
+    /// TEMPORARY: SharedStore.suggestionsPaused, read as the keyboard appears.
+    private var suggestionsPaused = false
+
     private func updateSuggestions() {
+        guard !suggestionsPaused else { return }
         prefetchLetterCounts()
         let actualBefore = textDocumentProxy.documentContextBeforeInput ?? ""
         // The cursor on a word means the whole word: suggestions are for it,
@@ -651,9 +657,12 @@ class KeyboardViewController: UIInputViewController {
         suggestionGeneration += 1
         let generation = suggestionGeneration
         generationLock.unlock()
+        let queued = CACurrentMediaTime()
         suggestionQueue.async { [weak self] in
             guard let self, self.isCurrent(generation) else { return }
+            let started = CACurrentMediaTime()
             let (suggestions, areNextWords, autocorrection) = compute { !self.isCurrent(generation) }
+            let timing = "waited \(Int((started - queued) * 1000))ms, computed \(Int((CACurrentMediaTime() - started) * 1000))ms"
             if let before {
                 self.generationLock.lock()
                 if generation == self.suggestionGeneration { self.settled = (before, autocorrection) }
@@ -662,7 +671,7 @@ class KeyboardViewController: UIInputViewController {
             DispatchQueue.main.async {
                 guard self.isCurrent(generation), self.teaching == nil else { return }
                 let barStart = CACurrentMediaTime()
-                TouchLog.add("bar update")
+                TouchLog.add("bar update (lookup \(timing))")
                 defer { TouchLog.add("bar update done \(Int((CACurrentMediaTime() - barStart) * 1000))ms") }
                 // ponytail: fixed hold; suggestions the keyboard asks for as it
                 // appears would otherwise wipe the Full Access hint at once.

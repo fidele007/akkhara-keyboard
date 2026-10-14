@@ -114,6 +114,7 @@ struct TypingSettingsView: View {
     @State private var repeatEnabled = SharedStore.khmerRepeatEnabled
     @State private var swipeEnabled = SharedStore.swipeEnabled
     @State private var touchLogEnabled = SharedStore.touchLogEnabled
+    @State private var suggestionsPaused = SharedStore.suggestionsPaused
 
     var body: some View {
         List {
@@ -207,8 +208,10 @@ struct TypingSettingsView: View {
                                                   options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
                 }
                 Button("Clear touch log", role: .destructive) { SharedStore.touchLog = [] }
+                Toggle("Pause suggestions (test)", isOn: $suggestionsPaused)
+                    .onChange(of: suggestionsPaused) { SharedStore.suggestionsPaused = $0 }
             } footer: {
-                Text("Temporary, for finding missed key presses: while on, the keyboard logs every key touch and the last few characters it typed, on this device only (never in password, code or card fields). Turning it off deletes the log. Clear it, type until a press goes missing, then copy it.")
+                Text("Temporary, for finding missed key presses: while on, the keyboard logs every key touch and the last few characters it typed, on this device only (never in password, code or card fields). Turning it off deletes the log. Clear it, type until a press goes missing, then copy it. “Pause suggestions” stops all suggestion work while typing, to test whether it causes missed presses; reopen the keyboard after changing it.")
             }
         }
         .navigationTitle("Typing")
