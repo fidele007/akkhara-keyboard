@@ -50,7 +50,7 @@ final class AkkharaCorrector {
     /// leaves ot → to). The typed word itself is only kept once the user
     /// goes on with it unchanged. Guarded by `keptLock` too.
     private var rejectedCorrections: [String: Set<String>]
-    /// Where this user's taps land on each Latin letter key (TouchModel),
+    /// Where this user's taps land on each letter key, Latin or Khmer (TouchModel),
     /// saved in the keyboard's own defaults. Main thread only.
     private(set) var touchModel = UserDefaults.standard.data(forKey: AkkharaCorrector.touchModelKey)
         .flatMap { try? JSONDecoder().decode(TouchModel.self, from: $0) } ?? TouchModel()

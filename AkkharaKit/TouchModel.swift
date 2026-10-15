@@ -4,9 +4,9 @@
 //
 //  Where this user's taps land on each letter key, like iOS's per-user
 //  typing model (TIKBUserModel): thumbs hit low, or toward the hand that
-//  types, the same way every time. Learned from words committed as tapped,
-//  it moves each key's centre to where the user aims, for KeyTargeting and
-//  LatinRanker.tapChannel.
+//  types, the same way every time. Learned from Latin words and Khmer runs
+//  committed as tapped, it moves each key's centre to where the user aims,
+//  for KeyTargeting and LatinRanker.tapChannel.
 //
 
 import CoreGraphics

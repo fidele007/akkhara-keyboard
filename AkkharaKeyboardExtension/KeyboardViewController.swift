@@ -1078,7 +1078,12 @@ class KeyboardViewController: UIInputViewController {
         var (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: String(text.dropLast(run.count))))
         if two.isEmpty { (one, two) = ("<s>", "<s>") } else if one.isEmpty { one = "<s>" }
         var unlearnedPicks = picked
-        for segment in segmenter.dictionarySegments(of: run) {
+        let segments = segmenter.dictionarySegments(of: run)
+        // Where this user aims at each key, from a run of words typed as tapped.
+        if !segments.contains(where: \.isUnknown) {
+            learnTouches(spelling: run.unicodeScalars.filter(CharacterSet.letters.contains))
+        }
+        for segment in segments {
             if let index = unlearnedPicks.firstIndex(of: segment.text) {
                 unlearnedPicks.remove(at: index)
             } else if !segment.isUnknown {
@@ -1098,17 +1103,24 @@ class KeyboardViewController: UIInputViewController {
         guard word.count > 1 || word.lowercased() == "a" || word.lowercased() == "i",
               word.allSatisfy({ $0.isLetter || $0 == "'" }), !Self.containsKhmer(word) else { return }
         learnLatin([word], after: text.dropLast(word.count))
-        // Its taps, when it went in as tapped and is a word: where this
-        // user aims at each key (TouchModel).
-        let lower = Array(word.lowercased().unicodeScalars)
-        if let keyboardView, letterTaps.count >= lower.count, case let recent = letterTaps.suffix(lower.count),
-           recent.map(\.letter) == lower,
-           SharedStore.latinLanguages.contains(where: { AkkharaCorrector.shared.count(of: word, in: $0) > 0 }) {
-            let centres = keyboardView.letterKeyCentres(drawn: true)
-            AkkharaCorrector.shared.learnTouches(Array(recent), centres: centres,
-                                                 pitch: SwipeDecoder.pitch(of: Array(centres.values)))
-            keyboardView.touchModel = AkkharaCorrector.shared.touchModel
+        // Where this user aims at each key, when it's a word.
+        if SharedStore.latinLanguages.contains(where: { AkkharaCorrector.shared.count(of: word, in: $0) > 0 }) {
+            learnTouches(spelling: Array(word.lowercased().unicodeScalars))
         }
+    }
+
+    /// Teach the touch model (TouchModel) the taps behind `letters`, just
+    /// committed, when the latest letter taps spell them: typed as tapped,
+    /// nothing corrected or picked. A run longer than the taps kept is
+    /// judged on the part they cover.
+    private func learnTouches(spelling letters: [Unicode.Scalar]) {
+        let count = min(letters.count, letterTaps.count)
+        guard let keyboardView, count > 0, case let recent = letterTaps.suffix(count),
+              recent.map(\.letter) == Array(letters.suffix(count)) else { return }
+        let centres = keyboardView.letterKeyCentres(drawn: true)
+        AkkharaCorrector.shared.learnTouches(Array(recent), centres: centres,
+                                             pitch: SwipeDecoder.pitch(of: Array(centres.values)))
+        keyboardView.touchModel = AkkharaCorrector.shared.touchModel
     }
 
     /// Learn the Latin `words`, in order, after the text `head` of their sentence.

@@ -177,6 +177,58 @@ final class KeyTargetingTests: XCTestCase {
             XCTAssertLessThan(after, before * 0.8)
             XCTAssertLessThan(unknownAfter - unknownBefore, 0.015)
         }
+
+        // A typist tapping low and right of every key: wrong keys with the
+        // drawn keys, then with keys moved by a TouchModel learned, as the
+        // keyboard learns it, from runs that came out as meant (other taps
+        // of the same text). Base-page keys only: flicks teach nothing.
+        func biased(_ bias: CGVector, model: TouchModel?, learn: inout TouchModel?, seed: UInt64) -> Double {
+            var random = SplitMix(seed: seed)
+            var wrong = 0, total = 0
+            let moved = Dictionary(uniqueKeysWithValues: frames.map { label, frame in
+                let shift = model?.shift(of: label, pitch: pitch) ?? .zero
+                return (label, frame.offsetBy(dx: shift.dx, dy: shift.dy))
+            })
+            for _ in 0..<5 {
+                for words in sentences {
+                    var previous = ""
+                    for word in words {
+                        var typed = "", taps: [(Unicode.Scalar, CGPoint)] = [], asMeant = true
+                        for intended in word.unicodeScalars {
+                            guard let (key, flick) = keyOf[intended], let frame = frames[key] else {
+                                typed.unicodeScalars.append(intended)
+                                continue
+                            }
+                            let point = CGPoint(x: frame.midX + (bias.dx + random.gaussian() * 0.2) * pitch,
+                                                y: frame.midY + (bias.dy + random.gaussian() * 0.2) * pitch)
+                            let hit = KeyTargeting.letter(at: point, keys: moved,
+                                                          counts: keyCounts(after: typed.isEmpty ? previous : typed),
+                                                          pitch: pitch) ?? nearestKey(to: point)
+                            typed.unicodeScalars.append(flick ? shiftOf[hit] ?? hit : hit)
+                            if !flick { taps.append((hit, point)) }
+                            total += 1
+                            if hit != key { wrong += 1; asMeant = false }
+                        }
+                        if asMeant {
+                            for (label, point) in taps {
+                                let frame = frames[label]!
+                                learn?.record(label, tap: point, centre: CGPoint(x: frame.midX, y: frame.midY), pitch: pitch)
+                            }
+                        }
+                        previous = typed
+                    }
+                }
+            }
+            return Double(wrong) / Double(total)
+        }
+        for (name, bias) in [("biased", CGVector(dx: 0.2, dy: 0.3)), ("unbiased", CGVector.zero)] {
+            var none: TouchModel? = nil, learned: TouchModel? = TouchModel()
+            let drawn = biased(bias, model: nil, learn: &none, seed: 11)
+            _ = biased(bias, model: nil, learn: &learned, seed: 3)
+            let after = biased(bias, model: learned, learn: &none, seed: 11)
+            print(String(format: "TouchModel Khmer %@ typist: %.1f%% → %.1f%% wrong keys", name, drawn * 100, after * 100))
+            if name == "biased" { XCTAssertLessThan(after, drawn * 0.7) } else { XCTAssertLessThan(after, drawn + 0.005) }
+        }
     }
 
     /// A typist whose taps land low and right of every key (thumb on the
