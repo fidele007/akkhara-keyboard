@@ -1,3 +1,4 @@
+import SQLite3
 import XCTest
 
 final class LatinRankerTests: XCTestCase {
@@ -401,5 +402,30 @@ final class LatinRankerTests: XCTestCase {
                                             prevOne: "we", prevTwo: "already", isStartSentence: false,
                                             specialCases: [:])
         XCTAssertEqual(words.first, "implement")
+    }
+
+    /// An app update replaces the database file under a running keyboard:
+    /// SQLite gives up on the open file, and without a reopen every count
+    /// comes back empty, so the corrections were the system checker's
+    /// (younge → lounge, not younger) for the rest of the session.
+    func testCountsSurviveTheDatabaseFileBeingReplaced() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("replaced-\(UUID()).sqlite")
+        defer { try? FileManager.default.removeItem(at: url) }
+        func write(_ count: Int) {
+            var db: OpaquePointer?
+            XCTAssertEqual(sqlite3_open(url.path, &db), SQLITE_OK)
+            sqlite3_exec(db, """
+                CREATE TABLE ngram (keyword TEXT, count INTEGER, gram INTEGER, lang INTEGER, other TEXT);
+                INSERT INTO ngram VALUES ('younger', \(count), 1, 1, '');
+                """, nil, nil, nil)
+            sqlite3_close(db)
+        }
+        write(5)
+        let dictionary = try XCTUnwrap(AkkharaDictionary(path: url.path))
+        XCTAssertEqual(dictionary.counts(for: ["younger"], lang: AkkharaDictionary.langEnglish), ["younger": 5])
+        try FileManager.default.removeItem(at: url)
+        write(7)
+        XCTAssertEqual(dictionary.counts(for: ["younger"], lang: AkkharaDictionary.langEnglish), ["younger": 7])
+        XCTAssertEqual(dictionary.counts(for: ["younger"], gram: 1, lang: AkkharaDictionary.langEnglish), ["younger": 7])
     }
 }

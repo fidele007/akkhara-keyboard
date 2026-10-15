@@ -24,6 +24,8 @@ final class AkkharaDictionary {
     /// Added by Akkhara (tools/latin_ngrams/build.py --lang fr).
     static let langFrench: Int32 = 2
 
+    private let path: String
+    private let dbLock = NSLock()
     private var db: OpaquePointer?
 
     /// The user's learned Khmer counts, blended into every Khmer query. Set
@@ -43,6 +45,7 @@ final class AkkharaDictionary {
     /// source tree's copy).
     init?(path: String? = Bundle.main.path(forResource: "akkhara", ofType: "sqlite")) {
         guard let path else { return nil }
+        self.path = path
         // FULLMUTEX: the same connection is used from the main thread (completions)
         // and the background tree-build thread (corrector).
         if sqlite3_open_v2(path, &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX, nil) != SQLITE_OK {
@@ -260,14 +263,12 @@ final class AkkharaDictionary {
         let placeholders = Array(repeating: "?", count: keys.count).joined(separator: ",")
         let sql = "SELECT keyword, count FROM ngram WHERE lang = ? AND keyword IN (\(placeholders))"
         var out: [String: Int] = [:]
-        var stmt: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return [:] }
-        defer { sqlite3_finalize(stmt) }
-        sqlite3_bind_int(stmt, 1, lang)
-        for (index, key) in keys.enumerated() {
-            sqlite3_bind_text(stmt, Int32(index + 2), key, -1, SQLITE_TRANSIENT)
-        }
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        query(sql) { stmt in
+            sqlite3_bind_int(stmt, 1, lang)
+            for (index, key) in keys.enumerated() {
+                sqlite3_bind_text(stmt, Int32(index + 2), key, -1, SQLITE_TRANSIENT)
+            }
+        } row: { stmt in
             if let keyword = column(stmt, 0) {
                 out[keyword] = Int(sqlite3_column_int(stmt, 1))
             }
@@ -320,15 +321,51 @@ final class AkkharaDictionary {
 
     // MARK: - Helpers
 
+    /// Runs `sql`, handing each row to `row`. A connection that fails
+    /// before its first row is reopened and the query run once more: when
+    /// the database file is replaced under the keyboard (an app update, a
+    /// reinstall), SQLite invalidates the open file, and every query after
+    /// would come back empty — no counts, so no corrections but the system
+    /// checker's.
     private func query(_ sql: String,
                        bind: (OpaquePointer?) -> Void,
                        row: (OpaquePointer?) -> Void) {
-        var stmt: OpaquePointer?
-        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
-        defer { sqlite3_finalize(stmt) }
-        bind(stmt)
-        while sqlite3_step(stmt) == SQLITE_ROW {
-            row(stmt)
+        for attempt in 0..<2 {
+            dbLock.lock()
+            let db = self.db
+            dbLock.unlock()
+            var stmt: OpaquePointer?
+            var rows = 0, rc = sqlite3_prepare_v2(db, sql, -1, &stmt, nil)
+            if rc == SQLITE_OK {
+                bind(stmt)
+                rc = sqlite3_step(stmt)
+                while rc == SQLITE_ROW {
+                    row(stmt)
+                    rows += 1
+                    rc = sqlite3_step(stmt)
+                }
+            }
+            sqlite3_finalize(stmt)
+            // A broken file, not a bad query: that would reopen on every call.
+            guard [SQLITE_IOERR, SQLITE_CORRUPT, SQLITE_CANTOPEN, SQLITE_NOTADB].contains(rc & 0xff),
+                  rows == 0, attempt == 0 else { return }
+            reopen(replacing: db)
+        }
+    }
+
+    /// Opens the database afresh in place of the connection `broken`,
+    /// unless another thread already has.
+    /// ponytail: the broken connection is left open, never closed, so a
+    /// query still running on it on another thread can't touch a freed
+    /// handle; one leaked connection per replaced file.
+    private func reopen(replacing broken: OpaquePointer?) {
+        dbLock.lock(); defer { dbLock.unlock() }
+        guard db == broken else { return }
+        var fresh: OpaquePointer?
+        if sqlite3_open_v2(path, &fresh, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK {
+            db = fresh
+        } else {
+            sqlite3_close(fresh)
         }
     }
 
