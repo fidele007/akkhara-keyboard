@@ -202,7 +202,7 @@ class KeyboardViewController: UIInputViewController {
         // Load the neural model now, not on the first word it judges: a space
         // waits for that lookup. Off the suggestion queue, so Khmer and other
         // lookups don't queue behind it.
-        if SharedStore.realWordModel == .neural {
+        if SharedStore.realWordModel == .neural, SharedStore.latinLanguages.contains(.english) {
             DispatchQueue.global(qos: .utility).async { _ = NeuralLM.bundled }
         }
     }

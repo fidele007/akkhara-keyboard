@@ -96,12 +96,12 @@ enum SharedStore {
     private static let legacyKhmerAutoCorrectionKey = "key_khmer_auto_correction"
 
     /// What judges a correctly spelled English word against its sentence
-    /// (I came form the office → from): the dictionary's n-gram counts
-    /// (default) or the neural language model (AkkharaKit/NeuralLM).
+    /// (I came form the office → from): the dictionary's n-gram counts or
+    /// the neural language model (AkkharaKit/NeuralLM, default).
     static var realWordModel: RealWordModel {
         get {
             defaults?.synchronize()
-            return defaults?.string(forKey: realWordModelKey).flatMap(RealWordModel.init(rawValue:)) ?? .ngram
+            return defaults?.string(forKey: realWordModelKey).flatMap(RealWordModel.init(rawValue:)) ?? .neural
         }
         set {
             defaults?.set(newValue.rawValue, forKey: realWordModelKey)

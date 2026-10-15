@@ -203,8 +203,10 @@ ahead:
 ## In the keyboard
 
 Settings → Typing → Real-word correction picks the model: *Word statistics*
-(the n-gram rule, `CorrectionRanker.realWordCorrection`, the default) or
-*Neural model*. With the neural model, an English word the spell checker
+(the n-gram rule, `CorrectionRanker.realWordCorrection`) or *Neural model*
+(the default since the simulator comparison, `tools/latin_ngrams/compare_ios.sh`:
+82/103 English typos fixed and 0/128 right words changed, against 79/103
+and 1/128 for word statistics). With the neural model, an English word the spell checker
 accepts is no longer judged at space; once the next word is typed, the word
 before it is (`SuggestionProvider.neuralLookbackCorrection`) and replaced
 when a one-slip neighbour and the next word are 300× likelier, the way a

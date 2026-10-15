@@ -151,7 +151,7 @@ struct TypingSettingsView: View {
             } header: {
                 Text("Real-word correction")
             } footer: {
-                Text("Fixes a typo that makes another English word, like “I came form the office” → “from”. Word statistics fixes it when you press space. The neural model reads the whole sentence and fixes it after the next word, with fewer false fixes; it’s experimental and off by default, as it was trained on text licensed for testing only.")
+                Text("Fixes a typo that makes another English word, like “I came form the office” → “from”. Word statistics fixes it when you press space. The neural model, the default, reads the whole sentence and fixes it after the next word, with fewer false fixes.")
             }
 
             Section {

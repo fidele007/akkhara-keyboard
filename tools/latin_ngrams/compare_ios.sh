@@ -3,7 +3,7 @@
 #
 #     tools/latin_ngrams/compare_ios.sh <simulator-udid> [en fr]
 #
-# KEYBOARDS="apple" runs one keyboard only. SKIP_BUILD=1 reuses build/compare/dd, so two simulators can run languages in parallel.
+# KEYBOARDS="apple" runs one keyboard only. REAL_WORD_MODEL=ngram tries the n-gram model (default neural, as the app). SKIP_BUILD=1 reuses build/compare/dd, so two simulators can run languages in parallel.
 #
 # The simulator needs Akkhara enabled; its keyboard list is set here to Apple
 # English (QWERTY), Apple French (QWERTY) and Akkhara. Cases come from
