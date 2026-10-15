@@ -388,6 +388,10 @@ final class LatinRankerTests: XCTestCase {
         XCTAssertEqual(tesy.map(\.word), ["test", "try"])
         let tst = [C(word: "test", score: 1e-5, typos: 1), C(word: "tat", score: 1e-6, typos: 1)]
         XCTAssertEqual(LatinRanker.sameLengthFirst(tst, typedLength: 3).map(\.word), ["test", "tat"])
+        // A top pick that keeps the length stays first: thq is the (two
+        // typos, q and e aren't neighbours), not tha (one).
+        let thq = [C(word: "the", score: 1e-2, typos: 2), C(word: "tha", score: 1e-5, typos: 1)]
+        XCTAssertEqual(LatinRanker.sameLengthFirst(thq, typedLength: 3).map(\.word), ["the", "tha"])
     }
 
     func testImplementIsOfferedForImplem() throws {

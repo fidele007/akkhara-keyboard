@@ -352,9 +352,14 @@ enum LatinRanker {
     /// lose to a same-length word (tat). With the margin over only the
     /// rivals as near as it (corrections), tools/neural_lm/bench_typo.py
     /// full=1 coreml=1 fixes 91.8% with 1.6% wrong, from 91.5% / 1.7%, and
-    /// the n-gram tables 89.5% / 1.9%, from 88.9% / 2.3%.
+    /// the n-gram tables 89.5% / 1.9%, from 88.9% / 2.3%. Only when the top
+    /// pick changes the length: one that keeps it stays first, however many
+    /// typos (thq is the, two typos, not tha, one; kon is job, not mon).
+    /// tools/latin_ngrams/typo_bench.py --cases 600, strict-sure-off: English
+    /// 78.6% fixed, 11.4% wrong, from 76.4% / 12.8%; French 80.5% / 13.2%,
+    /// from 79.6% / 13.6%.
     static func sameLengthFirst(_ ranked: [Candidate], typedLength: Int) -> [Candidate] {
-        guard let top = ranked.first, top.score < 1 else { return ranked }
+        guard let top = ranked.first, top.score < 1, top.word.unicodeScalars.count != typedLength else { return ranked }
         let first = ranked.filter {
             $0.word.unicodeScalars.count == typedLength && $0.typos < top.typos && $0.score > 0
         }

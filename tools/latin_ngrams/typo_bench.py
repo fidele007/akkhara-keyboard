@@ -158,7 +158,9 @@ class Bench:
             return None
         # Same-length words first: "all" whatever their typos, "fewer" only
         # those no more typos away than the top pick, "strict" only fewer.
-        if same_length and scored[0][0] < 1:
+        # "-off": only when the top pick changes the typed length (thq is
+        # the, not tha; tesy is still test, not try).
+        if same_length and scored[0][0] < 1 and (not same_length.endswith("-off") or len(scored[0][1]) != len(typed)):
             first = [x for x in scored if len(x[1]) == len(typed) and x[0] > 0
                      and (same_length == "all" or x[2] <= scored[0][2])
                      and (not same_length.startswith("strict") or x[2] < scored[0][2])]
@@ -166,7 +168,7 @@ class Bench:
                 scored = first + [x for x in scored if x not in first]
                 # strict-sure: the promoted word needs the margin only over
                 # rivals no more typos away than itself.
-                if same_length == "strict-sure":
+                if same_length.startswith("strict-sure"):
                     scored = scored[:1] + [x for x in scored[1:] if x[2] <= scored[0][2]]
         top = scored[0]
         # Not sure enough, or the typed word itself: only real-word correction
@@ -233,7 +235,7 @@ def main(argv=None):
                 label = f"{name}, margin {margin}x" if margin > 1 else f"{name}, no margin"
                 print(f"{label:44} {fixed:6.1%} {wrong:6.1%} {changed:8.1%}")
 
-        for rule in ["strict", "strict-sure", "fewer", "all"]:
+        for rule in ["strict", "strict-sure", "strict-sure-off", "fewer", "all"]:
             fixed, wrong, changed = run(bench, typo_cases, keep_cases, accepted, 3, MARGINS[0], same_length=rule)
             label = f"current, same length first ({rule})"
             print(f"{label:44} {fixed:6.1%} {wrong:6.1%} {changed:8.1%}")
