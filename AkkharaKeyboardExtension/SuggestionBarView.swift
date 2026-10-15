@@ -6,6 +6,7 @@
 //  row of candidate word buttons, ported from the Android smartbar.
 //
 
+import CoreText
 import UIKit
 
 protocol SuggestionBarViewDelegate: AnyObject {
@@ -197,6 +198,8 @@ final class SuggestionBarView: UIView {
         displayedHighlight = highlighted
         displayedQuote = quoted
         displayedTeach = canTeach
+        finishMorph()
+        let before = drawnWords()
         clearStack()
 
         // The candidates stay stored and come back once the chip is dismissed.
@@ -206,12 +209,8 @@ final class SuggestionBarView: UIView {
             chip.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor).isActive = true
             return
         }
-        // Cross-fade the new words in over the old, as the iOS keyboard does.
-        let fade = CATransition()
-        fade.type = .fade
-        fade.duration = 0.15
-        fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
-        stack.layer.add(fade, forKey: "suggestions")
+        // Morph each slot's word into its new one, as the iOS keyboard does.
+        defer { morphWords(from: before) }
         guard !suggestions.isEmpty else { return }
 
         for suggestion in suggestions {
@@ -633,6 +632,7 @@ final class SuggestionBarView: UIView {
         // The plain title stays set even in the highlighted case: display uses
         // the attributed title, but candidateTapped reads title(for:).
         button.setTitle(title, for: .normal)
+        button.tag = Self.candidateTag
         button.setTitleColor(theme.keyText, for: .normal)
         button.titleLabel?.font = KeyboardFont.current.font(for: title, size: 18)
         if highlighted {
@@ -754,6 +754,76 @@ final class SuggestionBarView: UIView {
         return container
     }
 
+    // MARK: - Word morph
+
+    private static let candidateTag = 0x5743
+    private var morphViews: [UIView] = []
+    private var morphLabels: [UILabel] = []
+
+    /// The words in the bar's visible slots, left to right.
+    private func drawnWords() -> [DrawnWord?] {
+        stack.arrangedSubviews
+            .filter { $0.tag == Self.candidateTag && $0.convert($0.bounds, to: self).intersects(scrollView.frame) }
+            .map { DrawnWord(($0 as? UIButton)?.titleLabel, in: self) }
+    }
+
+    /// Like the iOS keyboard, each slot's word becomes its new one letter by
+    /// letter: the letters both share slide to where they now sit, the old
+    /// rest fades out and the new rest fades in.
+    private func morphWords(from before: [DrawnWord?]) {
+        layoutIfNeeded()
+        let after = drawnWords()
+        let labels = stack.arrangedSubviews.prefix(after.count).compactMap { ($0 as? UIButton)?.titleLabel }
+        let shift = scrollView.convert(CGPoint.zero, from: self)
+        var moves: [(UIView, CGRect)] = [], fadeOut: [UIView] = [], fadeIn: [UIView] = []
+        func add(_ view: UIView) {
+            view.frame = view.frame.offsetBy(dx: shift.x, dy: shift.y)
+            scrollView.addSubview(view)
+            morphViews.append(view)
+        }
+        for i in 0..<max(before.count, after.count) {
+            let old = i < before.count ? before[i] : nil, new = i < after.count ? after[i] : nil
+            guard let old, let new else {
+                if let old { let v = old.piece(old.text.startIndex..<old.text.endIndex); add(v); fadeOut.append(v) }
+                if let new { let v = new.piece(new.text.startIndex..<new.text.endIndex); add(v); v.alpha = 0; fadeIn.append(v) }
+                continue
+            }
+            let a = Array(old.text), b = Array(new.text)
+            var p = 0, s = 0
+            while p < min(a.count, b.count), a[p] == b[p] { p += 1 }
+            while s < min(a.count, b.count) - p, a[a.count - 1 - s] == b[b.count - 1 - s] { s += 1 }
+            let oa = old.text.index(old.text.startIndex, offsetBy: p), ob = old.text.index(old.text.endIndex, offsetBy: -s)
+            let na = new.text.index(new.text.startIndex, offsetBy: p), nb = new.text.index(new.text.endIndex, offsetBy: -s)
+            for (from, to) in [(old.text.startIndex..<oa, new.text.startIndex..<na), (ob..<old.text.endIndex, nb..<new.text.endIndex)]
+            where !from.isEmpty {
+                let v = old.piece(from); add(v)
+                moves.append((v, new.piece(to).frame.offsetBy(dx: shift.x, dy: shift.y)))
+            }
+            if oa < ob { let v = old.piece(oa..<ob); add(v); fadeOut.append(v) }
+            if na < nb { let v = new.piece(na..<nb); add(v); v.alpha = 0; fadeIn.append(v) }
+        }
+        guard !morphViews.isEmpty else { return }
+        labels.forEach { $0.alpha = 0 }
+        morphLabels = labels
+        let views = morphViews
+        UIView.animate(withDuration: 0.2, delay: 0, options: [.curveEaseOut, .allowUserInteraction], animations: {
+            moves.forEach { $0.0.frame = $0.1 }
+            fadeOut.forEach { $0.alpha = 0 }
+            fadeIn.forEach { $0.alpha = 1 }
+        }, completion: { _ in
+            guard views.first.map({ self.morphViews.contains($0) }) ?? false else { return }
+            self.finishMorph()
+        })
+    }
+
+    /// Jump an unfinished morph to its end, before the bar changes again.
+    private func finishMorph() {
+        morphViews.forEach { $0.removeFromSuperview() }
+        morphLabels.forEach { $0.alpha = 1 }
+        morphViews = []
+        morphLabels = []
+    }
+
     @objc private func candidateTapped(_ sender: UIButton) {
         guard let title = sender.title(for: .normal), !title.isEmpty else { return }
         collapseMore()
@@ -771,6 +841,47 @@ extension SuggestionBarView {
         }
         let v = pan.velocity(in: self)
         return pan.location(in: self).x <= logoButton.frame.maxX + 6 && v.y > abs(v.x)
+    }
+}
+
+/// A candidate's word as drawn, cut into pieces for the morph.
+private struct DrawnWord {
+    let text: String
+    let image: UIImage
+    /// The label's frame, in the bar's coordinates.
+    let frame: CGRect
+    private let line: CTLine
+    private let scale: CGFloat, inset: CGFloat
+
+    init?(_ label: UILabel?, in bar: UIView) {
+        guard let label, let attributed = label.attributedText, attributed.length > 0,
+              label.bounds.width > 0, label.alpha > 0 else { return nil }
+        text = attributed.string
+        frame = label.convert(label.bounds, to: bar)
+        image = UIGraphicsImageRenderer(bounds: label.bounds).image { label.layer.render(in: $0.cgContext) }
+        line = CTLineCreateWithAttributedString(attributed)
+        let width = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+        scale = min(1, label.bounds.width / width)   // adjustsFontSizeToFitWidth
+        inset = max(0, (label.bounds.width - width) / 2)
+    }
+
+    /// The letters in `range`, cut from the drawing, where they are drawn.
+    /// The first and last pieces run to the label's edges, to keep overhangs.
+    func piece(_ range: Range<String.Index>) -> UIView {
+        func x(_ index: String.Index) -> CGFloat {
+            if index == text.startIndex { return frame.minX }
+            if index == text.endIndex { return frame.maxX }
+            let offset = CTLineGetOffsetForStringIndex(line, text.utf16.distance(from: text.startIndex, to: index), nil)
+            return frame.minX + inset + offset * scale
+        }
+        let lo = x(range.lowerBound), hi = max(lo, x(range.upperBound))
+        let view = UIView(frame: CGRect(x: lo, y: frame.minY, width: hi - lo, height: frame.height))
+        view.isUserInteractionEnabled = false
+        view.layer.contents = image.cgImage
+        view.layer.contentsScale = image.scale
+        view.layer.contentsRect = CGRect(x: (lo - frame.minX) / frame.width, y: 0,
+                                         width: (hi - lo) / frame.width, height: 1)
+        return view
     }
 }
 
