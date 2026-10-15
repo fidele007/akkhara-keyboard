@@ -204,6 +204,12 @@ final class SuggestionBarView: UIView {
             chip.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor).isActive = true
             return
         }
+        // Cross-fade the new words in over the old, as the iOS keyboard does.
+        let fade = CATransition()
+        fade.type = .fade
+        fade.duration = 0.15
+        fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        stack.layer.add(fade, forKey: "suggestions")
         guard !suggestions.isEmpty else { return }
 
         for suggestion in suggestions {
