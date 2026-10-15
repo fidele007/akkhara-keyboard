@@ -111,6 +111,10 @@ class KeyboardViewController: UIInputViewController {
     /// since: once the trailing space is gone, the bar leads with `word` so
     /// the correction can be undone.
     private var revertOffer: (word: String, correction: String)?
+    /// The text before the cursor right after the user put a word back over
+    /// its auto-correction. Going on from there (space, punctuation) keeps
+    /// the word; editing it first leaves only that correction barred.
+    private var reverted: (before: String, word: String)?
     /// The last as-you-type Khmer fix (scheduleSettledAutocorrection), as the
     /// text it replaced and the text it left: the bar offers the text as
     /// typed while the fix is still in the run being typed.
@@ -395,6 +399,7 @@ class KeyboardViewController: UIInputViewController {
         let view = KeyboardView(theme: theme)
         view.delegate = self
         view.nextLetterCounts = { [weak self] in self?.nextLetterCounts() }
+        view.touchModel = AkkharaCorrector.shared.touchModel
         view.translatesAutoresizingMaskIntoConstraints = false
         let grid = currentGrid()   // also refreshes lastReturnKeyType
         gridRowCount = grid.count
@@ -1093,6 +1098,17 @@ class KeyboardViewController: UIInputViewController {
         guard word.count > 1 || word.lowercased() == "a" || word.lowercased() == "i",
               word.allSatisfy({ $0.isLetter || $0 == "'" }), !Self.containsKhmer(word) else { return }
         learnLatin([word], after: text.dropLast(word.count))
+        // Its taps, when it went in as tapped and is a word: where this
+        // user aims at each key (TouchModel).
+        let lower = Array(word.lowercased().unicodeScalars)
+        if let keyboardView, letterTaps.count >= lower.count, case let recent = letterTaps.suffix(lower.count),
+           recent.map(\.letter) == lower,
+           SharedStore.latinLanguages.contains(where: { AkkharaCorrector.shared.count(of: word, in: $0) > 0 }) {
+            let centres = keyboardView.letterKeyCentres(drawn: true)
+            AkkharaCorrector.shared.learnTouches(Array(recent), centres: centres,
+                                                 pitch: SwipeDecoder.pitch(of: Array(centres.values)))
+            keyboardView.touchModel = AkkharaCorrector.shared.touchModel
+        }
     }
 
     /// Learn the Latin `words`, in order, after the text `head` of their sentence.
@@ -1279,6 +1295,17 @@ extension KeyboardViewController: KeyButtonDelegate {
         }
         switch action {
         case .character, .space, .enter: revertOffer = nil
+        default: break
+        }
+        // Going on past a word put back over its correction keeps it, as an
+        // undo always did; backspacing into it first only bars the correction.
+        switch action {
+        case .character, .space, .enter:
+            if let reverted, proxy.documentContextBeforeInput == reverted.before {
+                AkkharaCorrector.shared.keep(reverted.word)
+            }
+            reverted = nil
+        case .backspace: reverted = nil
         default: break
         }
         switch action {
@@ -1737,9 +1764,14 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // The quoted word and its correction stand for the auto-correction's
         // span, which for Khmer can reach past the composing segment.
         var pending = pendingAutocorrection.map { (word: $0.word, correction: $0.correction) }
+        var isRevert = false
         if let revert = revertOffer, suggestion == revert.word,
            composingContextAtCursor().word == revert.correction {
-            AkkharaCorrector.shared.keep(suggestion)
+            isRevert = true
+            // Only this correction was wrong, as far as we know yet: ot → it
+            // undone may still be ot → to (applyAutocorrection keeps the
+            // word if the user goes on with it).
+            AkkharaCorrector.shared.reject(revert.correction, of: revert.word)
             let before = textDocumentProxy.documentContextBeforeInput ?? ""
             logCorrection(.undone, typed: revert.word, correction: revert.correction,
                           before: String(before.dropLast(revert.correction.count)) + revert.word)
@@ -1755,6 +1787,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
                 .span
         }
         commit(suggestion: suggestion, replacing: replacing)
+        if isRevert { reverted = (textDocumentProxy.documentContextBeforeInput ?? "", suggestion) }
     }
 
     func suggestionBarDidPasteClipboard(_ bar: SuggestionBarView) {

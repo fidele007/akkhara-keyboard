@@ -134,10 +134,14 @@ final class KeyboardView: UIView {
     /// lands; nil or empty when the letters should keep their drawn shapes.
     var nextLetterCounts: (() -> [Unicode.Scalar: Int]?)?
 
+    /// Where this user's taps land on each letter key: the keys are read as
+    /// sitting there (KeyTargeting, and the centres correction weighs taps by).
+    var touchModel = TouchModel()
+
     /// The letter key a tap on or between letters means once the word so far
     /// is weighed in (see `KeyTargeting`); nil without odds to weigh.
     private func likelyLetterButton(at point: CGPoint) -> KeyButton? {
-        guard let counts = nextLetterCounts?(), !counts.isEmpty else { return nil }
+        let counts = nextLetterCounts?() ?? [:]
         var buttons: [Unicode.Scalar: KeyButton] = [:]
         var keyCounts: [Unicode.Scalar: Int] = [:]
         for button in buttonRows.joined() {
@@ -148,8 +152,14 @@ final class KeyboardView: UIView {
             let flicked = button.key.subLabel?.unicodeScalars.first.flatMap { counts[$0] } ?? 0
             keyCounts[letter] = (counts[letter] ?? 0) + flicked
         }
+        // No odds and nothing learned of these keys: they keep their drawn shapes.
+        guard !counts.isEmpty || buttons.keys.contains(where: { touchModel.offsets[String($0)] != nil }) else { return nil }
         let pitch = SwipeDecoder.pitch(of: buttons.values.map(\.center))
-        return KeyTargeting.letter(at: point, keys: buttons.mapValues(\.frame), counts: keyCounts, pitch: pitch)
+        let frames = Dictionary(uniqueKeysWithValues: buttons.map { letter, button in
+            let shift = touchModel.shift(of: letter, pitch: pitch)
+            return (letter, button.frame.offsetBy(dx: shift.dx, dy: shift.dy))
+        })
+        return KeyTargeting.letter(at: point, keys: frames, counts: counts.isEmpty ? [:] : keyCounts, pitch: pitch)
             .flatMap { buttons[$0] }
     }
 
@@ -192,13 +202,19 @@ final class KeyboardView: UIView {
             .map(\.center)
     }
 
-    /// The centre of each single-letter key, by its lowercase letter.
-    func letterKeyCentres() -> [Unicode.Scalar: CGPoint] {
+    /// The centre of each single-letter key, by its lowercase letter: where
+    /// the user aims at it (`touchModel`), or as drawn.
+    func letterKeyCentres(drawn: Bool = false) -> [Unicode.Scalar: CGPoint] {
         var centres: [Unicode.Scalar: CGPoint] = [:]
         for button in buttonRows.joined() {
             if let letter = letter(of: button) { centres[letter] = button.center }
         }
-        return centres
+        guard !drawn, !touchModel.offsets.isEmpty else { return centres }
+        let pitch = SwipeDecoder.pitch(of: Array(centres.values))
+        return Dictionary(uniqueKeysWithValues: centres.map { letter, centre in
+            let shift = touchModel.shift(of: letter, pitch: pitch)
+            return (letter, CGPoint(x: centre.x + shift.dx, y: centre.y + shift.dy))
+        })
     }
 
     override func layoutSubviews() {

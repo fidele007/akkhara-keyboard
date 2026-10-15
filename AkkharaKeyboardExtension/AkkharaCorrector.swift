@@ -45,6 +45,16 @@ final class AkkharaCorrector {
     /// The word the user picked from the bar for a misspelling, by the
     /// misspelling lowercased (tesy → test). Guarded by `keptLock` too.
     private var learnedCorrections: [String: String]
+    /// Auto-corrections the user undid, by the typed word lowercased: the
+    /// corrections (lowercased) never to make of it again (ot → it undone
+    /// leaves ot → to). The typed word itself is only kept once the user
+    /// goes on with it unchanged. Guarded by `keptLock` too.
+    private var rejectedCorrections: [String: Set<String>]
+    /// Where this user's taps land on each Latin letter key (TouchModel),
+    /// saved in the keyboard's own defaults. Main thread only.
+    private(set) var touchModel = UserDefaults.standard.data(forKey: AkkharaCorrector.touchModelKey)
+        .flatMap { try? JSONDecoder().decode(TouchModel.self, from: $0) } ?? TouchModel()
+    private static let touchModelKey = "touchModel"
     /// Words kept once (TypingRules.keepsForGood), lowercased, saved in the
     /// keyboard's own defaults. Main thread only.
     private var keptOnce = Set(UserDefaults.standard.stringArray(forKey: keptOnceKey) ?? [])
@@ -140,6 +150,7 @@ final class AkkharaCorrector {
         latinPersonal = Dictionary(uniqueKeysWithValues: LatinLanguage.allCases.map { ($0, Self.loadPersonal($0)) })
         keptWords = Self.loadKept()
         learnedCorrections = Self.loadCorrections()
+        rejectedCorrections = Self.loadRejected()
         dictionary?.personal = personal
         dictionary?.latinPersonal = Dictionary(uniqueKeysWithValues: latinPersonal.map { ($0.key.dbLang, $0.value) })
         // Latin first: auto-correction needs only it.
@@ -280,12 +291,16 @@ final class AkkharaCorrector {
             keptWords = [:]
             keptForNow = []
             learnedCorrections = [:]
+            rejectedCorrections = [:]
             keptLock.unlock()
+            touchModel = TouchModel()
+            UserDefaults.standard.removeObject(forKey: Self.touchModelKey)
             keptOnce = []
             saveKeptOnce()
             forgotten.forEach(UITextChecker.unlearnWord)
             saveKept([])
             saveCorrections([:])
+            saveRejected([:])
         }
         let removals = SharedStore.learnedWordRemovals
         if !removals.isEmpty {
@@ -425,6 +440,56 @@ final class AkkharaCorrector {
             saveKept(words)
         }
         if isNew { saveCorrections(corrections) }
+    }
+
+    /// Learn where the user tapped the keys of a word they committed as
+    /// tapped: each tap with the drawn centre of its key. Off when the user
+    /// disables learning. Main thread only.
+    func learnTouches(_ taps: [(letter: Unicode.Scalar, point: CGPoint)], centres: [Unicode.Scalar: CGPoint],
+                      pitch: CGFloat) {
+        guard SharedStore.wordLearningEnabled else { return }
+        for tap in taps {
+            guard let centre = centres[tap.letter] else { continue }
+            touchModel.record(tap.letter, tap: tap.point, centre: centre, pitch: pitch)
+        }
+        if let data = try? JSONEncoder().encode(touchModel) { UserDefaults.standard.set(data, forKey: Self.touchModelKey) }
+    }
+
+    /// Remember that the user undid the auto-correction of `typed` to
+    /// `correction`, so it isn't made again; other corrections of `typed`
+    /// still may be. Off when the user disables learning. Main thread only.
+    func reject(_ correction: String, of typed: String) {
+        guard SharedStore.wordLearningEnabled, !typed.isEmpty, !correction.isEmpty else { return }
+        keptLock.lock()
+        let isNew = rejectedCorrections[typed.lowercased(), default: []].insert(correction.lowercased()).inserted
+        let rejected = rejectedCorrections
+        keptLock.unlock()
+        if isNew { saveRejected(rejected) }
+    }
+
+    /// Whether the user undid the auto-correction of `typed` to `correction`.
+    func isRejected(_ correction: String, of typed: String) -> Bool {
+        keptLock.lock(); defer { keptLock.unlock() }
+        return rejectedCorrections[typed.lowercased()]?.contains(correction.lowercased()) == true
+    }
+
+    private static var rejectedURL: URL? {
+        personalURL?.deletingLastPathComponent().appendingPathComponent("rejected-corrections.json")
+    }
+
+    private static func loadRejected() -> [String: Set<String>] {
+        guard let url = rejectedURL, let data = try? Data(contentsOf: url),
+              let rejected = try? JSONDecoder().decode([String: Set<String>].self, from: data) else { return [:] }
+        return rejected
+    }
+
+    private func saveRejected(_ rejected: [String: Set<String>]) {
+        guard let url = Self.rejectedURL, let data = try? JSONEncoder().encode(rejected) else { return }
+        saveQueue.async {
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                                     withIntermediateDirectories: true)
+            try? data.write(to: url, options: .atomic)
+        }
     }
 
     /// The word the user picked for the misspelling `typed`, if any.

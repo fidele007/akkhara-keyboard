@@ -231,8 +231,10 @@ final class SuggestionProvider {
                         return personal?.adapted(model, prevTwo: previous) ?? model
                     } : nil
                 }
+                // Bar the corrections of it the user undid (AkkharaCorrector.reject).
                 return corrector.latinCorrections(word: word, language: language, prevOne: prevOne, prevTwo: prevTwo,
-                                                  isStartSentence: false, taps: taps, fit: fit).first
+                                                  isStartSentence: false, taps: taps, fit: fit)
+                    .first { !corrector.isRejected($0, of: word) }
             }
             let typed = Array(word.lowercased().unicodeScalars)
             // A pick that's the word itself, when no dictionary knows it, is
@@ -257,17 +259,22 @@ final class SuggestionProvider {
                     ?? guess
             }
             // Two words run together (thisis → this is): a split whose
-            // bigram is common beats any pick that needed a typo fix; two
-            // common words with no bigram only one that needed two. Any
+            // bigram is common beats a pick that needed a typo fix, bar one
+            // the typed text begins and the split is rarer than (awar is
+            // aware, LatinRanker.splitBeats);
+            // two common words with no bigram only one that needed two. Any
             // enabled language's words: a new sentence leads with the last
             // one seen, so English thisis may come with French leading.
             if word.allSatisfy(\.isLetter), let dictionary {
                 let lower = word.lowercased(), pickTypos = guess.map(typos) ?? .max
+                let pickCount = guess.map { pick in languages.map { corrector.count(of: pick, in: $0) }.max() ?? 0 } ?? 0
                 let splits = LatinRanker.splits(of: lower)
                 let halves = Set(splits.flatMap { $0.split(separator: " ").map(String.init) }).sorted()
-                if pickTypos >= 1, let split = languages.lazy.compactMap({
-                    LatinRanker.bestSplit(of: lower, bigramCounts: dictionary.counts(for: splits, gram: 2, lang: $0.dbLang))
-                }).first {
+                if pickTypos >= 1, let (split, count) = languages.lazy.compactMap({ language -> (String, Int)? in
+                    let counts = dictionary.counts(for: splits, gram: 2, lang: language.dbLang)
+                    return LatinRanker.bestSplit(of: lower, bigramCounts: counts).map { ($0, counts[$0] ?? 0) }
+                }).first, LatinRanker.splitBeats(typed: lower, splitCount: count, pick: guess,
+                                                                     pickCount: pickCount, pickTypos: pickTypos) {
                     guess = split
                 } else if pickTypos >= 2, let split = languages.lazy.compactMap({
                     LatinRanker.bestUnigramSplit(of: lower, unigramCounts: dictionary.counts(for: halves, gram: 1, lang: $0.dbLang))
@@ -308,7 +315,7 @@ final class SuggestionProvider {
                 guess = pick
             }
         }
-        guard var guess else { return nil }
+        guard var guess, !corrector.isRejected(guess, of: word) else { return nil }
         // Keep a capitalised first letter (sentence start, names).
         if word.first?.isUppercase == true, guess.first?.isLowercase == true {
             guess = guess.prefix(1).uppercased() + guess.dropFirst()

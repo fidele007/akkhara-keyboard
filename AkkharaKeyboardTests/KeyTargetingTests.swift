@@ -179,6 +179,83 @@ final class KeyTargetingTests: XCTestCase {
         }
     }
 
+    /// A typist whose taps land low and right of every key (thumb on the
+    /// right): words typed with the drawn keys, then with the keys moved by
+    /// a TouchModel learned from earlier words that came out right, as the
+    /// keyboard learns it. Also a typist with no bias, whom the model must
+    /// not hurt.
+    func testPersonalTouchModelFollowsABiasedTypist() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let dictionary = try XCTUnwrap(AkkharaDictionary(
+            path: root.appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path))
+        var words: [String] = []
+        dictionary.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, _, _ in
+            if word.unicodeScalars.count >= 3, word.unicodeScalars.allSatisfy({ self.keys[$0] != nil }) { words.append(word) }
+        }
+        let training = Array(words.prefix(1500)), test = Array(words.dropFirst(1500).prefix(1000))
+        var cache: [String: [Unicode.Scalar: Int]] = [:]
+        func counts(_ prefix: String) -> [Unicode.Scalar: Int] {
+            if let hit = cache[prefix] { return hit }
+            let counts = dictionary.nextCharacterCounts(prefix: prefix, langs: [AkkharaDictionary.langEnglish])
+            cache[prefix] = counts
+            return counts
+        }
+        /// Each word's taps and the letters read from them, with keys moved by `model`.
+        func type(_ words: [String], bias: CGVector, model: TouchModel?, learn: inout TouchModel?,
+                  random: inout SplitMix) -> (wrong: Int, total: Int) {
+            var wrong = 0, total = 0
+            for word in words {
+                var typed = "", taps: [(Unicode.Scalar, CGPoint)] = []
+                for (index, intended) in word.unicodeScalars.enumerated() {
+                    let key = keys[intended]!
+                    let point = CGPoint(x: key.midX + bias.dx * pitch + random.gaussian() * 0.2 * pitch,
+                                        y: key.midY + bias.dy * pitch + random.gaussian() * 0.2 * pitch)
+                    let moved = Dictionary(uniqueKeysWithValues: keys.map { letter, frame in
+                        let shift = model?.shift(of: letter, pitch: pitch) ?? .zero
+                        return (letter, frame.offsetBy(dx: shift.dx, dy: shift.dy))
+                    })
+                    let hit = KeyTargeting.letter(at: point, keys: moved, counts: index > 0 ? counts(typed) : [:], pitch: pitch)
+                        ?? moved.min { distance($0.value, point) < distance($1.value, point) }!.key
+                    typed.unicodeScalars.append(hit)
+                    taps.append((hit, point))
+                    total += 1
+                    if hit != intended { wrong += 1 }
+                }
+                // The keyboard learns only from words committed as tapped and known.
+                if typed == word {
+                    for (letter, point) in taps {
+                        let key = keys[letter]!
+                        learn?.record(letter, tap: point, centre: CGPoint(x: key.midX, y: key.midY), pitch: pitch)
+                    }
+                }
+            }
+            return (wrong, total)
+        }
+        for (name, bias) in [("biased", CGVector(dx: 0.2, dy: 0.3)), ("unbiased", CGVector.zero)] {
+            var random = SplitMix(seed: 11), none: TouchModel? = nil, learned: TouchModel? = TouchModel()
+            let drawn = type(test, bias: bias, model: nil, learn: &none, random: &random)
+            random = SplitMix(seed: 3)
+            _ = type(training, bias: bias, model: nil, learn: &learned, random: &random)
+            random = SplitMix(seed: 11)
+            let moved = type(test, bias: bias, model: learned, learn: &none, random: &random)
+            let before = Double(drawn.wrong) / Double(drawn.total), after = Double(moved.wrong) / Double(moved.total)
+            print(String(format: "TouchModel %@ typist: %.1f%% → %.1f%% wrong letters", name, before * 100, after * 100))
+            if name == "biased" { XCTAssertLessThan(after, before * 0.7) } else { XCTAssertLessThan(after, before + 0.003) }
+        }
+    }
+
+    func testTouchModelShrinksFewTapsAndClampsItsShift() {
+        var model = TouchModel()
+        let centre = CGPoint(x: 100, y: 100)
+        model.record("a", tap: CGPoint(x: 110, y: 100), centre: centre, pitch: 40)
+        XCTAssertEqual(model.shift(of: "a", pitch: 40).dx, 10 / 21, accuracy: 0.01, "one tap counts 1/21")
+        model.record("a", tap: CGPoint(x: 140, y: 100), centre: centre, pitch: 40)
+        XCTAssertEqual(model.offsets["a"]?.count, 1, "a tap a whole key away teaches nothing")
+        for _ in 0..<500 { model.record("b", tap: CGPoint(x: 120, y: 100), centre: centre, pitch: 40) }
+        XCTAssertEqual(model.shift(of: "b", pitch: 40).dx, 14, accuracy: 0.01, "clamped at 0.35 pitch")
+        XCTAssertEqual(model.shift(of: "c", pitch: 40), .zero)
+    }
+
     typealias Rates = (before: Double, after: Double)
 
     /// Wrong-character rates for common, rare and unknown words of `lang` at

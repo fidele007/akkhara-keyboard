@@ -39,6 +39,15 @@ final class LatinRankerTests: XCTestCase {
         XCTAssertEqual(ranked.map(\.word), ["still", "fill"])
     }
 
+    func testARareApostropheSpellingLosesToACommonWordOneTypoAway() {
+        // The shipped English unigrams hold we'r once: wer is were.
+        let counts = ["<s>": 1_000_000, "were": 10_599, "we'r": 1, "don't": 20_000, "done": 9_000]
+        XCTAssertEqual(LatinRanker.rank("wer", words: ["we'r", "were"], prevOne: "<s>", prevTwo: "<s>",
+                                        counts: counts).first?.word, "were")
+        XCTAssertEqual(LatinRanker.rank("dont", words: ["done", "don't"], prevOne: "<s>", prevTwo: "<s>",
+                                        counts: counts).first?.word, "don't")
+    }
+
     func testTheTypedWordLeadsWhenItIsAWord() {
         let counts = ["<s>": 1_000_000, "for": 50_000, "form": 1_000]
         let ranked = LatinRanker.rank("form", words: ["for", "form"], prevOne: "<s>", prevTwo: "<s>",
@@ -229,6 +238,74 @@ final class LatinRankerTests: XCTestCase {
             guard glued.count >= 4 else { continue }
             XCTAssertEqual(try split(glued), pair, glued)
         }
+    }
+
+    /// A missing space weighs like a typo against a pick the typed text
+    /// begins: it keeps the word unless the split's bigram is the commoner
+    /// (awar is aware, not a war). Over one-slip typos of the 500 commonest
+    /// words of 4+ letters, 7 of 4,966 split, down from 9, and of the 400
+    /// commonest bigrams of the 200 commonest words glued, 393 split as before.
+    func testASplitWeighsLikeOneTypo() throws {
+        XCTAssertFalse(LatinRanker.splitBeats(typed: "awar", splitCount: 87, pick: "aware", pickCount: 300, pickTypos: 1))
+        XCTAssertTrue(LatinRanker.splitBeats(typed: "iwas", splitCount: 900, pick: "was", pickCount: 30_000, pickTypos: 1))
+        XCTAssertTrue(LatinRanker.splitBeats(typed: "thisis", splitCount: 87, pick: "this", pickCount: 300_000, pickTypos: 2))
+
+        // The measurement takes minutes: TEST_RUNNER_BENCH=1 runs it.
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["BENCH"] != nil, "set BENCH to measure over the dictionary")
+
+        let dictionary = try XCTUnwrap(Self.dictionary)
+        var unigrams: [String: Int] = [:]
+        dictionary.forEachUnigram(lang: AkkharaDictionary.langEnglish) { word, _, count in unigrams[word] = count }
+        let byCount = unigrams.sorted { $0.value > $1.value }.map(\.key)
+        // (pick, its typos, split, split's bigram count) for `typed`, as autocorrection sees them.
+        func decide(_ typed: String) throws -> (old: String?, new: String?) {
+            let pick = try correct(typed)
+            let pickTypos = pick.map { typos(typed, $0) } ?? .max
+            let splits = LatinRanker.splits(of: typed)
+            let counts = dictionary.counts(for: splits, gram: 2, lang: AkkharaDictionary.langEnglish)
+            guard pickTypos >= 1, let split = LatinRanker.bestSplit(of: typed, bigramCounts: counts) else {
+                return (pick, pick)
+            }
+            let new = LatinRanker.splitBeats(typed: typed, splitCount: counts[split] ?? 0, pick: pick,
+                                             pickCount: pick.flatMap { unigrams[$0] } ?? 0, pickTypos: pickTypos)
+            return (split, new ? split : pick)
+        }
+
+        let keys = "qwertyuiopasdfghjklzxcvbnm"
+        var slips = 0, oldSplits: [String] = [], newSplits: [String] = []
+        for word in byCount.filter({ $0.count >= 4 && $0.allSatisfy(\.isLetter) }).prefix(500) {
+            let l = Array(word)
+            var typos: Set<String> = []
+            for i in l.indices { var d = l; d.remove(at: i); typos.insert(String(d)) }
+            for i in 0..<(l.count - 1) { var s = l; s.swapAt(i, i + 1); typos.insert(String(s)) }
+            // One extra and one wrong letter per word, at a fixed spot, to keep it quick.
+            let spot = l.count / 2, letter = Array(keys)[word.count % keys.count]
+            var extra = l; extra.insert(letter, at: spot); typos.insert(String(extra))
+            var wrong = l; wrong[spot] = letter; typos.insert(String(wrong))
+            for typo in typos where unigrams[typo] == nil {
+                slips += 1
+                let (old, new) = try decide(typo)
+                if let old, old.contains(" ") { oldSplits.append("\(typo)→\(old)") }
+                if let new, new.contains(" ") { newSplits.append("\(typo)→\(new)") }
+            }
+        }
+        print("one-slip typos split: \(oldSplits.count)/\(slips) before, \(newSplits.count) after;",
+              "still split:", newSplits.prefix(15))
+
+        let top = byCount.prefix(200)
+        let bigrams = top.flatMap { first in top.map { "\(first) \($0)" } }
+        let counts = dictionary.counts(for: bigrams, gram: 2, lang: AkkharaDictionary.langEnglish)
+        let glued = counts.filter { $0.value >= LatinRanker.minSplitCount }.sorted { $0.value > $1.value }
+            .map(\.key).filter { unigrams[$0.replacingOccurrences(of: " ", with: "")] == nil }.prefix(400)
+        var oldFound = 0, newFound = 0, lost: [String] = []
+        for pair in glued {
+            let (old, new) = try decide(pair.replacingOccurrences(of: " ", with: ""))
+            if old == pair { oldFound += 1 }
+            if new == pair { newFound += 1 } else if old == pair { lost.append("\(pair)→\(new ?? "-")") }
+        }
+        print("glued bigrams split: \(oldFound)/\(glued.count) before, \(newFound) after; lost:", lost.prefix(15))
+        XCTAssertLessThan(newSplits.count, oldSplits.count)
+        XCTAssertGreaterThanOrEqual(Double(newFound), Double(oldFound) * 0.98)
     }
 
     func testCommonTyposOverTheShippedDictionary() throws {

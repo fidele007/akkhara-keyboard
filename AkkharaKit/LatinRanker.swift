@@ -203,11 +203,16 @@ enum LatinRanker {
             let probability = probability(of: word)
             if word == typed { return Candidate(word: word, score: 1 + probability, typos: 0) }
             // Only accents or an apostrophe differ (etait → était, ca → ça,
-            // dont → don't): no typo at all. Above every typo, and above the
-            // typed word too when that's a far rarer spelling the corpus
-            // happens to hold (ca, dont), ordered by context.
+            // dont → don't): no typo at all. When the typed text is a word
+            // too, above every typo, and above the typed word when that's a
+            // far rarer spelling the corpus happens to hold (ca, dont),
+            // ordered by context.
             if plain(word) == plainTyped {
-                let leads = typedProbability.map { probability >= variantLead * $0 } ?? true
+                // Typed text no language knows: the variant competes on its
+                // use, at no typo, so a spelling the corpus saw once (we'r)
+                // loses to a common word one typo away (were).
+                guard let typedProbability else { return Candidate(word: word, score: probability, typos: 0) }
+                let leads = probability >= variantLead * typedProbability
                 let score = leads ? 1 + probability : accentBand + (1 - accentBand) * 0.99 * probability
                 return Candidate(word: word, score: score, typos: 0)
             }
@@ -254,6 +259,18 @@ enum LatinRanker {
     static func bestSplit(of word: String, bigramCounts: [String: Int]) -> String? {
         bigramCounts.filter { $0.value >= minSplitCount }
             .max { ($0.value, $1.key) < ($1.value, $0.key) }?.key
+    }
+
+    /// Whether a split of `typed` used `splitCount` times as a bigram beats
+    /// `pick`, `pickTypos` typos from it and used `pickCount` times: any
+    /// pick two typos away or more (thisis → this is), and one typo away
+    /// unless `typed` begins the pick, which a dropped last letter or an
+    /// unfinished word explains as well as a missing space; then the
+    /// commoner wins (awar: aware 300 beats a war 87).
+    static func splitBeats(typed: String, splitCount: Int, pick: String?, pickCount: Int, pickTypos: Int) -> Bool {
+        guard pickTypos >= 1 else { return false }
+        guard pickTypos == 1, let pick, pick.lowercased().hasPrefix(typed.lowercased()) else { return true }
+        return splitCount > pickCount
     }
 
     /// Shortest word, and fewest uses of each half, for a split on unigrams
@@ -397,7 +414,7 @@ enum LatinRanker {
         let rivals = promoted.first?.word == ranked.first?.word ? Array(promoted.dropFirst())
             : promoted.dropFirst().filter { $0.typos <= promoted[0].typos }
         ranked = promoted
-        // Variants and the typed word itself score over 1: always sure.
+        // The typed word and its leading variants score over 1: always sure.
         if let margin, let runnerUp = rivals.first, ranked[0].score < 1, ranked[0].score < margin * runnerUp.score {
             return [misspelling]
         }

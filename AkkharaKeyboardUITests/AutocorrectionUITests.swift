@@ -207,6 +207,43 @@ final class AutocorrectionUITests: XCTestCase {
         assertTyping([("I love sokhs", "I love sokha")])
     }
 
+    /// Undo an auto-correction (Delete, then the word as typed in the bar):
+    /// only that correction is barred. Going on with the word keeps it;
+    /// editing it instead leaves it a misspelling.
+    func testUndoingACorrectionBarsItAndGoingOnKeepsTheWord() {
+        forgetLearnedWords()
+        openKeyboard()
+        func undo(_ typed: String) {
+            app.keys["Delete"].tap()
+            let original = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", typed)).firstMatch
+            XCTAssertTrue(original.waitForExistence(timeout: 3), "no undo in the bar: \(barLabels())")
+            original.tap()
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        clear()
+        type("I went to thr ")
+        XCTAssertEqual(text, "I went to the ")
+        undo("thr")
+        XCTAssertEqual(text, "I went to thr ")
+        // Edited, not gone on with: barred from the. (It isn't kept either,
+        // which shows only in the app's word list; no rival is sure enough
+        // here, so it stays thr.)
+        clear()
+        type("I went to thr ")
+        XCTAssertNotEqual(text.trimmingCharacters(in: .whitespaces), "I went to the", "the was undone")
+
+        // Gone on with: kept as typed.
+        clear()
+        type("We saw sokhs ")
+        let corrected = text
+        XCTAssertNotEqual(corrected, "We saw sokhs ", "sokhs should be corrected first")
+        undo("sokhs")
+        type("today ")
+        clear()
+        type("We saw sokhs ")
+        XCTAssertEqual(text, "We saw sokhs ")
+    }
+
     func testMisspellingsAreCorrectedWithWordStatistics() {
         chooseContextModel("Word statistics")
         openKeyboard()
