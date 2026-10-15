@@ -24,13 +24,15 @@ struct LearnedWordsView: View {
     var body: some View {
         List {
             Section {
-                // Swipe actions, not .onDelete: on iOS 27 .onDelete's swipe
-                // lets UIKit drop the row before SwiftUI diffs the list, and
-                // the two item counts disagree (UICollectionView crash).
+                // Neither .onDelete nor a .destructive role: on iOS 27 both let
+                // UIKit drop the row before SwiftUI diffs the list, and the two
+                // item counts disagree (UICollectionView crash). A plain red
+                // button leaves the removal to the data change alone.
                 ForEach(shown, id: \.self) { word in
                     Text(word)
                         .swipeActions {
-                            Button(role: .destructive) { remove(word) } label: { Label("Delete", systemImage: "trash") }
+                            Button { remove(word) } label: { Label("Delete", systemImage: "trash") }
+                                .tint(.red)
                         }
                 }
             } footer: {
