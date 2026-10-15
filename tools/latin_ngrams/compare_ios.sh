@@ -41,6 +41,19 @@ for lang in $langs; do
         group=$(ls "$data"/Containers/Shared/AppGroup/*/Library/Preferences/group.com.forcefidele.akkhara-keyboard.plist)
         plutil -replace key_latin_languages -json "[\"$lang\"]" "$group"
         plutil -replace key_rm_correction_mode -bool NO "$group"
+        # Everything else that changes corrections, set rather than inherited.
+        plutil -replace key_latin_layout -string qwerty "$group"
+        plutil -replace key_real_word_model -string "${REAL_WORD_MODEL:-neural}" "$group"
+        # Forget what Akkhara learned: each case is typed twice (typo, then
+        # right), so a run teaches it the next run's answers.
+        find "$data/Containers/Data/PluginKitPlugin" -path '*Application Support/*' \( -name 'learned-*.json' \
+            -o -name 'kept-words.json' -o -name 'rejected-corrections.json' \) -delete 2>/dev/null || true
+        for prefs in "$data"/Containers/Data/PluginKitPlugin/*/Library/Preferences/com.forcefidele.akkhara-keyboard*.plist; do
+            [ -f "$prefs" ] || continue
+            plutil -remove touchModel "$prefs" 2>/dev/null || true
+            plutil -remove keptOnceWords "$prefs" 2>/dev/null || true
+        done
+        plutil -replace key_learned_words_reset -integer $(( $(plutil -extract key_learned_words_reset raw "$group" 2>/dev/null || echo 0) + 1 )) "$group"
         xcrun simctl boot "$sim"
         xcrun simctl bootstatus "$sim" >/dev/null
         sleep 15

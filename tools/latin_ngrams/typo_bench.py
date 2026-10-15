@@ -28,6 +28,7 @@ import argparse
 import gzip
 import os
 import random
+import re
 import subprocess
 import unicodedata
 
@@ -212,11 +213,14 @@ def main(argv=None):
     typo_cases = [c for c in typos if c[3] != c[2] and not accepted[c[3]]]
     if args.export:
         # For KeyboardComparisonUITests: context, typed, expected per line.
+        # Plain a-z only: the UI test can tap nothing else, and text typed
+        # any other way garbles what the keyboard sees (and learns).
         with open(args.export, "w", encoding="utf-8") as f:
             for kind, cases in (("typo", typo_cases), ("keep", [(*c, c[2]) for c in keep_cases])):
                 for one, two, word, typed in cases:
                     context = " ".join(w for w in (one, two) if w != "<s>")
-                    f.write(f"{kind}\t{context}\t{typed}\t{word}\n")
+                    if re.fullmatch(r"[a-z ]*", context + typed):
+                        f.write(f"{kind}\t{context}\t{typed}\t{word}\n")
         return
     bench = Bench(model)
     if not args.long_only:

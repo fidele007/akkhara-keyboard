@@ -55,8 +55,9 @@ final class KeyboardComparisonUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.4)  // let the bar's lookup land
             space.tap()
             Thread.sleep(forTimeInterval: 0.3)
-            let got = text.split(separator: " ").last.map(String.init) ?? ""
-            print("COMPARE\t\(kind)\t\(typed)\t\(expected)\t\(got)\t\(text)")
+            let final = text  // one read: a correction may still be landing
+            let got = final.split(separator: " ").last.map(String.init) ?? ""
+            print("COMPARE\t\(kind)\t\(typed)\t\(expected)\t\(got)\t\(final)")
         }
     }
 }

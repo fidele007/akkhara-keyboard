@@ -7,36 +7,21 @@ Reads <keyboard>_<lang>.tsv (kind, typed, expected, got, text). A typo is
 fixed (got the expected word), wrong (another word) or missed (left as
 typed); a keep case is changed when the right word was replaced. Case and
 curly apostrophes are ignored. Also lists the typos only one keyboard fixed.
-
-Only cases whose context and typed word are plain a-z are scored: the UI test
-types other characters (accents, apostrophes) with typeText, which garbles
-Akkhara's view of the word (aujourd'hui → aaujourd'hui). Rows follow
-cases_<lang>.tsv line by line.
 """
 import os
-import re
 import sys
-
-PLAIN = re.compile(r"[a-z ]*")
 
 
 def norm(word):
     return word.lower().replace("’", "'")
 
 
-def plain_cases(path):
-    """Per line of the cases file: whether its context and typed word are plain a-z."""
-    with open(path, encoding="utf-8") as f:
-        return [bool(PLAIN.fullmatch(p[1])) and bool(PLAIN.fullmatch(p[2]))
-                for p in (line.rstrip("\n").split("\t") for line in f)]
-
-
-def load(path, keep):
+def load(path):
     rows = []
     with open(path, encoding="utf-8") as f:
-        for line, plain in zip(f, keep):
+        for line in f:
             parts = line.rstrip("\n").split("\t")
-            if plain and len(parts) >= 4:
+            if len(parts) >= 4:
                 kind, typed, expected, got = (norm(p) for p in parts[:4])
                 rows.append((kind, typed, expected, got))
     return rows
@@ -55,12 +40,11 @@ def score(rows):
 
 def main(folder):
     for lang in ("en", "fr"):
-        keep = plain_cases(os.path.join(folder, f"cases_{lang}.tsv"))
-        runs = {kb: load(p, keep) for kb in ("apple", "akkhara")
+        runs = {kb: load(p) for kb in ("apple", "akkhara")
                 if os.path.exists(p := os.path.join(folder, f"{kb}_{lang}.tsv")) and os.path.getsize(p)}
         if not runs:
             continue
-        print(f"\n{lang}: {sum(keep)} of {len(keep)} cases plain a-z")
+        print(f"\n{lang}")
         print(f"{'keyboard':10} {'fixed':>12} {'wrong':>12} {'missed':>12} {'changed':>12} {'words right':>12}")
         for kb, rows in runs.items():
             s = score(rows)
