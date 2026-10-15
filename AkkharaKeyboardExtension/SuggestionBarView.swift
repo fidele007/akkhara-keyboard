@@ -45,6 +45,8 @@ final class SuggestionBarView: UIView {
     /// the rest in a grid over the keys, like the iOS keyboard's.
     private let moreButton = UIButton(type: .system)
     private var morePanel: UIView?
+    /// Bar candidates cut off at the edge, hidden while the panel lists them.
+    private var hiddenInBar: [UIView] = []
     private static let moreWidth: CGFloat = 44
     /// Pulled in to the chevron while it shows, so candidates never scroll
     /// under it (it has no fill to hide them on iOS 27).
@@ -273,10 +275,10 @@ final class SuggestionBarView: UIView {
         scrollView.setContentOffset(.zero, animated: false)   // before measuring what the bar hides
         let visible = scrollView.bounds.inset(by: UIEdgeInsets(top: -1, left: -1, bottom: -1, right: -1))
         let buttons = stack.arrangedSubviews.compactMap { $0 as? UIButton }
-        let rest = zip(suggestions, buttons)
+        let restPairs = zip(suggestions, buttons)
             .filter { let text = $1.titleLabel ?? $1   // padding may slip under the chevron
                       return !visible.contains(text.convert(text.bounds, to: scrollView)) }
-            .map(\.0)
+        let rest = restPairs.map(\.0)
         // The plus trails the candidates, so a long list pushes it off the
         // bar: it ends the expanded list too ("none of these").
         let teachHidden = displayedTeach && (stack.arrangedSubviews.last.map {
@@ -301,8 +303,10 @@ final class SuggestionBarView: UIView {
         var groupEnds: Set<Int> = []
         var used: CGFloat = 0
         var previous: Int?
+        var panelButtons: [String: UIButton] = [:]
         for word in grouped {
             let button = makeButton(word, highlighted: word == displayedHighlight, quoted: word == displayedQuote)
+            if panelButtons[word] == nil { panelButtons[word] = button }
             let width = button.intrinsicContentSize.width
             let group = script(word)
             if previous.map({ $0 != group }) ?? false {
@@ -317,8 +321,10 @@ final class SuggestionBarView: UIView {
             lines[lines.count - 1].append(button)
             used += width
         }
+        var panelPlus: UIButton?
         if teachHidden {
             let plus = makeTeachButton()
+            panelPlus = plus
             plus.widthAnchor.constraint(equalToConstant: Self.teachWidth).isActive = true
             if used + Self.teachWidth > bounds.width, !lines[lines.count - 1].isEmpty { lines.append([]) }
             lines[lines.count - 1].append(plus)
@@ -364,15 +370,36 @@ final class SuggestionBarView: UIView {
         morePanel = panel
         delegate?.suggestionBarDidToggleMore(self)
         scrollView.isScrollEnabled = false   // the panel already lists everything the bar hides
-        // Fade in while the words drop into place; the chevron turns up.
         superview.layoutIfNeeded()
+        // The bar keeps only the words it fits whole, like the iOS pinyin
+        // keyboard's; the ones cut off at the edge fly down to their place
+        // in the panel.
+        var moves: [(UIView, UIView, CGRect)] = []
+        var cut = restPairs.map { ($0.1 as UIView, panelButtons[$0.0] as UIView?) }
+        if teachHidden, let last = stack.arrangedSubviews.last { cut.append((last, panelPlus)) }
+        for (barView, target) in cut {
+            let frame = barView.convert(barView.bounds, to: superview)
+            if let target, frame.intersects(convert(scrollView.frame, to: superview)),
+               let ghost = barView.snapshotView(afterScreenUpdates: false) {
+                ghost.frame = frame
+                superview.addSubview(ghost)
+                target.alpha = 0
+                moves.append((ghost, target, target.convert(target.bounds, to: superview)))
+            }
+            barView.alpha = 0
+        }
+        hiddenInBar = cut.map(\.0)
+        // Fade in while the words drop into place; the chevron turns up.
         panel.alpha = 0
         scroll.transform = Self.moreSlide
-        UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
+        UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut, animations: {
             panel.alpha = 1
             scroll.transform = .identity
             self.moreButton.imageView?.transform = CGAffineTransform(rotationAngle: .pi)
-        }
+            moves.forEach { ghost, _, end in ghost.frame = end }
+        }, completion: { _ in
+            moves.forEach { ghost, target, _ in target.alpha = 1; ghost.removeFromSuperview() }
+        })
     }
 
     private func collapseMore() {
@@ -381,7 +408,10 @@ final class SuggestionBarView: UIView {
         delegate?.suggestionBarDidToggleMore(self)
         scrollView.isScrollEnabled = true
         panel.isUserInteractionEnabled = false   // let the keys through at once
+        let hidden = hiddenInBar
+        hiddenInBar = []
         UIView.animate(withDuration: 0.2, delay: 0, options: .curveEaseIn, animations: {
+            hidden.forEach { $0.alpha = 1 }
             panel.alpha = 0
             panel.subviews.first?.transform = Self.moreSlide
             self.moreButton.imageView?.transform = .identity
