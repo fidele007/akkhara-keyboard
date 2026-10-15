@@ -615,7 +615,7 @@ final class SuggestionBarView: UIView {
                 pill.bottomAnchor.constraint(equalTo: button.bottomAnchor, constant: -4)
             ])
         } else if quoted {
-            button.setAttributedTitle(NSAttributedString(string: "\u{201C}\(title)\u{201D}", attributes: [
+            button.setAttributedTitle(NSAttributedString(string: "«\(title)»", attributes: [
                 .font: KeyboardFont.current.font(for: title, size: 18),
                 .foregroundColor: theme.keyText
             ]), for: .normal)
