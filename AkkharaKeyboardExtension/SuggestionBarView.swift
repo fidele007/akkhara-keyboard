@@ -92,6 +92,12 @@ final class SuggestionBarView: UIView {
 
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.showsHorizontalScrollIndicator = false
+        // The bar only scrolls sideways, but iOS 26+ still blurs its top and
+        // bottom edges, smearing the upper line of a two-line message.
+        if #available(iOS 26.0, *) {
+            scrollView.topEdgeEffect.isHidden = true
+            scrollView.bottomEdgeEffect.isHidden = true
+        }
         addSubview(scrollView)
 
         stack.translatesAutoresizingMaskIntoConstraints = false

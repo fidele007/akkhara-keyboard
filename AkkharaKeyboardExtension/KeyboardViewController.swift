@@ -363,12 +363,11 @@ class KeyboardViewController: UIInputViewController {
 
     /// Height of the key grid alone (excludes the suggestion bar).
     private var preferredKeysHeight: CGFloat {
-        // Both languages share one row height, a little taller than iOS's
-        // 54pt so Khmer glyphs read well, so switching language doesn't
+        // Both languages share iOS's 54pt row, so switching language doesn't
         // resize the keyboard. Sized per row of the page on screen, so a digit
         // row adds height and a page without one is not stretched to fill it.
         let portrait = UIScreen.main.bounds.height > UIScreen.main.bounds.width
-        let row: CGFloat = portrait ? 57 : 44.5
+        let row: CGFloat = portrait ? 54 : 44.5
         return CGFloat(gridRowCount) * row
     }
 
