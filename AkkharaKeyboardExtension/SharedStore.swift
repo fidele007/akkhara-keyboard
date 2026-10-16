@@ -25,8 +25,11 @@ struct CustomMapping: Codable, Equatable, Identifiable {
 enum SharedStore {
 
     /// App Group shared by the container app and the keyboard extension
-    /// (must match the App Groups capability on BOTH targets).
-    static let appGroupID = "group.com.forcefidele.akkhara-keyboard"
+    /// (must match the App Groups capability on BOTH targets). AltStore and
+    /// SideStore rename it for the free team they sign with and list the new
+    /// name under ALTAppGroups.
+    static let appGroupID = (Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String])?.first
+        ?? "group.com.forcefidele.akkhara-keyboard"
 
     static let defaults = UserDefaults(suiteName: appGroupID)
 
