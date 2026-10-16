@@ -316,6 +316,16 @@ final class SuggestionProvider {
             }
         }
         guard var guess, !corrector.isRejected(guess, of: word) else { return nil }
+        // Accents from a language the word isn't a word of (cinema → cinéma,
+        // cinema being English) only in a sentence the words before mark as
+        // that language's: a new sentence leading with the last language
+        // seen isn't enough.
+        if LatinText.fold(guess) == LatinText.fold(word), guess.lowercased() != word.lowercased(),
+           languages.contains(where: { corrector.count(of: guess, in: $0) == 0 && isValid(word, in: $0, isLead: true) }),
+           !(corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: languages)
+               .map { corrector.count(of: guess, in: $0) > 0 } ?? false) {
+            return nil
+        }
         // Keep a capitalised first letter (sentence start, names).
         if word.first?.isUppercase == true, guess.first?.isLowercase == true {
             guess = guess.prefix(1).uppercased() + guess.dropFirst()
