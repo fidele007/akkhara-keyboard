@@ -97,8 +97,10 @@ struct RomanRanker {
     /// their keyboard-aware distances (0 = exact). `prevOne`/`prevTwo` are
     /// n-gram context tokens, `prevTwo` the immediately preceding one, with
     /// "<s>" at a sentence start. `counts(keys, gram)` returns the stored
-    /// counts of those n-gram keys. A nil `limit` returns every candidate; a limit never drops an exact match.
-    func rank(_ typed: String, fuzzy: [(roman: String, distance: Int)],
+    /// counts of those n-gram keys. `learned` holds words the user picked for
+    /// `typed` though no stored spelling gives them: exact matches too. A nil
+    /// `limit` returns every candidate; a limit never drops an exact match.
+    func rank(_ typed: String, fuzzy: [(roman: String, distance: Int)], learned: [String] = [],
               prevOne: String, prevTwo: String,
               counts ngramCounts: (_ keys: [String], _ gram: Int32) -> [String: Int],
               limit: Int? = 6) -> [Candidate] {
@@ -120,6 +122,9 @@ struct RomanRanker {
                           * pow(Self.fuzzyWeightPerEdit, Double(result.distance)),
                       .fuzzy)
             }
+        }
+        for word in learned {
+            offer(word, 1.0, .exact)
         }
         for word in prefixCompletions(of: typed) {
             offer(word, Self.prefixWeight, .prefix)

@@ -45,6 +45,10 @@ final class AkkharaCorrector {
     /// The word the user picked from the bar for a misspelling, by the
     /// misspelling lowercased (tesy → test). Guarded by `keptLock` too.
     private var learnedCorrections: [String: String]
+    /// Khmer words the user picked for roman spellings no stored spelling
+    /// gives them, with how often: roman → word → picks (mor → មក). Ranked
+    /// like the dictionary's spellings, not forced. Guarded by `keptLock` too.
+    private var learnedSpellings: [String: [String: Int]]
     /// Auto-corrections the user undid, by the typed word lowercased: the
     /// corrections (lowercased) never to make of it again (ot → it undone
     /// leaves ot → to). The typed word itself is only kept once the user
@@ -150,6 +154,7 @@ final class AkkharaCorrector {
         latinPersonal = Dictionary(uniqueKeysWithValues: LatinLanguage.allCases.map { ($0, Self.loadPersonal($0)) })
         keptWords = Self.loadKept()
         learnedCorrections = Self.loadCorrections()
+        learnedSpellings = Self.loadSpellings()
         rejectedCorrections = Self.loadRejected()
         dictionary?.personal = personal
         dictionary?.latinPersonal = Dictionary(uniqueKeysWithValues: latinPersonal.map { ($0.key.dbLang, $0.value) })
@@ -296,6 +301,7 @@ final class AkkharaCorrector {
             keptWords = [:]
             keptForNow = []
             learnedCorrections = [:]
+            learnedSpellings = [:]
             rejectedCorrections = [:]
             keptLock.unlock()
             touchModel = TouchModel()
@@ -305,6 +311,7 @@ final class AkkharaCorrector {
             forgotten.forEach(UITextChecker.unlearnWord)
             saveKept([])
             saveCorrections([:])
+            saveSpellings([:])
             saveRejected([:])
         }
         let removals = SharedStore.learnedWordRemovals
@@ -321,9 +328,15 @@ final class AkkharaCorrector {
             let gone = Set(removals.map { $0.lowercased() })
             learnedCorrections = learnedCorrections.filter { !gone.contains($0.key) && !gone.contains($0.value.lowercased()) }
             let corrections = learnedCorrections
+            learnedSpellings = learnedSpellings.compactMapValues { picks in
+                let left = picks.filter { !gone.contains($0.key) }
+                return left.isEmpty ? nil : left
+            }
+            let spellings = learnedSpellings
             keptLock.unlock()
             saveKept(kept)
             saveCorrections(corrections)
+            saveSpellings(spellings)
             keptOnce.subtract(removals.map { $0.lowercased() })
             saveKeptOnce()
         }
@@ -338,7 +351,7 @@ final class AkkharaCorrector {
 
     /// Every file of learned data, in the keyboard's own container.
     private static var learnedFiles: [URL] {
-        ([personalURL] + LatinLanguage.allCases.map(personalURL) + [keptURL, correctionsURL, rejectedURL])
+        ([personalURL] + LatinLanguage.allCases.map(personalURL) + [keptURL, correctionsURL, spellingsURL, rejectedURL])
             .compactMap { $0 }
     }
 
@@ -388,6 +401,7 @@ final class AkkharaCorrector {
         let kept = Array(keptWords.values)
         keptForNow = []
         learnedCorrections = Self.loadCorrections()
+        learnedSpellings = Self.loadSpellings()
         rejectedCorrections = Self.loadRejected()
         keptLock.unlock()
         forgotten.forEach(UITextChecker.unlearnWord)
@@ -486,6 +500,32 @@ final class AkkharaCorrector {
                                                      withIntermediateDirectories: true)
             try? data.write(to: url, options: .atomic)
         }
+    }
+
+    private static var spellingsURL: URL? {
+        personalURL?.deletingLastPathComponent().appendingPathComponent("learned-spellings.json")
+    }
+
+    private static func loadSpellings() -> [String: [String: Int]] {
+        guard let url = spellingsURL, let data = try? Data(contentsOf: url),
+              let spellings = try? JSONDecoder().decode([String: [String: Int]].self, from: data) else { return [:] }
+        return spellings
+    }
+
+    private func saveSpellings(_ spellings: [String: [String: Int]]) {
+        guard let url = Self.spellingsURL, let data = try? JSONEncoder().encode(spellings) else { return }
+        saveQueue.async {
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                                     withIntermediateDirectories: true)
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+
+    /// How often the user picked `word` for the roman spelling `roman`
+    /// (lowercased) where no stored spelling gives it.
+    private func learnedPicks(of word: String, for roman: String) -> Int {
+        keptLock.lock(); defer { keptLock.unlock() }
+        return learnedSpellings[roman]?[word] ?? 0
     }
 
     /// Remember that the user picked `word` from the bar for the misspelling
@@ -892,6 +932,15 @@ final class AkkharaCorrector {
         let ranked = rankRoman(roman, trees: trees, dictionary: dictionary,
                                prevOne: prevOne, prevTwo: prevTwo,
                                isStartSentence: isStartSentence, limit: nil)
+        // A spelling only the user's picks give converts once picked twice,
+        // and never in a Latin sentence when it's a Latin word (valise).
+        if !trees.romanRanker.words(spelledBy: roman).contains(candidate),
+           learnedPicks(of: candidate, for: roman) > 0 {
+            guard learnedPicks(of: candidate, for: roman) >= 2 else { return false }
+            if !khmerContext, SharedStore.latinLanguages.contains(where: { count(of: lower, in: $0) > 0 }) {
+                return false
+            }
+        }
         return ranked.first?.word == candidate && RomanRanker.isSafeAutoCommit(ranked)
     }
 
@@ -916,7 +965,10 @@ final class AkkharaCorrector {
             return SharedStore.customMappings.contains { $0.roman.lowercased() == lower }
                 || dictionary?.hasRomanSpelling(lower) ?? true
         }
-        return trees.customRoman[lower] != nil || trees.romanRanker.isSpelling(lower)
+        keptLock.lock()
+        let isLearned = learnedSpellings[lower] != nil
+        keptLock.unlock()
+        return trees.customRoman[lower] != nil || trees.romanRanker.isSpelling(lower) || isLearned
     }
 
     /// The enabled Latin language the words before the composing one are
@@ -935,11 +987,12 @@ final class AkkharaCorrector {
     }
 
     /// Remember that the user picked `khmer` for the roman spelling `roman`,
-    /// so it's offered first and Space converts it from now on. Only spellings
-    /// the dictionary doesn't know are learned: a known one (e.g. "neak" →
-    /// អ្នក / នាក់) is ambiguous by design and left to context ranking.
-    /// Saved as a custom mapping, so the user can review or delete it in the
-    /// container app. Off when the user disables learning. Main thread only.
+    /// as a pinyin keyboard remembers a pick: from then on it ranks as if
+    /// the dictionary spelled it so, and Space converts it only once picked
+    /// twice (isSafeToAutoCommit). Only a pairing no stored spelling gives:
+    /// a known one (reang → រាង) is left to context ranking, which the pick
+    /// itself teaches (learnWord). Removed with the word from the app's
+    /// learned words. Off when the user disables learning. Main thread only.
     func learn(roman: String, khmer: String) {
         let lower = Self.romanKey(roman)
         guard SharedStore.wordLearningEnabled,
@@ -948,9 +1001,12 @@ final class AkkharaCorrector {
         let trees = treeSet
         stateLock.unlock()
         guard let trees, trees.customRoman[lower] == nil,
-              trees.romanRanker.words(spelledBy: lower).isEmpty else { return }
-        SharedStore.customMappings.append(CustomMapping(khmer: khmer, roman: lower))
-        offerNow(roman: lower, khmer: khmer, in: trees)
+              !trees.romanRanker.words(spelledBy: lower).contains(khmer) else { return }
+        keptLock.lock()
+        learnedSpellings[lower, default: [:]][khmer, default: 0] += 1
+        let spellings = learnedSpellings
+        keptLock.unlock()
+        saveSpellings(spellings)
     }
 
     /// The user typed the Khmer for `roman` themselves because the bar had
@@ -1023,7 +1079,10 @@ final class AkkharaCorrector {
         let fuzzy = trees.roman.search(Array(lower.unicodeScalars),
                                        tolerance: Self.tolerance(for: lower))
             .map { (roman: $0.word, distance: $0.distance) }
-        return trees.romanRanker.rank(lower, fuzzy: fuzzy, prevOne: one, prevTwo: two,
+        keptLock.lock()
+        let learned = learnedSpellings[lower].map { Array($0.keys) } ?? []
+        keptLock.unlock()
+        return trees.romanRanker.rank(lower, fuzzy: fuzzy, learned: learned, prevOne: one, prevTwo: two,
                                       counts: { dictionary.counts(for: $0, gram: $1, lang: lang) },
                                       limit: limit)
     }

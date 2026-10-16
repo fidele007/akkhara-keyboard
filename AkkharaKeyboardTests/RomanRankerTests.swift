@@ -19,6 +19,17 @@ final class RomanRankerTests: XCTestCase {
         XCTAssertTrue(RomanRanker.isSafeAutoCommit(ranked))
     }
 
+    /// A word the user picked for a spelling the dictionary lacks ranks as an
+    /// exact match: over a commoner word one typo away, and safe to commit.
+    func testLearnedSpellingRanksAsExact() {
+        let ranker = makeRanker([("kor", "ក៏")], counts: ["ក៏": 27239, "មក": 27879])
+        let ranked = ranker.rank("mor", fuzzy: [("kor", 1)], learned: ["មក"], prevOne: "<s>", prevTwo: "<s>",
+                                 counts: noCounts, limit: nil)
+        XCTAssertEqual(ranked.map(\.word), ["មក", "ក៏"])
+        XCTAssertEqual(ranked.first?.match, .exact)
+        XCTAssertTrue(RomanRanker.isSafeAutoCommit(ranked))
+    }
+
     /// Regression: "nov" → នៅ is one edit from "tov" and commoner than ទៅ;
     /// that typo guess must not stop space from committing ទៅ.
     func testCommonerFuzzyNeighbourDoesNotBlockAutoCommit() {

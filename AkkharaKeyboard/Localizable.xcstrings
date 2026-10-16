@@ -989,12 +989,12 @@
         }
       }
     },
-    "Ranks the words you use, in Khmer, English and French, higher in suggestions, and remembers the corrections you undo or pick. Roman spellings you pick for Khmer words go to your custom dictionary, and “Forget learned words” keeps them. Everything stays on this device." : {
+    "Ranks the words you use, in Khmer, English and French, higher in suggestions, and remembers the corrections you undo or pick, and the Khmer words you pick for roman spellings. Everything stays on this device." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ដាក់ពាក្យដែលអ្នកប្រើ ជាភាសាខ្មែរ អង់គ្លេស និងបារាំង ឲ្យនៅខាងមុខក្នុងការណែនាំ ហើយចងចាំការកែដែលអ្នកមិនយក ឬដែលអ្នកជ្រើសរើស។ អក្ខរាវិរុទ្ធឡាតាំងដែលអ្នកជ្រើសរើសសម្រាប់ពាក្យខ្មែរ ត្រូវបានរក្សាទុកក្នុងវចនានុក្រមផ្ទាល់ខ្លួនរបស់អ្នក ហើយ «លុបពាក្យដែលបានរៀន» មិនលុបវាទេ។ អ្វីៗទាំងអស់នៅតែលើឧបករណ៍នេះ។"
+            "value" : "ដាក់ពាក្យដែលអ្នកប្រើ ជាភាសាខ្មែរ អង់គ្លេស និងបារាំង ឲ្យនៅខាងមុខក្នុងការណែនាំ ហើយចងចាំការកែដែលអ្នកមិនយក ឬដែលអ្នកជ្រើសរើស និងពាក្យខ្មែរដែលអ្នកជ្រើសរើសសម្រាប់អក្ខរាវិរុទ្ធឡាតាំង។ អ្វីៗទាំងអស់នៅតែលើឧបករណ៍នេះ។"
           }
         }
       }

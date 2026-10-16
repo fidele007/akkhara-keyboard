@@ -303,7 +303,7 @@ struct LearningSettingsView: View {
                         Text("The keyboard clears them the next time it opens.")
                     }
             } footer: {
-                Text("Ranks the words you use, in Khmer, English and French, higher in suggestions, and remembers the corrections you undo or pick. Roman spellings you pick for Khmer words go to your custom dictionary, and “Forget learned words” keeps them. Everything stays on this device.")
+                Text("Ranks the words you use, in Khmer, English and French, higher in suggestions, and remembers the corrections you undo or pick, and the Khmer words you pick for roman spellings. Everything stays on this device.")
             }
 
             Section {
