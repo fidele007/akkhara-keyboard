@@ -43,12 +43,15 @@ enum DataBackup {
         })
     }
 
-    /// Writes this install's backup to a temporary file for the share sheet.
+    /// Writes this install's backup to a temporary file for the share sheet,
+    /// which deletes it when done.
     static func export() throws -> URL {
         guard let defaults = SharedStore.defaults else { throw Failure.noAppGroup }
         defaults.synchronize()
         var settings = defaults.persistentDomain(forName: SharedStore.appGroupID) ?? [:]
         SharedStore.installOnlyKeys.forEach { settings[$0] = nil }
+        // Pinned snippets only: the rest is whatever was copied lately, passwords included.
+        settings[SharedStore.clipboardItemsKey] = try? JSONEncoder().encode(SharedStore.clipboardItems.filter(\.pinned))
         var files: [String: Data] = [:]
         if let folder = SharedStore.keyboardDataURL,
            let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) {
@@ -57,9 +60,17 @@ enum DataBackup {
             }
         }
         let day = Date().formatted(.iso8601.year().month().day())
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("Akkhara Backup \(day).plist")
-        try encode(settings: settings, files: files).write(to: url, options: .atomic)
+        try FileManager.default.createDirectory(at: exportFolder, withIntermediateDirectories: true)
+        let url = exportFolder.appendingPathComponent("Akkhara Backup \(day).plist")
+        try encode(settings: settings, files: files).write(to: url, options: [.atomic, .completeFileProtection])
         return url
+    }
+
+    private static let exportFolder = FileManager.default.temporaryDirectory.appendingPathComponent("Backup")
+
+    /// Deletes the file `export` wrote, once it has been shared.
+    static func removeExport() {
+        try? FileManager.default.removeItem(at: exportFolder)
     }
 
     /// Replaces this install's settings and the keyboard's learned data with

@@ -357,11 +357,12 @@ struct LearningSettingsView: View {
                     Label("Restore from backup", systemImage: "square.and.arrow.down")
                 }
             } footer: {
-                Text("Saves your settings, layouts, custom dictionary, clipboard snippets and everything the keyboard learned to one file, to keep or to move to another install. The keyboard’s part is as of the last time it closed, and needs Full Access. Restoring replaces what’s here.")
+                Text("Saves your settings, layouts, custom dictionary, pinned clipboard snippets and everything the keyboard learned to one file, to keep or to move to another install. The keyboard’s part is as of the last time it closed, and needs Full Access. Restoring replaces what’s here.")
             }
         }
         .navigationTitle("Learning & Dictionary")
-        .sheet(isPresented: Binding(get: { backupURL != nil }, set: { if !$0 { backupURL = nil } })) {
+        .sheet(isPresented: Binding(get: { backupURL != nil }, set: { if !$0 { backupURL = nil } }),
+               onDismiss: DataBackup.removeExport) {
             if let backupURL {
                 ActivityView(url: backupURL) { self.backupURL = nil }
             }

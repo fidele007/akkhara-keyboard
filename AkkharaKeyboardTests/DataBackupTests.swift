@@ -25,10 +25,15 @@ final class DataBackupTests: XCTestCase {
     }
 
     /// Through the real App Group: a backed-up setting comes back, one added
-    /// since goes, and the reset counter stays this install's.
+    /// since goes, the reset counter stays this install's, and of the clipboard
+    /// only pinned snippets are kept.
     func testExportThenRestoreThroughTheAppGroup() throws {
         let defaults = try XCTUnwrap(SharedStore.defaults)
         defer { ["test_backup_kept", "test_backup_added"].forEach(defaults.removeObject) }
+        let clipboard = SharedStore.clipboardItems
+        defer { SharedStore.clipboardItems = clipboard }
+        SharedStore.clipboardItems = [AkkharaKeyboard.ClipboardItem(text: "hunter2", date: Date()),
+                                      AkkharaKeyboard.ClipboardItem(text: "snippet", date: Date(), pinned: true)]
         defaults.set("before", forKey: "test_backup_kept")
         let resets = SharedStore.learnedWordsResetCount
         let restores = SharedStore.keyboardRestoreCount
@@ -43,5 +48,6 @@ final class DataBackupTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: "test_backup_added"))
         XCTAssertEqual(SharedStore.learnedWordsResetCount, resets + 1)
         XCTAssertEqual(SharedStore.keyboardRestoreCount, restores + 1)
+        XCTAssertEqual(SharedStore.clipboardItems.map(\.text), ["snippet"], "copied text isn't backed up, pinned snippets are")
     }
 }

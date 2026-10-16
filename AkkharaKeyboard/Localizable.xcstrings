@@ -1583,16 +1583,6 @@
         }
       }
     },
-    "Saves your settings, layouts, custom dictionary, clipboard snippets and everything the keyboard learned to one file, to keep or to move to another install. The keyboard’s part is as of the last time it closed, and needs Full Access. Restoring replaces what’s here." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "រក្សាទុកការកំណត់ ប្លង់ វចនានុក្រមផ្ទាល់ខ្លួន ឃ្លាដែលបានខ្ទាស់ និងអ្វីៗទាំងអស់ដែលក្ដារចុចបានរៀន ទៅក្នុងឯកសារតែមួយ ដើម្បីទុក ឬផ្ទេរទៅការដំឡើងមួយទៀត។ ផ្នែករបស់ក្ដារចុចគឺតាមពេលដែលវាបិទចុងក្រោយ ហើយត្រូវការ «ចូលប្រើពេញលេញ»។ ការស្ដារនឹងជំនួសអ្វីដែលមាននៅទីនេះ។"
-          }
-        }
-      }
-    },
     "Replace all data with this backup?" : {
       "localizations" : {
         "km" : {
@@ -1649,6 +1639,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ការដំឡើងនេះមិនអាចចែករំលែកទិន្នន័យជាមួយក្ដារចុចបានទេ។"
+          }
+        }
+      }
+    },
+    "Saves your settings, layouts, custom dictionary, pinned clipboard snippets and everything the keyboard learned to one file, to keep or to move to another install. The keyboard’s part is as of the last time it closed, and needs Full Access. Restoring replaces what’s here." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "រក្សាទុកការកំណត់ ប្លង់ វចនានុក្រមផ្ទាល់ខ្លួន ឃ្លាដែលបានខ្ទាស់ និងអ្វីៗទាំងអស់ដែលក្ដារចុចបានរៀន ទៅក្នុងឯកសារតែមួយ ដើម្បីទុក ឬផ្ទេរទៅការដំឡើងមួយទៀត។ ផ្នែករបស់ក្ដារចុចគឺតាមពេលដែលវាបិទចុងក្រោយ ហើយត្រូវការ «ចូលប្រើពេញលេញ»។ ការស្ដារនឹងជំនួសអ្វីដែលមាននៅទីនេះ។"
           }
         }
       }

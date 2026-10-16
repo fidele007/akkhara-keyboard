@@ -225,7 +225,7 @@ enum SharedStore {
             defaults?.synchronize()
         }
     }
-    private static let clipboardItemsKey = "key_clipboard_items"
+    static let clipboardItemsKey = "key_clipboard_items"
 
     /// Learn from typing: Khmer words the user types or picks rank higher in
     /// suggestions next time, and picking a Khmer suggestion for a roman
