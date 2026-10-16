@@ -53,6 +53,11 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
     private lazy var collection = UICollectionView(frame: .zero, collectionViewLayout: layout)
     /// Height of the field's row; the controller sizes the bar from it.
     static let searchRowHeight: CGFloat = 52
+
+    /// Panel height for four 45pt rows between the field and the category
+    /// bar; like the system panel, it stands taller than the letter keys.
+    static let browsingHeight: CGFloat = searchRowHeight + 4 * 45 + bottomBarHeight
+    private static let bottomBarHeight: CGFloat = 50
     private let searchField = CapsuleView()
     private let queryLabel = UILabel()
     private let placeholderLabel = UILabel()
@@ -167,7 +172,7 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
             column.topAnchor.constraint(equalTo: topAnchor),
             column.bottomAnchor.constraint(equalTo: bottomAnchor),
             searchRow.heightAnchor.constraint(equalToConstant: Self.searchRowHeight),
-            bottomBar.heightAnchor.constraint(equalToConstant: 50),
+            bottomBar.heightAnchor.constraint(equalToConstant: Self.bottomBarHeight),
             alphabetKey.widthAnchor.constraint(equalToConstant: 50),
             backspaceKey.widthAnchor.constraint(equalToConstant: 50)
         ])

@@ -378,7 +378,10 @@ class KeyboardViewController: UIInputViewController {
 
     /// Total input-view height (suggestion bar + keys).
     private var preferredKeyboardHeight: CGFloat {
-        barHeight + preferredKeysHeight
+        let height = barHeight + preferredKeysHeight
+        // In portrait the emoji panel is one height, four rows, whatever page it covers.
+        let portrait = UIScreen.main.bounds.height > UIScreen.main.bounds.width
+        return emojiView != nil && !isSearchingEmoji && portrait ? EmojiView.browsingHeight : height
     }
 
     private func buildKeyboard() {
@@ -2037,6 +2040,7 @@ extension KeyboardViewController: EmojiViewDelegate {
         ])
         emojiView = emoji
         emojiBottom = bottom
+        heightConstraint?.constant = preferredKeyboardHeight
         updateCoveredViews()
     }
 
@@ -2046,6 +2050,7 @@ extension KeyboardViewController: EmojiViewDelegate {
         emojiBottom = nil
         emoji.removeFromSuperview()
         if emoji.isSearching { applyEmojiSearchState() }
+        heightConstraint?.constant = preferredKeyboardHeight
         updateCoveredViews()
     }
 
@@ -2091,6 +2096,7 @@ extension KeyboardViewController: EmojiViewDelegate {
         }
         updateCoveredViews()
         barHeightConstraint.constant = barHeight
+        heightConstraint?.constant = preferredKeyboardHeight
         reloadGrid()
         updateShift()
     }
