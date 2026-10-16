@@ -165,6 +165,19 @@ final class CorrectionRankerTests: XCTestCase {
         }
     }
 
+    /// The app's own name is a word of both languages, so it's never
+    /// corrected (the spell checker would make it Akshara).
+    func testAkkharaIsLeftAlone() throws {
+        for lang in [AkkharaDictionary.langEnglish, AkkharaDictionary.langFrench] {
+            let (dictionary, tree, special) = try shipped(lang)
+            let top = LatinRanker.corrections(dictionary: dictionary, tree: tree, misspelling: "akkhara", lang: lang,
+                                              tolerance: 2, maxTypos: 2, margin: LatinRanker.autocorrectMargin,
+                                              prevOne: "testing", prevTwo: "the", isStartSentence: false,
+                                              specialCases: special).first
+            XCTAssertEqual(top, "Akkhara")
+        }
+    }
+
     /// What SuggestionProvider.autocorrection makes of a misspelled word:
     /// AkkharaCorrector.latinCorrections' first candidate, or, when that's the
     /// typed word itself, a real-word correction.
