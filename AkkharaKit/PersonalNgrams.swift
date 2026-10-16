@@ -54,6 +54,15 @@ final class PersonalNgrams {
         counts = [:]
     }
 
+    /// Take `other`'s counts (a restored backup).
+    func replace(with other: PersonalNgrams) {
+        other.lock.lock()
+        let new = other.counts
+        other.lock.unlock()
+        lock.lock(); defer { lock.unlock() }
+        counts = new
+    }
+
     /// Learned single words with their counts, n-grams left out.
     func wordCounts() -> [String: Int] {
         lock.lock(); defer { lock.unlock() }

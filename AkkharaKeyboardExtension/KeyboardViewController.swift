@@ -247,6 +247,7 @@ class KeyboardViewController: UIInputViewController {
         closeClipboard()
         leaveTeaching()
         AkkharaCorrector.shared.savePersonal()
+        AkkharaCorrector.shared.backUpToAppGroup()
     }
 
     /// Pasteboard change already offered, so one copy is offered only once.

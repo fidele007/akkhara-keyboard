@@ -278,6 +278,11 @@ final class AkkharaCorrector {
     /// "Forget learned words" (a bumped counter) and words removed one by one
     /// from its list. Then mirror what's left back to the app.
     func syncPersonalWithApp() {
+        let restore = SharedStore.keyboardRestoreCount
+        if UserDefaults.standard.integer(forKey: Self.restoreAppliedKey) != restore {
+            UserDefaults.standard.set(restore, forKey: Self.restoreAppliedKey)
+            restoreFromAppGroup()
+        }
         let requested = SharedStore.learnedWordsResetCount
         let appliedKey = "learnedWordsResetCount"
         if UserDefaults.standard.integer(forKey: appliedKey) != requested {
@@ -324,6 +329,72 @@ final class AkkharaCorrector {
         }
         savePersonal()
         mirrorLearnedWords()
+    }
+
+    // MARK: - Backup
+
+    private static let restoreAppliedKey = "keyboardRestoreCount"
+    private static let touchModelFile = "touch-model.json"
+
+    /// Every file of learned data, in the keyboard's own container.
+    private static var learnedFiles: [URL] {
+        ([personalURL] + LatinLanguage.allCases.map(personalURL) + [keptURL, correctionsURL, rejectedURL])
+            .compactMap { $0 }
+    }
+
+    /// Copy the learned data to the App Group for the app's backup, queued
+    /// behind pending saves so it copies what they wrote. Skipped while a
+    /// restore waits there unapplied. Needs Full Access.
+    func backUpToAppGroup() {
+        guard let folder = SharedStore.keyboardDataURL,
+              UserDefaults.standard.integer(forKey: Self.restoreAppliedKey) == SharedStore.keyboardRestoreCount
+        else { return }
+        let touches = try? JSONEncoder().encode(touchModel)
+        saveQueue.async {
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            for url in Self.learnedFiles {
+                let copy = folder.appendingPathComponent(url.lastPathComponent)
+                if let data = try? Data(contentsOf: url) {
+                    try? data.write(to: copy, options: .atomic)
+                } else {
+                    try? FileManager.default.removeItem(at: copy)
+                }
+            }
+            try? touches?.write(to: folder.appendingPathComponent(Self.touchModelFile), options: .atomic)
+        }
+    }
+
+    /// Replace the learned data with what the app restored to the App Group.
+    /// Main thread only.
+    private func restoreFromAppGroup() {
+        guard let folder = SharedStore.keyboardDataURL else { return }
+        saveQueue.sync {}  // pending saves land first, so they can't overwrite the restore
+        for url in Self.learnedFiles {
+            if let data = try? Data(contentsOf: folder.appendingPathComponent(url.lastPathComponent)) {
+                try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                                         withIntermediateDirectories: true)
+                try? data.write(to: url, options: .atomic)
+            } else {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+        personal.replace(with: Self.loadPersonal())
+        for (language, store) in latinPersonal { store.replace(with: Self.loadPersonal(language)) }
+        seenOnce = []
+        unsavedLearns = 0
+        keptLock.lock()
+        let forgotten = Array(keptWords.values)
+        keptWords = Self.loadKept()
+        let kept = Array(keptWords.values)
+        keptForNow = []
+        learnedCorrections = Self.loadCorrections()
+        rejectedCorrections = Self.loadRejected()
+        keptLock.unlock()
+        forgotten.forEach(UITextChecker.unlearnWord)
+        kept.forEach(UITextChecker.learnWord)
+        touchModel = (try? Data(contentsOf: folder.appendingPathComponent(Self.touchModelFile)))
+            .flatMap { try? JSONDecoder().decode(TouchModel.self, from: $0) } ?? TouchModel()
+        if let data = try? JSONEncoder().encode(touchModel) { UserDefaults.standard.set(data, forKey: Self.touchModelKey) }
     }
 
     // MARK: - Kept words

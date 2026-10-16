@@ -180,6 +180,28 @@ enum SharedStore {
             .appendingPathComponent("typing-log.jsonl")
     }
 
+    /// The keyboard's learned data (word counts, kept words, learned and
+    /// rejected corrections, touch model) lives in its own container, which
+    /// the app can't reach. The keyboard copies it here each time it goes
+    /// away (needs Full Access) for the app's backup, and loads it back from
+    /// here when it sees a new `keyboardRestoreCount`.
+    static var keyboardDataURL: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)?
+            .appendingPathComponent("keyboard-data", isDirectory: true)
+    }
+
+    /// Bumped by the app's "Restore from backup".
+    static var keyboardRestoreCount: Int {
+        get { defaults?.synchronize(); return defaults?.integer(forKey: keyboardRestoreKey) ?? 0 }
+        set { defaults?.set(newValue, forKey: keyboardRestoreKey); defaults?.synchronize() }
+    }
+    private static let keyboardRestoreKey = "key_keyboard_restore"
+
+    /// Counters the keyboard compares with its own copy: they belong to this
+    /// install, so a backup leaves them out and a restore keeps them (a
+    /// restored reset counter would make the keyboard forget everything).
+    static let installOnlyKeys = [learnedWordsResetKey, learnedWordRemovalsKey, keyboardRestoreKey]
+
     /// Clipboard history: the keyboard keeps what you copy and paste and
     /// lists it, with your pinned snippets, behind a button in the
     /// quick-settings strip (default off: it needs Full Access and keeps what

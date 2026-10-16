@@ -1562,6 +1562,96 @@
           }
         }
       }
+    },
+    "Back up all data" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បម្រុងទុកទិន្នន័យទាំងអស់"
+          }
+        }
+      }
+    },
+    "Restore from backup" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ស្ដារពីច្បាប់បម្រុងទុក"
+          }
+        }
+      }
+    },
+    "Saves your settings, layouts, custom dictionary, clipboard snippets and everything the keyboard learned to one file, to keep or to move to another install. The keyboard’s part is as of the last time it closed, and needs Full Access. Restoring replaces what’s here." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "រក្សាទុកការកំណត់ ប្លង់ វចនានុក្រមផ្ទាល់ខ្លួន ឃ្លាដែលបានខ្ទាស់ និងអ្វីៗទាំងអស់ដែលក្ដារចុចបានរៀន ទៅក្នុងឯកសារតែមួយ ដើម្បីទុក ឬផ្ទេរទៅការដំឡើងមួយទៀត។ ផ្នែករបស់ក្ដារចុចគឺតាមពេលដែលវាបិទចុងក្រោយ ហើយត្រូវការ «ចូលប្រើពេញលេញ»។ ការស្ដារនឹងជំនួសអ្វីដែលមាននៅទីនេះ។"
+          }
+        }
+      }
+    },
+    "Replace all data with this backup?" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ជំនួសទិន្នន័យទាំងអស់ដោយច្បាប់បម្រុងទុកនេះឬ?"
+          }
+        }
+      }
+    },
+    "Restore" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ស្ដារ"
+          }
+        }
+      }
+    },
+    "The keyboard loads it the next time it opens." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ក្ដារចុចនឹងផ្ទុកវានៅពេលបើកលើកក្រោយ។"
+          }
+        }
+      }
+    },
+    "Couldn’t back up or restore" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "មិនអាចបម្រុងទុក ឬស្ដារបានទេ"
+          }
+        }
+      }
+    },
+    "This isn’t an Akkhara backup." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "នេះមិនមែនជាច្បាប់បម្រុងទុករបស់ Akkhara ទេ។"
+          }
+        }
+      }
+    },
+    "This install can’t share data with the keyboard." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការដំឡើងនេះមិនអាចចែករំលែកទិន្នន័យជាមួយក្ដារចុចបានទេ។"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

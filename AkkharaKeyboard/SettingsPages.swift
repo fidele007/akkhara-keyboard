@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct FontSettingsView: View {
     @State private var keyboardFont =
@@ -282,6 +283,10 @@ struct LearningSettingsView: View {
     @State private var recordCorrections = SharedStore.typingLogEnabled
     @State private var recorded = 0
     @State private var confirmDeleteRecorded = false
+    @State private var backupURL: URL?
+    @State private var isRestoring = false
+    @State private var pendingRestore: Data?
+    @State private var backupError: String?
 
     var body: some View {
         List {
@@ -339,8 +344,59 @@ struct LearningSettingsView: View {
                     Label("Custom dictionary", systemImage: "character.book.closed")
                 }
             }
+
+            Section {
+                Button {
+                    do { backupURL = try DataBackup.export() } catch { backupError = error.localizedDescription }
+                } label: {
+                    Label("Back up all data", systemImage: "square.and.arrow.up")
+                }
+                Button {
+                    isRestoring = true
+                } label: {
+                    Label("Restore from backup", systemImage: "square.and.arrow.down")
+                }
+            } footer: {
+                Text("Saves your settings, layouts, custom dictionary, clipboard snippets and everything the keyboard learned to one file, to keep or to move to another install. The keyboard’s part is as of the last time it closed, and needs Full Access. Restoring replaces what’s here.")
+            }
         }
         .navigationTitle("Learning & Dictionary")
+        .sheet(isPresented: Binding(get: { backupURL != nil }, set: { if !$0 { backupURL = nil } })) {
+            if let backupURL {
+                ActivityView(url: backupURL) { self.backupURL = nil }
+            }
+        }
+        .fileImporter(isPresented: $isRestoring, allowedContentTypes: [.propertyList]) { result in
+            do {
+                let url = try result.get()
+                let accessing = url.startAccessingSecurityScopedResource()
+                defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+                pendingRestore = try Data(contentsOf: url)
+            } catch {
+                backupError = error.localizedDescription
+            }
+        }
+        .confirmationDialog("Replace all data with this backup?",
+                            isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }),
+                            titleVisibility: .visible) {
+            Button("Restore", role: .destructive) {
+                guard let data = pendingRestore else { return }
+                do {
+                    try DataBackup.restore(data)
+                    wordLearning = SharedStore.wordLearningEnabled
+                    recordCorrections = SharedStore.typingLogEnabled
+                } catch {
+                    backupError = error.localizedDescription
+                }
+            }
+        } message: {
+            Text("The keyboard loads it the next time it opens.")
+        }
+        .alert("Couldn’t back up or restore", isPresented: Binding(get: { backupError != nil },
+                                                                  set: { if !$0 { backupError = nil } })) {
+        } message: {
+            Text(backupError ?? "")
+        }
     }
 }
 
