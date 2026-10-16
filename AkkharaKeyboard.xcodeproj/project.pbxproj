@@ -56,6 +56,14 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		AAAA0002AAAA0002AAAA0002 /* Exceptions for "AkkharaKit" folder in "AkkharaKeyboard" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				NeuralLM/EnglishWordLSTM_vocab.txt,
+				NeuralLM/EnglishWordLSTM.mlpackage,
+			);
+			target = D9CDBB7A300280D400B82913 /* AkkharaKeyboard */;
+		};
 		D9CDBB95300280F900B82913 /* Exceptions for "AkkharaKeyboardExtension" folder in "AkkharaKeyboardExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -67,14 +75,6 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
-			);
-			target = D9CDBB7A300280D400B82913 /* AkkharaKeyboard */;
-		};
-		AAAA0002AAAA0002AAAA0002 /* Exceptions for "AkkharaKit" folder in "AkkharaKeyboard" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				NeuralLM/EnglishWordLSTM.mlpackage,
-				NeuralLM/EnglishWordLSTM_vocab.txt,
 			);
 			target = D9CDBB7A300280D400B82913 /* AkkharaKeyboard */;
 		};
@@ -526,7 +526,6 @@
 				CODE_SIGN_ENTITLEMENTS = AkkharaKeyboard/AkkharaKeyboard.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 65;
-				VERSIONING_SYSTEM = "apple-generic";
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -551,6 +550,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Debug;
 		};
@@ -563,7 +563,6 @@
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 65;
-				VERSIONING_SYSTEM = "apple-generic";
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -589,6 +588,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;
 		};
@@ -598,7 +598,6 @@
 				CODE_SIGN_ENTITLEMENTS = AkkharaKeyboardExtension/AkkharaKeyboardExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 65;
-				VERSIONING_SYSTEM = "apple-generic";
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AkkharaKeyboardExtension/Info.plist;
@@ -619,6 +618,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Debug;
 		};
@@ -629,7 +629,6 @@
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 65;
-				VERSIONING_SYSTEM = "apple-generic";
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AkkharaKeyboardExtension/Info.plist;
@@ -651,6 +650,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;
 		};
@@ -660,7 +660,6 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 65;
-				VERSIONING_SYSTEM = "apple-generic";
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -672,6 +671,7 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AkkharaKeyboard.app/AkkharaKeyboard";
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Debug;
 		};
@@ -681,7 +681,6 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 65;
-				VERSIONING_SYSTEM = "apple-generic";
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -693,6 +692,7 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AkkharaKeyboard.app/AkkharaKeyboard";
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;
 		};
@@ -701,7 +701,6 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 65;
-				VERSIONING_SYSTEM = "apple-generic";
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -711,6 +710,7 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = AkkharaKeyboard;
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Debug;
 		};
@@ -719,7 +719,6 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 65;
-				VERSIONING_SYSTEM = "apple-generic";
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -729,6 +728,7 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = AkkharaKeyboard;
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;
 		};
