@@ -565,8 +565,25 @@ final class AkkharaCorrector {
 
     /// The word the user picked for the misspelling `typed`, if any.
     func learnedCorrection(of typed: String) -> String? {
-        keptLock.lock(); defer { keptLock.unlock() }
-        return learnedCorrections[typed.lowercased()]
+        keptLock.lock()
+        let word = learnedCorrections[typed.lowercased()]
+        keptLock.unlock()
+        return word.map(withoutSentenceCapital)
+    }
+
+    /// `word` without a capital the bar gave it at a sentence start (com
+    /// picked as Come there is come mid-sentence), unless the dictionary
+    /// writes it so (Kobe). Unchanged until the Latin trees are built.
+    private func withoutSentenceCapital(_ word: String) -> String {
+        guard word.first?.isUppercase == true, word != word.uppercased() else { return word }
+        let lower = word.lowercased()
+        stateLock.lock()
+        let trees = SharedStore.latinLanguages.compactMap { latin[$0] }
+        stateLock.unlock()
+        guard !trees.isEmpty, !trees.contains(where: { !($0.specialCases[lower] ?? "").isEmpty }),
+              SharedStore.latinLanguages.contains(where: { count(of: lower, in: $0) > 0 })
+        else { return word }
+        return word.prefix(1).lowercased() + word.dropFirst()
     }
 
     /// Whether the user kept `word` (in any capitalisation) over an
@@ -631,7 +648,10 @@ final class AkkharaCorrector {
             // User-defined mappings from the container app (Android's
             // SpellCorrector.addKhmerWord): joins both trees and the segmenter.
             var customRoman: [String: String] = [:]
-            for mapping in SharedStore.customMappings {
+            for saved in SharedStore.customMappings {
+                // One taught with a zero-width space would insert it too.
+                let mapping = CustomMapping(khmer: saved.khmer.replacingOccurrences(of: "\u{200B}", with: ""),
+                                            roman: saved.roman)
                 khmer.add(mapping.khmer, other: "")
                 khmerCounts[mapping.khmer] = max(khmerCounts[mapping.khmer] ?? 0, 500)
                 maxWordScalars = max(maxWordScalars, mapping.khmer.unicodeScalars.count)
