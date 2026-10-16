@@ -1097,11 +1097,14 @@ class KeyboardViewController: UIInputViewController {
     }
 
     /// Learn the Latin word a space, return or punctuation mark just ended,
-    /// as it reads after any auto-correction, in its sentence's context.
+    /// in its sentence's context. Not a word auto-correction just wrote: the
+    /// keyboard would teach itself its own guesses, so a wrong one kept once
+    /// (I'll be riht → rift) wins again the next time.
     private func learnFinishedLatinWord() {
         guard learnsFromTyping else { return }
         var text = textDocumentProxy.documentContextBeforeInput ?? ""
         while let last = text.last, Self.isBoundary(last) { text.removeLast() }
+        guard text != lastApplied?.text else { return }
         let word = Self.trailingWord(in: text)
         guard word.count > 1 || word.lowercased() == "a" || word.lowercased() == "i",
               word.allSatisfy({ $0.isLetter || $0 == "'" }), !Self.containsKhmer(word) else { return }

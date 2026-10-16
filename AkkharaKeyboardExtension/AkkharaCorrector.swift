@@ -940,6 +940,8 @@ final class AkkharaCorrector {
     /// chose this word. Main thread only.
     func teach(roman: String, khmer: String) {
         let lower = Self.romanKey(roman)
+        // A zero-width space typed while teaching would be inserted with the word.
+        let khmer = khmer.replacingOccurrences(of: "\u{200B}", with: "")
         guard !lower.isEmpty, lower.allSatisfy({ $0.isASCII && $0.isLetter }),
               khmer.unicodeScalars.contains(where: { (0x1780...0x17FF).contains($0.value) }) else { return }
         stateLock.lock()
