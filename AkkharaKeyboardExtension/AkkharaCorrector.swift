@@ -230,14 +230,16 @@ final class AkkharaCorrector {
     }
 
     /// Write learned counts to disk if anything changed, and mirror the words
-    /// into the App Group for the container app's list. Main thread only.
+    /// into the App Group for the container app's list. Main thread only;
+    /// the encoding and mirroring (tens of milliseconds for a big store)
+    /// run on `saveQueue`, so the space that triggers a save doesn't lag.
     func savePersonal() {
         guard unsavedLearns > 0 else { return }
         unsavedLearns = 0
-        mirrorLearnedWords()
-        let files = [(Self.personalURL, personal.data())]
-            + latinPersonal.map { (Self.personalURL($0.key), $0.value.data()) }
-        saveQueue.async {
+        saveQueue.async { [self] in
+            mirrorLearnedWords()
+            let files = [(Self.personalURL, personal.data())]
+                + latinPersonal.map { (Self.personalURL($0.key), $0.value.data()) }
             for case let (url?, data?) in files {
                 try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                          withIntermediateDirectories: true)
