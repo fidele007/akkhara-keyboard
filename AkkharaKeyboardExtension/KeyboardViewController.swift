@@ -379,9 +379,9 @@ class KeyboardViewController: UIInputViewController {
     /// Total input-view height (suggestion bar + keys).
     private var preferredKeyboardHeight: CGFloat {
         let height = barHeight + preferredKeysHeight
-        // In portrait the emoji panel is one height, four rows, whatever page it covers.
+        // In portrait the emoji panel grows to fit at least four rows; a taller page keeps its height and fits five.
         let portrait = UIScreen.main.bounds.height > UIScreen.main.bounds.width
-        return emojiView != nil && !isSearchingEmoji && portrait ? EmojiView.browsingHeight : height
+        return emojiView != nil && !isSearchingEmoji && portrait ? max(height, EmojiView.browsingHeight) : height
     }
 
     private func buildKeyboard() {
