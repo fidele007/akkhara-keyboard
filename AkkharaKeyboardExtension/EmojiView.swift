@@ -263,10 +263,14 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
     }
 
     /// Square cells in as many 40pt-or-taller rows as fit (four in portrait,
-    /// like the system panel), one row while searching.
+    /// like the system panel), one row while searching. Floored to the pixel:
+    /// a fractional height split in four can sum past the grid, and the flow
+    /// layout then drops to three rows.
     private var rowHeight: CGFloat {
         let height = collection.bounds.height
-        return isSearching ? height : height / max(1, (height / 40).rounded(.down))
+        let row = isSearching ? height : height / max(1, (height / 40).rounded(.down))
+        let scale = traitCollection.displayScale
+        return (row * scale).rounded(.down) / scale
     }
 
     func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout,
