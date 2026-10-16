@@ -72,7 +72,9 @@ class KeyboardViewController: UIInputViewController {
     /// bumped on the main thread, read on the queue so superseded requests
     /// skip their work and never overwrite a newer bar state.
     private var suggestionGeneration = 0
-    private let generationLock = NSLock()
+    /// A condition, not a plain lock: a space waiting for its correction
+    /// (settledAutocorrection) is woken the moment one is published.
+    private let generationLock = NSCondition()
     /// The auto-correction the latest finished lookup found (nil: none) and
     /// the text before the cursor it was for, set on the suggestion queue
     /// the moment the lookup ends. A space typed before the bar catches up
@@ -573,11 +575,11 @@ class KeyboardViewController: UIInputViewController {
                             roman: fieldAllows && SharedStore.romanCorrectionEnabled)
         let taps = autocorrects.english ? taps(for: composingContext(before: before).word) : nil
         let applied = lastApplied
-        scheduleSuggestions(for: actualBefore) { [weak self] isCancelled in
+        scheduleSuggestions(for: actualBefore) { [weak self] isCancelled, publish in
             guard let self else { return ([], false, nil) }
             return self.computeSuggestions(before: before, language: language, midWord: midWord,
                                            autocorrects: autocorrects, taps: taps, applied: applied,
-                                           isCancelled: isCancelled)
+                                           isCancelled: isCancelled, publish: publish)
         }
     }
 
@@ -628,12 +630,14 @@ class KeyboardViewController: UIInputViewController {
     /// in which case the work is skipped / the result dropped. `compute`
     /// receives an `isCancelled` probe to poll between its expensive stages,
     /// so a superseded lookup abandons mid-pipeline instead of running to
-    /// completion. The bar content and `suggestionsAreNextWords` are always
+    /// completion, and a `publish` callback to settle its auto-correction
+    /// early, before the bar's candidates are done. The bar content and `suggestionsAreNextWords` are always
     /// updated together, so a pick can never mix a fresh flag with stale
     /// candidates.
     private func scheduleSuggestions(
         for before: String? = nil,
-        _ compute: @escaping (_ isCancelled: () -> Bool) -> ([String], Bool, Autocorrection?)
+        _ compute: @escaping (_ isCancelled: () -> Bool, _ publish: (Autocorrection?) -> Void)
+            -> ([String], Bool, Autocorrection?)
     ) {
         guard suggestionBar != nil, teaching == nil else { return }
         generationLock.lock()
@@ -642,12 +646,17 @@ class KeyboardViewController: UIInputViewController {
         generationLock.unlock()
         suggestionQueue.async { [weak self] in
             guard let self, self.isCurrent(generation) else { return }
-            let (suggestions, areNextWords, autocorrection) = compute { !self.isCurrent(generation) }
-            if let before {
+            let publish: (Autocorrection?) -> Void = { autocorrection in
+                guard let before else { return }
                 self.generationLock.lock()
-                if generation == self.suggestionGeneration { self.settled = (before, autocorrection) }
+                if generation == self.suggestionGeneration {
+                    self.settled = (before, autocorrection)
+                    self.generationLock.broadcast()
+                }
                 self.generationLock.unlock()
             }
+            let (suggestions, areNextWords, autocorrection) = compute({ !self.isCurrent(generation) }, publish)
+            publish(autocorrection)
             DispatchQueue.main.async {
                 guard self.isCurrent(generation), self.teaching == nil else { return }
                 // ponytail: fixed hold; suggestions the keyboard asks for as it
@@ -725,7 +734,8 @@ class KeyboardViewController: UIInputViewController {
     private func computeSuggestions(before: String, language: KeyboardLanguage, midWord: Bool = false,
                                     autocorrects: (english: Bool, khmer: Bool, roman: Bool),
                                     taps: LatinRanker.Taps? = nil, applied: (text: String, word: String)? = nil,
-                                    isCancelled: () -> Bool) -> ([String], Bool, Autocorrection?) {
+                                    isCancelled: () -> Bool,
+                                    publish: (Autocorrection?) -> Void = { _ in }) -> ([String], Bool, Autocorrection?) {
         let (word, prevOne, prevTwo) = composingContext(before: before)
         if isCancelled() { return ([], word.isEmpty, nil) }
         if word.isEmpty {
@@ -741,37 +751,45 @@ class KeyboardViewController: UIInputViewController {
             return (suggestions, true, nil)
         }
         let isStartSentence = Self.isSentenceStart(String(before.dropLast(word.count)))
-        var suggestions = suggestionProvider.completions(for: word, language: language,
-                                                         prevOne: prevOne, prevTwo: prevTwo,
-                                                         isStartSentence: isStartSentence,
-                                                         isCancelled: isCancelled)
         // A Khmer word typed twice leads with the word and ៗ, which space or
         // punctuation applies like any auto-correction.
         let doubled = SharedStore.khmerRepeatEnabled && !midWord
             ? TypingRules.repeatedKhmerWord(before: before, word: word, previous: prevTwo) : nil
+        func correction(suggestions: [String]) -> (word: String, correction: String)? {
+            if Self.containsKhmer(word) {
+                return !autocorrects.khmer ? nil
+                    : doubled.map { ($0.span, $0.suggestion) } ?? khmerAutocorrection(before: before)
+            }
+            // Converting a roman word to Khmer beats English auto-correction.
+            if autocorrects.roman,
+               let khmer = romanAutocorrection(word: word, suggestions: suggestions, prevOne: prevOne,
+                                               prevTwo: prevTwo, isStartSentence: isStartSentence) {
+                return (word, khmer)
+            }
+            guard autocorrects.english else { return nil }
+            let head = String(before.dropLast(word.count))
+            return joinAutocorrection(before: before, word: word, applied: applied)
+                ?? suggestionProvider.autocorrection(
+                    for: word, prevOne: prevOne, prevTwo: prevTwo, taps: taps,
+                    left: NeuralLM.tokens(in: Self.currentSentence(in: head))).map { (word, $0) }
+                ?? lookbackAutocorrection(before: before, word: word)
+        }
+        // A space waits for the correction (settledAutocorrection), not the
+        // bar's completions: find it first and publish it, unless it is a
+        // roman word's Khmer, which comes from the completions.
+        let early = Self.containsKhmer(word) || !autocorrects.roman
+        var found = early ? correction(suggestions: []) : nil
+        if early { publish(found.map { ($0.word, $0.correction, before) }) }
+        var suggestions = suggestionProvider.completions(for: word, language: language,
+                                                         prevOne: prevOne, prevTwo: prevTwo,
+                                                         isStartSentence: isStartSentence,
+                                                         isCancelled: isCancelled)
         if let doubled {
             suggestions = [doubled.suggestion] + suggestions.filter { $0 != doubled.suggestion }
         }
         if isCancelled() { return (suggestions, false, nil) }
-        let correction: (word: String, correction: String)?
-        if Self.containsKhmer(word) {
-            correction = !autocorrects.khmer ? nil
-                : doubled.map { ($0.span, $0.suggestion) } ?? khmerAutocorrection(before: before)
-        } else if autocorrects.roman,
-                  let khmer = romanAutocorrection(word: word, suggestions: suggestions, prevOne: prevOne,
-                                                  prevTwo: prevTwo, isStartSentence: isStartSentence) {
-            // Converting a roman word to Khmer beats English auto-correction.
-            correction = (word, khmer)
-        } else {
-            let head = String(before.dropLast(word.count))
-            correction = autocorrects.english
-                ? joinAutocorrection(before: before, word: word, applied: applied)
-                    ?? suggestionProvider.autocorrection(
-                    for: word, prevOne: prevOne, prevTwo: prevTwo, taps: taps,
-                    left: NeuralLM.tokens(in: Self.currentSentence(in: head))).map { (word, $0) }
-                    ?? lookbackAutocorrection(before: before, word: word) : nil
-        }
-        return (suggestions, false, correction.map { ($0.word, $0.correction, before) })
+        if !early { found = correction(suggestions: suggestions) }
+        return (suggestions, false, found.map { ($0.word, $0.correction, before) })
     }
 
     /// The auto-correction of the word before `word` that `word` settles,
@@ -1533,15 +1551,23 @@ extension KeyboardViewController: KeyButtonDelegate {
     @discardableResult
     /// The auto-correction for the text `before` the cursor, waiting for the
     /// lookup already running for it to finish; nil when it found none or no
-    /// lookup was for this text. The wait is the rest of one lookup.
+    /// lookup was for this text. The wait is the rest of one lookup's
+    /// auto-correction; its bar candidates come after.
     private func settledAutocorrection(for before: String) -> Autocorrection? {
-        func lookup() -> (before: String, correction: Autocorrection?)? {
-            generationLock.lock(); defer { generationLock.unlock() }
-            return settled
+        generationLock.lock(); defer { generationLock.unlock() }
+        guard settled?.before != before else { return settled?.correction }
+        // Woken by the lookup's early publish, or once the queue has run
+        // everything before this marker (no lookup was for this text). The
+        // marker's QoS lifts the queue, as a sync wait would.
+        var drained = false
+        suggestionQueue.async(qos: .userInteractive, flags: .enforceQoS) { [generationLock] in
+            generationLock.lock()
+            drained = true
+            generationLock.broadcast()
+            generationLock.unlock()
         }
-        if lookup()?.before != before { suggestionQueue.sync {} }
-        guard let settled = lookup(), settled.before == before else { return nil }
-        return settled.correction
+        while settled?.before != before, !drained { generationLock.wait() }
+        return settled?.before == before ? settled?.correction : nil
     }
 
     /// Record what the user did with a correction (TypingLog), while
@@ -1604,7 +1630,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         learnPick(pending.correction, after: context)
         guard inserted == pending.correction else { return false }
         // Follow the converted word with next-word predictions, as a pick does.
-        scheduleSuggestions { [weak self] _ in
+        scheduleSuggestions { [weak self] _, _ in
             guard let self else { return ([], true, nil) }
             return (self.suggestionProvider.nextWords(prevOne: context.two, prevTwo: pending.correction), true, nil)
         }
@@ -2005,7 +2031,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         guard followWithPredictions else { return }
         if isKhmerPick {
             // Follow the committed word with next-word predictions.
-            scheduleSuggestions { [weak self] _ in
+            scheduleSuggestions { [weak self] _, _ in
                 guard let self else { return ([], true, nil) }
                 return (self.suggestionProvider.nextWords(prevOne: context.two, prevTwo: suggestion), true, nil)
             }
