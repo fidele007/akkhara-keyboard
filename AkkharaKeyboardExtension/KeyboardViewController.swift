@@ -224,6 +224,7 @@ class KeyboardViewController: UIInputViewController {
             SwipeEngine.shared.buildIfNeeded()
         }
         AkkharaCorrector.shared.syncPersonalWithApp()
+        if SharedStore.keyboardAppGroup != SharedStore.appGroupID { SharedStore.keyboardAppGroup = SharedStore.appGroupID }
         AkkharaCorrector.shared.forgetKeptForNow()
 
         // Same for the font. The extension runs in a separate process, so the

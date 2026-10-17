@@ -104,6 +104,13 @@ struct ContentView: View {
                         Label("Khmerlang Keyboard iOS", systemImage: "chevron.left.forwardslash.chevron.right")
                     }
                     LabeledContent("Version", value: Self.versionString)
+                    VStack(alignment: .leading, spacing: 2) {
+                        LabeledContent("Shared data", value: Self.sharedDataStatus)
+                        Text(verbatim: SharedStore.appGroupID)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
                 } header: {
                     Text("About")
                 } footer: {
@@ -146,6 +153,18 @@ struct ContentView: View {
     private static var isKeyboardEnabled: Bool {
         let keyboards = UserDefaults.standard.array(forKey: "AppleKeyboards") as? [String] ?? []
         return keyboards.contains((Bundle.main.bundleIdentifier ?? "") + ".extension")
+    }
+
+    /// Whether the app and keyboard share the App Group: a sideloaded build
+    /// may not get one, and then settings never reach the keyboard.
+    private static var sharedDataStatus: String {
+        guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupID) != nil
+        else { return SharedStore.localized("Unavailable") }
+        switch SharedStore.keyboardAppGroup {
+        case SharedStore.appGroupID: return SharedStore.localized("Working")
+        case nil: return SharedStore.localized("Keyboard not seen yet")
+        default: return SharedStore.localized("Keyboard uses another group")
+        }
     }
 
     private static var versionString: String {

@@ -1652,6 +1652,56 @@
           }
         }
       }
+    },
+    "Shared data" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ទិន្នន័យរួម"
+          }
+        }
+      }
+    },
+    "Unavailable" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "មិនអាចប្រើបាន"
+          }
+        }
+      }
+    },
+    "Working" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ដំណើរការ"
+          }
+        }
+      }
+    },
+    "Keyboard not seen yet" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "មិនទាន់ឃើញក្ដារចុចនៅឡើយ"
+          }
+        }
+      }
+    },
+    "Keyboard uses another group" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ក្ដារចុចប្រើក្រុមផ្សេង"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

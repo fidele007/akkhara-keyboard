@@ -193,6 +193,15 @@ enum SharedStore {
             .appendingPathComponent("keyboard-data", isDirectory: true)
     }
 
+    /// The App Group the keyboard last opened with, written each time it
+    /// appears, so the app can show whether the two share one (a sideloaded
+    /// build may not). Needs Full Access to write.
+    static var keyboardAppGroup: String? {
+        get { defaults?.synchronize(); return defaults?.string(forKey: keyboardAppGroupKey) }
+        set { defaults?.set(newValue, forKey: keyboardAppGroupKey); defaults?.synchronize() }
+    }
+    private static let keyboardAppGroupKey = "key_keyboard_app_group"
+
     /// Bumped by the app's "Restore from backup".
     static var keyboardRestoreCount: Int {
         get { defaults?.synchronize(); return defaults?.integer(forKey: keyboardRestoreKey) ?? 0 }
@@ -203,7 +212,8 @@ enum SharedStore {
     /// Counters the keyboard compares with its own copy: they belong to this
     /// install, so a backup leaves them out and a restore keeps them (a
     /// restored reset counter would make the keyboard forget everything).
-    static let installOnlyKeys = [learnedWordsResetKey, learnedWordRemovalsKey, keyboardRestoreKey]
+    static let installOnlyKeys = [learnedWordsResetKey, learnedWordRemovalsKey, keyboardRestoreKey,
+                                  keyboardAppGroupKey]
 
     /// Clipboard history: the keyboard keeps what you copy and paste and
     /// lists it, with your pinned snippets, behind a button in the
