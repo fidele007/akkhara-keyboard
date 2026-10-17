@@ -25,11 +25,27 @@ struct CustomMapping: Codable, Equatable, Identifiable {
 enum SharedStore {
 
     /// App Group shared by the container app and the keyboard extension
-    /// (must match the App Groups capability on BOTH targets). AltStore and
-    /// SideStore rename it for the free team they sign with and list the new
-    /// name under ALTAppGroups.
+    /// (must match the App Groups capability on BOTH targets). A sideloaded
+    /// build is signed with it renamed for the signer's team (AltStore and
+    /// SideStore append the team ID); AltStore lists the new name under
+    /// ALTAppGroups, SideStore only in the provisioning profile it embeds.
     static let appGroupID = (Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String])?.first
-        ?? "group.com.forcefidele.akkhara-keyboard"
+        ?? embeddedAppGroups(Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"))
+            .first { $0.hasPrefix(baseAppGroupID) }
+        ?? baseAppGroupID
+    static let baseAppGroupID = "group.com.forcefidele.akkhara-keyboard"
+
+    /// The App Groups a provisioning profile grants: its plist sits in the
+    /// clear inside the signature. Empty without a profile (App Store builds).
+    static func embeddedAppGroups(_ url: URL?) -> [String] {
+        guard let url, let data = try? Data(contentsOf: url),
+              let start = data.range(of: Data("<?xml".utf8)),
+              let end = data.range(of: Data("</plist>".utf8), in: start.lowerBound..<data.endIndex),
+              let profile = try? PropertyListSerialization.propertyList(from: data[start.lowerBound..<end.upperBound],
+                                                                         format: nil) as? [String: Any],
+              let entitlements = profile["Entitlements"] as? [String: Any] else { return [] }
+        return entitlements["com.apple.security.application-groups"] as? [String] ?? []
+    }
 
     static let defaults = UserDefaults(suiteName: appGroupID)
 

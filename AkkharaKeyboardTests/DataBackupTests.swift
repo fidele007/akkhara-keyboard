@@ -24,6 +24,18 @@ final class DataBackupTests: XCTestCase {
         XCTAssertThrowsError(try DataBackup.decode(otherPlist))
     }
 
+    /// A sideloaded build finds its renamed group in the profile it embeds,
+    /// whose plist sits between the signature's binary bytes.
+    func testReadsAppGroupsFromAnEmbeddedProfile() throws {
+        let plist = try PropertyListSerialization.data(fromPropertyList: ["Entitlements": [
+            "com.apple.security.application-groups": ["group.com.forcefidele.akkhara-keyboard.MGD466TY8N"]]],
+                                                       format: .xml, options: 0)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("embedded.mobileprovision")
+        try (Data([0x30, 0x82, 0x00]) + plist + Data([0xA0, 0x82, 0x3C])).write(to: url)
+        XCTAssertEqual(SharedStore.embeddedAppGroups(url), ["group.com.forcefidele.akkhara-keyboard.MGD466TY8N"])
+        XCTAssertEqual(SharedStore.embeddedAppGroups(nil), [])
+    }
+
     /// Through the real App Group: a backed-up setting comes back, one added
     /// since goes, the reset counter stays this install's, and of the clipboard
     /// only pinned snippets are kept.
