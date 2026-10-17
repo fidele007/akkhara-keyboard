@@ -104,10 +104,12 @@ final class KeyboardView: UIView {
     }
 
     /// A new finger is down: any other key's swipe was a thumb sliding as it
-    /// lifted, not a word. See `KeyButton.abandonSwipe`.
+    /// lifted, not a word, and a held space bar types its space now, before
+    /// the new key. See `KeyButton.abandonSwipe` and `commitHeldSpace`.
     func abandonSwipes(besides button: KeyButton) {
         for other in buttonRows.joined() + retiredButtons where other !== button {
             other.abandonSwipe()
+            other.commitHeldSpace()
         }
     }
 

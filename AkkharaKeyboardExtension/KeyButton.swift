@@ -432,6 +432,15 @@ final class KeyButton: UIView {
         delegate?.keyButton(self, didTap: key)
     }
 
+    /// Another key went down while this space bar is held: rollover typing.
+    /// Space types on touch-up, so without this the next letter would land
+    /// first (hello w → hellow ). Type the space now; the rest of the touch
+    /// types nothing and moves no cursor.
+    func commitHeldSpace() {
+        guard key.action == .space, isTracking, !isMovingCursor else { return }
+        endTouch()
+    }
+
     /// Take over the touch as a word gesture.
     private func beginSwipe(at touch: UITouch, in container: UIView) {
         isSwiping = true
