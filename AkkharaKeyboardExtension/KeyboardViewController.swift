@@ -8,6 +8,7 @@
 //
 
 import UIKit
+import os
 
 class KeyboardViewController: UIInputViewController {
 
@@ -787,17 +788,17 @@ class KeyboardViewController: UIInputViewController {
         // bar's completions: find it first and publish it, unless it is a
         // roman word's Khmer, which comes from the completions.
         let early = Self.containsKhmer(word) || !autocorrects.roman
-        var found = early ? correction(suggestions: []) : nil
+        var found = early ? typingSignposter.withIntervalSignpost("Correction") { correction(suggestions: []) } : nil
         if early { publish(found.map { ($0.word, $0.correction, before) }) }
-        var suggestions = suggestionProvider.completions(for: word, language: language,
-                                                         prevOne: prevOne, prevTwo: prevTwo,
-                                                         isStartSentence: isStartSentence,
-                                                         isCancelled: isCancelled)
+        var suggestions = typingSignposter.withIntervalSignpost("Completions") {
+            suggestionProvider.completions(for: word, language: language, prevOne: prevOne, prevTwo: prevTwo,
+                                           isStartSentence: isStartSentence, isCancelled: isCancelled)
+        }
         if let doubled {
             suggestions = [doubled.suggestion] + suggestions.filter { $0 != doubled.suggestion }
         }
         if isCancelled() { return (suggestions, false, nil) }
-        if !early { found = correction(suggestions: suggestions) }
+        if !early { found = typingSignposter.withIntervalSignpost("Correction") { correction(suggestions: suggestions) } }
         return (suggestions, false, found.map { ($0.word, $0.correction, before) })
     }
 
@@ -1323,6 +1324,9 @@ extension KeyboardViewController: KeyButtonDelegate {
     }
 
     private func handle(action: KeyAction) {
+        // The whole press, learning included (its defer runs before this one).
+        let pressSignpost = action == .space ? typingSignposter.beginInterval("Space") : nil
+        defer { if let pressSignpost { typingSignposter.endInterval("Space", pressSignpost) } }
         let proxy = textDocumentProxy
         // Typing dismisses the clipboard chip, like the system keyboard.
         // Return keeps it: it adds no word, so the bar has nothing to replace it.
@@ -1406,8 +1410,10 @@ extension KeyboardViewController: KeyButtonDelegate {
         let endsInKhmer = last.map { !Self.isBoundary($0) && Self.containsKhmer(String($0)) } ?? false
         let endsInLatin = last.map { $0.isLetter && !Self.containsKhmer(String($0)) } ?? false
         defer {
+            let signpost = typingSignposter.beginInterval("Learn")
             if finishesRun && endsInKhmer { learnFinishedRun() }
             if finishesRun && endsInLatin { learnFinishedLatinWord() }
+            typingSignposter.endInterval("Learn", signpost)
         }
 
         // Note: iOS does not reliably call textDidChange for edits the keyboard
@@ -1575,7 +1581,9 @@ extension KeyboardViewController: KeyButtonDelegate {
             generationLock.broadcast()
             generationLock.unlock()
         }
+        let signpost = typingSignposter.beginInterval("Correction wait")
         while settled?.before != before, !drained { generationLock.wait() }
+        typingSignposter.endInterval("Correction wait", signpost)
         return settled?.before == before ? settled?.correction : nil
     }
 

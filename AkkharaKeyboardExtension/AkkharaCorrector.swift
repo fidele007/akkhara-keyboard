@@ -16,6 +16,7 @@
 //
 
 import UIKit
+import os
 
 final class AkkharaCorrector {
 
@@ -237,6 +238,8 @@ final class AkkharaCorrector {
         guard unsavedLearns > 0 else { return }
         unsavedLearns = 0
         saveQueue.async { [self] in
+            let signpost = typingSignposter.beginInterval("Save learned words")
+            defer { typingSignposter.endInterval("Save learned words", signpost) }
             mirrorLearnedWords()
             let files = [(Self.personalURL, personal.data())]
                 + latinPersonal.map { (Self.personalURL($0.key), $0.value.data()) }

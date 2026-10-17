@@ -17,6 +17,7 @@
 import Accelerate
 import CoreML
 import Foundation
+import os
 
 /// The model that judges a correctly spelled word against its sentence
 /// (form → from): the dictionary's n-gram counts, or the neural model.
@@ -107,6 +108,8 @@ final class NeuralLM {
         let following = ids[next] ?? Self.unknown
         let context = [Self.sentenceStart] + left.suffix(Self.maxContext).map { ids[$0] ?? Self.unknown }
 
+        let signpost = typingSignposter.beginInterval("Neural replacement")
+        defer { typingSignposter.endInterval("Neural replacement", signpost) }
         lock.lock(); defer { lock.unlock() }
         guard let totals = try? self.scores(of: hypotheses, after: context, followedBy: following),
               let best = totals.indices.dropFirst().max(by: { totals[$0] < totals[$1] }),
@@ -119,6 +122,8 @@ final class NeuralLM {
     /// for a misspelled word fits the sentence. Nil if the model fails.
     func probabilities(of words: [String], after left: [String]) -> [String: Double]? {
         let context = [Self.sentenceStart] + left.suffix(Self.maxContext).map { ids[$0] ?? Self.unknown }
+        let signpost = typingSignposter.beginInterval("Neural probabilities")
+        defer { typingSignposter.endInterval("Neural probabilities", signpost) }
         lock.lock(); defer { lock.unlock() }
         guard (try? advance(to: context)) != nil else { return nil }
         var out: [String: Double] = [:]
