@@ -243,6 +243,14 @@ class KeyboardViewController: UIInputViewController {
         watchForCopies()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // The window's system edge-swipe recognizers hold back touchesBegan
+        // near the screen edges, so the edge of backspace or shift registered
+        // late. Keys must see their touches the moment a finger lands.
+        view.window?.gestureRecognizers?.forEach { $0.delaysTouchesBegan = false }
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         copyWatch?.invalidate()
