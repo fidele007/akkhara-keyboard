@@ -199,11 +199,19 @@ final class SuggestionProvider {
         let languages = latinLanguages(prevOne: prevOne, prevTwo: prevTwo)
         let isMisspelled = { !languages.contains { self.isValid(word, in: $0, isLead: $0 == languages.first) } }
         // A lexicon entry that only recases the word (a contact named "To")
-        // must not capitalise a real English word; shortcuts (omw) still apply.
+        // must not capitalise a real English word, nor override an
+        // apostrophe twin (a contact "IM" vs Im → I'm); shortcuts (omw) still apply.
+        func hasApostropheTwin(_ word: String, _ lead: LatinLanguage?, _ prevOne: String, _ prevTwo: String) -> Bool {
+            guard let lead, let pick = corrector.latinCorrections(word: word, language: lead, prevOne: prevOne,
+                                                                  prevTwo: prevTwo, isStartSentence: false).first
+            else { return false }
+            return pick.caseInsensitiveCompare(word) != .orderedSame && LatinRanker.plain(pick) == LatinRanker.plain(word)
+        }
         if let replacement = lexicon?.entries.first(where: {
             $0.userInput.caseInsensitiveCompare(word) == .orderedSame
         })?.documentText, replacement != word,
-           replacement.caseInsensitiveCompare(word) != .orderedSame || isMisspelled() {
+           replacement.caseInsensitiveCompare(word) != .orderedSame
+            || isMisspelled() && !hasApostropheTwin(word, languages.first, prevOne, prevTwo) {
             return replacement
         }
         if word == "i", languages.contains(.english) { return "I" }
