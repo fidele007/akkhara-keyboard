@@ -954,40 +954,43 @@ final class AkkharaCorrector {
         return (change.span, change.correction)
     }
 
-    /// Whether `candidate` is safe to silently auto-correct the composing
-    /// roman word `word` to: true for a user-defined custom mapping (the user
-    /// wrote it themselves), or RomanRanker's top candidate when it's an
-    /// exact spelling match that clearly beats every alternative
+    /// The Khmer the composing roman word `word` silently auto-corrects to,
+    /// or nil to leave it: a user-defined custom mapping (the user wrote it
+    /// themselves), or RomanRanker's top candidate when it's an exact
+    /// spelling match that clearly beats every alternative
     /// (RomanRanker.isSafeAutoCommit). Fuzzy, prefix and model suggestions
     /// are never committed silently, and neither is a very common word of an
     /// enabled Latin language (ban, mean) unless the words before it are Khmer.
-    func isSafeToAutoCommit(candidate: String, word: String, prevOne: String, prevTwo: String,
-                            isStartSentence: Bool, sentence: String? = nil) -> Bool {
+    /// The bar's lead Khmer candidate (correct), from the same ranking, but
+    /// without waiting for the bar's Latin corrections: Space waits on this.
+    func romanAutoCommit(word: String, prevOne: String, prevTwo: String,
+                         isStartSentence: Bool, sentence: String? = nil) -> String? {
         let lower = word.lowercased(), roman = Self.romanKey(word)
         stateLock.lock()
         let trees = treeSet
         stateLock.unlock()
-        guard let trees, let dictionary else { return false }
-        if let custom = trees.customRoman[roman] { return custom == candidate }
+        guard let trees, let dictionary else { return nil }
+        if let custom = trees.customRoman[roman] { return custom }
         let khmerContext = [prevOne, prevTwo].contains { $0.first.map(CorrectionRanker.isKhmer) ?? false }
         if !khmerContext, SharedStore.latinLanguages.contains(where: {
             (dictionary.counts(for: [lower], gram: 1, lang: $0.dbLang)[lower] ?? 0) >= TypingRules.commonEnglishCount
         }) {
-            return false
+            return nil
         }
         let ranked = rankRoman(roman, trees: trees, dictionary: dictionary,
                                prevOne: prevOne, prevTwo: prevTwo,
                                isStartSentence: isStartSentence, sentence: sentence, limit: nil)
+        guard let candidate = ranked.first?.word else { return nil }
         // A spelling only the user's picks give converts once picked twice,
         // and never in a Latin sentence when it's a Latin word (valise).
         if !trees.romanRanker.words(spelledBy: roman).contains(candidate),
            learnedPicks(of: candidate, for: roman) > 0 {
-            guard learnedPicks(of: candidate, for: roman) >= 2 else { return false }
+            guard learnedPicks(of: candidate, for: roman) >= 2 else { return nil }
             if !khmerContext, SharedStore.latinLanguages.contains(where: { count(of: lower, in: $0) > 0 }) {
-                return false
+                return nil
             }
         }
-        return ranked.first?.word == candidate && RomanRanker.isSafeAutoCommit(ranked)
+        return RomanRanker.isSafeAutoCommit(ranked) ? candidate : nil
     }
 
     /// A roman word as the roman tables spell it: lowercase, without the

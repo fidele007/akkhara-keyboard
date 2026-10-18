@@ -770,19 +770,18 @@ class KeyboardViewController: UIInputViewController {
         // punctuation applies like any auto-correction.
         let doubled = SharedStore.khmerRepeatEnabled && !midWord
             ? TypingRules.repeatedKhmerWord(before: before, word: word, previous: prevTwo) : nil
-        func correction(suggestions: [String]) -> (word: String, correction: String)? {
+        func correction() -> (word: String, correction: String)? {
             if Self.containsKhmer(word) {
                 return !autocorrects.khmer ? nil
                     : doubled.map { ($0.span, $0.suggestion) } ?? khmerAutocorrection(before: before)
             }
             // Converting a roman word to Khmer beats English auto-correction.
             if autocorrects.roman,
-               let khmer = romanAutocorrection(word: word, suggestions: suggestions, prevOne: prevOne,
-                                               prevTwo: prevTwo, isStartSentence: isStartSentence,
-                                               sentence: sentence) {
+               let khmer = romanAutocorrection(word: word, prevOne: prevOne, prevTwo: prevTwo,
+                                               isStartSentence: isStartSentence, sentence: sentence) {
                 return (word, khmer)
             }
-            guard autocorrects.english else { return nil }
+            guard autocorrects.english, !isCancelled() else { return nil }
             let head = String(before.dropLast(word.count))
             return joinAutocorrection(before: before, word: word, applied: applied)
                 ?? suggestionProvider.autocorrection(
@@ -791,11 +790,12 @@ class KeyboardViewController: UIInputViewController {
                 ?? lookbackAutocorrection(before: before, word: word)
         }
         // A space waits for the correction (settledAutocorrection), not the
-        // bar's completions: find it first and publish it, unless it is a
-        // roman word's Khmer, which comes from the completions.
-        let early = Self.containsKhmer(word) || !autocorrects.roman
-        var found = early ? typingSignposter.withIntervalSignpost("Correction") { correction(suggestions: []) } : nil
-        if early { publish(found.map { ($0.word, $0.correction, before) }) }
+        // bar's completions: find it first and publish it. A roman word's
+        // Khmer comes from the roman ranking alone, which the completions
+        // then reuse (AkkharaCorrector.rankRoman's cache).
+        let found = typingSignposter.withIntervalSignpost("Correction") { correction() }
+        publish(found.map { ($0.word, $0.correction, before) })
+        if isCancelled() { return ([], false, nil) }
         var suggestions = typingSignposter.withIntervalSignpost("Completions") {
             suggestionProvider.completions(for: word, language: language, prevOne: prevOne, prevTwo: prevTwo,
                                            isStartSentence: isStartSentence, sentence: sentence,
@@ -805,7 +805,6 @@ class KeyboardViewController: UIInputViewController {
             suggestions = [doubled.suggestion] + suggestions.filter { $0 != doubled.suggestion }
         }
         if isCancelled() { return (suggestions, false, nil) }
-        if !early { found = typingSignposter.withIntervalSignpost("Correction") { correction(suggestions: suggestions) } }
         return (suggestions, false, found.map { ($0.word, $0.correction, before) })
     }
 
@@ -853,22 +852,19 @@ class KeyboardViewController: UIInputViewController {
         return (previous, earlier, one, two)
     }
 
-    /// The Khmer word the roman `word` auto-corrects to: the bar's first
-    /// Khmer candidate, when it is safe to commit silently (a custom mapping
-    /// or a clearly dominant exact spelling, not a common English word —
-    /// AkkharaCorrector.isSafeToAutoCommit). Latin words before it mean the
-    /// sentence is being kept in Latin, and a word the user kept stays roman.
-    private func romanAutocorrection(word: String, suggestions: [String], prevOne: String, prevTwo: String,
+    /// The Khmer word the roman `word` auto-corrects to, when it is safe to
+    /// commit silently (a custom mapping or a clearly dominant exact
+    /// spelling, not a common English word — AkkharaCorrector.romanAutoCommit).
+    /// Latin words before it mean the sentence is being kept in Latin, and a
+    /// word the user kept stays roman.
+    private func romanAutocorrection(word: String, prevOne: String, prevTwo: String,
                                      isStartSentence: Bool, sentence: String) -> String? {
         guard word.contains(where: \.isLetter),
               !TypingRules.isLatinContext(previous: [prevOne, prevTwo]),
-              !AkkharaCorrector.shared.isKept(word), !UITextChecker.hasLearnedWord(word),
-              let candidate = suggestions.first(where: Self.containsKhmer),
-              AkkharaCorrector.shared.isSafeToAutoCommit(candidate: candidate, word: word,
-                                                          prevOne: prevOne, prevTwo: prevTwo,
-                                                          isStartSentence: isStartSentence, sentence: sentence)
+              !AkkharaCorrector.shared.isKept(word), !UITextChecker.hasLearnedWord(word)
         else { return nil }
-        return candidate
+        return AkkharaCorrector.shared.romanAutoCommit(word: word, prevOne: prevOne, prevTwo: prevTwo,
+                                                       isStartSentence: isStartSentence, sentence: sentence)
     }
 
     /// The auto-correction of the spaceless Khmer run before the cursor, as
