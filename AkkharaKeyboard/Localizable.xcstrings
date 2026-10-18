@@ -1692,6 +1692,26 @@
           }
         }
       }
+    },
+    "Typing, made easier" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "វាយងាយស្រួលជាងមុន"
+          }
+        }
+      }
+    },
+    "It learns your words and fixes mistakes from context. Nothing leaves your device." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "វារៀនពាក្យរបស់អ្នក ហើយកែកំហុសតាមបរិបទ។ គ្មានអ្វីចេញពីឧបករណ៍របស់អ្នកទេ។"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

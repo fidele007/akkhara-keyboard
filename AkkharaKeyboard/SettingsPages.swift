@@ -566,7 +566,7 @@ struct TipDemo: View {
         case .teach: return { _ in false }
         case .roman:
             let t = 5 * seg(p, 0.05, 0.45)
-            let letter = String(Array("khmer")[min(Int(t), 4)])
+            let letter = String(Array("sneha")[min(Int(t), 4)])
             return { (within(p, 0.05, 0.45) && t - t.rounded(.down) < 0.7 && $0.action == .character(letter))
                 || (within(p, 0.5, 0.6) && $0.action == .space) }
         case .logo, .paste, .hideKeyboard: return { _ in false }
@@ -658,7 +658,7 @@ struct TipDemo: View {
                 Text(verbatim: p < 0.7 ? "kdam → ក្ដា" : "kdam → ក្ដាម")
             }
         case .roman:
-            Text(verbatim: p < 0.6 ? String("khmer".prefix(Int((5 * seg(p, 0.05, 0.45)).rounded(.up)))) : "ខ្មែរ")
+            Text(verbatim: p < 0.6 ? String("sneha".prefix(Int((5 * seg(p, 0.05, 0.45)).rounded(.up)))) : "ស្នេហា")
         case .logo:
             HStack(spacing: 4) {
                 logo(down: within(p, 0.2, 0.3))
