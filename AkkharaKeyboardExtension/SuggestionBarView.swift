@@ -155,6 +155,12 @@ final class SuggestionBarView: UIView {
         let overflows = displayedSuggestions != nil && pasteOffer == nil
             && stack.frame.width > scrollView.bounds.width + 1
         moreButton.isHidden = !overflows && morePanel == nil
+        if overflows, morePanel == nil, let suggestions = displayedSuggestions {
+            let (pairs, teachHidden) = hiddenFromBar(suggestions)
+            moreButton.isEnabled = !pairs.isEmpty || teachHidden
+        } else {
+            moreButton.isEnabled = true
+        }
         let inset: CGFloat = moreButton.isHidden ? 0 : -Self.moreWidth
         if scrollTrailing.constant != inset { scrollTrailing.constant = inset }
     }
@@ -267,21 +273,28 @@ final class SuggestionBarView: UIView {
         if morePanel != nil { collapseMore() } else { expandMore() }
     }
 
+    /// The candidates the bar can't show whole, and whether the trailing plus
+    /// is off it too: what the more panel would add. The bar at its start.
+    private func hiddenFromBar(_ suggestions: [String]) -> (pairs: [(String, UIButton)], teachHidden: Bool) {
+        let visible = CGRect(origin: .zero, size: scrollView.bounds.size).insetBy(dx: -1, dy: -1)
+        let buttons = stack.arrangedSubviews.compactMap { $0 as? UIButton }
+        let pairs = zip(suggestions, buttons)
+            .filter { let text = $1.titleLabel ?? $1   // padding may slip under the chevron
+                      return !visible.contains(text.convert(text.bounds, to: scrollView)) }
+        // The plus trails the candidates, so a long list pushes it off the
+        // bar: it ends the expanded list too ("none of these").
+        let teachHidden = displayedTeach && (stack.arrangedSubviews.last.map {
+            !visible.contains($0.convert($0.bounds, to: scrollView)) } ?? false)
+        return (Array(pairs), teachHidden)
+    }
+
     /// Lay the candidates not fully visible in the bar out in a grid covering
     /// the keys, below the bar.
     private func expandMore() {
         guard let superview, let suggestions = displayedSuggestions else { return }
         scrollView.setContentOffset(.zero, animated: false)   // before measuring what the bar hides
-        let visible = scrollView.bounds.inset(by: UIEdgeInsets(top: -1, left: -1, bottom: -1, right: -1))
-        let buttons = stack.arrangedSubviews.compactMap { $0 as? UIButton }
-        let restPairs = zip(suggestions, buttons)
-            .filter { let text = $1.titleLabel ?? $1   // padding may slip under the chevron
-                      return !visible.contains(text.convert(text.bounds, to: scrollView)) }
+        let (restPairs, teachHidden) = hiddenFromBar(suggestions)
         let rest = restPairs.map(\.0)
-        // The plus trails the candidates, so a long list pushes it off the
-        // bar: it ends the expanded list too ("none of these").
-        let teachHidden = displayedTeach && (stack.arrangedSubviews.last.map {
-            !visible.contains($0.convert($0.bounds, to: scrollView)) } ?? false)
         guard !rest.isEmpty || teachHidden else { return }
 
         // Grouped by script, ranked within each: the script the panel leads
@@ -295,52 +308,40 @@ final class SuggestionBarView: UIView {
         let order = [lead, 1 - lead, 2]
         let grouped = order.flatMap { group in rest.filter { script($0) == group } }
 
-        // Flow the words into rows at their own width, each group starting a
-        // row; full rows stretch their words to the edge, a group's last row
-        // stays left-aligned.
-        var lines: [[UIButton]] = [[]]
-        var groupEnds: Set<Int> = []
-        var used: CGFloat = 0
-        var previous: Int?
+        // Equal-width columns, so the words line up from row to row; the
+        // column count fits the widest word. Each group starts a row.
         var panelButtons: [String: UIButton] = [:]
+        var groups: [[UIButton]] = []
+        var previous: Int?
         for word in grouped {
             let button = makeButton(word, highlighted: word == displayedHighlight, quoted: word == displayedQuote)
             if panelButtons[word] == nil { panelButtons[word] = button }
-            let width = button.intrinsicContentSize.width
             let group = script(word)
-            if previous.map({ $0 != group }) ?? false {
-                groupEnds.insert(lines.count - 1)
-                lines.append([])
-                used = 0
-            } else if used + width > bounds.width, !lines[lines.count - 1].isEmpty {
-                lines.append([])
-                used = 0
-            }
+            if previous != group { groups.append([]) }
             previous = group
-            lines[lines.count - 1].append(button)
-            used += width
+            groups[groups.count - 1].append(button)
         }
         var panelPlus: UIButton?
         if teachHidden {
             let plus = makeTeachButton()
             panelPlus = plus
-            plus.widthAnchor.constraint(equalToConstant: Self.teachWidth).isActive = true
-            if used + Self.teachWidth > bounds.width, !lines[lines.count - 1].isEmpty { lines.append([]) }
-            lines[lines.count - 1].append(plus)
+            if groups.isEmpty { groups.append([]) }
+            groups[groups.count - 1].append(plus)
         }
+        let widest = groups.joined().map { $0.intrinsicContentSize.width }.max() ?? bounds.width
+        let columns = max(1, min(4, Int(bounds.width / max(widest, 1))))
         let rows = UIStackView()
         rows.axis = .vertical
         rows.translatesAutoresizingMaskIntoConstraints = false
-        for (index, buttons) in lines.enumerated() {
-            let row = UIStackView(arrangedSubviews: buttons)
-            if index == lines.count - 1 || groupEnds.contains(index) {
-                buttons.forEach { $0.setContentHuggingPriority(.required, for: .horizontal) }
-                row.addArrangedSubview(UIView())
-            } else {
-                row.distribution = .fillProportionally
+        for group in groups {
+            for start in stride(from: 0, to: group.count, by: columns) {
+                var cells: [UIView] = Array(group[start..<min(start + columns, group.count)])
+                while cells.count < columns { cells.append(UIView()) }
+                let row = UIStackView(arrangedSubviews: cells)
+                row.distribution = .fillEqually
+                row.heightAnchor.constraint(equalToConstant: Self.preferredHeight).isActive = true
+                rows.addArrangedSubview(row)
             }
-            row.heightAnchor.constraint(equalToConstant: Self.preferredHeight).isActive = true
-            rows.addArrangedSubview(row)
         }
         let scroll = UIScrollView()
         scroll.translatesAutoresizingMaskIntoConstraints = false

@@ -112,6 +112,7 @@ final class SuggestionProvider {
         // Words the user kept over an auto-correction.
         results.append(contentsOf: corrector.keptCompletions(prefix: word))
 
+        let personal = results.count
         // 2+3. Prefix completions interleaved with fuzzy corrections. The typed
         // word is often an exact prefix of the intended word (សួស្ដ → សួស្ដី),
         // and rare words lose the count-based correction ranking — so
@@ -168,8 +169,23 @@ final class SuggestionProvider {
             }
         }
 
+        // A word the lead language already spells right needs no other
+        // language's guesses (acceptable → accablé), and few of its own.
+        if language != .khmer, let lead = languages.first, isValid(word, in: lead, isLead: true) {
+            var latinKept = 0
+            results = results.enumerated().filter { index, candidate in
+                if index < personal || KeyboardViewController.containsKhmer(candidate)
+                    || candidate.unicodeScalars.first?.properties.isEmojiPresentation == true { return true }
+                guard corrector.count(of: candidate, in: lead) > 0, latinKept < Self.validWordLatinLimit else { return false }
+                latinKept += 1
+                return true
+            }.map(\.element)
+        }
         return dedupe(results, excluding: word, limit: 40)
     }
+
+    /// Latin candidates kept beside a word that's already spelled right.
+    private static let validWordLatinLimit = 6
 
     /// iOS-style auto-correction for the Latin word `word`, or nil to leave
     /// it as typed: the user's text replacements first (omw → On my way!),
