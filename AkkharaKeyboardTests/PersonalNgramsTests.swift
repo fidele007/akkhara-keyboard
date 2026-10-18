@@ -143,4 +143,17 @@ final class PersonalNgramsTests: XCTestCase {
             XCTAssertFalse(dictionary.hasRomanSpelling(word), word)
         }
     }
+
+    /// Every edit changes the version, so a ranking cached on it is redone.
+    func testVersionChangesWithEveryEdit() {
+        let store = PersonalNgrams()
+        var seen = [store.version]
+        store.learn("ទៅ", prevOne: "<s>", prevTwo: "ខ្ញុំ")
+        seen.append(store.version)
+        store.remove(["ទៅ"])
+        seen.append(store.version)
+        store.removeAll()
+        seen.append(store.version)
+        XCTAssertEqual(Set(seen).count, seen.count, "\(seen)")
+    }
 }

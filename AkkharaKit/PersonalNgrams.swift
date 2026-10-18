@@ -18,7 +18,17 @@ final class PersonalNgrams {
     static let maxEntries = 20_000
 
     private let lock = NSLock()
-    private var counts: [String: Int]
+    private var counts: [String: Int] {
+        didSet { changes += 1 }
+    }
+    private var changes = 0
+
+    /// Changes with every edit to the counts: a result computed from them
+    /// holds while it's the same.
+    var version: Int {
+        lock.lock(); defer { lock.unlock() }
+        return changes
+    }
 
     init(counts: [String: Int] = [:]) {
         self.counts = counts

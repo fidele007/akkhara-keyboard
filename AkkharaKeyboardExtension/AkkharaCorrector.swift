@@ -86,6 +86,19 @@ final class AkkharaCorrector {
         /// How often each Khmer slip happens (KhmerSlips.tsv), on the Khmer
         /// tree's layout.
         let slips: KhmerAutocorrect.SlipModel?
+        /// rankRoman's last full ranking: the bar's lookup and Space's
+        /// auto-commit check rank the same word in the same sentence.
+        let lastRoman = RomanRankingCache()
+    }
+
+    private final class RomanRankingCache {
+        struct Key: Equatable {
+            let roman: String, prevOne: String, prevTwo: String, sentence: String?
+            let learned: [String], personalVersion: Int
+        }
+        let lock = NSLock()
+        var key: Key?
+        var ranked: [RomanRanker.Candidate] = []
     }
 
     /// Guards `treeSet`: `correct`/`segmenter` run on the keyboard's suggestion
@@ -1090,13 +1103,20 @@ final class AkkharaCorrector {
             two = CorrectionRanker.tokenize(prevTwo, lang: lang)
             one = prevOne.isEmpty ? RomanRanker.sentenceStart : CorrectionRanker.tokenize(prevOne, lang: lang)
         }
+        keptLock.lock()
+        let learned = learnedSpellings[lower].map { Array($0.keys).sorted() } ?? []
+        keptLock.unlock()
+        let cache = trees.lastRoman
+        let key = RomanRankingCache.Key(roman: lower, prevOne: one, prevTwo: two,
+                                        sentence: isStartSentence ? "" : sentence,
+                                        learned: learned, personalVersion: personal.version)
+        cache.lock.lock()
+        defer { cache.lock.unlock() }
+        if cache.key == key { return RomanRanker.limited(cache.ranked, to: limit) }
         let fuzzy = typingSignposter.withIntervalSignpost("Roman tree search") {
             trees.roman.search(Array(lower.unicodeScalars), tolerance: Self.tolerance(for: lower))
                 .map { (roman: $0.word, distance: $0.distance) }
         }
-        keptLock.lock()
-        let learned = learnedSpellings[lower].map { Array($0.keys) } ?? []
-        keptLock.unlock()
         // The model's fit, mixed with how the user writes (PersonalNgrams.adapted).
         let fit = sentence.flatMap { sentence in
             NeuralLM.khmer.map { model in
@@ -1110,11 +1130,13 @@ final class AkkharaCorrector {
                 }
             }
         }
-        return typingSignposter.withIntervalSignpost("Roman ranking") {
+        let ranked = typingSignposter.withIntervalSignpost("Roman ranking") {
             trees.romanRanker.rank(lower, fuzzy: fuzzy, learned: learned, prevOne: one, prevTwo: two,
                                    counts: { dictionary.counts(for: $0, gram: $1, lang: lang) },
-                                   fit: fit, limit: limit)
+                                   fit: fit, limit: nil)
         }
+        (cache.key, cache.ranked) = (key, ranked)
+        return RomanRanker.limited(ranked, to: limit)
     }
 
     /// The Khmer model's tokens for `sentence`, as tools/khmer_lm/prep.py

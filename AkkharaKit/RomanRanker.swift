@@ -69,6 +69,14 @@ struct RomanRanker {
     private let sortedRomans: [String]
     private let counts: [String: Int]
     private let total: Double
+    private let completionCache = CompletionCache()
+
+    /// prefixCompletions' kept lists, shared by the ranker's copies and
+    /// guarded for the suggestion queue and the tree-building thread.
+    private final class CompletionCache {
+        let lock = NSLock()
+        var lists: [String: [String]] = [:]
+    }
 
     /// `entries` pairs each romanisation with a Khmer word it spells (a
     /// romanisation may spell several words); `counts` holds the unigram
@@ -174,9 +182,14 @@ struct RomanRanker {
             if lhs != rhs { return lhs > rhs }
             return $0.word < $1.word
         }
-        // The limit trims fuzzy and prefix guesses, never a word spelled exactly
-        // as typed: a rare one (kdam → ក្ដាម) would else lose to frequent
-        // near-misses and be unreachable.
+        return Self.limited(ranked, to: limit)
+    }
+
+    /// The first `limit` of a full ranking (all of it for nil), as `rank`
+    /// returns it. The limit trims fuzzy and prefix guesses, never a word
+    /// spelled exactly as typed: a rare one (kdam → ក្ដាម) would else lose to
+    /// frequent near-misses and be unreachable.
+    static func limited(_ ranked: [Candidate], to limit: Int?) -> [Candidate] {
         guard let limit else { return ranked }
         return Array(ranked.prefix(limit)) + ranked.dropFirst(limit).filter { $0.match == .exact }
     }
@@ -195,8 +208,21 @@ struct RomanRanker {
     }
 
     /// The `limit` most frequent words with a romanisation that strictly extends `typed`.
+    /// A one- or two-letter prefix extends thousands, which take tens of
+    /// milliseconds to gather and sort, so its list is kept once made: ~700
+    /// lists at most, the sentence plays no part in them.
     private func prefixCompletions(of typed: String, limit: Int) -> [String] {
         guard !typed.isEmpty else { return [] }
+        guard typed.count <= 2 else { return completions(extending: typed, limit: limit) }
+        completionCache.lock.lock()
+        defer { completionCache.lock.unlock() }
+        if let list = completionCache.lists[typed] { return Array(list.prefix(limit)) }
+        let list = completions(extending: typed, limit: max(Self.prefixCandidates, Self.neuralPrefixCandidates))
+        completionCache.lists[typed] = list
+        return Array(list.prefix(limit))
+    }
+
+    private func completions(extending typed: String, limit: Int) -> [String] {
         var low = 0, high = sortedRomans.count
         while low < high {
             let mid = (low + high) / 2

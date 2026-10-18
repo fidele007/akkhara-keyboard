@@ -198,4 +198,23 @@ final class RomanRankerTests: XCTestCase {
         XCTAssertEqual(ranker.rank("nea", fuzzy: [], prevOne: "<s>", prevTwo: "<s>", counts: noCounts,
                                    fit: { _ in ["rare": 0.9] }).first?.word, "rare")
     }
+
+    /// A short prefix's completions are kept once gathered: asked again, or
+    /// with the model's wider cut first, they rank as if gathered afresh.
+    func testKeptCompletionsRankAsFresh() {
+        let entries = (0..<500).map { ("n\($0)", "w\($0)") }
+        let counts = Dictionary(uniqueKeysWithValues: (0..<500).map { ("w\($0)", $0 % 97) })
+        func words(_ ranker: RomanRanker, fit: Bool) -> [String] {
+            ranker.rank("n", fuzzy: [], prevOne: "<s>", prevTwo: "<s>", counts: noCounts,
+                        fit: fit ? { _ in [:] } : nil, limit: nil).map(\.word)
+        }
+        let plain = words(makeRanker(entries, counts: counts), fit: false)
+        let fitted = words(makeRanker(entries, counts: counts), fit: true)
+        XCTAssertEqual(plain.count, RomanRanker.prefixCandidates)
+        XCTAssertEqual(fitted.count, RomanRanker.neuralPrefixCandidates)
+        let ranker = makeRanker(entries, counts: counts)
+        XCTAssertEqual(words(ranker, fit: true), fitted)
+        XCTAssertEqual(words(ranker, fit: false), plain)
+        XCTAssertEqual(words(ranker, fit: false), plain)
+    }
 }
