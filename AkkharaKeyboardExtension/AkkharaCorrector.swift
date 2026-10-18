@@ -859,7 +859,7 @@ final class AkkharaCorrector {
             let latinOut = typingSignposter.withIntervalSignpost("Latin corrections", "\(word.count) letters") {
                 languages.map {
                     latinCorrections(word: word, language: $0, prevOne: prevOne, prevTwo: prevTwo,
-                                     isStartSentence: isStartSentence, tolerance: tolerance)
+                                     isStartSentence: isStartSentence, tolerance: Self.latinTolerance(for: word))
                 }.reduce([]) { interleave($0, $1) }
             }
             // Latin leads once the sentence is being kept in Latin.
@@ -1108,6 +1108,16 @@ final class AkkharaCorrector {
         }
     }
 
+    /// The bar's tolerance for Latin letters (roman Khmer, English, French):
+    /// two typos at most. A third made a word of five letters or more
+    /// search ~3× longer (a debug build's Latin corrections: 510 → 170 ms at
+    /// five letters, 960 → 310 at eight) while ranking roman typos worse
+    /// (86.7% → 86.1% first, compare_ranker.py --text) and adding Latin picks that
+    /// auto-correction, capped at two up to eight letters, never makes.
+    private static func latinTolerance(for word: String) -> Int {
+        min(tolerance(for: word), 2)
+    }
+
     /// RomanRanker's candidates for the lowercased roman input `lower`, with
     /// the context words mapped to the n-gram tables' tokens ("<s>" at a
     /// sentence start, "<oth>"/"<num>" for non-Khmer words), and with the
@@ -1134,7 +1144,7 @@ final class AkkharaCorrector {
         defer { cache.lock.unlock() }
         if cache.key == key { return RomanRanker.limited(cache.ranked, to: limit) }
         let fuzzy = typingSignposter.withIntervalSignpost("Roman tree search") {
-            trees.roman.search(Array(lower.unicodeScalars), tolerance: Self.tolerance(for: lower))
+            trees.roman.search(Array(lower.unicodeScalars), tolerance: Self.latinTolerance(for: lower))
                 .map { (roman: $0.word, distance: $0.distance) }
         }
         // The model's fit, mixed with how the user writes (PersonalNgrams.adapted).

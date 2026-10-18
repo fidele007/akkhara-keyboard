@@ -74,9 +74,8 @@ def keyboard_distance(a, b):
 
 
 def tolerance(text):
-    """Same length-based tolerance as AkkharaCorrector.correct."""
-    n = len(text)
-    return 1 if n <= 2 else (2 if n <= 4 else 3)
+    """AkkharaCorrector.latinTolerance: by length, at most two typos."""
+    return 1 if len(text) <= 2 else 2
 
 
 class Dictionary:
