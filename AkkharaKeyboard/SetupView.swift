@@ -36,7 +36,7 @@ struct OnboardingView: View {
                 }
                 .tag(1)
                 stepPage(2, "Tap “Add New Keyboard” and choose Akkhara.", .addKeyboard) { EmptyView() }.tag(2)
-                stepPage(3, "In any app, tap the 🌐 globe key to switch to Akkhara.", .globe) { EmptyView() }.tag(3)
+                stepPage(3, "In any app, tap the 🌐 globe key to switch to Akkhara Keyboard.", .globe) { EmptyView() }.tag(3)
             }
             .tabViewStyle(.page(indexDisplayMode: .always))
             .indexViewStyle(.page(backgroundDisplayMode: .always))
@@ -56,7 +56,7 @@ struct OnboardingView: View {
     private var welcome: some View {
         VStack(spacing: 16) {
             Image("TipLogo").resizable().scaledToFit().frame(width: 120, height: 120)
-            Text("Welcome to Akkhara").font(.largeTitle.bold()).multilineTextAlignment(.center)
+            Text("Welcome to Akkhara Keyboard").font(.largeTitle.bold()).multilineTextAlignment(.center)
             Text("A Khmer and Latin keyboard that suggests, corrects and learns as you type, entirely on your device.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)

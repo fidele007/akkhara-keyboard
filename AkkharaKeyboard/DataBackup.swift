@@ -16,7 +16,7 @@ enum DataBackup {
 
         var errorDescription: String? {
             switch self {
-            case .unreadable: SharedStore.localized("This isn’t an Akkhara backup.")
+            case .unreadable: SharedStore.localized("This isn’t an Akkhara Keyboard backup.")
             case .noAppGroup: SharedStore.localized("This install can’t share data with the keyboard.")
             }
         }

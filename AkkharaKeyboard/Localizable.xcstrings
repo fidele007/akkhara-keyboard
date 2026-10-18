@@ -95,42 +95,32 @@
         }
       }
     },
-    "Akkhara" : {
+    "Akkhara Keyboard is a fork of Khmerlang Keyboard. It builds on Khmerlang's on-device Khmer word data, but its ranking, learning, correction and emoji suggestions are Akkhara Keyboard's own." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "អក្ខរ"
+            "value" : "ក្ដារចុចអក្ខរគឺជាសាខាមួយរបស់ក្ដារចុច Khmerlang។ វាផ្អែកលើទិន្នន័យពាក្យខ្មែរក្នុងឧបករណ៍របស់ Khmerlang ប៉ុន្តែការចាត់លំដាប់ ការរៀន ការកែអក្ខរាវិរុទ្ធ និងការណែនាំអីម៉ូជីគឺជាស្នាដៃរបស់ក្ដារចុចអក្ខរផ្ទាល់។"
           }
         }
       }
     },
-    "Akkhara is a fork of Khmerlang Keyboard. It builds on Khmerlang's on-device Khmer word data, but its ranking, learning, correction and emoji suggestions are Akkhara's own." : {
+    "Akkhara Keyboard is a fork of Khmerlang Keyboard, licensed under GPL-3.0. It builds on Khmerlang's Khmer word data, but its ranking, learning, correction and emoji suggestions are Akkhara Keyboard's own." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "អក្ខរគឺជាសាខាមួយរបស់ក្ដារចុច Khmerlang។ វាផ្អែកលើទិន្នន័យពាក្យខ្មែរក្នុងឧបករណ៍របស់ Khmerlang ប៉ុន្តែការចាត់លំដាប់ ការរៀន ការកែអក្ខរាវិរុទ្ធ និងការណែនាំអីម៉ូជីគឺជាស្នាដៃរបស់អក្ខរផ្ទាល់។"
+            "value" : "ក្ដារចុចអក្ខរគឺជាសាខាមួយរបស់ក្ដារចុច Khmerlang ដែលមានអាជ្ញាបណ្ណ GPL-3.0។ វាផ្អែកលើទិន្នន័យពាក្យខ្មែររបស់ Khmerlang ប៉ុន្តែការចាត់លំដាប់ ការរៀន ការកែអក្ខរាវិរុទ្ធ និងការណែនាំអីម៉ូជីគឺជាស្នាដៃរបស់ក្ដារចុចអក្ខរផ្ទាល់។"
           }
         }
       }
     },
-    "Akkhara is a fork of Khmerlang Keyboard, licensed under GPL-3.0. It builds on Khmerlang's Khmer word data, but its ranking, learning, correction and emoji suggestions are Akkhara's own." : {
+    "Akkhara Keyboard is not affiliated with Khmerlang and sends them nothing." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "អក្ខរគឺជាសាខាមួយរបស់ក្ដារចុច Khmerlang ដែលមានអាជ្ញាបណ្ណ GPL-3.0។ វាផ្អែកលើទិន្នន័យពាក្យខ្មែររបស់ Khmerlang ប៉ុន្តែការចាត់លំដាប់ ការរៀន ការកែអក្ខរាវិរុទ្ធ និងការណែនាំអីម៉ូជីគឺជាស្នាដៃរបស់អក្ខរផ្ទាល់។"
-          }
-        }
-      }
-    },
-    "Akkhara is not affiliated with Khmerlang and sends them nothing." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "អក្ខរមិនមានទំនាក់ទំនងជាមួយ Khmerlang ហើយមិនផ្ញើអ្វីទៅពួកគេទេ។"
+            "value" : "ក្ដារចុចអក្ខរមិនមានទំនាក់ទំនងជាមួយ Khmerlang ហើយមិនផ្ញើអ្វីទៅពួកគេទេ។"
           }
         }
       }
@@ -155,7 +145,7 @@
         }
       }
     },
-    "Akkhara Privacy Policy" : {
+    "Akkhara Keyboard Privacy Policy" : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
@@ -165,12 +155,12 @@
         }
       }
     },
-    "Akkhara runs entirely on your device. Nothing you type is sent anywhere." : {
+    "Akkhara Keyboard runs entirely on your device. Nothing you type is sent anywhere." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "អក្ខរដំណើរការទាំងស្រុងនៅលើឧបករណ៍របស់អ្នក។ អ្វីដែលអ្នកវាយមិនត្រូវបានផ្ញើទៅកន្លែងណាទេ។"
+            "value" : "ក្ដារចុចអក្ខរដំណើរការទាំងស្រុងនៅលើឧបករណ៍របស់អ្នក។ អ្វីដែលអ្នកវាយមិនត្រូវបានផ្ញើទៅកន្លែងណាទេ។"
           }
         }
       }
@@ -525,12 +515,12 @@
         }
       }
     },
-    "Even with Full Access on, Akkhara makes no network requests and nothing you type leaves your device." : {
+    "Even with Full Access on, Akkhara Keyboard makes no network requests and nothing you type leaves your device." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ទោះបីបើក Full Access ក៏ដោយ អក្ខរមិនធ្វើសំណើបណ្ដាញទេ ហើយអ្វីដែលអ្នកវាយមិនចាកចេញពីឧបករណ៍របស់អ្នកឡើយ។"
+            "value" : "ទោះបីបើក Full Access ក៏ដោយ ក្ដារចុចអក្ខរមិនធ្វើសំណើបណ្ដាញទេ ហើយអ្វីដែលអ្នកវាយមិនចាកចេញពីឧបករណ៍របស់អ្នកឡើយ។"
           }
         }
       }
@@ -585,7 +575,7 @@
         }
       }
     },
-    "In any app, tap the 🌐 globe key to switch to Akkhara." : {
+    "In any app, tap the 🌐 globe key to switch to Akkhara Keyboard." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
@@ -699,12 +689,12 @@
         }
       }
     },
-    "Nothing. Akkhara has no analytics, no telemetry, and no account." : {
+    "Nothing. Akkhara Keyboard has no analytics, no telemetry, and no account." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "គ្មានអ្វីទេ។ អក្ខរគ្មានការវិភាគទិន្នន័យ គ្មានតេឡេម៉ែត្រ និងគ្មានគណនីទេ។"
+            "value" : "គ្មានអ្វីទេ។ ក្ដារចុចអក្ខរគ្មានការវិភាគទិន្នន័យ គ្មានតេឡេម៉ែត្រ និងគ្មានគណនីទេ។"
           }
         }
       }
@@ -1433,12 +1423,12 @@
         }
       }
     },
-    "Welcome to Akkhara" : {
+    "Welcome to Akkhara Keyboard" : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "សូមស្វាគមន៍មកកាន់អក្ខរ"
+            "value" : "សូមស្វាគមន៍មកកាន់ក្ដារចុចអក្ខរ"
           }
         }
       }
@@ -1533,12 +1523,12 @@
         }
       }
     },
-    "Full Access is optional. Akkhara uses it only to offer pasting what you copied, for the clipboard history if you turn it on, to open the Akkhara app from the keyboard's settings button, and to keep your recorded corrections if you turn that on. Without the clipboard history, it reads the clipboard only when you tap Paste. With it, it also keeps text you copy while the keyboard is open, and reads the clipboard when you open the history. The history stays on your device and drops copies after a day." : {
+    "Full Access is optional. Akkhara Keyboard uses it only to offer pasting what you copied, for the clipboard history if you turn it on, to open the Akkhara Keyboard app from the keyboard's settings button, and to keep your recorded corrections if you turn that on. Without the clipboard history, it reads the clipboard only when you tap Paste. With it, it also keeps text you copy while the keyboard is open, and reads the clipboard when you open the history. The history stays on your device and drops copies after a day." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Full Access ជាជម្រើស។ អក្ខរប្រើវាតែដើម្បីផ្ដល់ជម្រើសបិទភ្ជាប់អ្វីដែលអ្នកបានចម្លង សម្រាប់ប្រវត្តិក្ដារតម្បៀតខ្ទាស់ ប្រសិនបើអ្នកបើកវា ដើម្បីបើកកម្មវិធីអក្ខរពីប៊ូតុងការកំណត់របស់ក្ដារចុច និងដើម្បីរក្សាទុកការកែតម្រូវដែលបានកត់ត្រា ប្រសិនបើអ្នកបើកមុខងារនោះប៉ុណ្ណោះ។ បើគ្មានប្រវត្តិក្ដារតម្បៀតខ្ទាស់ទេ វាអានក្ដារតម្បៀតខ្ទាស់តែនៅពេលអ្នកចុច Paste ប៉ុណ្ណោះ។ បើមាន វាក៏រក្សាទុកអត្ថបទដែលអ្នកចម្លងខណៈពេលក្ដារចុចបើក ហើយអានក្ដារតម្បៀតខ្ទាស់នៅពេលអ្នកបើកប្រវត្តិ។ ប្រវត្តិនៅតែលើឧបករណ៍របស់អ្នក ហើយលុបអ្វីដែលបានចម្លងចោលបន្ទាប់ពីមួយថ្ងៃ។"
+            "value" : "Full Access ជាជម្រើស។ ក្ដារចុចអក្ខរប្រើវាតែដើម្បីផ្ដល់ជម្រើសបិទភ្ជាប់អ្វីដែលអ្នកបានចម្លង សម្រាប់ប្រវត្តិក្ដារតម្បៀតខ្ទាស់ ប្រសិនបើអ្នកបើកវា ដើម្បីបើកកម្មវិធីក្ដារចុចអក្ខរពីប៊ូតុងការកំណត់របស់ក្ដារចុច និងដើម្បីរក្សាទុកការកែតម្រូវដែលបានកត់ត្រា ប្រសិនបើអ្នកបើកមុខងារនោះប៉ុណ្ណោះ។ បើគ្មានប្រវត្តិក្ដារតម្បៀតខ្ទាស់ទេ វាអានក្ដារតម្បៀតខ្ទាស់តែនៅពេលអ្នកចុច Paste ប៉ុណ្ណោះ។ បើមាន វាក៏រក្សាទុកអត្ថបទដែលអ្នកចម្លងខណៈពេលក្ដារចុចបើក ហើយអានក្ដារតម្បៀតខ្ទាស់នៅពេលអ្នកបើកប្រវត្តិ។ ប្រវត្តិនៅតែលើឧបករណ៍របស់អ្នក ហើយលុបអ្វីដែលបានចម្លងចោលបន្ទាប់ពីមួយថ្ងៃ។"
           }
         }
       }
@@ -1623,12 +1613,12 @@
         }
       }
     },
-    "This isn’t an Akkhara backup." : {
+    "This isn’t an Akkhara Keyboard backup." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "នេះមិនមែនជាច្បាប់បម្រុងទុករបស់ Akkhara ទេ។"
+            "value" : "នេះមិនមែនជាច្បាប់បម្រុងទុករបស់ក្ដារចុចអក្ខរទេ។"
           }
         }
       }

@@ -38,7 +38,7 @@ final class ClipboardView: UIView {
         scroll.addSubview(rows)
         scroll.alwaysBounceVertical = true
 
-        emptyLabel.text = SharedStore.localized("Text you copy while this keyboard is open shows here. Add snippets in the Akkhara app.")
+        emptyLabel.text = SharedStore.localized("Text you copy while this keyboard is open shows here. Add snippets in the Akkhara Keyboard app.")
         emptyLabel.textColor = theme.subLabelText
         emptyLabel.font = .systemFont(ofSize: 14)
         emptyLabel.numberOfLines = 0

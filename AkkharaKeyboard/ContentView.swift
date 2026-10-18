@@ -114,16 +114,16 @@ struct ContentView: View {
                 } header: {
                     Text("About")
                 } footer: {
-                    Text("Akkhara runs entirely on your device. Nothing you type is sent anywhere.")
+                    Text("Akkhara Keyboard runs entirely on your device. Nothing you type is sent anywhere.")
                         + Text(verbatim: " ")
-                        + Text("Akkhara is a fork of Khmerlang Keyboard, licensed under GPL-3.0. It builds on Khmerlang's Khmer word data, but its ranking, learning, correction and emoji suggestions are Akkhara's own.")
+                        + Text("Akkhara Keyboard is a fork of Khmerlang Keyboard, licensed under GPL-3.0. It builds on Khmerlang's Khmer word data, but its ranking, learning, correction and emoji suggestions are Akkhara Keyboard's own.")
                 }
             }
             // Tapping (see TapToDismiss) or scrolling anywhere else puts the
             // keyboard away.
             .scrollDismissesKeyboard(.immediately)
             .background(TapToDismiss())
-            .navigationTitle("Akkhara")
+            .navigationTitle("Akkhara Keyboard")
             // Back from Settings, where the keyboard may have been added or removed.
             .fullScreenCover(isPresented: $showOnboarding) {
                 OnboardingView {

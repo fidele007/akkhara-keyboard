@@ -210,13 +210,13 @@
         }
       }
     },
-    "Text you copy while this keyboard is open shows here. Add snippets in the Akkhara app.": {
+    "Text you copy while this keyboard is open shows here. Add snippets in the Akkhara Keyboard app.": {
       "extractionState": "manual",
       "localizations": {
         "km": {
           "stringUnit": {
             "state": "translated",
-            "value": "អត្ថបទដែលអ្នកចម្លងខណៈពេលក្ដារចុចនេះបើក នឹងបង្ហាញនៅទីនេះ។ បន្ថែមអត្ថបទខ្លីៗនៅក្នុងកម្មវិធីអក្ខរ។"
+            "value": "អត្ថបទដែលអ្នកចម្លងខណៈពេលក្ដារចុចនេះបើក នឹងបង្ហាញនៅទីនេះ។ បន្ថែមអត្ថបទខ្លីៗនៅក្នុងកម្មវិធីក្ដារចុចអក្ខរ។"
           }
         }
       }
