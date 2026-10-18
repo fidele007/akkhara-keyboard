@@ -836,7 +836,7 @@ final class AkkharaCorrector {
             }
             if isCancelled() { return [] }
             // The sentence's language first, the others behind it.
-            let latinOut = typingSignposter.withIntervalSignpost("Latin corrections") {
+            let latinOut = typingSignposter.withIntervalSignpost("Latin corrections", "\(word.count) letters") {
                 languages.map {
                     latinCorrections(word: word, language: $0, prevOne: prevOne, prevTwo: prevTwo,
                                      isStartSentence: isStartSentence, tolerance: tolerance)

@@ -152,7 +152,7 @@ final class SuggestionProvider {
         let checkerIds = language == .khmer
             ? (Self.khmerCheckerSupported ? ["km"] : [])
             : languages.compactMap { Self.checkerLanguages[$0] }
-        let checkerSignpost = typingSignposter.beginInterval("Spell checker")
+        let checkerSignpost = typingSignposter.beginInterval("Spell checker", "\(word.count) letters")
         defer { typingSignposter.endInterval("Spell checker", checkerSignpost) }
         for langId in checkerIds where !isCancelled() {
             let ns = word as NSString
