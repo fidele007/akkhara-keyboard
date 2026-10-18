@@ -27,7 +27,8 @@ START = "<s>"
 
 
 def positions(path, n, seed):
-    """Up to `n` sampled (prev_one, prev_two, word) from the held-out file."""
+    """Up to `n` sampled (prev_one, prev_two, word, sentence before it) from
+    the held-out file."""
     rng = random.Random(seed)
     out = []
     seen = 0
@@ -38,7 +39,7 @@ def positions(path, n, seed):
                 if tokens[i].startswith("<"):
                     continue
                 seen += 1
-                item = (tokens[i - 2], tokens[i - 1], tokens[i])
+                item = (tokens[i - 2], tokens[i - 1], tokens[i], tokens[2:i])
                 # Reservoir sampling: uniform over every position.
                 if len(out) < n:
                     out.append(item)
@@ -116,6 +117,8 @@ def main():
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--keystrokes", type=int, default=0,
                         help="also score keystrokes saved on this many held-out sentences (next word + completion)")
+    parser.add_argument("--lstm", help="also score this word LSTM (tools/khmer_lm; path without .pt) "
+                                       "on the whole sentence before the word")
     parser.add_argument("dbs", nargs="+")
     args = parser.parse_args()
     texts = []
@@ -128,7 +131,7 @@ def main():
     for path in args.dbs:
         db = sqlite3.connect(path)
         first = top = 0
-        for one, two, word in sample:
+        for one, two, word, _ in sample:
             guesses = top3(db, one, two)
             first += bool(guesses) and guesses[0] == word
             top += word in guesses
@@ -138,7 +141,22 @@ def main():
         db.close()
         print(f"{path}: next word first {100 * first / len(sample):.1f}%, "
               f"top 3 {100 * top / len(sample):.1f}% (n={len(sample)})")
-
+    if args.lstm:
+        import os
+        import sys
+        import numpy as np
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../ml/roman2khmer"))
+        from comparison.compare_ranker import LSTM
+        lm = LSTM(args.lstm)
+        words = lm.words
+        first = top = 0
+        for _, _, word, left in sample:
+            guesses = [words[i] for i in np.argsort(-lm.probabilities(left))[:8]
+                       if not words[i].startswith("<")][:3]
+            first += bool(guesses) and guesses[0] == word
+            top += word in guesses
+        print(f"{args.lstm}: next word first {100 * first / len(sample):.1f}%, "
+              f"top 3 {100 * top / len(sample):.1f}% (n={len(sample)})")
 
 if __name__ == "__main__":
     main()

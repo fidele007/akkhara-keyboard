@@ -114,6 +114,10 @@ final class AkkharaCorrector {
     }
 
     private var ready = false
+    /// The last sentence khmerModelTokens cut: typing a word asks for the
+    /// same one at each keystroke.
+    private var lastTokens: (sentence: String, tokens: [String])?
+    private let tokensLock = NSLock()
     private var building = false
     /// SharedStore.customMappingsVersion the current trees were built with.
     private var builtMappingsVersion = -1
@@ -773,8 +777,10 @@ final class AkkharaCorrector {
     /// the prefix completions the suggestion provider adds separately.
     /// `isCancelled` lets a superseded request abandon between tree searches.
     /// `languages` are the Latin languages to correct in, leading one first.
+    /// `sentence` is the text of the sentence before `word`, for the Khmer
+    /// model's ranking of roman input.
     func correct(word: String, language: KeyboardLanguage, languages: [LatinLanguage],
-                 prevOne: String, prevTwo: String, isStartSentence: Bool,
+                 prevOne: String, prevTwo: String, isStartSentence: Bool, sentence: String? = nil,
                  isCancelled: () -> Bool = { false }) -> [String] {
         guard !word.isEmpty, let dictionary else { return [] }
         stateLock.lock()
@@ -810,7 +816,7 @@ final class AkkharaCorrector {
                 if let custom = trees.customRoman[lower] { romanOut.append(custom) }
                 for candidate in rankRoman(lower, trees: trees, dictionary: dictionary,
                                            prevOne: prevOne, prevTwo: prevTwo,
-                                           isStartSentence: isStartSentence)
+                                           isStartSentence: isStartSentence, sentence: sentence)
                 where !romanOut.contains(candidate.word) {
                     romanOut.append(candidate.word)
                 }
@@ -921,7 +927,7 @@ final class AkkharaCorrector {
     /// are never committed silently, and neither is a very common word of an
     /// enabled Latin language (ban, mean) unless the words before it are Khmer.
     func isSafeToAutoCommit(candidate: String, word: String, prevOne: String, prevTwo: String,
-                            isStartSentence: Bool) -> Bool {
+                            isStartSentence: Bool, sentence: String? = nil) -> Bool {
         let lower = word.lowercased(), roman = Self.romanKey(word)
         stateLock.lock()
         let trees = treeSet
@@ -936,7 +942,7 @@ final class AkkharaCorrector {
         }
         let ranked = rankRoman(roman, trees: trees, dictionary: dictionary,
                                prevOne: prevOne, prevTwo: prevTwo,
-                               isStartSentence: isStartSentence, limit: nil)
+                               isStartSentence: isStartSentence, sentence: sentence, limit: nil)
         // A spelling only the user's picks give converts once picked twice,
         // and never in a Latin sentence when it's a Latin word (valise).
         if !trees.romanRanker.words(spelledBy: roman).contains(candidate),
@@ -1069,9 +1075,10 @@ final class AkkharaCorrector {
 
     /// RomanRanker's candidates for the lowercased roman input `lower`, with
     /// the context words mapped to the n-gram tables' tokens ("<s>" at a
-    /// sentence start, "<oth>"/"<num>" for non-Khmer words).
+    /// sentence start, "<oth>"/"<num>" for non-Khmer words), and with the
+    /// Khmer model judging them by `sentence`, the text before `lower`.
     private func rankRoman(_ lower: String, trees: TreeSet, dictionary: AkkharaDictionary,
-                           prevOne: String, prevTwo: String, isStartSentence: Bool,
+                           prevOne: String, prevTwo: String, isStartSentence: Bool, sentence: String? = nil,
                            limit: Int? = AkkharaCorrector.romanLimit) -> [RomanRanker.Candidate] {
         let lang = AkkharaDictionary.langKhmer
         let one: String, two: String
@@ -1087,9 +1094,61 @@ final class AkkharaCorrector {
         keptLock.lock()
         let learned = learnedSpellings[lower].map { Array($0.keys) } ?? []
         keptLock.unlock()
+        // The model's fit, mixed with how the user writes (PersonalNgrams.adapted).
+        let fit = sentence.flatMap { sentence in
+            NeuralLM.khmer.map { model in
+                let left = isStartSentence ? [] : khmerModelTokens(in: sentence, segmenter: trees.segmenter)
+                return { [personal] words in
+                    let fit = model.probabilities(of: words, after: left) ?? [:]
+                    return personal.adapted(Dictionary(words.map { ($0, fit[$0] ?? 0) }) { first, _ in first },
+                                            prevTwo: two)
+                }
+            }
+        }
         return trees.romanRanker.rank(lower, fuzzy: fuzzy, learned: learned, prevOne: one, prevTwo: two,
                                       counts: { dictionary.counts(for: $0, gram: $1, lang: lang) },
-                                      limit: limit)
+                                      fit: fit, limit: limit)
+    }
+
+    /// The Khmer model's tokens for `sentence`, as tools/khmer_lm/prep.py
+    /// cuts its training text: Khmer runs split into dictionary words
+    /// (known misspellings as their standard form), "<unk>" for a chunk no
+    /// word covers, "<num>" for a number and "<oth>" for anything else.
+    /// Nil until the trees are built.
+    func khmerModelTokens(in sentence: String) -> [String]? {
+        guard let segmenter else { return nil }
+        return khmerModelTokens(in: sentence, segmenter: segmenter)
+    }
+
+    private func khmerModelTokens(in sentence: String, segmenter: KhmerSegmenter) -> [String] {
+        tokensLock.lock()
+        defer { tokensLock.unlock() }
+        if let cached = lastTokens, cached.sentence == sentence { return cached.tokens }
+        var tokens: [String] = []
+        for piece in KhmerAutocorrect.normalize(sentence).split(whereSeparator: KeyboardViewController.isBoundary) {
+            var run = "", runIsKhmer = false
+            func flush() {
+                guard !run.isEmpty else { return }
+                if runIsKhmer {
+                    tokens += segmenter.dictionarySegments(of: run).map {
+                        $0.isUnknown ? "<unk>" : KhmerAutocorrect.knownMisspellings[$0.text] ?? $0.text
+                    }
+                } else {
+                    tokens.append(run.allSatisfy(\.isNumber) ? "<num>" : "<oth>")
+                }
+                run = ""
+            }
+            for character in piece {
+                let isKhmer = character.unicodeScalars.first.map {
+                    (0x1780...0x17D3).contains($0.value) || [0x17D7, 0x17DC, 0x17DD].contains($0.value)
+                } ?? false
+                if isKhmer != runIsKhmer { flush(); runIsKhmer = isKhmer }
+                run.append(character)
+            }
+            flush()
+        }
+        lastTokens = (sentence, tokens)
+        return tokens
     }
 
     /// Interleave two candidate lists as 2-from-a, 2-from-b, repeating.

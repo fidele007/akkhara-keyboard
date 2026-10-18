@@ -95,7 +95,7 @@ final class SuggestionProvider {
     /// `isCancelled` is polled between the expensive stages so a request
     /// superseded by a newer keystroke stops burning CPU mid-pipeline.
     func completions(for word: String, language: KeyboardLanguage,
-                     prevOne: String, prevTwo: String, isStartSentence: Bool,
+                     prevOne: String, prevTwo: String, isStartSentence: Bool, sentence: String? = nil,
                      isCancelled: () -> Bool = { false }) -> [String] {
         guard !word.isEmpty else { return [] }
         var results: [String] = []
@@ -119,7 +119,7 @@ final class SuggestionProvider {
         let languages = language == .khmer ? [] : latinLanguages(prevOne: prevOne, prevTwo: prevTwo)
         let corrections = corrector.correct(word: word, language: language, languages: languages,
                                             prevOne: prevOne, prevTwo: prevTwo,
-                                            isStartSentence: isStartSentence,
+                                            isStartSentence: isStartSentence, sentence: sentence,
                                             isCancelled: isCancelled)
         if isCancelled() { return [] }
         let langCodes = language == .khmer ? [AkkharaDictionary.langKhmer] : languages.map(\.dbLang)
@@ -429,12 +429,34 @@ final class SuggestionProvider {
 
     /// Next-word predictions given the preceding context (used when no word is
     /// currently being typed, e.g. right after a space), in `langs` — by
-    /// default Khmer and the enabled Latin languages.
-    func nextWords(prevOne: String, prevTwo: String, langs: [Int32]? = nil) -> [String] {
+    /// default Khmer and the enabled Latin languages. After Khmer, the Khmer
+    /// model's picks for `sentence` (the text before, when known) lead: on
+    /// held-out text its first is right 27.0% of the time, the n-gram
+    /// tables' 23.5% (tools/khmer_ngrams/evaluate.py --lstm). Its likeliest
+    /// words and the ones the user wrote after `prevTwo` compete, the model's
+    /// odds mixed with the user's (PersonalNgrams.adapted).
+    func nextWords(prevOne: String, prevTwo: String, langs: [Int32]? = nil, sentence: String? = nil) -> [String] {
         let langs = langs ?? [AkkharaDictionary.langKhmer] + SharedStore.latinLanguages.map(\.dbLang)
         let words = dictionary?.nextWords(prevOne: prevOne, prevTwo: prevTwo, langs: langs, limit: 6) ?? []
-        return dedupe(words, excluding: nil, limit: 6)
+        let afterKhmer = prevTwo.first.map(CorrectionRanker.isKhmer) == true
+            || (prevTwo == "<s>" && langs == [AkkharaDictionary.langKhmer])
+        guard afterKhmer, let sentence, let model = NeuralLM.khmer,
+              let left = corrector.khmerModelTokens(in: sentence),
+              let picks = model.nextWords(after: left, limit: Self.neuralPool)
+        else { return dedupe(words, excluding: nil, limit: 6) }
+        let pool = dedupe(picks + corrector.personal.continuations(of: prevTwo).map(\.word),
+                          excluding: nil, limit: .max)
+        let fit = model.probabilities(of: pool, after: left) ?? [:]
+        let mixed = corrector.personal.adapted(
+            Dictionary(pool.map { ($0, fit[$0] ?? 0) }) { first, _ in first }, prevTwo: prevTwo)
+        let lead = pool.sorted { mixed[$0] ?? 0 > mixed[$1] ?? 0 }.prefix(Self.neuralNextWords)
+        return dedupe(lead + words, excluding: nil, limit: 6)
     }
+
+    /// How many of the bar's next words the Khmer model (with the user's
+    /// own use) picks, from how many of its likeliest.
+    private static let neuralNextWords = 3
+    private static let neuralPool = 20
 
     // MARK: - Helpers
 

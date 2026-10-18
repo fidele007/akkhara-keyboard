@@ -43,6 +43,10 @@ BACKOFF = 0.4
 # How many of the most frequent prefix completions are scored per keystroke
 # (short prefixes can match thousands of words).
 PREFIX_CANDIDATES = 40
+# With the Khmer LSTM (compare_ranker --lstm): its share of P(word | context),
+# and the prefix completions scored (RomanRanker.neuralWeight / neuralPrefixCandidates).
+NEURAL_WEIGHT = 0.8
+NEURAL_PREFIX_CANDIDATES = 400
 
 # Space auto-commit: the top exact match is committed silently only when it
 # out-scores every other candidate by this factor.

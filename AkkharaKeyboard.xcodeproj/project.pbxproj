@@ -61,6 +61,8 @@
 			membershipExceptions = (
 				NeuralLM/EnglishWordLSTM_vocab.txt,
 				NeuralLM/EnglishWordLSTM.mlpackage,
+				NeuralLM/KhmerWordLSTM_vocab.txt,
+				NeuralLM/KhmerWordLSTM.mlpackage,
 			);
 			target = D9CDBB7A300280D400B82913 /* AkkharaKeyboard */;
 		};

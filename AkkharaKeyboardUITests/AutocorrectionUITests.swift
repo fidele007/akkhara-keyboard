@@ -193,6 +193,15 @@ final class AutocorrectionUITests: XCTestCase {
         XCTAssertEqual(text, "នើយោងតាម")
     }
 
+    /// Roman Khmer is converted by the whole sentence, not just the two
+    /// words before (the Khmer LSTM): after កុំ "don't", te is ទេ, not the
+    /// question word តើ the n-gram counts favour; a year asked is អី, not នៃ.
+    func testRomanIsConvertedByTheWholeSentence() {
+        forgetLearnedWords()
+        openKeyboard()
+        assertTyping([("kom chhlaeuy tha te", "កុំឆ្លើយថាទេ"), ("aun kert chnam ey", "អូនកើតឆ្នាំអី")])
+    }
+
     /// A name the dictionary lacks, kept by tapping it as typed in the bar,
     /// is learned: a typo of it is then corrected to it.
     func testAKeptWordIsLearnedAndTyposOfItAreCorrectedToIt() {

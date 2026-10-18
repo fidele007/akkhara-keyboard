@@ -2,7 +2,7 @@ import torch, torch.nn as nn, random, time, math, sys, json
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 from lm import *
 torch.manual_seed(0); random.seed(0)
-torch.set_num_threads(4)
+torch.set_num_threads(int(__import__("os").environ.get("THREADS", 4)))
 args = dict(a.split("=") for a in sys.argv[1:])
 V = int(args.get("vocab", 20000)); H = int(args.get("hidden", 512)); E = int(args.get("emb", 128))
 L = int(args.get("layers", 1)); EP = int(args.get("epochs", 4)); tag = args.get("tag", "lstm")

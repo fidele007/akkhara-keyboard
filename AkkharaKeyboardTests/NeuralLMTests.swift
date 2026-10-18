@@ -123,11 +123,24 @@ final class NeuralLMTests: XCTestCase {
         XCTAssertEqual(correct("tesy", after: "how should i"), "test")
     }
 
-    private func loadModel() throws -> NeuralLM {
-        if let model = NeuralLM.bundled { return model }
+    /// The sentence settles an evenly split roman spelling (neak: អ្នក or
+    /// នាក់), and next words skip the model's "<unk>"-like tokens.
+    func testKhmerModelReadsTheSentence() throws {
+        let model = try loadModel("KhmerWordLSTM", bundled: NeuralLM.khmer)
+        let afterHello = try XCTUnwrap(model.probabilities(of: ["អ្នក", "នាក់"], after: ["សួស្ដី"]))
+        XCTAssertGreaterThan(afterHello["អ្នក"] ?? 0, afterHello["នាក់"] ?? 0)
+        let afterTwoPeople = try XCTUnwrap(model.probabilities(of: ["អ្នក", "នាក់"], after: ["មនុស្ស", "ពីរ"]))
+        XCTAssertGreaterThan(afterTwoPeople["នាក់"] ?? 0, afterTwoPeople["អ្នក"] ?? 0)
+        let opening = try XCTUnwrap(model.nextWords(after: [], limit: 3))
+        XCTAssertEqual(opening.count, 3)
+        XCTAssertFalse(opening.contains { $0.hasPrefix("<") }, "\(opening)")
+    }
+
+    private func loadModel(_ name: String = "EnglishWordLSTM", bundled: NeuralLM? = NeuralLM.bundled) throws -> NeuralLM {
+        if let bundled { return bundled }
         let folder = Self.root.appendingPathComponent("AkkharaKit/NeuralLM")
-        let compiled = try MLModel.compileModel(at: folder.appendingPathComponent("EnglishWordLSTM.mlpackage"))
+        let compiled = try MLModel.compileModel(at: folder.appendingPathComponent("\(name).mlpackage"))
         return try XCTUnwrap(NeuralLM(model: compiled,
-                                      vocabulary: folder.appendingPathComponent("EnglishWordLSTM_vocab.txt")))
+                                      vocabulary: folder.appendingPathComponent("\(name)_vocab.txt")))
     }
 }

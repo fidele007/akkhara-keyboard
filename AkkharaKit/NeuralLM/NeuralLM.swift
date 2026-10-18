@@ -13,6 +13,10 @@
 //  benchmark (tools/neural_lm/README.md) fixes about as many slips with one
 //  word ahead as with two, and next to none with none ahead.
 //
+//  KhmerWordLSTM (tools/khmer_lm, same shape, 3.4 MB) ranks roman→Khmer
+//  candidates and next words by the whole sentence before them, its tokens
+//  the dictionary segmenter's words (AkkharaCorrector.khmerModelTokens).
+//
 
 import Accelerate
 import CoreML
@@ -36,14 +40,18 @@ final class NeuralLM {
     /// 2.9% / 0.04% at 3000×: more fixes, as long as the context backs them.
     static let threshold = log(300.0)
 
-    /// The model in the app's bundle, loaded on first use; nil if missing.
-    static let bundled: NeuralLM? = {
+    /// The English model in the app's bundle, loaded on first use; nil if missing.
+    static let bundled = named("EnglishWordLSTM")
+    /// The Khmer model, loaded on first use; nil if missing.
+    static let khmer = named("KhmerWordLSTM")
+
+    private static func named(_ name: String) -> NeuralLM? {
         let bundle = Bundle(for: NeuralLM.self)
-        guard let model = bundle.url(forResource: "EnglishWordLSTM", withExtension: "mlmodelc"),
-              let vocabulary = bundle.url(forResource: "EnglishWordLSTM_vocab", withExtension: "txt")
+        guard let model = bundle.url(forResource: name, withExtension: "mlmodelc"),
+              let vocabulary = bundle.url(forResource: "\(name)_vocab", withExtension: "txt")
         else { return nil }
         return NeuralLM(model: model, vocabulary: vocabulary)
-    }()
+    }
 
     private static let sentenceStart: Int32 = 1
     private static let unknown: Int32 = 2
@@ -53,6 +61,7 @@ final class NeuralLM {
     private static let maxContext = 48
 
     private let model: MLModel
+    private let words: [String]
     private let ids: [String: Int32]
     private let hidden: Int
 
@@ -84,6 +93,7 @@ final class NeuralLM {
             ids[word] = Int32(index)
         }
         self.model = model
+        self.words = words
         self.ids = ids
         self.hidden = hidden
     }
@@ -131,6 +141,24 @@ final class NeuralLM {
             if let id = ids[word], id > Self.unknown { out[word] = exp(Double(Float(prefixLogProbs[Int(id)]))) }
         }
         return out
+    }
+
+    /// The `limit` words likeliest after the words `left` (this sentence's
+    /// tokens), best first; never "<num>" and the like. Nil if the model fails.
+    func nextWords(after left: [String], limit: Int) -> [String]? {
+        let context = [Self.sentenceStart] + left.suffix(Self.maxContext).map { ids[$0] ?? Self.unknown }
+        let signpost = typingSignposter.beginInterval("Neural next words")
+        defer { typingSignposter.endInterval("Neural next words", signpost) }
+        lock.lock(); defer { lock.unlock() }
+        guard (try? advance(to: context)) != nil else { return nil }
+        var best: [(id: Int, logProb: Float16)] = []
+        for (id, logProb) in prefixLogProbs.enumerated()
+        where best.count < limit || logProb > best[best.count - 1].logProb {
+            guard id < words.count, !words[id].hasPrefix("<"), !words[id].isEmpty else { continue }
+            best.insert((id, logProb), at: best.firstIndex { $0.logProb < logProb } ?? best.count)
+            if best.count > limit { best.removeLast() }
+        }
+        return best.map { words[$0.id] }
     }
 
     /// log P(hypothesis | context) + log P(following | context, hypothesis)

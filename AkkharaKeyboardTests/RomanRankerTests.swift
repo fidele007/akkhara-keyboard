@@ -175,4 +175,27 @@ final class RomanRankerTests: XCTestCase {
             XCTAssertEqual(RomanRanker.isSafeAutoCommit(ranked), commits, "\(roman) auto-commit")
         }
     }
+
+    /// With the neural model's fit, the sentence decides an evenly split
+    /// spelling the n-gram counts can't, and widens the prefix completions
+    /// scored so a rarer word the sentence calls for still makes the bar.
+    func testNeuralFitDecidesBetweenSpellings() {
+        let entries = [("neak", "អ្នក"), ("neak", "នាក់")]
+            + (0..<RomanRanker.prefixCandidates).map { ("nea\($0)x", "word\($0)") } + [("neaz", "rare")]
+        var counts = ["អ្នក": 40000, "នាក់": 39000, "rare": 1]
+        for i in 0..<RomanRanker.prefixCandidates { counts["word\(i)"] = 100 }
+        let ranker = makeRanker(entries, counts: counts)
+        let plain = ranker.rank("neak", fuzzy: [("neak", 0)], prevOne: "មនុស្ស", prevTwo: "ពីរ",
+                                counts: noCounts, limit: nil)
+        XCTAssertEqual(plain.first?.word, "អ្នក")
+        let fitted = ranker.rank("neak", fuzzy: [("neak", 0)], prevOne: "មនុស្ស", prevTwo: "ពីរ",
+                                 counts: noCounts, fit: { _ in ["នាក់": 0.84, "អ្នក": 0.001] }, limit: nil)
+        XCTAssertEqual(fitted.first?.word, "នាក់")
+        XCTAssertTrue(RomanRanker.isSafeAutoCommit(fitted))
+        // "nea": "rare" is past the n-gram ranking's completions, not the model's.
+        XCTAssertFalse(ranker.rank("nea", fuzzy: [], prevOne: "<s>", prevTwo: "<s>", counts: noCounts, limit: nil)
+            .contains { $0.word == "rare" })
+        XCTAssertEqual(ranker.rank("nea", fuzzy: [], prevOne: "<s>", prevTwo: "<s>", counts: noCounts,
+                                   fit: { _ in ["rare": 0.9] }).first?.word, "rare")
+    }
 }

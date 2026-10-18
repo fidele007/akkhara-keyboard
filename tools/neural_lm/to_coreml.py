@@ -29,11 +29,13 @@ ml.save(f"{out}/{tag}_fp16.mlpackage")
 q = cto.linear_quantize_weights(ml, cto.OptimizationConfig(global_config=cto.OpLinearQuantizerConfig(mode="linear_symmetric", dtype="int8", granularity="per_channel")))
 q.save(f"{out}/{tag}_int8.mlpackage")
 # What the keyboard bundles (AkkharaKit/NeuralLM): the 8-bit model and its
-# vocabulary, one word per line, line n = token id n.
+# vocabulary, one word per line, line n = token id n. name=KhmerWordLSTM for
+# the Khmer model (tools/khmer_lm).
 if args.get("ship") == "1":
+    name = args.get("name", "EnglishWordLSTM")
     kit = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../AkkharaKit/NeuralLM")
     os.makedirs(kit, exist_ok=True)
     import shutil
-    shutil.rmtree(f"{kit}/EnglishWordLSTM.mlpackage", ignore_errors=True)
-    q.save(f"{kit}/EnglishWordLSTM.mlpackage")
-    open(f"{kit}/EnglishWordLSTM_vocab.txt", "w").write("\n".join(words) + "\n")
+    shutil.rmtree(f"{kit}/{name}.mlpackage", ignore_errors=True)
+    q.save(f"{kit}/{name}.mlpackage")
+    open(f"{kit}/{name}_vocab.txt", "w").write("\n".join(words) + "\n")

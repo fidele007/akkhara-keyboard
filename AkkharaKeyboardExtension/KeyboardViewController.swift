@@ -208,6 +208,7 @@ class KeyboardViewController: UIInputViewController {
         if SharedStore.realWordModel == .neural, SharedStore.latinLanguages.contains(.english) {
             DispatchQueue.global(qos: .utility).async { _ = NeuralLM.bundled }
         }
+        DispatchQueue.global(qos: .utility).async { _ = NeuralLM.khmer }
     }
 
     deinit {
@@ -753,14 +754,18 @@ class KeyboardViewController: UIInputViewController {
             // sentence openers (Android offered nothing here). English is
             // left out: its openers would need capitalising.
             let atStart = prevTwo.isEmpty || prevTwo == "<s>"
+            let sentence = Self.currentSentence(in: before)
             let suggestions = !atStart
-                ? suggestionProvider.nextWords(prevOne: prevOne, prevTwo: prevTwo)
+                ? suggestionProvider.nextWords(prevOne: prevOne, prevTwo: prevTwo, sentence: sentence)
                 : language == .khmer
-                ? suggestionProvider.nextWords(prevOne: "<s>", prevTwo: "<s>", langs: [AkkharaDictionary.langKhmer])
+                ? suggestionProvider.nextWords(prevOne: "<s>", prevTwo: "<s>", langs: [AkkharaDictionary.langKhmer],
+                                               sentence: "")
                 : []
             return (suggestions, true, nil)
         }
         let isStartSentence = Self.isSentenceStart(String(before.dropLast(word.count)))
+        // The sentence before the word, for the Khmer model.
+        let sentence = Self.currentSentence(in: String(before.dropLast(word.count)))
         // A Khmer word typed twice leads with the word and ៗ, which space or
         // punctuation applies like any auto-correction.
         let doubled = SharedStore.khmerRepeatEnabled && !midWord
@@ -773,7 +778,8 @@ class KeyboardViewController: UIInputViewController {
             // Converting a roman word to Khmer beats English auto-correction.
             if autocorrects.roman,
                let khmer = romanAutocorrection(word: word, suggestions: suggestions, prevOne: prevOne,
-                                               prevTwo: prevTwo, isStartSentence: isStartSentence) {
+                                               prevTwo: prevTwo, isStartSentence: isStartSentence,
+                                               sentence: sentence) {
                 return (word, khmer)
             }
             guard autocorrects.english else { return nil }
@@ -792,7 +798,8 @@ class KeyboardViewController: UIInputViewController {
         if early { publish(found.map { ($0.word, $0.correction, before) }) }
         var suggestions = typingSignposter.withIntervalSignpost("Completions") {
             suggestionProvider.completions(for: word, language: language, prevOne: prevOne, prevTwo: prevTwo,
-                                           isStartSentence: isStartSentence, isCancelled: isCancelled)
+                                           isStartSentence: isStartSentence, sentence: sentence,
+                                           isCancelled: isCancelled)
         }
         if let doubled {
             suggestions = [doubled.suggestion] + suggestions.filter { $0 != doubled.suggestion }
@@ -852,14 +859,14 @@ class KeyboardViewController: UIInputViewController {
     /// AkkharaCorrector.isSafeToAutoCommit). Latin words before it mean the
     /// sentence is being kept in Latin, and a word the user kept stays roman.
     private func romanAutocorrection(word: String, suggestions: [String], prevOne: String, prevTwo: String,
-                                     isStartSentence: Bool) -> String? {
+                                     isStartSentence: Bool, sentence: String) -> String? {
         guard word.contains(where: \.isLetter),
               !TypingRules.isLatinContext(previous: [prevOne, prevTwo]),
               !AkkharaCorrector.shared.isKept(word), !UITextChecker.hasLearnedWord(word),
               let candidate = suggestions.first(where: Self.containsKhmer),
               AkkharaCorrector.shared.isSafeToAutoCommit(candidate: candidate, word: word,
                                                           prevOne: prevOne, prevTwo: prevTwo,
-                                                          isStartSentence: isStartSentence)
+                                                          isStartSentence: isStartSentence, sentence: sentence)
         else { return nil }
         return candidate
     }
@@ -976,6 +983,11 @@ class KeyboardViewController: UIInputViewController {
             return String(text[text.index(after: boundary)...])
         }
         return text
+    }
+
+    /// `text` without its last `word`'s scalars (scalar-accurate for Khmer clusters).
+    static func dropping(_ word: String, from text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.dropLast(word.unicodeScalars.count)))
     }
 
     /// Whether `text` contains any scalar from the Khmer block.
@@ -1647,9 +1659,11 @@ extension KeyboardViewController: KeyButtonDelegate {
         learnPick(pending.correction, after: context)
         guard inserted == pending.correction else { return false }
         // Follow the converted word with next-word predictions, as a pick does.
+        let sentence = Self.currentSentence(in: Self.dropping(pending.word, from: before)) + pending.correction
         scheduleSuggestions { [weak self] _, _ in
             guard let self else { return ([], true, nil) }
-            return (self.suggestionProvider.nextWords(prevOne: context.two, prevTwo: pending.correction), true, nil)
+            return (self.suggestionProvider.nextWords(prevOne: context.two, prevTwo: pending.correction,
+                                                      sentence: sentence), true, nil)
         }
         return true
     }
@@ -2030,6 +2044,8 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // teach the keyboard, and with the pick they seed the predictions
         // that follow — exactly, rather than re-segmenting the joined run.
         let context = pickContext()
+        let sentence = Self.currentSentence(in: Self.dropping(word ?? "", from: proxy.documentContextBeforeInput ?? ""))
+            + suggestion
         if isKhmerPick { learnPick(suggestion, after: context) }
         // A Latin word picked from the bar is a finished word too ("this is": two).
         if !isKhmerPick, learnsFromTyping, EmojiCatalog.byText[suggestion] == nil,
@@ -2050,7 +2066,8 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             // Follow the committed word with next-word predictions.
             scheduleSuggestions { [weak self] _, _ in
                 guard let self else { return ([], true, nil) }
-                return (self.suggestionProvider.nextWords(prevOne: context.two, prevTwo: suggestion), true, nil)
+                return (self.suggestionProvider.nextWords(prevOne: context.two, prevTwo: suggestion,
+                                                          sentence: sentence), true, nil)
             }
         } else {
             updateSuggestions()

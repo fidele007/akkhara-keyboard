@@ -157,35 +157,103 @@ def dictionary_system(d, typed, prev_one, prev_two, model=None, spellings=False)
     return words, safe
 
 
+class LSTM:
+    """A word LSTM from tools/neural_lm/train.py (NEURAL_LM_DIR/<tag>.pt):
+    P(word | the whole sentence to its left)."""
+
+    def __init__(self, path):
+        import torch
+        sys.path.insert(0, str(config.ROOT.parent.parent / "tools/neural_lm"))
+        from lm import LSTMLM
+        self.torch = torch
+        self.words = words = json.load(open(f"{path}_vocab.json"))
+        self.ids = {w: i for i, w in enumerate(words)}
+        state = torch.load(f"{path}.pt")
+        hidden = state["rnn.weight_hh_l0"].shape[1]
+        self.model = LSTMLM(len(words), state["emb.weight"].shape[1], hidden)
+        self.model.load_state_dict(state)
+        self.model.eval()
+        self.cache = {}
+
+    def probabilities(self, left):
+        """Next-word distribution after `left` (tokens), indexed by id."""
+        key = tuple(left[-48:])
+        if key not in self.cache:
+            x = self.torch.tensor([[1] + [self.ids.get(t, 2) for t in key]])
+            with self.torch.no_grad():
+                out, _ = self.model(x)
+            self.cache[key] = self.torch.softmax(out[0, -1], -1).numpy()
+        return self.cache[key]
+
+    def p(self, word, left):
+        i = self.ids.get(word)
+        return float(self.probabilities(left)[i]) if i is not None else 0.0
+
+
+def lstm_system(d, typed, p1, p2, left, lm, weight, completions=dr.PREFIX_CANDIDATES):
+    """dictionary + spellings, its P(word | previous two) mixed with the
+    LSTM's P(word | sentence): `weight` LSTM, 1 - `weight` n-gram. Scores
+    the `completions` most frequent prefix completions."""
+    shipped, dr.PREFIX_CANDIDATES = dr.PREFIX_CANDIDATES, completions
+    cands = dr.candidates(d, typed, fuzzy(d, typed), fuzzy(d, typed, d.generated_romans))
+    dr.PREFIX_CANDIDATES = shipped
+    ranked = sorted(((w, ch * (weight * lm.p(w, left) + (1 - weight) * d.lm(w, p1, p2)), ch)
+                     for w, ch in cands.items()),
+                    key=lambda s: (-s[1], -d.unigram.get(s[0], 0), s[0]))
+    return [w for w, _, _ in ranked[:6]], dr.safe_auto_commit(ranked)
+
+
+def text_positions(words_meta, path, n, seed):
+    """compare_khmer_autocorrect.text_trigrams (the same draws), with the
+    whole sentence left of each word."""
+    from comparison.compare_khmer_autocorrect import is_word
+    import gzip
+    rng = random.Random(seed)
+    out, seen = [], 0
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        for line in f:
+            tokens = ["<s>", "<s>"] + line.split()
+            for i in range(2, len(tokens)):
+                if not is_word(tokens[i]) or tokens[i] not in words_meta:
+                    continue
+                seen += 1
+                item = (tokens[i - 2], tokens[i - 1], tokens[i], tuple(tokens[2:i]))
+                if len(out) < n:
+                    out.append(item)
+                elif (j := rng.randrange(seen)) < n:
+                    out[j] = item
+    return out
+
+
 def build_samples(d, n, seed, words_meta, text=None):
-    """Trigram-weighted (prev_one, prev_two, word, roman, condition, typed),
-    or drawn from the positions of held-out `text` (as
-    compare_khmer_autocorrect.text_trigrams), which compares databases fairly."""
+    """Trigram-weighted (prev_one, prev_two, word, roman, condition, typed,
+    left), or drawn from the positions of held-out `text` (as
+    compare_khmer_autocorrect.text_trigrams), which compares databases
+    fairly; only there is `left`, the sentence before the word, known."""
     rng = random.Random(seed)
     if text:
-        from comparison.compare_khmer_autocorrect import text_trigrams
-        picks = [t + (1,) for t in text_trigrams(SimpleNamespace(counts=words_meta), text, n, seed)]
+        picks = text_positions(words_meta, text, n, seed)
     else:
         tris = []
         for key, count in d.trigram.items():
             parts = key.split(" ")
             if len(parts) == 3 and parts[2] in words_meta and parts[2] != "<s>":
-                tris.append((parts[0], parts[1], parts[2], count))
-        weights = [t[3] for t in tris]
-        picks = rng.choices(tris, weights=weights, k=n)
+                tris.append((parts[0], parts[1], parts[2], None, count))
+        weights = [t[4] for t in tris]
+        picks = [t[:4] for t in rng.choices(tris, weights=weights, k=n)]
     samples = []
-    for p1, p2, word, _ in picks:
+    for p1, p2, word, left in picks:
         variants, held_out = words_meta[word]
         roman = rng.choice(variants)
-        samples.append((p1, p2, word, roman, "full", roman))
+        samples.append((p1, p2, word, roman, "full", roman, left))
         if len(roman) >= 3:
             k = rng.randint(2, len(roman) - 1)
-            samples.append((p1, p2, word, roman, "prefix", roman[:k]))
+            samples.append((p1, p2, word, roman, "prefix", roman[:k], left))
         noisy = apply_typo(roman, rng)
         if noisy != roman and word not in d.roman_to_words.get(noisy, ()):
-            samples.append((p1, p2, word, roman, "typo", noisy))
+            samples.append((p1, p2, word, roman, "typo", noisy, left))
         if held_out:
-            samples.append((p1, p2, word, held_out, "unseen", held_out))
+            samples.append((p1, p2, word, held_out, "unseen", held_out, left))
     return samples
 
 
@@ -215,10 +283,10 @@ def words_metadata(d):
 
 def evaluate(d, samples, systems):
     stats = {}
-    for p1, p2, word, roman, cond, typed in samples:
+    for p1, p2, word, roman, cond, typed, left in samples:
         query_d = d.without(roman, word) if cond == "unseen" else d
         for name, system in systems.items():
-            words, safe = system(query_d, typed, p1, p2)
+            words, safe = system(query_d, typed, p1, p2, left)
             s = stats.setdefault((name, cond), [0, 0, 0, 0, 0])
             s[0] += 1
             s[1] += bool(words) and words[0] == word
@@ -280,6 +348,7 @@ def main():
     parser.add_argument("--tune", action="store_true")
     parser.add_argument("--no-model", action="store_true")
     parser.add_argument("--db", help="akkhara.sqlite to evaluate (default: the keyboard's)")
+    parser.add_argument("--lstm", help="also rank with this word LSTM (path without .pt; needs --text and torch)")
     parser.add_argument("--text", help="draw the words from this held-out file, not the trigram table")
     parser.add_argument("--real", nargs="?", const=str(Path(__file__).with_name("roman_typing.tsv")),
                         help="score the user's own roman typing (roman_typing.tsv) instead")
@@ -294,7 +363,7 @@ def main():
         samples = build_samples(d, args.n, seed=7, words_meta=meta)
         # Fuzzy matches don't depend on the weights: search once per sample.
         prepared = []
-        for p1, p2, word, roman, cond, typed in samples:
+        for p1, p2, word, roman, cond, typed, _ in samples:
             q = d.without(roman, word) if cond == "unseen" else d
             prepared.append((q, typed, p1, p2, word, cond, fuzzy(q, typed), fuzzy(q, typed, q.generated_romans)))
         best = None
@@ -317,13 +386,20 @@ def main():
         return
 
     systems = {
-        "dictionary": lambda d_, t, p1, p2: dictionary_system(d_, t, p1, p2),
-        "dictionary + spellings": lambda d_, t, p1, p2: dictionary_system(d_, t, p1, p2, spellings=True),
+        "dictionary": lambda d_, t, p1, p2, *_: dictionary_system(d_, t, p1, p2),
+        "dictionary + spellings": lambda d_, t, p1, p2, *_: dictionary_system(d_, t, p1, p2, spellings=True),
     }
+    if args.lstm:
+        lm = LSTM(args.lstm)
+        for weight in (0.5, 0.8, 1.0):
+            systems[f"+ lstm {weight}"] = (lambda w: lambda d_, t, p1, p2, left=(), *_:
+                                          lstm_system(d_, t, p1, p2, left, lm, w))(weight)
+        systems["+ lstm (ships)"] = lambda d_, t, p1, p2, left=(), *_: \
+            lstm_system(d_, t, p1, p2, left, lm, dr.NEURAL_WEIGHT, completions=dr.NEURAL_PREFIX_CANDIDATES)
     if not args.no_model:
         model = Model()
-        systems["shipped (model)"] = lambda d_, t, p1, p2: model.shipped(t, p2, t in d_.roman_to_words)
-        systems["dictionary + model"] = lambda d_, t, p1, p2: dictionary_system(d_, t, p1, p2, model)
+        systems["shipped (model)"] = lambda d_, t, p1, p2, *_: model.shipped(t, p2, t in d_.roman_to_words)
+        systems["dictionary + model"] = lambda d_, t, p1, p2, *_: dictionary_system(d_, t, p1, p2, model)
     if args.real:
         evaluate_real(d, args.real, systems)
         return
