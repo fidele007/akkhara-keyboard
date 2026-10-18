@@ -96,18 +96,26 @@ final class ClipboardView: UIView {
     }
 
     private func makeRow(_ item: ClipboardItem) -> UIView {
-        let text = UIButton(type: .system, primaryAction: UIAction { [weak self] _ in
+        // A configuration button sizes itself to its wrapped title; a legacy
+        // one measures a single line and clips the second.
+        var config = UIButton.Configuration.plain()
+        config.title = item.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        config.baseForegroundColor = theme.keyText
+        config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 4)
+        config.titleLineBreakMode = .byTruncatingTail
+        let font = KeyboardFont.current.font(for: item.text, size: 16)
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+            var attributes = attributes
+            attributes.font = font
+            return attributes
+        }
+        let text = UIButton(configuration: config, primaryAction: UIAction { [weak self] _ in
             guard let self else { return }
             self.delegate?.clipboardView(self, didPick: item.text)
         })
         // Shown on one line per line of the copy, at most two.
-        text.setTitle(item.text.trimmingCharacters(in: .whitespacesAndNewlines), for: .normal)
-        text.setTitleColor(theme.keyText, for: .normal)
-        text.titleLabel?.font = KeyboardFont.current.font(for: item.text, size: 16)
         text.titleLabel?.numberOfLines = 2
-        text.titleLabel?.lineBreakMode = .byTruncatingTail
         text.contentHorizontalAlignment = .leading
-        text.contentEdgeInsets = UIEdgeInsets(top: 8, left: 12, bottom: 8, right: 4)
         text.accessibilityHint = SharedStore.localized("Paste")
 
         // Found again by text: the list may have changed since it was shown.
