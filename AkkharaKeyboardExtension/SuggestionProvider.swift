@@ -9,6 +9,7 @@
 //
 
 import UIKit
+import os
 
 final class SuggestionProvider {
 
@@ -123,9 +124,11 @@ final class SuggestionProvider {
                                             isCancelled: isCancelled)
         if isCancelled() { return [] }
         let langCodes = language == .khmer ? [AkkharaDictionary.langKhmer] : languages.map(\.dbLang)
-        let prefixCompletions = langCodes.map {
-            dictionary?.completions(prefix: word, prevOne: prevOne, prevTwo: prevTwo, lang: $0, limit: 8) ?? []
-        }.reduce([]) { interleave($0, $1) }
+        let prefixCompletions = typingSignposter.withIntervalSignpost("Prefix completions") {
+            langCodes.map {
+                dictionary?.completions(prefix: word, prevOne: prevOne, prevTwo: prevTwo, lang: $0, limit: 8) ?? []
+            }.reduce([]) { interleave($0, $1) }
+        }
         // Latin corrections already rank the words the typed text starts
         // (LatinRanker.weightPerExtraLetter), so the prefix completions only
         // fill in behind them, and stand in until the trees are built.
@@ -149,6 +152,8 @@ final class SuggestionProvider {
         let checkerIds = language == .khmer
             ? (Self.khmerCheckerSupported ? ["km"] : [])
             : languages.compactMap { Self.checkerLanguages[$0] }
+        let checkerSignpost = typingSignposter.beginInterval("Spell checker")
+        defer { typingSignposter.endInterval("Spell checker", checkerSignpost) }
         for langId in checkerIds where !isCancelled() {
             let ns = word as NSString
             let fullRange = NSRange(location: 0, length: ns.length)

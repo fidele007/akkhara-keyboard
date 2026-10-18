@@ -823,10 +823,12 @@ final class AkkharaCorrector {
             }
             if isCancelled() { return [] }
             // The sentence's language first, the others behind it.
-            let latinOut = languages.map {
-                latinCorrections(word: word, language: $0, prevOne: prevOne, prevTwo: prevTwo,
-                                 isStartSentence: isStartSentence, tolerance: tolerance)
-            }.reduce([]) { interleave($0, $1) }
+            let latinOut = typingSignposter.withIntervalSignpost("Latin corrections") {
+                languages.map {
+                    latinCorrections(word: word, language: $0, prevOne: prevOne, prevTwo: prevTwo,
+                                     isStartSentence: isStartSentence, tolerance: tolerance)
+                }.reduce([]) { interleave($0, $1) }
+            }
             // Latin leads once the sentence is being kept in Latin.
             return TypingRules.isLatinContext(previous: [prevOne, prevTwo])
                 ? interleave(latinOut, romanOut) : interleave(romanOut, latinOut)
@@ -1088,9 +1090,10 @@ final class AkkharaCorrector {
             two = CorrectionRanker.tokenize(prevTwo, lang: lang)
             one = prevOne.isEmpty ? RomanRanker.sentenceStart : CorrectionRanker.tokenize(prevOne, lang: lang)
         }
-        let fuzzy = trees.roman.search(Array(lower.unicodeScalars),
-                                       tolerance: Self.tolerance(for: lower))
-            .map { (roman: $0.word, distance: $0.distance) }
+        let fuzzy = typingSignposter.withIntervalSignpost("Roman tree search") {
+            trees.roman.search(Array(lower.unicodeScalars), tolerance: Self.tolerance(for: lower))
+                .map { (roman: $0.word, distance: $0.distance) }
+        }
         keptLock.lock()
         let learned = learnedSpellings[lower].map { Array($0.keys) } ?? []
         keptLock.unlock()
@@ -1100,14 +1103,18 @@ final class AkkharaCorrector {
                 let left = isStartSentence ? [] : khmerModelTokens(in: sentence, segmenter: trees.segmenter)
                 return { [personal] words in
                     let fit = model.probabilities(of: words, after: left) ?? [:]
-                    return personal.adapted(Dictionary(words.map { ($0, fit[$0] ?? 0) }) { first, _ in first },
-                                            prevTwo: two)
+                    return typingSignposter.withIntervalSignpost("Personal adapt") {
+                        personal.adapted(Dictionary(words.map { ($0, fit[$0] ?? 0) }) { first, _ in first },
+                                         prevTwo: two)
+                    }
                 }
             }
         }
-        return trees.romanRanker.rank(lower, fuzzy: fuzzy, learned: learned, prevOne: one, prevTwo: two,
-                                      counts: { dictionary.counts(for: $0, gram: $1, lang: lang) },
-                                      fit: fit, limit: limit)
+        return typingSignposter.withIntervalSignpost("Roman ranking") {
+            trees.romanRanker.rank(lower, fuzzy: fuzzy, learned: learned, prevOne: one, prevTwo: two,
+                                   counts: { dictionary.counts(for: $0, gram: $1, lang: lang) },
+                                   fit: fit, limit: limit)
+        }
     }
 
     /// The Khmer model's tokens for `sentence`, as tools/khmer_lm/prep.py
@@ -1124,6 +1131,8 @@ final class AkkharaCorrector {
         tokensLock.lock()
         defer { tokensLock.unlock() }
         if let cached = lastTokens, cached.sentence == sentence { return cached.tokens }
+        let signpost = typingSignposter.beginInterval("Khmer tokens")
+        defer { typingSignposter.endInterval("Khmer tokens", signpost) }
         var tokens: [String] = []
         for piece in KhmerAutocorrect.normalize(sentence).split(whereSeparator: KeyboardViewController.isBoundary) {
             var run = "", runIsKhmer = false
