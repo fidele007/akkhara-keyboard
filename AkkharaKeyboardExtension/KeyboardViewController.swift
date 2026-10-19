@@ -1815,18 +1815,19 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             }
         }
         // Picking a word for a misspelling teaches the keyboard to correct
-        // it that way (tesy → test). Not a completion of the typed letters
+        // it that way (tesy → test); for a real word, picking the same word
+        // twice does (Its → It's). Not a completion of the typed letters
         // (tes → test), which is a word unfinished, not misspelled.
         if !suggestionsAreNextWords, learnsFromTyping, !Self.containsKhmer(suggestion) {
             let context = composingContextAtCursor()
             let typed = context.word, lower = typed.lowercased(), picked = suggestion.lowercased()
             if typed.count > 1, !Self.containsKhmer(typed), typed.allSatisfy({ $0.isLetter || $0 == "'" }),
-               picked != lower, !picked.hasPrefix(lower), EmojiCatalog.byText[suggestion] == nil,
-               // A word kept before (and so spell-checked as fine) counts:
-               // picking something else for it takes the keep back.
-               AkkharaCorrector.shared.isKept(typed)
-                || suggestionProvider.isMisspelled(typed, prevOne: context.prevOne, prevTwo: context.prevTwo) {
-                AkkharaCorrector.shared.learnCorrection(of: typed, as: suggestion)
+               picked != lower, !picked.hasPrefix(lower), EmojiCatalog.byText[suggestion] == nil {
+                // A word kept before (and so spell-checked as fine) counts as
+                // a misspelling: picking something else for it takes the keep back.
+                let isMisspelled = AkkharaCorrector.shared.isKept(typed)
+                    || suggestionProvider.isMisspelled(typed, prevOne: context.prevOne, prevTwo: context.prevTwo)
+                AkkharaCorrector.shared.learnCorrection(of: typed, as: suggestion, isRealWord: !isMisspelled)
             }
         }
         // Picking Khmer for a roman word teaches the keyboard that spelling.

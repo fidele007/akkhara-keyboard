@@ -155,4 +155,15 @@ final class TypingRulesTests: XCTestCase {
         XCTAssertTrue(keptOnce.isEmpty)
         XCTAssertFalse(TypingRules.keepsForGood("tesy", keptOnce: &keptOnce), "each word counts its own keeps")
     }
+
+    func testARealWordLearnsItsCorrectionOnTheSecondPickOfTheSameWord() {
+        var pickedOnce: [String: String] = [:]
+        XCTAssertFalse(TypingRules.learnsRealWordPick("Its", as: "It's", pickedOnce: &pickedOnce))
+        XCTAssertTrue(TypingRules.learnsRealWordPick("its", as: "it's", pickedOnce: &pickedOnce))
+        XCTAssertTrue(pickedOnce.isEmpty)
+        XCTAssertFalse(TypingRules.learnsRealWordPick("form", as: "from", pickedOnce: &pickedOnce))
+        XCTAssertFalse(TypingRules.learnsRealWordPick("form", as: "for", pickedOnce: &pickedOnce),
+                       "a different pick starts the count again")
+        XCTAssertTrue(TypingRules.learnsRealWordPick("form", as: "for", pickedOnce: &pickedOnce))
+    }
 }

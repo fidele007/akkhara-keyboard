@@ -64,6 +64,11 @@ final class AkkharaCorrector {
     /// keyboard's own defaults. Main thread only.
     private var keptOnce = Set(UserDefaults.standard.stringArray(forKey: keptOnceKey) ?? [])
     private static let keptOnceKey = "keptOnceWords"
+    /// Real words picked over once, with the word picked, lowercased
+    /// (TypingRules.learnsRealWordPick), saved in the keyboard's own
+    /// defaults. Main thread only.
+    private var pickedOnce = UserDefaults.standard.dictionary(forKey: pickedOnceKey) as? [String: String] ?? [:]
+    private static let pickedOnceKey = "pickedOnceWords"
     /// Words kept once, left alone until the keyboard is next shown.
     /// Guarded by `keptLock`.
     private var keptForNow: Set<String> = []
@@ -330,6 +335,8 @@ final class AkkharaCorrector {
             UserDefaults.standard.removeObject(forKey: Self.touchModelKey)
             keptOnce = []
             saveKeptOnce()
+            pickedOnce = [:]
+            savePickedOnce()
             forgotten.forEach(UITextChecker.unlearnWord)
             saveKept([])
             saveCorrections([:])
@@ -361,6 +368,8 @@ final class AkkharaCorrector {
             saveSpellings(spellings)
             keptOnce.subtract(removals.map { $0.lowercased() })
             saveKeptOnce()
+            pickedOnce = pickedOnce.filter { !gone.contains($0.key) && !gone.contains($0.value) }
+            savePickedOnce()
         }
         savePersonal()
         mirrorLearnedWords()
@@ -496,6 +505,10 @@ final class AkkharaCorrector {
         UserDefaults.standard.set(keptOnce.sorted(), forKey: Self.keptOnceKey)
     }
 
+    private func savePickedOnce() {
+        UserDefaults.standard.set(pickedOnce, forKey: Self.pickedOnceKey)
+    }
+
     /// Words kept once go back to being corrected (keep).
     func forgetKeptForNow() {
         keptLock.lock()
@@ -553,9 +566,16 @@ final class AkkharaCorrector {
     /// Remember that the user picked `word` from the bar for the misspelling
     /// `typed`, so auto-correction turns `typed` into it from now on (tesy →
     /// test after one pick). A misspelling they had kept is kept no longer.
+    /// `typed` being a real word (`isRealWord`, Its → It's) takes a second
+    /// pick of the same word (TypingRules.learnsRealWordPick).
     /// Off when the user disables learning. Main thread only.
-    func learnCorrection(of typed: String, as word: String) {
+    func learnCorrection(of typed: String, as word: String, isRealWord: Bool = false) {
         guard SharedStore.wordLearningEnabled, !typed.isEmpty, !word.isEmpty else { return }
+        if isRealWord {
+            let learns = TypingRules.learnsRealWordPick(typed, as: word, pickedOnce: &pickedOnce)
+            savePickedOnce()
+            guard learns else { return }
+        }
         let key = typed.lowercased()
         // A capital the sentence start gave both (Tesy → Test) isn't the word's.
         let stored = typed.first?.isUppercase == true ? word.prefix(1).lowercased() + word.dropFirst() : word

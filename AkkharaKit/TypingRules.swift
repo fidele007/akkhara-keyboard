@@ -183,6 +183,22 @@ enum TypingRules {
         return false
     }
 
+    /// Whether picking `word` from the bar for the real word `typed` (Its →
+    /// It's) teaches the keyboard to correct `typed` that way: the second
+    /// pick of the same word does. The first only notes it in `pickedOnce`
+    /// (typed → word, lowercased), so one pick for a real word in one
+    /// sentence doesn't correct it in every other. A misspelling learns on
+    /// its first pick (AkkharaCorrector.learnCorrection).
+    static func learnsRealWordPick(_ typed: String, as word: String, pickedOnce: inout [String: String]) -> Bool {
+        let key = typed.lowercased(), pick = word.lowercased()
+        if pickedOnce[key] == pick {
+            pickedOnce[key] = nil
+            return true
+        }
+        pickedOnce[key] = pick
+        return false
+    }
+
     /// A Latin-language word used at least this often reads as that language
     /// even when it is also a roman spelling (you, do, ban).
     static let commonEnglishCount = 2000
