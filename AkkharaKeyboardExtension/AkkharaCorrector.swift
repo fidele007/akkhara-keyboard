@@ -1024,7 +1024,8 @@ final class AkkharaCorrector {
     /// written in, or nil when they don't read as one (roman Khmer, no
     /// context). TypingRules.contextLanguage.
     func contextLanguage(prevOne: String, prevTwo: String,
-                         enabled: [LatinLanguage] = SharedStore.latinLanguages) -> LatinLanguage? {
+                         enabled: [LatinLanguage] = SharedStore.latinLanguages,
+                         preferring: LatinLanguage? = nil) -> LatinLanguage? {
         guard let dictionary, !enabled.isEmpty else { return nil }
         let words = [prevOne, prevTwo].map { $0.lowercased().replacingOccurrences(of: "’", with: "'") }
         var counts: [LatinLanguage: [String: Int]] = [:]
@@ -1032,7 +1033,8 @@ final class AkkharaCorrector {
             counts[language] = dictionary.counts(for: words, gram: 1, lang: language.dbLang)
         }
         return TypingRules.contextLanguage(previous: words, enabled: enabled,
-                                           count: { counts[$1]?[$0] ?? 0 }, isRomanSpelling: mayBeRoman)
+                                           count: { counts[$1]?[$0] ?? 0 }, isRomanSpelling: mayBeRoman,
+                                           preferring: preferring)
     }
 
     /// Remember that the user picked `khmer` for the roman spelling `roman`,

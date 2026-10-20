@@ -148,12 +148,14 @@ enum TypingRules {
     /// The enabled Latin language the words before the cursor (up to two,
     /// within the sentence) are written in, or nil when they don't read as
     /// any of them — the same test as `isEnglishContext`, per language. When
-    /// several fit (on, a), the one whose counts know the words best wins,
-    /// then the earlier in `enabled`. Counts are on one scale for every
+    /// several fit (on, a), `preferring` (the language the sentence was
+    /// already in) wins if it is one of them, else the one whose counts know
+    /// the words best, then the earlier in `enabled`. Counts are on one scale for every
     /// language (tools/latin_ngrams/build.py TARGET_TOTAL).
     static func contextLanguage(previous words: [String], enabled: [LatinLanguage],
                                 count: (String, LatinLanguage) -> Int,
-                                isRomanSpelling: (String) -> Bool) -> LatinLanguage? {
+                                isRomanSpelling: (String) -> Bool,
+                                preferring: LatinLanguage? = nil) -> LatinLanguage? {
         // "<s>" marks the sentence start, not a word ("<s> i" is just "i").
         let words = words.filter { $0 != sentenceStart }
             .map { $0.lowercased().replacingOccurrences(of: "’", with: "'")
@@ -168,6 +170,7 @@ enum TypingRules {
                 total += n
                 return n >= 100 && (n >= commonEnglishCount || !isRomanSpelling(word))
             }
+            if fits, language == preferring { return language }
             if fits, total > best?.total ?? -1 { best = (language, total) }
         }
         return best?.language

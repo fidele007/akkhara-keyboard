@@ -58,6 +58,16 @@ final class LatinLanguageTests: XCTestCase {
         // Both know "on a": the one that knows it better leads.
         XCTAssertEqual(language(["on", "a"]), .french)
         XCTAssertNil(language(["neak", "mean"]))
+        // Words both know ("continue a") stay in the sentence's language.
+        func preferring(_ lead: LatinLanguage, _ words: [String]) -> LatinLanguage? {
+            TypingRules.contextLanguage(previous: words, enabled: [.english, .french],
+                                        count: { counts[$1]?[$0] ?? 0 }, isRomanSpelling: roman.contains,
+                                        preferring: lead)
+        }
+        XCTAssertEqual(preferring(.english, ["on", "a"]), .english)
+        XCTAssertEqual(preferring(.french, ["on", "a"]), .french)
+        // A preference never claims words its language doesn't know.
+        XCTAssertEqual(preferring(.french, ["I", "am"]), .english)
         XCTAssertNil(language(["je", "suis"], [.english]))
         XCTAssertNil(language(["", ""]))
         XCTAssertNil(language(["je", "ខ្ញុំ"]))

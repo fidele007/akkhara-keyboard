@@ -47,7 +47,7 @@ final class SuggestionProvider {
     func latinLanguages(prevOne: String, prevTwo: String) -> [LatinLanguage] {
         let enabled = SharedStore.latinLanguages
         guard enabled.count > 1 else { return enabled }
-        if let current = corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: enabled) {
+        if let current = corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: enabled, preferring: lastLanguage) {
             lastLanguage = current
         }
         return LatinLanguage.ordered(enabled, leading: lastLanguage)
@@ -241,7 +241,7 @@ final class SuggestionProvider {
               word != word.uppercased(),
               !corrector.isKept(word),
               !corrector.mayBeRoman(word)
-                || corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: languages) != nil
+                || corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: languages, preferring: lastLanguage) != nil
         else { return nil }
         // A word the dictionary knows leads its own corrections, so it's
         // left alone, bar its capitalisation (aaron → Aaron). A real word is
@@ -331,16 +331,18 @@ final class SuggestionProvider {
             // bonjour has no English twin, so it stays. In a sentence the
             // words before mark as the lead's, it also gives way to a typo
             // fix the previous word predicts: I disent → didn't (French
-            // "they say"), while thank you merci stays.
+            // "they say"), while thank you merci stays, and so does a word
+            // better known than the fix (continue a travailler, not trailer).
             let pick = corrector.latinCorrections(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo,
                                                   isStartSentence: false).first
             let previous = prevTwo.lowercased()
             if let pick, LatinRanker.plain(pick) == LatinRanker.plain(word) {
                 guess = pick
             } else if let pick, pick.caseInsensitiveCompare(word) != .orderedSame,
-                      corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: languages) == lead,
+                      corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: languages, preferring: lastLanguage) == lead,
                       case let bigram = "\(previous) \(pick.lowercased())",
-                      dictionary?.counts(for: [bigram], gram: 2, lang: lead.dbLang)[bigram] != nil {
+                      dictionary?.counts(for: [bigram], gram: 2, lang: lead.dbLang)[bigram] != nil,
+                      corrector.count(of: pick, in: lead) >= languages.map({ corrector.count(of: word, in: $0) }).max() ?? 0 {
                 guess = pick
             }
         }
@@ -351,7 +353,7 @@ final class SuggestionProvider {
         // seen isn't enough.
         if LatinText.fold(guess) == LatinText.fold(word), guess.lowercased() != word.lowercased(),
            languages.contains(where: { corrector.count(of: guess, in: $0) == 0 && isValid(word, in: $0, isLead: true) }),
-           !(corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: languages)
+           !(corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: languages, preferring: lastLanguage)
                .map { corrector.count(of: guess, in: $0) > 0 } ?? false) {
             return nil
         }
@@ -441,7 +443,7 @@ final class SuggestionProvider {
               case let lower = previous.lowercased(), model.knows(lower),
               !corrector.isKept(previous),
               !corrector.mayBeRoman(previous)
-                || corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: languages) != nil,
+                || corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: languages, preferring: lastLanguage) != nil,
               !languages.dropFirst().contains(where: { corrector.count(of: lower, in: $0) >= CorrectionRanker.wellKnownElsewhere }),
               isValid(previous, in: lead, isLead: true)
         else { return nil }
