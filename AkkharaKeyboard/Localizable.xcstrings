@@ -1712,6 +1712,466 @@
           }
         }
       }
+    },
+    "Audio is processed on your device" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "សំឡេងត្រូវបានដំណើរការនៅលើឧបករណ៍របស់អ្នក"
+          }
+        }
+      }
+    },
+    "Cancel download" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បោះបង់ការទាញយក"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បិទ"
+          }
+        }
+      }
+    },
+    "Copied" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បានចម្លង"
+          }
+        }
+      }
+    },
+    "Copy text" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចម្លងអត្ថបទ"
+          }
+        }
+      }
+    },
+    "Couldn't load the Khmer voice model. Try downloading it again." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "មិនអាចផ្ទុកម៉ូដែលសំឡេងខ្មែរបានទេ។ សូមព្យាយាមទាញយកម្តងទៀត។"
+          }
+        }
+      }
+    },
+    "Dictation" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "សរសេរតាមសំឡេង"
+          }
+        }
+      }
+    },
+    "Dictation transcript" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អត្ថបទដែលសរសេរតាមសំឡេង"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "រួចរាល់"
+          }
+        }
+      }
+    },
+    "Download failed: %@" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការទាញយកបរាជ័យ៖ %@"
+          }
+        }
+      }
+    },
+    "Download model · %lld MB" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ទាញយកម៉ូដែល · %lld MB"
+          }
+        }
+      }
+    },
+    "Download the Khmer model (%lld MB)" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ទាញយកម៉ូដែលខ្មែរ (%lld MB)"
+          }
+        }
+      }
+    },
+    "Download the Khmer voice model once. Use Wi-Fi for the %lld MB download." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ទាញយកម៉ូដែលសំឡេងខ្មែរតែម្តង។ សូមប្រើ Wi-Fi សម្រាប់ការទាញយក %lld MB។"
+          }
+        }
+      }
+    },
+    "Downloading… %lld%%" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កំពុងទាញយក… %lld%%"
+          }
+        }
+      }
+    },
+    "Edit your words before using them" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កែពាក្យមុនពេលប្រើ"
+          }
+        }
+      }
+    },
+    "Finish dictation" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បញ្ចប់ការសរសេរ"
+          }
+        }
+      }
+    },
+    "Khmer dictation" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "សរសេរតាមសំឡេងជាភាសាខ្មែរ"
+          }
+        }
+      }
+    },
+    "Listening…" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កំពុងស្តាប់…"
+          }
+        }
+      }
+    },
+    "Microphone access is off. Turn it on in Settings › Akkhara." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការចូលប្រើមីក្រូហ្វូនត្រូវបានបិទ។ សូមបើកវានៅក្នុងការកំណត់ › អក្ខរ។"
+          }
+        }
+      }
+    },
+    "Model update available" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "មានម៉ូដែលថ្មី"
+          }
+        }
+      }
+    },
+    "No microphone is available. Check your audio input and try again." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "មិនមានមីក្រូហ្វូនទេ។ សូមពិនិត្យការបញ្ចូលសំឡេង រួចព្យាយាមម្តងទៀត។"
+          }
+        }
+      }
+    },
+    "No speech was recognized. Try speaking again in a quieter place." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "មិនស្គាល់សំឡេងនិយាយទេ។ សូមព្យាយាមនិយាយម្តងទៀតនៅកន្លែងស្ងាត់ជាង។"
+          }
+        }
+      }
+    },
+    "Offline" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ដោយគ្មានអ៊ីនធឺណិត"
+          }
+        }
+      }
+    },
+    "Record again" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ថតម្តងទៀត"
+          }
+        }
+      }
+    },
+    "Set up offline dictation" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "រៀបចំការសរសេរតាមសំឡេងដោយគ្មានអ៊ីនធឺណិត"
+          }
+        }
+      }
+    },
+    "Speak in Khmer" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "និយាយជាភាសាខ្មែរ"
+          }
+        }
+      }
+    },
+    "Speak naturally. Your words appear here as you speak." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "និយាយតាមធម្មតា។ ពាក្យរបស់អ្នកនឹងលេចឡើងនៅទីនេះពេលអ្នកនិយាយ។"
+          }
+        }
+      }
+    },
+    "Speak, edit and copy text • Works offline after download" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "និយាយ កែ និងចម្លងអត្ថបទ • ប្រើបានដោយគ្មានអ៊ីនធឺណិតបន្ទាប់ពីទាញយក"
+          }
+        }
+      }
+    },
+    "Start recording" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចាប់ផ្តើមថត"
+          }
+        }
+      }
+    },
+    "Switch back to the app you were typing in: swipe right along the bottom edge of the screen, or tap the back arrow at the top left. Akkhara inserts your text as the keyboard appears." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ត្រឡប់ទៅកម្មវិធីដែលអ្នកកំពុងវាយវិញ៖ អូសទៅស្តាំតាមគែមខាងក្រោមអេក្រង់ ឬចុចព្រួញត្រឡប់នៅខាងលើឆ្វេង។ អក្ខរនឹងបញ្ចូលអត្ថបទរបស់អ្នកពេលក្ដារចុចបង្ហាញ។"
+          }
+        }
+      }
+    },
+    "Text ready" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អត្ថបទរួចរាល់"
+          }
+        }
+      }
+    },
+    "Text updates as you speak. Pause briefly between phrases. Finish dictation to edit, or tap Copy text when you’re done." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អត្ថបទប្តូរតាមពេលអ្នកនិយាយ។ សូមផ្អាកបន្តិចរវាងឃ្លា។ បញ្ចប់ការសរសេរដើម្បីកែ ឬចុច «ចម្លងអត្ថបទ» ពេលរួចរាល់។"
+          }
+        }
+      }
+    },
+    "The download was corrupted; try again." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការទាញយកខូច។ សូមព្យាយាមម្តងទៀត។"
+          }
+        }
+      }
+    },
+    "The server answered %lld." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ម៉ាស៊ីនបម្រើឆ្លើយតប %lld។"
+          }
+        }
+      }
+    },
+    "Transcribing…" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កំពុងបម្លែងជាអក្សរ…"
+          }
+        }
+      }
+    },
+    "Update model" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ធ្វើបច្ចុប្បន្នភាពម៉ូដែល"
+          }
+        }
+      }
+    },
+    "Update to Khmer model v%lld (%lld MB)" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ធ្វើបច្ចុប្បន្នភាពទៅម៉ូដែលខ្មែរ v%lld (%lld MB)"
+          }
+        }
+      }
+    },
+    "Updating live text…" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កំពុងធ្វើបច្ចុប្បន្នភាពអត្ថបទផ្ទាល់…"
+          }
+        }
+      }
+    },
+    "Use text" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ប្រើអត្ថបទ"
+          }
+        }
+      }
+    },
+    "Verifying download…" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កំពុងផ្ទៀងផ្ទាត់ការទាញយក…"
+          }
+        }
+      }
+    },
+    "When you finish, tap Use text, then switch back to your previous app. Akkhara will insert your text. A copy is also saved to the clipboard." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ពេលចប់ សូមចុច «ប្រើអត្ថបទ» រួចត្រឡប់ទៅកម្មវិធីមុនវិញ។ អក្ខរនឹងបញ្ចូលអត្ថបទរបស់អ្នក។ ច្បាប់ចម្លងក៏ត្រូវបានរក្សាទុកក្នុងក្ដារតម្បៀតខ្ទាស់ដែរ។"
+          }
+        }
+      }
+    },
+    "Works offline after download" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ប្រើបានដោយគ្មានអ៊ីនធឺណិតបន្ទាប់ពីទាញយក"
+          }
+        }
+      }
+    },
+    "You can close this screen while the download continues. Keep Akkhara open to let it finish." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អ្នកអាចបិទអេក្រង់នេះបាន ខណៈពេលកំពុងទាញយក។ សូមទុកកម្មវិធីអក្ខរបើក ដើម្បីឱ្យវាបញ្ចប់។"
+          }
+        }
+      }
+    },
+    "Your Khmer text will appear here. Tap the microphone to begin." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អត្ថបទខ្មែររបស់អ្នកនឹងលេចឡើងនៅទីនេះ។ ចុចមីក្រូហ្វូនដើម្បីចាប់ផ្តើម។"
+          }
+        }
+      }
+    },
+    "Your transcript" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អត្ថបទរបស់អ្នក"
+          }
+        }
+      }
+    },
+    "Your voice stays on this device." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "សំឡេងរបស់អ្នកស្ថិតនៅលើឧបករណ៍នេះ។"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

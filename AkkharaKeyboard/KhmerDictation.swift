@@ -37,7 +37,7 @@ final class KhmerDictation: ObservableObject {
 
     var downloadMB: Int { (update ?? latest ?? Self.fallback).size / 1_000_000 }
     var downloadTitle: String {
-        update != nil && hasModel ? "Update to Khmer model v\(update!.version) (\(downloadMB) MB)" : "Download the Khmer model (\(downloadMB) MB)"
+        update != nil && hasModel ? String(format: SharedStore.localized("Update to Khmer model v%lld (%lld MB)"), update!.version, downloadMB) : String(format: SharedStore.localized("Download the Khmer model (%lld MB)"), downloadMB)
     }
 
     /// Asks the worker which model is current; offers it when the phone has a different one. Quiet when offline.
@@ -64,7 +64,7 @@ final class KhmerDictation: ObservableObject {
             var failure = err?.localizedDescription
             if failure == nil, let tmp, (response as? HTTPURLResponse)?.statusCode == 200 {
                 do {
-                    if !target.sha256.isEmpty, try Self.sha256(of: tmp) != target.sha256 { throw DictationError("The download was corrupted; try again.") }
+                    if !target.sha256.isEmpty, try Self.sha256(of: tmp) != target.sha256 { throw DictationError(SharedStore.localized("The download was corrupted; try again.")) }
                     try? FileManager.default.removeItem(at: dest)
                     try FileManager.default.moveItem(at: tmp, to: dest)
                     var url = dest; var values = URLResourceValues(); values.isExcludedFromBackup = true
@@ -74,13 +74,13 @@ final class KhmerDictation: ObservableObject {
                         try? FileManager.default.removeItem(at: docs.appendingPathComponent(old))
                     }
                 } catch { failure = error.localizedDescription }
-            } else if failure == nil { failure = "The server answered \((response as? HTTPURLResponse)?.statusCode ?? 0)." }
+            } else if failure == nil { failure = String(format: SharedStore.localized("The server answered %lld."), (response as? HTTPURLResponse)?.statusCode ?? 0) }
             let downloadFailure = failure
             Task { @MainActor in
                 guard self.downloadID == id else { return }
                 self.downloadTask = nil; self.downloadID = nil
                 self.downloadProgress = nil; self.progressWatch = nil
-                if let downloadFailure { self.error = "Download failed: \(downloadFailure)" } else {
+                if let downloadFailure { self.error = String(format: SharedStore.localized("Download failed: %@"), downloadFailure) } else {
                     self.hasModel = true; self.update = nil
                     self.context = nil; self.loading = nil; self.preload()  // switch to the new model
                 }
@@ -146,7 +146,7 @@ final class KhmerDictation: ObservableObject {
                 guard self.wantsRecording else { return }
                 self.wantsRecording = false
                 if granted { self.record() }
-                else { self.error = "Microphone access is off. Turn it on in Settings › Akkhara." }
+                else { self.error = SharedStore.localized("Microphone access is off. Turn it on in Settings › Akkhara.") }
             }
         }
     }
@@ -159,7 +159,7 @@ final class KhmerDictation: ObservableObject {
             let input = engine.inputNode
             let inFormat = input.outputFormat(forBus: 0)
             guard inFormat.sampleRate > 0, inFormat.channelCount > 0 else {
-                throw DictationError("No microphone is available. Check your audio input and try again.")
+                throw DictationError(SharedStore.localized("No microphone is available. Check your audio input and try again."))
             }
             let outFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
             guard let converter = AVAudioConverter(from: inFormat, to: outFormat) else { throw DictationError("Can't convert \(inFormat) to 16 kHz") }
@@ -205,7 +205,7 @@ final class KhmerDictation: ObservableObject {
             if let loadedContext { context = loadedContext }
             else { context = await modelLoading?.value }
             try Task.checkCancellation()
-            guard let context else { throw DictationError("Couldn't load the Khmer voice model. Try downloading it again.") }
+            guard let context else { throw DictationError(SharedStore.localized("Couldn't load the Khmer voice model. Try downloading it again.")) }
             let start = Date()
             let text = await Task.detached { context.transcribe(audio, cancellation: cancellation) }.value
             let wall = Date().timeIntervalSince(start), seconds = Double(audio.count) / 16_000
@@ -219,7 +219,7 @@ final class KhmerDictation: ObservableObject {
         session.onText = { [weak self] in self?.text = $0 }
         session.onDecoding = { [weak self] decoding in
             self?.isTranscribing = decoding
-            self?.status = "Updating live text…"
+            self?.status = SharedStore.localized("Updating live text…")
         }
         session.onError = { [weak self] error in
             self?.error = error.localizedDescription
@@ -247,7 +247,7 @@ final class KhmerDictation: ObservableObject {
         isTranscribing = false
         liveSession = nil
         if !session.recognizedSpeech, error == nil {
-            error = "No speech was recognized. Try speaking again in a quieter place."
+            error = SharedStore.localized("No speech was recognized. Try speaking again in a quieter place.")
         }
         return true
     }

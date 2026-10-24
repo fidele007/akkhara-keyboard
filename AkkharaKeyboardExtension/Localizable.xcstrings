@@ -242,6 +242,16 @@
           }
         }
       }
+    },
+    "Dictation": {
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "សរសេរតាមសំឡេង"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

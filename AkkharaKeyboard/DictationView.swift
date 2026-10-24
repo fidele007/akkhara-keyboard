@@ -5,14 +5,33 @@ struct DictationView: View {
     let dismiss: () -> Void
     @StateObject private var dictation = KhmerDictation.shared
     @State private var copied = false
+    /// The text went to the keyboard: wait here for the person to switch back.
+    @State private var sent = false
     @FocusState private var editingTranscript: Bool
     @Environment(\.scenePhase) private var scenePhase
+
+    /// The string in the app's language (Text(String) is not looked up in the catalog).
+    private func tr(_ key: String, _ args: CVarArg...) -> String {
+        String(format: SharedStore.localized(key), arguments: args)
+    }
 
     private var fromKeyboard: Bool { dictation.keyboardRequest != nil }
     private var hasText: Bool { !dictation.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var recordingTime: String {
         let seconds = Int(dictation.recordedSeconds)
         return String(format: "%02d:%02d", seconds / 60, seconds % 60)
+    }
+
+    private var sentCard: some View {
+        VStack(spacing: 20) {
+            Image(systemName: "checkmark.circle.fill").font(.system(size: 64)).foregroundStyle(.green)
+            Text(tr("Text ready")).font(.title2.bold())
+            Text(tr("Switch back to the app you were typing in: swipe right along the bottom edge of the screen, or tap the back arrow at the top left. Akkhara inserts your text as the keyboard appears."))
+                .multilineTextAlignment(.center).foregroundStyle(.secondary)
+            Image(systemName: "arrow.left").font(.title).foregroundStyle(.tint)
+        }
+        .padding(32).frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityIdentifier("dictationSent")
     }
 
     var body: some View {
@@ -26,8 +45,8 @@ struct DictationView: View {
                             .frame(width: 64, height: 64)
                             .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Speak in Khmer").font(.title2.bold())
-                            Text("Your voice stays on this device.")
+                            Text(tr("Speak in Khmer")).font(.title2.bold())
+                            Text(tr("Your voice stays on this device."))
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
@@ -42,15 +61,15 @@ struct DictationView: View {
                     }
                     if dictation.hasModel {
                         transcriptCard
-                        Text(fromKeyboard
-                             ? "When you finish, tap Use text to go back to your previous app. Akkhara will insert your text. A copy is also saved to the clipboard."
-                             : "Text updates as you speak. Pause briefly between phrases. Finish dictation to edit, or tap Copy text when you’re done.")
+                        Text(tr(fromKeyboard
+                             ? "When you finish, tap Use text, then switch back to your previous app. Akkhara will insert your text. A copy is also saved to the clipboard."
+                             : "Text updates as you speak. Pause briefly between phrases. Finish dictation to edit, or tap Copy text when you’re done."))
                             .font(.footnote).foregroundStyle(.secondary)
                     } else {
                         VStack(alignment: .leading, spacing: 16) {
-                            Label("Works offline after download", systemImage: "wifi.slash")
-                            Label("Audio is processed on your device", systemImage: "lock.shield")
-                            Label("Edit your words before using them", systemImage: "text.cursor")
+                            Label(tr("Works offline after download"), systemImage: "wifi.slash")
+                            Label(tr("Audio is processed on your device"), systemImage: "lock.shield")
+                            Label(tr("Edit your words before using them"), systemImage: "text.cursor")
                         }
                         .font(.subheadline).foregroundStyle(.secondary)
                     }
@@ -61,23 +80,25 @@ struct DictationView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle("Khmer dictation")
+            .navigationTitle(tr("Khmer dictation"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button("Done") { editingTranscript = false }
+                    Button(tr("Done")) { editingTranscript = false }
                         .accessibilityIdentifier("finishEditingTranscript")
                 }
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", action: dismiss).accessibilityIdentifier("closeDictation")
+                    Button(tr("Close"), action: dismiss).accessibilityIdentifier("closeDictation")
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if dictation.hasModel { recordingControls }
+                if dictation.hasModel, !sent { recordingControls }
             }
+            .overlay { if sent { sentCard.background(Color(uiColor: .systemGroupedBackground)) } }
         }
         .task(id: dictation.keyboardRequest) {
+            sent = false
             dictation.preload()
             // Each keyboard request is a fresh dictation, not the last one's text.
             if fromKeyboard && dictation.hasModel {
@@ -88,32 +109,32 @@ struct DictationView: View {
         }
         .onChange(of: dictation.text) { _ in copied = false }
         .onChange(of: scenePhase) { phase in
-            if phase == .background { dictation.cancelRecording() }
+            if phase == .background { dictation.cancelRecording(); if sent { sent = false; dismiss() } }
         }
         .onDisappear { dictation.cancelRecording() }
     }
 
     private var downloadCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label(dictation.hasModel ? "Model update available" : "Set up offline dictation",
+            Label(tr(dictation.hasModel ? "Model update available" : "Set up offline dictation"),
                   systemImage: "arrow.down.circle")
                 .font(.headline)
-            Text("Download the Khmer voice model once. Use Wi-Fi for the \(dictation.downloadMB) MB download.")
+            Text(tr("Download the Khmer voice model once. Use Wi-Fi for the %lld MB download.", dictation.downloadMB))
                 .font(.subheadline).foregroundStyle(.secondary)
             if let progress = dictation.downloadProgress {
                 ProgressView(value: progress)
                 HStack {
-                    Text(progress >= 1 ? "Verifying download…" : "Downloading… \(Int(progress * 100))%")
+                    Text(progress >= 1 ? tr("Verifying download…") : tr("Downloading… %lld%%", Int(progress * 100)))
                         .font(.caption).monospacedDigit()
                     Spacer()
-                    Button("Cancel download") { dictation.cancelDownload() }
+                    Button(tr("Cancel download")) { dictation.cancelDownload() }
                         .font(.caption)
                 }
-                Text("You can close this screen while the download continues. Keep Akkhara open to let it finish.")
+                Text(tr("You can close this screen while the download continues. Keep Akkhara open to let it finish."))
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 Button { dictation.download() } label: {
-                    Text(dictation.hasModel ? "Update model" : "Download model · \(dictation.downloadMB) MB")
+                    Text(dictation.hasModel ? tr("Update model") : tr("Download model · %lld MB", dictation.downloadMB))
                         .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
                 .buttonStyle(.borderedProminent)
@@ -127,14 +148,14 @@ struct DictationView: View {
     private var transcriptCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label(dictation.isRecording ? "Listening…" : dictation.isBusy ? "Transcribing…" : "Your transcript",
+                Label(tr(dictation.isRecording ? "Listening…" : dictation.isBusy ? "Transcribing…" : "Your transcript"),
                       systemImage: dictation.isRecording ? "record.circle" : "text.alignleft")
                     .font(.headline)
                 Spacer()
                 if dictation.isRecording {
                     Text(recordingTime).font(.subheadline.monospacedDigit()).foregroundStyle(.red)
                 } else if !dictation.isBusy {
-                    Label("Offline", systemImage: "checkmark.shield").font(.caption).foregroundStyle(.secondary)
+                    Label(tr("Offline"), systemImage: "checkmark.shield").font(.caption).foregroundStyle(.secondary)
                 }
             }
             .accessibilityIdentifier("dictationStatus")
@@ -148,10 +169,10 @@ struct DictationView: View {
                     .scrollContentBackground(.hidden)
                     .frame(minHeight: 180, maxHeight: 260)
                     .disabled(dictation.isRecording || dictation.isBusy)
-                    .accessibilityLabel("Dictation transcript")
+                    .accessibilityLabel(tr("Dictation transcript"))
                     .accessibilityIdentifier("dictationTranscript")
                 if dictation.text.isEmpty {
-                    Text(dictation.isRecording ? "Speak naturally. Your words appear here as you speak." : "Your Khmer text will appear here. Tap the microphone to begin.")
+                    Text(tr(dictation.isRecording ? "Speak naturally. Your words appear here as you speak." : "Your Khmer text will appear here. Tap the microphone to begin."))
                         .foregroundStyle(.tertiary).padding(.horizontal, 5).padding(.top, 8)
                         .allowsHitTesting(false)
                 }
@@ -168,7 +189,7 @@ struct DictationView: View {
                 if dictation.isRecording { dictation.stop() }
                 else { copied = false; dictation.start() }
             } label: {
-                Label(dictation.isRecording ? "Finish dictation" : hasText ? "Record again" : "Start recording",
+                Label(tr(dictation.isRecording ? "Finish dictation" : hasText ? "Record again" : "Start recording"),
                       systemImage: dictation.isRecording ? "stop.fill" : "mic.fill")
                     .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 10)
             }
@@ -184,12 +205,12 @@ struct DictationView: View {
                         UIPasteboard.general.string = dictation.text
                         if fromKeyboard {
                             SharedStore.pendingDictation = dictation.text
-                            dismiss()
+                            sent = true
                             returnToPreviousApp()
                         } else { copied = true }
                     }
                 } label: {
-                    Label(fromKeyboard ? "Use text" : copied ? "Copied" : "Copy text",
+                    Label(tr(fromKeyboard ? "Use text" : copied ? "Copied" : "Copy text"),
                           systemImage: copied ? "checkmark" : fromKeyboard ? "arrow.turn.up.left" : "doc.on.doc")
                         .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 4)
                 }

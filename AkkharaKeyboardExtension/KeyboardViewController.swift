@@ -241,11 +241,32 @@ class KeyboardViewController: UIInputViewController {
         updateShift()
         // An empty field gets sentence openers before the first keystroke.
         updateSuggestions()
+        insertDictation()
         offerClipboardIfNew()
         watchForCopies()
-        if let dictated = SharedStore.pendingDictation {
-            SharedStore.pendingDictation = nil
-            insertPasted(dictated)
+    }
+
+    private var lastDictation: (text: String, at: Date)?
+
+    /// Text dictated in the app (it also left a copy on the pasteboard). Inserted
+    /// once: the same text isn't taken twice if the keyboard appears again, and
+    /// the copy isn't offered as a paste chip on top of it.
+    private func insertDictation() {
+        guard let text = SharedStore.pendingDictation, !text.isEmpty else { return }
+        SharedStore.pendingDictation = nil
+        if let last = lastDictation, last.text == text, Date().timeIntervalSince(last.at) < 10 { return }
+        lastDictation = (text, Date())
+        Self.offeredClipboardChange = UIPasteboard.general.changeCount
+        textDocumentProxy.insertText(text)
+        // The host can drop text typed the moment it becomes active: look once,
+        // late enough for it to have reported the text, and insert again only if absent.
+        let tail = String(text.suffix(16))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+            guard let self, !(self.textDocumentProxy.documentContextBeforeInput ?? "").contains(tail) else {
+                self?.finishPaste(); return
+            }
+            self.textDocumentProxy.insertText(text)
+            self.finishPaste()
         }
     }
 
