@@ -2003,26 +2003,6 @@
         }
       }
     },
-    "Switch back to the app you were typing in: swipe right along the bottom edge of the screen, or tap the back arrow at the top left. Akkhara inserts your text as the keyboard appears." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ត្រឡប់ទៅកម្មវិធីដែលអ្នកកំពុងវាយវិញ៖ អូសទៅស្តាំតាមគែមខាងក្រោមអេក្រង់ ឬចុចព្រួញត្រឡប់នៅខាងលើឆ្វេង។ អក្ខរនឹងបញ្ចូលអត្ថបទរបស់អ្នកពេលក្ដារចុចបង្ហាញ។"
-          }
-        }
-      }
-    },
-    "Text ready" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "អត្ថបទរួចរាល់"
-          }
-        }
-      }
-    },
     "Text updates as you speak. Pause briefly between phrases. Finish dictation to edit, or tap Copy text when you’re done." : {
       "localizations" : {
         "km" : {
@@ -2093,32 +2073,12 @@
         }
       }
     },
-    "Use text" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ប្រើអត្ថបទ"
-          }
-        }
-      }
-    },
     "Verifying download…" : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "កំពុងផ្ទៀងផ្ទាត់ការទាញយក…"
-          }
-        }
-      }
-    },
-    "When you finish, tap Use text, then switch back to your previous app. Akkhara will insert your text. A copy is also saved to the clipboard." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ពេលចប់ សូមចុច «ប្រើអត្ថបទ» រួចត្រឡប់ទៅកម្មវិធីមុនវិញ។ អក្ខរនឹងបញ្ចូលអត្ថបទរបស់អ្នក។ ច្បាប់ចម្លងក៏ត្រូវបានរក្សាទុកក្នុងក្ដារតម្បៀតខ្ទាស់ដែរ។"
           }
         }
       }
@@ -2169,6 +2129,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "សំឡេងរបស់អ្នកស្ថិតនៅលើឧបករណ៍នេះ។"
+          }
+        }
+      }
+    },
+    "Dictation is on" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការសរសេរតាមសំឡេងកំពុងបើក"
+          }
+        }
+      }
+    },
+    "Swipe right along the bottom edge of the screen to go back to your app, then tap ✓ on the keyboard when you finish. Dictation stays on for five minutes after you stop." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អូសទៅស្តាំតាមគែមខាងក្រោមអេក្រង់ដើម្បីត្រឡប់ទៅកម្មវិធីរបស់អ្នក រួចចុច ✓ លើក្ដារចុចពេលចប់។ ការសរសេរតាមសំឡេងនៅបើកប្រាំនាទីបន្ទាប់ពីអ្នកឈប់។"
+          }
+        }
+      }
+    },
+    "End dictation" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បញ្ចប់ការសរសេរតាមសំឡេង"
+          }
+        }
+      }
+    },
+    "Dictation stopped. Tap the mic to start it again." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការសរសេរតាមសំឡេងបានឈប់។ ចុចមីក្រូហ្វូនដើម្បីចាប់ផ្តើមម្តងទៀត។"
           }
         }
       }

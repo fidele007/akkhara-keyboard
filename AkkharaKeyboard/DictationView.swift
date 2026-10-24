@@ -5,8 +5,6 @@ struct DictationView: View {
     let dismiss: () -> Void
     @StateObject private var dictation = KhmerDictation.shared
     @State private var copied = false
-    /// The text went to the keyboard: wait here for the person to switch back.
-    @State private var sent = false
     @FocusState private var editingTranscript: Bool
     @Environment(\.scenePhase) private var scenePhase
 
@@ -22,16 +20,28 @@ struct DictationView: View {
         return String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 
-    private var sentCard: some View {
+    /// Shown when the keyboard's mic opened the app: it is holding the microphone, and
+    /// the keyboard now starts, finishes and cancels dictation from the other app.
+    private var flowCard: some View {
         VStack(spacing: 20) {
-            Image(systemName: "checkmark.circle.fill").font(.system(size: 64)).foregroundStyle(.green)
-            Text(tr("Text ready")).font(.title2.bold())
-            Text(tr("Switch back to the app you were typing in: swipe right along the bottom edge of the screen, or tap the back arrow at the top left. Akkhara inserts your text as the keyboard appears."))
+            Image(systemName: dictation.isRecording ? "waveform" : "checkmark.circle.fill")
+                .font(.system(size: 56)).foregroundStyle(dictation.isRecording ? Color.accentColor : .green)
+            Text(tr(dictation.isRecording ? "Listening…" : dictation.isBusy ? "Transcribing…" : "Dictation is on"))
+                .font(.title2.bold())
+            Text(tr("Swipe right along the bottom edge of the screen to go back to your app, then tap ✓ on the keyboard when you finish. Dictation stays on for five minutes after you stop."))
                 .multilineTextAlignment(.center).foregroundStyle(.secondary)
-            Image(systemName: "arrow.left").font(.title).foregroundStyle(.tint)
+            if !dictation.text.isEmpty {
+                Text(dictation.text).font(.title3).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if !dictation.timing.isEmpty {
+                Text(dictation.timing).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+            }
+            Button(tr("End dictation")) { dictation.endSession(); dismiss() }
+                .buttonStyle(.bordered).accessibilityIdentifier("endDictation")
         }
-        .padding(32).frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityIdentifier("dictationSent")
+        .padding(20).frame(maxWidth: .infinity)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+        .accessibilityIdentifier("dictationFlow")
     }
 
     var body: some View {
@@ -60,11 +70,13 @@ struct DictationView: View {
                             .accessibilityIdentifier("dictationError")
                     }
                     if dictation.hasModel {
-                        transcriptCard
-                        Text(tr(fromKeyboard
-                             ? "When you finish, tap Use text, then switch back to your previous app. Akkhara will insert your text. A copy is also saved to the clipboard."
-                             : "Text updates as you speak. Pause briefly between phrases. Finish dictation to edit, or tap Copy text when you’re done."))
-                            .font(.footnote).foregroundStyle(.secondary)
+                        if fromKeyboard {
+                            flowCard
+                        } else {
+                            transcriptCard
+                            Text(tr("Text updates as you speak. Pause briefly between phrases. Finish dictation to edit, or tap Copy text when you’re done."))
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
                     } else {
                         VStack(alignment: .leading, spacing: 16) {
                             Label(tr("Works offline after download"), systemImage: "wifi.slash")
@@ -93,25 +105,24 @@ struct DictationView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                if dictation.hasModel, !sent { recordingControls }
+                if dictation.hasModel, !fromKeyboard { recordingControls }
             }
-            .overlay { if sent { sentCard.background(Color(uiColor: .systemGroupedBackground)) } }
         }
         .task(id: dictation.keyboardRequest) {
-            sent = false
             dictation.preload()
             // Each keyboard request is a fresh dictation, not the last one's text.
-            if fromKeyboard && dictation.hasModel {
-                dictation.text = ""
-                dictation.start()
-            }
+            if fromKeyboard && dictation.hasModel { dictation.openKeyboardSession() }
             await dictation.checkForUpdate()
         }
         .onChange(of: dictation.text) { _ in copied = false }
-        .onChange(of: scenePhase) { phase in
-            if phase == .background { dictation.cancelRecording(); if sent { sent = false; dismiss() } }
+        .onChange(of: dictation.hasModel) { hasModel in
+            if hasModel && fromKeyboard { dictation.openKeyboardSession() }
         }
-        .onDisappear { dictation.cancelRecording() }
+        // A dictation started from the keyboard keeps listening in the background.
+        .onChange(of: scenePhase) { phase in
+            if phase == .background && !dictation.keepSessionAlive { dictation.cancelRecording() }
+        }
+        .onDisappear { if !dictation.keepSessionAlive { dictation.cancelRecording() } }
     }
 
     private var downloadCard: some View {
@@ -203,15 +214,11 @@ struct DictationView: View {
                     Task {
                         guard await dictation.finishRecording(), hasText else { return }
                         UIPasteboard.general.string = dictation.text
-                        if fromKeyboard {
-                            SharedStore.pendingDictation = dictation.text
-                            sent = true
-                            returnToPreviousApp()
-                        } else { copied = true }
+                        copied = true
                     }
                 } label: {
-                    Label(tr(fromKeyboard ? "Use text" : copied ? "Copied" : "Copy text"),
-                          systemImage: copied ? "checkmark" : fromKeyboard ? "arrow.turn.up.left" : "doc.on.doc")
+                    Label(tr(copied ? "Copied" : "Copy text"),
+                          systemImage: copied ? "checkmark" : "doc.on.doc")
                         .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 4)
                 }
                 .buttonStyle(.bordered)
@@ -222,17 +229,5 @@ struct DictationView: View {
         .padding(.horizontal, 20).padding(.vertical, 12)
         .frame(maxWidth: 620).frame(maxWidth: .infinity)
         .background(.bar)
-    }
-
-    /// Taps the status bar's "◀ App" breadcrumb for the user, back to the app whose
-    /// keyboard opened us. Private UIKit API (fine for the sideloaded build); if it's
-    /// missing, the user taps the breadcrumb themselves as the hint text says.
-    private func returnToPreviousApp() {
-        guard UIApplication.shared.responds(to: NSSelectorFromString("_systemNavigationAction")),
-              let action = UIApplication.shared.value(forKey: "_systemNavigationAction") as? NSObject,
-              action.responds(to: NSSelectorFromString("sendResponseForDestination:")) else { return }
-        let send = NSSelectorFromString("sendResponseForDestination:")
-        typealias Send = @convention(c) (NSObject, Selector, UInt) -> Void
-        unsafeBitCast(action.method(for: send), to: Send.self)(action, send, 0)  // 0: the originating app
     }
 }

@@ -241,23 +241,6 @@ enum SharedStore {
     }
     private static let clipboardHistoryKey = "key_clipboard_history"
 
-    /// Text dictated in the app, waiting for the keyboard to insert it.
-    static var pendingDictation: String? {
-        get {
-            defaults?.synchronize()
-            guard let date = defaults?.object(forKey: pendingDictationDateKey) as? Date,
-                  date.timeIntervalSinceNow > -600 else { return nil }
-            return defaults?.string(forKey: pendingDictationKey)
-        }
-        set {
-            defaults?.set(newValue, forKey: pendingDictationKey)
-            defaults?.set(newValue == nil ? nil : Date(), forKey: pendingDictationDateKey)
-            defaults?.synchronize()
-        }
-    }
-    private static let pendingDictationKey = "pending_dictation"
-    private static let pendingDictationDateKey = "pending_dictation_date"
-
     /// Pinned snippets, then recent copies, newest first (ClipboardHistory).
     static var clipboardItems: [ClipboardItem] {
         get {

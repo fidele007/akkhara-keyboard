@@ -17,6 +17,10 @@
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Akkhara uses the microphone for Khmer dictation. Audio is transcribed on your iPhone and never leaves it.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>

@@ -1,6 +1,7 @@
 import AVFoundation
 import Combine
 import CryptoKit
+import UIKit
 import whisper
 
 /// On-device Khmer dictation: records from the mic and transcribes with the fine-tuned Whisper
@@ -118,11 +119,35 @@ final class KhmerDictation: ObservableObject {
     private var context: WhisperContext?
     private var loading: Task<WhisperContext?, Never>?
 
+    /// The microphone is held open (the tap just drops audio between dictations),
+    /// so the keyboard can start and stop dictating while the app is in the background.
+    @Published private(set) var sessionOn = false
+    /// A dictation started from the keyboard: the session outlives each recording.
+    private(set) var keepSessionAlive = false
+    private var heartbeat: Timer?
+    private var idleClose: Timer?
+    private var commandObserver: DarwinObserver?
+    private var textWatch: AnyCancellable?
+    private static let idleSeconds: TimeInterval = 300
+
     /// Starts loading the model once in the background; live decoding awaits it.
     func preload() {
         guard context == nil, loading == nil, let url = Self.modelURL else { return }
-        loading = Task.detached { WhisperContext(path: url.path) }
+        let gpu = UIApplication.shared.applicationState == .active
+        loading = Task.detached { WhisperContext(path: url.path, gpu: gpu) }
         Task { if let ctx = await loading?.value { context = ctx } }
+    }
+
+    /// The model on the backend that works now: Metal while the app is in front, the
+    /// CPU in the background, where iOS refuses GPU work. Reloads when that changes.
+    private func contextForDecode() async -> WhisperContext? {
+        await loading?.value
+        let gpu = UIApplication.shared.applicationState == .active
+        if let context, context.usesGPU == gpu || !WhisperContext.hasGPU { return context }
+        guard let url = Self.modelURL else { return context }
+        loading = Task.detached { WhisperContext(path: url.path, gpu: gpu) }
+        context = await loading?.value
+        return context
     }
 
     /// The first ggml-khmer-*.bin in Documents, else in the app bundle, so a test build can swap models without a code change.
@@ -153,57 +178,131 @@ final class KhmerDictation: ObservableObject {
 
     private func record() {
         do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.record, mode: .measurement)
-            try session.setActive(true)
-            let input = engine.inputNode
-            let inFormat = input.outputFormat(forBus: 0)
-            guard inFormat.sampleRate > 0, inFormat.channelCount > 0 else {
-                throw DictationError(SharedStore.localized("No microphone is available. Check your audio input and try again."))
-            }
-            let outFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
-            guard let converter = AVAudioConverter(from: inFormat, to: outFormat) else { throw DictationError("Can't convert \(inFormat) to 16 kHz") }
-            let id = UUID()
-            recordingID = id
-            beginLiveTranscription()
-
-            input.installTap(onBus: 0, bufferSize: 4096, format: inFormat) { [weak self] buffer, _ in
-                let capacity = AVAudioFrameCount(Double(buffer.frameLength) * 16_000 / inFormat.sampleRate) + 16
-                guard let out = AVAudioPCMBuffer(pcmFormat: outFormat, frameCapacity: capacity) else { return }
-                var fed = false
-                converter.convert(to: out, error: nil) { _, status in
-                    if fed { status.pointee = .noDataNow; return nil }
-                    fed = true; status.pointee = .haveData; return buffer
-                }
-                let chunk = Array(UnsafeBufferPointer(start: out.floatChannelData![0], count: Int(out.frameLength)))
-                Task { @MainActor in
-                    guard let self, self.isRecording, self.recordingID == id else { return }
-                    self.recordedSeconds += Double(chunk.count) / 16_000
-                    self.liveSession?.append(chunk)
-                }
-            }
-            try engine.start()
-            recordedSeconds = 0
-            isRecording = true
+            try openSession()
+            beginCapture()
         } catch {
-            engine.inputNode.removeTap(onBus: 0)
-            engine.stop()
-            try? AVAudioSession.sharedInstance().setActive(false)
+            closeSession()
             cancelRecording()
             self.error = error.localizedDescription
         }
     }
 
+    private func openSession() throws {
+        guard !sessionOn else { return }
+        let session = AVAudioSession.sharedInstance()
+        try session.setCategory(.record, mode: .measurement)
+        try session.setActive(true)
+        let input = engine.inputNode
+        let inFormat = input.outputFormat(forBus: 0)
+        guard inFormat.sampleRate > 0, inFormat.channelCount > 0 else {
+            throw DictationError(SharedStore.localized("No microphone is available. Check your audio input and try again."))
+        }
+        let outFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
+        guard let converter = AVAudioConverter(from: inFormat, to: outFormat) else { throw DictationError("Can't convert \(inFormat) to 16 kHz") }
+        input.installTap(onBus: 0, bufferSize: 4096, format: inFormat) { [weak self] buffer, _ in
+            let capacity = AVAudioFrameCount(Double(buffer.frameLength) * 16_000 / inFormat.sampleRate) + 16
+            guard let out = AVAudioPCMBuffer(pcmFormat: outFormat, frameCapacity: capacity) else { return }
+            var fed = false
+            converter.convert(to: out, error: nil) { _, status in
+                if fed { status.pointee = .noDataNow; return nil }
+                fed = true; status.pointee = .haveData; return buffer
+            }
+            let chunk = Array(UnsafeBufferPointer(start: out.floatChannelData![0], count: Int(out.frameLength)))
+            Task { @MainActor in
+                guard let self, self.isRecording else { return }   // between dictations the audio is dropped
+                self.recordedSeconds += Double(chunk.count) / 16_000
+                self.liveSession?.append(chunk)
+            }
+        }
+        try engine.start()
+        sessionOn = true
+        NotificationCenter.default.addObserver(self, selector: #selector(audioInterrupted(_:)),
+                                               name: AVAudioSession.interruptionNotification, object: nil)
+        if keepSessionAlive { startHeartbeat(); DictationLink.state = .ready }
+    }
+
+    private func beginCapture() {
+        idleClose?.invalidate()
+        recordingID = UUID()
+        beginLiveTranscription()
+        recordedSeconds = 0
+        isRecording = true
+        if keepSessionAlive {
+            DictationLink.state = .listening
+            textWatch = $text.sink { DictationLink.partial = $0 }
+        }
+    }
+
+    /// A call or Siri took the microphone: end the dictation instead of recording silence.
+    @objc private func audioInterrupted(_ note: Notification) {
+        guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
+        Task { @MainActor in self.cancelRecording(); self.closeSession() }
+    }
+
+    private func startHeartbeat() {
+        heartbeat?.invalidate()
+        DictationLink.heartbeat = Date()
+        heartbeat = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in DictationLink.heartbeat = Date() }
+    }
+
+    private func closeSession() {
+        heartbeat?.invalidate(); heartbeat = nil
+        idleClose?.invalidate(); idleClose = nil
+        textWatch = nil
+        NotificationCenter.default.removeObserver(self, name: AVAudioSession.interruptionNotification, object: nil)
+        if sessionOn {
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+        sessionOn = false
+        if keepSessionAlive { DictationLink.state = .off; DictationLink.partial = ""; DictationLink.heartbeat = nil }
+        keepSessionAlive = false
+    }
+
+    // MARK: Started from the keyboard
+
+    /// The keyboard's mic opened the app: hold the microphone, start dictating, and
+    /// answer the keyboard's commands until the session ends.
+    func openKeyboardSession() {
+        keepSessionAlive = true
+        if commandObserver == nil {
+            commandObserver = DarwinObserver(DictationLink.commandNotification) { [weak self] in self?.handleCommand() }
+        }
+        text = ""
+        start()
+    }
+
+    func endSession() { cancelRecording(); closeSession() }
+
+    private func handleCommand() {
+        guard keepSessionAlive, let command = DictationLink.takeCommand() else { return }
+        switch command {
+        case .start:
+            guard sessionOn, !isRecording, !isBusy else { return }
+            text = ""
+            error = nil
+            beginCapture()
+        case .finish:
+            guard isRecording else { return DictationLink.deliver(text) }
+            DictationLink.state = .processing
+            Task { if await finishRecording() { DictationLink.deliver(text) } }
+        case .cancel:
+            cancelRecording()
+            text = ""
+            DictationLink.state = .ready
+        case .end:
+            endSession()
+        }
+    }
+
     private func beginLiveTranscription() {
         preload()
-        let modelLoading = loading
-        let loadedContext = context
         let cancellation = WhisperCancellation()
         inferenceCancellation = cancellation
         let session = LiveDictationSession(text: text, analyze: pauses.map { vad in { vad.analyze($0) } }) { [weak self] audio in
-            let context: WhisperContext?
-            if let loadedContext { context = loadedContext }
-            else { context = await modelLoading?.value }
+            let context = await self?.contextForDecode()
             try Task.checkCancellation()
             guard let context else { throw DictationError(SharedStore.localized("Couldn't load the Khmer voice model. Try downloading it again.")) }
             let start = Date()
@@ -211,8 +310,10 @@ final class KhmerDictation: ObservableObject {
             let wall = Date().timeIntervalSince(start), seconds = Double(audio.count) / 16_000
             let (encode, decode) = context.lastTimings
             await MainActor.run {
-                self?.timing = String(format: "Last decode %.1f s for %.1f s of audio (encoder %.1f s, text %.1f s)",
-                                     wall, seconds, encode / 1000, decode / 1000)
+                let line = String(format: "Last decode %.1f s for %.1f s of audio (%@, encoder %.1f s, text %.1f s)",
+                                  wall, seconds, context.usesGPU ? "GPU" : "CPU", encode / 1000, decode / 1000)
+                self?.timing = line
+                if self?.keepSessionAlive == true { DictationLink.timing = line }
             }
             return text
         }
@@ -246,6 +347,7 @@ final class KhmerDictation: ObservableObject {
         isBusy = false
         isTranscribing = false
         liveSession = nil
+        if keepSessionAlive, DictationLink.state == .processing { DictationLink.state = .ready }
         if !session.recognizedSpeech, error == nil {
             error = SharedStore.localized("No speech was recognized. Try speaking again in a quieter place.")
         }
@@ -264,10 +366,12 @@ final class KhmerDictation: ObservableObject {
 
     private func endRecording() {
         recordingID = nil
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         isRecording = false
+        guard keepSessionAlive else { return closeSession() }
+        idleClose?.invalidate()
+        idleClose = Timer.scheduledTimer(withTimeInterval: Self.idleSeconds, repeats: false) { [weak self] _ in
+            Task { @MainActor in self?.endSession() }
+        }
     }
 
 }
@@ -284,14 +388,17 @@ final class WhisperContext: @unchecked Sendable {
     /// Encoder and text-decoder milliseconds of the last transcribe().
     nonisolated(unsafe) private(set) var lastTimings: (encode: Float, decode: Float) = (0, 0)
 
-    nonisolated init?(path: String) {
+    #if targetEnvironment(simulator)
+    nonisolated static let hasGPU = false   // Simulator Metal shared-memory buffers cannot load this large model.
+    #else
+    nonisolated static let hasGPU = true
+    #endif
+    nonisolated let usesGPU: Bool
+
+    nonisolated init?(path: String, gpu: Bool = true) {
         var params = whisper_context_default_params()
-        #if targetEnvironment(simulator)
-        // Simulator Metal shared-memory buffers cannot load this large model.
-        params.use_gpu = false
-        #else
-        params.use_gpu = true
-        #endif
+        params.use_gpu = gpu && Self.hasGPU
+        usesGPU = params.use_gpu
         guard let ctx = whisper_init_from_file_with_params(path, params) else { return nil }
         self.ctx = ctx
     }

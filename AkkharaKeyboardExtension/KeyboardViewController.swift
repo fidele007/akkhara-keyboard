@@ -47,6 +47,11 @@ class KeyboardViewController: UIInputViewController {
     private var isSearchingEmoji: Bool { emojiView?.isSearching == true }
     /// The clipboard panel, while open, over the keys below the bar.
     private var clipboardView: ClipboardView?
+    private var dictationPanel: DictationPanelView?
+    private var dictationObserver: DarwinObserver?
+    private var dictationWatch: Timer?
+    /// The app takes a moment to answer a command: until then its old state isn't news.
+    private var dictationGraceUntil = Date.distantPast
     /// Checks for a copy while the keyboard is on screen (iOS sends no notice).
     private var copyWatch: Timer?
 
@@ -185,6 +190,7 @@ class KeyboardViewController: UIInputViewController {
                 _ = Unmanaged<KeyboardViewController>.fromOpaque(observer).takeUnretainedValue().refreshSelectedFont()
             },
             SharedStore.keyboardFontChanged, nil, .deliverImmediately)
+        dictationObserver = DarwinObserver(DictationLink.stateNotification) { [weak self] in self?.dictationChanged() }
         if #available(iOS 17.0, *) {
             registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in
                 self.rebuildIfAppearanceChanged()
@@ -241,22 +247,85 @@ class KeyboardViewController: UIInputViewController {
         updateShift()
         // An empty field gets sentence openers before the first keystroke.
         updateSuggestions()
-        insertDictation()
+        dictationChanged()
+        if dictationPanel != nil { startDictationWatch() }
         offerClipboardIfNew()
         watchForCopies()
     }
 
     private var lastDictation: (text: String, at: Date)?
 
-    /// Text dictated in the app (it also left a copy on the pasteboard). Inserted
-    /// once: the same text isn't taken twice if the keyboard appears again, and
-    /// the copy isn't offered as a paste chip on top of it.
-    private func insertDictation() {
-        guard let text = SharedStore.pendingDictation, !text.isEmpty else { return }
-        SharedStore.pendingDictation = nil
+    /// The app's dictation changed: show or update the listening panel, or take the finished text.
+    private func dictationChanged() {
+        if let text = DictationLink.takeResult() {
+            insertDictated(text)
+            closeDictationPanel()
+            return
+        }
+        let state = DictationLink.state
+        switch state {
+        case .listening, .processing:
+            if dictationPanel == nil { showDictationPanel() }
+            dictationPanel?.update(state: state, partial: DictationLink.partial, timing: DictationLink.timing)
+        case .ready, .off:
+            if dictationPanel != nil, Date() > dictationGraceUntil { closeDictationPanel() }
+        }
+    }
+
+    private func showDictationPanel() {
+        guard dictationPanel == nil else { return }
+        closeEmoji()
+        closeClipboard()
+        let panel = DictationPanelView(theme: theme)
+        panel.onCancel = { [weak self] in
+            DictationLink.send(.cancel)
+            self?.closeDictationPanel()
+        }
+        panel.onFinish = { [weak self] in
+            DictationLink.send(.finish)
+            self?.dictationGraceUntil = Date().addingTimeInterval(30)   // the last words are still being read
+            self?.dictationPanel?.update(state: .processing, partial: DictationLink.partial, timing: DictationLink.timing)
+        }
+        panel.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(panel)
+        NSLayoutConstraint.activate([
+            panel.topAnchor.constraint(equalTo: suggestionBar.bottomAnchor),
+            panel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            panel.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            panel.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        ])
+        dictationPanel = panel
+        updateCoveredViews()
+        panel.update(state: DictationLink.state, partial: DictationLink.partial, timing: DictationLink.timing)
+        startDictationWatch()
+    }
+
+    private func closeDictationPanel() {
+        dictationWatch?.invalidate()
+        dictationWatch = nil
+        dictationPanel?.removeFromSuperview()
+        dictationPanel = nil
+        updateCoveredViews()
+    }
+
+    /// A panel for an app that was killed, or never answers, must not stay up forever.
+    private func startDictationWatch() {
+        dictationWatch?.invalidate()
+        dictationWatch = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            guard let self, self.dictationPanel != nil, Date() > self.dictationGraceUntil else { return }
+            if !DictationLink.isAlive {
+                self.closeDictationPanel()
+                self.suggestionBar.showMessage(SharedStore.localized("Dictation stopped. Tap the mic to start it again."))
+            }
+        }
+    }
+
+    /// Text dictated in the app, inserted once: the same text isn't taken twice if the
+    /// keyboard appears again, and the copy left on the pasteboard isn't offered as a paste chip.
+    private func insertDictated(_ text: String) {
+        guard !text.isEmpty else { return }
         if let last = lastDictation, last.text == text, Date().timeIntervalSince(last.at) < 10 { return }
         lastDictation = (text, Date())
-        Self.offeredClipboardChange = UIPasteboard.general.changeCount
         textDocumentProxy.insertText(text)
         // The host can drop text typed the moment it becomes active: look once,
         // late enough for it to have reported the text, and insert again only if absent.
@@ -282,6 +351,7 @@ class KeyboardViewController: UIInputViewController {
         super.viewWillDisappear(animated)
         copyWatch?.invalidate()
         copyWatch = nil
+        dictationWatch?.invalidate()
         closeClipboard()
         leaveTeaching()
         AkkharaCorrector.shared.savePersonal()
@@ -2144,7 +2214,7 @@ extension KeyboardViewController: EmojiViewDelegate {
     /// views they cover are hidden instead of painted over.
     private func updateCoveredViews() {
         guard let keyboardView, let suggestionBar else { return }
-        keyboardView.isHidden = clipboardView != nil || (emojiView != nil && !isSearchingEmoji)
+        keyboardView.isHidden = clipboardView != nil || dictationPanel != nil || (emojiView != nil && !isSearchingEmoji)
             || suggestionBar.isShowingMore
         suggestionBar.isHidden = emojiView != nil
     }
@@ -2244,9 +2314,16 @@ extension KeyboardViewController: ClipboardViewDelegate {
     }
 
     func suggestionBarDidRequestDictation(_ bar: SuggestionBarView) {
-        // A keyboard can't record: dictate in the app, which hands the text back.
-        guard let url = URL(string: "akkhara-keyboard://dictate") else { return }
-        openViaHostApplication(url)
+        if dictationPanel != nil { return }
+        if DictationLink.isAlive {
+            // The app is already holding the microphone: dictate right here.
+            DictationLink.send(.start)
+            dictationGraceUntil = Date().addingTimeInterval(4)
+            showDictationPanel()
+        } else if let url = URL(string: "akkhara-keyboard://dictate") {
+            // A keyboard can't record: the app starts listening and keeps doing so after you switch back.
+            openViaHostApplication(url)
+        }
     }
 
     func suggestionBarDidRequestClipboard(_ bar: SuggestionBarView) {

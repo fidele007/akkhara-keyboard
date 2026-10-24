@@ -252,6 +252,66 @@
           }
         }
       }
+    },
+    "Dictation is on": {
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ការសរសេរតាមសំឡេងកំពុងបើក"
+          }
+        }
+      }
+    },
+    "Listening…": {
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "កំពុងស្តាប់…"
+          }
+        }
+      }
+    },
+    "Transcribing…": {
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "កំពុងបម្លែងជាអក្សរ…"
+          }
+        }
+      }
+    },
+    "Dictation stopped. Tap the mic to start it again.": {
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ការសរសេរតាមសំឡេងបានឈប់។ ចុចមីក្រូហ្វូនដើម្បីចាប់ផ្តើមម្តងទៀត។"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "បោះបង់"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "រួចរាល់"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
