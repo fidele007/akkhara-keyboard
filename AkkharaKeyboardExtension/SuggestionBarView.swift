@@ -18,6 +18,8 @@ protocol SuggestionBarViewDelegate: AnyObject {
     func suggestionBarDidPasteClipboard(_ bar: SuggestionBarView)
     /// The clipboard button in the quick-settings strip was tapped.
     func suggestionBarDidRequestClipboard(_ bar: SuggestionBarView)
+    /// The fixed microphone button in the suggestion bar was tapped.
+    func suggestionBarDidRequestDictation(_ bar: SuggestionBarView)
     /// The settings button in the quick-settings strip was tapped.
     func suggestionBarDidRequestSettings(_ bar: SuggestionBarView)
     /// The logo was swiped down: hide the keyboard.
@@ -45,13 +47,14 @@ final class SuggestionBarView: UIView {
     /// Trailing chevron shown when the candidates run past the edge; opens
     /// the rest in a grid over the keys, like the iOS keyboard's.
     private let moreButton = UIButton(type: .system)
+    private let actionButton = UIButton(type: .system)
     private var morePanel: UIView?
     /// Bar candidates cut off at the edge, hidden while the panel lists them.
     private var hiddenInBar: [UIView] = []
     private static let moreWidth: CGFloat = 44
     /// Pulled in to the chevron while it shows, so candidates never scroll
     /// under it (it has no fill to hide them on iOS 27).
-    private lazy var scrollTrailing = scrollView.trailingAnchor.constraint(equalTo: trailingAnchor)
+    private lazy var scrollTrailing = scrollView.trailingAnchor.constraint(equalTo: actionButton.leadingAnchor)
 
     var isShowingMore: Bool { morePanel != nil }
     /// What the stack currently displays: the candidate list, or nil when it
@@ -118,6 +121,13 @@ final class SuggestionBarView: UIView {
         moreButton.setImage(UIImage(systemName: "chevron.down", withConfiguration:
             UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)), for: .normal)
         addSubview(moreButton)
+        actionButton.tintColor = theme.keyText
+        actionButton.accessibilityIdentifier = "suggestionBarAction"
+        actionButton.addTarget(self, action: #selector(actionTapped), for: .touchUpInside)
+        actionButton.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(actionButton)
+        updateActionButton()
+        logoButton.accessibilityLabel = SharedStore.localized("Quick settings")
         let divider = makeSeparator()
         divider.translatesAutoresizingMaskIntoConstraints = false
         moreButton.addSubview(divider)
@@ -139,7 +149,11 @@ final class SuggestionBarView: UIView {
             stack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
             stack.heightAnchor.constraint(equalTo: scrollView.frameLayoutGuide.heightAnchor),
 
-            moreButton.trailingAnchor.constraint(equalTo: trailingAnchor),
+            moreButton.trailingAnchor.constraint(equalTo: actionButton.leadingAnchor),
+            actionButton.trailingAnchor.constraint(equalTo: trailingAnchor),
+            actionButton.widthAnchor.constraint(equalToConstant: 44),
+            actionButton.topAnchor.constraint(equalTo: topAnchor),
+            actionButton.bottomAnchor.constraint(equalTo: bottomAnchor),
             moreButton.topAnchor.constraint(equalTo: topAnchor),
             moreButton.bottomAnchor.constraint(equalTo: bottomAnchor),
             moreButton.widthAnchor.constraint(equalToConstant: Self.moreWidth),
@@ -200,6 +214,7 @@ final class SuggestionBarView: UIView {
         if displayedSuggestions == suggestions && displayedHighlight == highlighted
             && displayedQuote == quoted && displayedTeach == canTeach { return }
         showingSettings = false
+        updateActionButton()
         displayedSuggestions = suggestions
         displayedHighlight = highlighted
         displayedQuote = quoted
@@ -430,6 +445,7 @@ final class SuggestionBarView: UIView {
     func showMessage(_ text: String, onTap: (() -> Void)? = nil) {
         dismissToast()
         showingSettings = false
+        updateActionButton()
         displayedSuggestions = nil   // defeat setSuggestions' no-change skip
         clearStack()
         let label = UILabel()
@@ -448,11 +464,25 @@ final class SuggestionBarView: UIView {
         label.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor, constant: -8).isActive = true
     }
 
+    private func updateActionButton() {
+        actionButton.setImage(UIImage(systemName: showingSettings ? "gearshape" : "mic",
+            withConfiguration: UIImage.SymbolConfiguration(pointSize: showingSettings ? 19 : 16,
+                                                            weight: showingSettings ? .medium : .regular)), for: .normal)
+        actionButton.accessibilityLabel = SharedStore.localized(showingSettings ? "Settings" : "Dictation")
+    }
+
+    @objc private func actionTapped() {
+        collapseMore()
+        if showingSettings { delegate?.suggestionBarDidRequestSettings(self) }
+        else { delegate?.suggestionBarDidRequestDictation(self) }
+    }
+
     // MARK: - Quick settings strip
 
     @objc private func logoTapped() {
         dismissToast()
         showingSettings.toggle()
+        updateActionButton()
         if showingSettings {
             renderSettings()
         } else {
@@ -488,14 +518,6 @@ final class SuggestionBarView: UIView {
         displayedHighlight = nil
         displayedQuote = nil
         clearStack()
-        let settings = UIButton(type: .system, primaryAction: UIAction { [weak self] _ in
-            guard let self else { return }
-            self.delegate?.suggestionBarDidRequestSettings(self)
-        })
-        settings.setImage(UIImage(systemName: "gearshape"), for: .normal)
-        settings.tintColor = theme.keyText
-        settings.contentEdgeInsets = UIEdgeInsets(top: 4, left: 12, bottom: 4, right: 12)
-        settings.accessibilityLabel = SharedStore.localized("Settings")
         // Compact toggles: a glyph each, bright when on and dimmed when off.
         stack.addArrangedSubview(makeToggle(text: "a→ក", label: SharedStore.localized("Roman → ខ្មែរ"),
                                             isOn: SharedStore.romanCorrectionEnabled) {
@@ -524,7 +546,7 @@ final class SuggestionBarView: UIView {
                                             isOn: SharedStore.autoCorrectionEnabled) {
             SharedStore.autoCorrectionEnabled.toggle()
         })
-        // The gear sits at the bar's trailing edge; a spacer takes up the slack.
+        // Settings is pinned outside this scrolling strip.
         let spacer = UIView()
         spacer.setContentHuggingPriority(.fittingSizeLevel, for: .horizontal)
         stack.addArrangedSubview(spacer)
@@ -540,9 +562,6 @@ final class SuggestionBarView: UIView {
             stack.addArrangedSubview(makeSeparator())
             stack.addArrangedSubview(clipboard)
         }
-        stack.addArrangedSubview(makeSeparator())
-        stack.addArrangedSubview(settings)
-        settings.trailingAnchor.constraint(greaterThanOrEqualTo: scrollView.frameLayoutGuide.trailingAnchor).isActive = true
     }
 
     private var toast: UILabel?

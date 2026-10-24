@@ -1,0 +1,392 @@
+import AVFoundation
+import Combine
+import CryptoKit
+import whisper
+
+/// On-device Khmer dictation: records from the mic and transcribes with the fine-tuned Whisper
+/// (akkhara-asr) through whisper.cpp. The model isn't in git or in the app: it is downloaded once into
+/// Documents from the khmer-voice worker (a private R2 bucket), and a newer one is offered when it exists.
+@MainActor
+final class KhmerDictation: ObservableObject {
+    static let shared = KhmerDictation()
+    private var wantsRecording = false
+    private var downloadTask: URLSessionDownloadTask?
+    private var downloadID: UUID?
+    @Published var isRecording = false
+    @Published var isBusy = false
+    @Published var isTranscribing = false
+    /// How long the last decode took, to see whether live previews keep up.
+    @Published var timing = ""
+    @Published var status = ""
+    @Published var recordedSeconds = 0.0
+    @Published var text = ""
+    /// Set each time the keyboard's mic opens the app (nil when opened from the app),
+    /// so a request reaches a dictation screen that is already open.
+    @Published var keyboardRequest: UUID?
+    @Published var error: String?
+
+    @Published var hasModel = KhmerDictation.modelURL != nil
+    @Published var downloadProgress: Double?
+    /// A model newer than the one on the phone, from the worker's latest.json (nil when up to date or unknown).
+    @Published var update: Latest?
+    struct Latest: Decodable { let name: String; let version: Int; let size: Int; let sha256: String; let notes: String }
+    static let modelsBase = URL(string: "https://khmer-voice.forcefidele.workers.dev/models/")!
+    private static let fallback = Latest(name: "ggml-khmer-turbo-q5_0-v1.bin", version: 1, size: 574_041_195, sha256: "", notes: "")
+    private var latest: Latest?
+    private var progressWatch: AnyCancellable?
+
+    var downloadMB: Int { (update ?? latest ?? Self.fallback).size / 1_000_000 }
+    var downloadTitle: String {
+        update != nil && hasModel ? "Update to Khmer model v\(update!.version) (\(downloadMB) MB)" : "Download the Khmer model (\(downloadMB) MB)"
+    }
+
+    /// Asks the worker which model is current; offers it when the phone has a different one. Quiet when offline.
+    func checkForUpdate() async {
+        guard let (data, response) = try? await URLSession.shared.data(from: Self.modelsBase.appendingPathComponent("latest.json")),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let l = try? JSONDecoder().decode(Latest.self, from: data) else { return }
+        latest = l
+        update = Self.modelURL?.lastPathComponent == l.name ? nil : l
+    }
+
+    /// Downloads the current model into Documents (excluded from iCloud backup), checks its SHA-256,
+    /// removes older ggml-khmer-*.bin files, then loads it.
+    func download() {
+        guard downloadTask == nil, !isRecording, !isBusy else { return }
+        let id = UUID()
+        downloadID = id
+        error = nil; downloadProgress = 0
+        let target = update ?? latest ?? Self.fallback
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let dest = docs.appendingPathComponent(target.name)
+        let task = URLSession.shared.downloadTask(with: Self.modelsBase.appendingPathComponent(target.name)) { tmp, response, err in
+            // runs on a background queue: move the file before it's deleted
+            var failure = err?.localizedDescription
+            if failure == nil, let tmp, (response as? HTTPURLResponse)?.statusCode == 200 {
+                do {
+                    if !target.sha256.isEmpty, try Self.sha256(of: tmp) != target.sha256 { throw DictationError("The download was corrupted; try again.") }
+                    try? FileManager.default.removeItem(at: dest)
+                    try FileManager.default.moveItem(at: tmp, to: dest)
+                    var url = dest; var values = URLResourceValues(); values.isExcludedFromBackup = true
+                    try url.setResourceValues(values)
+                    for old in (try? FileManager.default.contentsOfDirectory(atPath: docs.path)) ?? []
+                    where old.hasPrefix("ggml-khmer-") && old.hasSuffix(".bin") && old != target.name {
+                        try? FileManager.default.removeItem(at: docs.appendingPathComponent(old))
+                    }
+                } catch { failure = error.localizedDescription }
+            } else if failure == nil { failure = "The server answered \((response as? HTTPURLResponse)?.statusCode ?? 0)." }
+            let downloadFailure = failure
+            Task { @MainActor in
+                guard self.downloadID == id else { return }
+                self.downloadTask = nil; self.downloadID = nil
+                self.downloadProgress = nil; self.progressWatch = nil
+                if let downloadFailure { self.error = "Download failed: \(downloadFailure)" } else {
+                    self.hasModel = true; self.update = nil
+                    self.context = nil; self.loading = nil; self.preload()  // switch to the new model
+                }
+            }
+        }
+        progressWatch = task.progress.publisher(for: \.fractionCompleted).receive(on: DispatchQueue.main)
+            .sink { [weak self] progress in
+                guard let self, self.downloadID == id else { return }
+                self.downloadProgress = progress
+            }
+        downloadTask = task
+        task.resume()
+    }
+
+    func cancelDownload() {
+        downloadID = nil
+        downloadTask?.cancel()
+        downloadTask = nil
+        progressWatch = nil
+        downloadProgress = nil
+    }
+
+    nonisolated private static func sha256(of url: URL) throws -> String {
+        let h = try FileHandle(forReadingFrom: url); defer { try? h.close() }
+        var hasher = SHA256()
+        while let chunk = try h.read(upToCount: 8 << 20), !chunk.isEmpty { hasher.update(data: chunk) }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    private let engine = AVAudioEngine()
+    private var liveSession: LiveDictationSession?
+    private var inferenceCancellation: WhisperCancellation?
+    private var recordingID: UUID?
+    private let pauses = SpeechPauses()
+    private var context: WhisperContext?
+    private var loading: Task<WhisperContext?, Never>?
+
+    /// Starts loading the model once in the background; live decoding awaits it.
+    func preload() {
+        guard context == nil, loading == nil, let url = Self.modelURL else { return }
+        loading = Task.detached { WhisperContext(path: url.path) }
+        Task { if let ctx = await loading?.value { context = ctx } }
+    }
+
+    /// The first ggml-khmer-*.bin in Documents, else in the app bundle, so a test build can swap models without a code change.
+    static var modelURL: URL? {
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        for dir in [docs, Bundle.main.bundleURL] {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+            if let name = names.filter({ $0.hasPrefix("ggml-khmer-") && $0.hasSuffix(".bin") }).sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }).last {
+                return dir.appendingPathComponent(name)
+            }
+        }
+        return nil
+    }
+
+    func start() {
+        guard hasModel, !isRecording, !isBusy, !wantsRecording, downloadProgress == nil else { return }
+        wantsRecording = true
+        error = nil
+        AVAudioSession.sharedInstance().requestRecordPermission { granted in  // iOS 16 target: AVAudioApplication is 17+
+            Task { @MainActor in
+                guard self.wantsRecording else { return }
+                self.wantsRecording = false
+                if granted { self.record() }
+                else { self.error = "Microphone access is off. Turn it on in Settings › Akkhara." }
+            }
+        }
+    }
+
+    private func record() {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.record, mode: .measurement)
+            try session.setActive(true)
+            let input = engine.inputNode
+            let inFormat = input.outputFormat(forBus: 0)
+            guard inFormat.sampleRate > 0, inFormat.channelCount > 0 else {
+                throw DictationError("No microphone is available. Check your audio input and try again.")
+            }
+            let outFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
+            guard let converter = AVAudioConverter(from: inFormat, to: outFormat) else { throw DictationError("Can't convert \(inFormat) to 16 kHz") }
+            let id = UUID()
+            recordingID = id
+            beginLiveTranscription()
+
+            input.installTap(onBus: 0, bufferSize: 4096, format: inFormat) { [weak self] buffer, _ in
+                let capacity = AVAudioFrameCount(Double(buffer.frameLength) * 16_000 / inFormat.sampleRate) + 16
+                guard let out = AVAudioPCMBuffer(pcmFormat: outFormat, frameCapacity: capacity) else { return }
+                var fed = false
+                converter.convert(to: out, error: nil) { _, status in
+                    if fed { status.pointee = .noDataNow; return nil }
+                    fed = true; status.pointee = .haveData; return buffer
+                }
+                let chunk = Array(UnsafeBufferPointer(start: out.floatChannelData![0], count: Int(out.frameLength)))
+                Task { @MainActor in
+                    guard let self, self.isRecording, self.recordingID == id else { return }
+                    self.recordedSeconds += Double(chunk.count) / 16_000
+                    self.liveSession?.append(chunk)
+                }
+            }
+            try engine.start()
+            recordedSeconds = 0
+            isRecording = true
+        } catch {
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+            try? AVAudioSession.sharedInstance().setActive(false)
+            cancelRecording()
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func beginLiveTranscription() {
+        preload()
+        let modelLoading = loading
+        let loadedContext = context
+        let cancellation = WhisperCancellation()
+        inferenceCancellation = cancellation
+        let session = LiveDictationSession(text: text, analyze: pauses.map { vad in { vad.analyze($0) } }) { [weak self] audio in
+            let context: WhisperContext?
+            if let loadedContext { context = loadedContext }
+            else { context = await modelLoading?.value }
+            try Task.checkCancellation()
+            guard let context else { throw DictationError("Couldn't load the Khmer voice model. Try downloading it again.") }
+            let start = Date()
+            let text = await Task.detached { context.transcribe(audio, cancellation: cancellation) }.value
+            let wall = Date().timeIntervalSince(start), seconds = Double(audio.count) / 16_000
+            let (encode, decode) = context.lastTimings
+            await MainActor.run {
+                self?.timing = String(format: "Last decode %.1f s for %.1f s of audio (encoder %.1f s, text %.1f s)",
+                                     wall, seconds, encode / 1000, decode / 1000)
+            }
+            return text
+        }
+        session.onText = { [weak self] in self?.text = $0 }
+        session.onDecoding = { [weak self] decoding in
+            self?.isTranscribing = decoding
+            self?.status = "Updating live text…"
+        }
+        session.onError = { [weak self] error in
+            self?.error = error.localizedDescription
+            self?.cancelRecording()
+        }
+        liveSession = session
+    }
+
+    func stop() {
+        guard isRecording else { return }
+        endRecording()
+        isBusy = true
+        Task { _ = await finishRecording() }
+    }
+
+    /// Also used by Copy / Use text, so finishing never requires a separate tap.
+    func finishRecording() async -> Bool {
+        wantsRecording = false
+        guard let session = liveSession else { return true }
+        if isRecording { endRecording() }
+        isBusy = true
+        await session.finish()
+        guard liveSession === session else { return false }
+        isBusy = false
+        isTranscribing = false
+        liveSession = nil
+        if !session.recognizedSpeech, error == nil {
+            error = "No speech was recognized. Try speaking again in a quieter place."
+        }
+        return true
+    }
+
+    func cancelRecording() {
+        wantsRecording = false
+        if isRecording { endRecording() }
+        inferenceCancellation?.cancel()
+        liveSession?.cancel()
+        liveSession = nil
+        isBusy = false
+        isTranscribing = false
+    }
+
+    private func endRecording() {
+        recordingID = nil
+        engine.inputNode.removeTap(onBus: 0)
+        engine.stop()
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        isRecording = false
+    }
+
+}
+
+struct DictationError: LocalizedError {
+    let errorDescription: String?
+    init(_ message: String) { errorDescription = message }
+}
+
+/// whisper.cpp context. Used from one task at a time.
+final class WhisperContext: @unchecked Sendable {
+    nonisolated(unsafe) private let ctx: OpaquePointer
+    nonisolated private let decodeLock = NSLock()
+    /// Encoder and text-decoder milliseconds of the last transcribe().
+    nonisolated(unsafe) private(set) var lastTimings: (encode: Float, decode: Float) = (0, 0)
+
+    nonisolated init?(path: String) {
+        var params = whisper_context_default_params()
+        #if targetEnvironment(simulator)
+        // Simulator Metal shared-memory buffers cannot load this large model.
+        params.use_gpu = false
+        #else
+        params.use_gpu = true
+        #endif
+        guard let ctx = whisper_init_from_file_with_params(path, params) else { return nil }
+        self.ctx = ctx
+    }
+
+    deinit { whisper_free(ctx) }
+
+    nonisolated func transcribe(_ samples: [Float], cancellation: WhisperCancellation = WhisperCancellation()) -> String {
+        decodeLock.lock()
+        defer { decodeLock.unlock() }
+        guard !cancellation.isCancelled else { return "" }
+        var params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY)
+        params.n_threads = Int32(max(1, min(6, ProcessInfo.processInfo.activeProcessorCount - 2)))
+        // Full audio context, as in the FLEURS scores: shortening it for short clips costs accuracy.
+        params.no_timestamps = true
+        params.abort_callback_user_data = Unmanaged.passUnretained(cancellation).toOpaque()
+        params.abort_callback = { data in
+            guard let data else { return false }
+            return Unmanaged<WhisperCancellation>.fromOpaque(data).takeUnretainedValue().isCancelled
+        }
+        params.print_progress = false
+        params.print_realtime = false
+        params.print_timestamps = false
+        params.print_special = false
+        params.translate = false
+        params.temperature_inc = 0  // greedy, no temperature fallback: what the FLEURS scores used
+        return withExtendedLifetime(cancellation) {
+            "km".withCString { lang in
+                params.language = lang
+                whisper_reset_timings(ctx)
+                let ok = samples.withUnsafeBufferPointer { whisper_full(ctx, params, $0.baseAddress, Int32($0.count)) }
+                if let t = whisper_get_timings(ctx)?.pointee { lastTimings = (t.encode_ms, t.decode_ms + t.batchd_ms + t.prompt_ms) }
+                guard ok == 0 else { return "" }
+                // Join raw bytes first: a segment boundary can fall inside a multi-byte Khmer character.
+                var bytes: [UInt8] = []
+                for i in 0..<whisper_full_n_segments(ctx) {
+                    if let s = whisper_full_get_segment_text(ctx, i) { bytes += Array(UnsafeBufferPointer(start: UnsafeRawPointer(s).assumingMemoryBound(to: UInt8.self), count: strlen(s))) }
+                }
+                // The model can emit a broken byte sequence; drop the replacement character it becomes.
+                return String(decoding: bytes, as: UTF8.self).replacingOccurrences(of: "\u{FFFD}", with: "")
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+        }
+    }
+}
+
+/// whisper.cpp reads this from its worker thread; cancellation never races a decode.
+final class WhisperCancellation: @unchecked Sendable {
+    nonisolated private let lock = NSLock()
+    nonisolated(unsafe) private var cancelled = false
+    nonisolated var isCancelled: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return cancelled
+    }
+    nonisolated init() {}
+    nonisolated func cancel() {
+        lock.lock(); defer { lock.unlock() }
+        cancelled = true
+    }
+}
+
+/// Silero voice activity detection (through whisper.cpp) to find where phrases end.
+/// Not thread-safe: call from one actor.
+final class SpeechPauses {
+    private let vad: OpaquePointer
+
+    init?() {
+        guard let path = Bundle.main.path(forResource: "silero-vad", ofType: "bin") else { return nil }
+        var params = whisper_vad_default_context_params()
+        params.use_gpu = false
+        params.n_threads = 2
+        guard let vad = whisper_vad_init_from_file_with_params(path, params) else { return nil }
+        self.vad = vad
+    }
+
+    deinit { whisper_vad_free(vad) }
+
+    /// A phrase ends where speech stops for 0.6 s; cut a little into that silence.
+    func analyze(_ samples: [Float]) -> (speech: Bool, cut: Int?) {
+        var params = whisper_vad_default_params()
+        params.min_silence_duration_ms = 600
+        params.speech_pad_ms = 100
+        guard let segments = samples.withUnsafeBufferPointer({
+            whisper_vad_segments_from_samples(vad, params, $0.baseAddress, Int32($0.count))
+        }) else { return (true, nil) }   // unsure: treat as speech, never drop audio
+        defer { whisper_vad_free_segments(segments) }
+        let count = Int(whisper_vad_segments_n_segments(segments))
+        guard count > 0 else { return (false, nil) }
+        // Segment times are in centiseconds.
+        func sample(_ t: Float) -> Int { Int(t * 160) }
+        var cut: Int?
+        for i in 0..<count {
+            let end = sample(whisper_vad_segments_get_segment_t1(segments, Int32(i)))
+            let next = i + 1 < count ? sample(whisper_vad_segments_get_segment_t0(segments, Int32(i + 1))) : samples.count
+            if next - end >= 9_600 { cut = min(end + 4_800, next) }
+        }
+        return (true, cut)
+    }
+}

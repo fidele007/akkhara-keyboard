@@ -18,6 +18,7 @@ struct ContentView: View {
     /// First launch walks through adding the keyboard, unless it already is
     /// (someone updating from a version without the walkthrough).
     @State private var showOnboarding = !UserDefaults.standard.bool(forKey: "onboardingSeen") && !Self.isKeyboardEnabled
+    @State private var showDictation = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -51,6 +52,22 @@ struct ContentView: View {
                             }
                         }
                 }
+
+                Section {
+                    Button {
+                        KhmerDictation.shared.keyboardRequest = nil
+                        showDictation = true
+                    } label: {
+                        Label {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Khmer dictation").foregroundStyle(.primary)
+                                Text("Speak, edit and copy text • Works offline after download")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        } icon: { Image(systemName: "mic.fill") }
+                    }
+                    .accessibilityIdentifier("openDictation")
+                } header: { Text("Dictation") }
 
                 Section("Settings") {
                     NavigationLink {
@@ -131,6 +148,10 @@ struct ContentView: View {
                     showOnboarding = false
                 }
             }
+            .fullScreenCover(isPresented: $showDictation) {
+                DictationView { showDictation = false }
+            }
+            .onOpenURL { if $0.host == "dictate" { KhmerDictation.shared.keyboardRequest = UUID(); showDictation = true } }
             .onChange(of: scenePhase) { phase in
                 if phase == .active { keyboardEnabled = Self.isKeyboardEnabled }
             }

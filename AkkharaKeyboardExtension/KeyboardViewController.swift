@@ -243,6 +243,10 @@ class KeyboardViewController: UIInputViewController {
         updateSuggestions()
         offerClipboardIfNew()
         watchForCopies()
+        if let dictated = SharedStore.pendingDictation {
+            SharedStore.pendingDictation = nil
+            insertPasted(dictated)
+        }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -2216,6 +2220,12 @@ extension KeyboardViewController: ClipboardViewDelegate {
         else { return }
         SharedStore.clipboardItems = ClipboardHistory.adding(text, to: SharedStore.clipboardItems)
         clipboardView?.reload()
+    }
+
+    func suggestionBarDidRequestDictation(_ bar: SuggestionBarView) {
+        // A keyboard can't record: dictate in the app, which hands the text back.
+        guard let url = URL(string: "akkhara-keyboard://dictate") else { return }
+        openViaHostApplication(url)
     }
 
     func suggestionBarDidRequestClipboard(_ bar: SuggestionBarView) {

@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		D9CDBB94300280F900B82913 /* AkkharaKeyboardExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D9CDBB8D300280F900B82913 /* AkkharaKeyboardExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		CCCC0002CCCC0002CCCC0002 /* whisper.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = CCCC0001CCCC0001CCCC0001 /* whisper.xcframework */; };
+		CCCC0003CCCC0003CCCC0003 /* whisper.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = CCCC0001CCCC0001CCCC0001 /* whisper.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -46,6 +48,17 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CCCC0004CCCC0004CCCC0004 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				CCCC0003CCCC0003CCCC0003 /* whisper.xcframework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -53,6 +66,7 @@
 		D9CDBB8D300280F900B82913 /* AkkharaKeyboardExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AkkharaKeyboardExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		E1A0A001300280F900B82913 /* AkkharaKeyboardTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AkkharaKeyboardTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F2B0B001300280F900B82913 /* AkkharaKeyboardUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AkkharaKeyboardUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CCCC0001CCCC0001CCCC0001 /* whisper.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = Vendor/whisper.xcframework; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -124,6 +138,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CCCC0002CCCC0002CCCC0002 /* whisper.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -159,6 +174,7 @@
 				E1A0A002300280F900B82913 /* AkkharaKeyboardTests */,
 				F2B0B002300280F900B82913 /* AkkharaKeyboardUITests */,
 				AAAA0001AAAA0001AAAA0001 /* AkkharaKit */,
+				CCCC0001CCCC0001CCCC0001 /* whisper.xcframework */,
 				D9CDBB7C300280D400B82913 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -185,6 +201,7 @@
 				D9CDBB78300280D400B82913 /* Frameworks */,
 				D9CDBB79300280D400B82913 /* Resources */,
 				D9CDBB99300280F900B82913 /* Embed Foundation Extensions */,
+				CCCC0004CCCC0004CCCC0004 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
