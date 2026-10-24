@@ -64,6 +64,9 @@ struct DictationView: View {
                     if !dictation.hasModel || dictation.update != nil || dictation.downloadProgress != nil {
                         downloadCard
                     }
+                    if dictation.hasModel, !dictation.hasEncoder, dictation.encoderMB != nil || dictation.encoderProgress != nil {
+                        encoderCard
+                    }
                     if let error = dictation.error {
                         Label(error, systemImage: "exclamationmark.circle.fill")
                             .font(.subheadline).foregroundStyle(.red)
@@ -150,6 +153,31 @@ struct DictationView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("downloadDictationModel")
+            }
+        }
+        .padding(20)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+    }
+
+    private var encoderCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Label(tr("Faster dictation"), systemImage: "bolt.fill").font(.headline)
+            Text(tr("Download the speed-up once (%lld MB). It lets dictation keep up while Akkhara runs in the background, using the phone's Neural Engine.", dictation.encoderMB ?? 0))
+                .font(.subheadline).foregroundStyle(.secondary)
+            if let progress = dictation.encoderProgress {
+                ProgressView(value: progress)
+                HStack {
+                    Text(progress >= 1 ? tr("Unpacking…") : tr("Downloading… %lld%%", Int(progress * 100))).font(.caption).monospacedDigit()
+                    Spacer()
+                    Button(tr("Cancel download")) { dictation.cancelEncoderDownload() }.font(.caption)
+                }
+            } else {
+                Button { dictation.downloadEncoder() } label: {
+                    Text(tr("Download speed-up · %lld MB", dictation.encoderMB ?? 0))
+                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("downloadDictationEncoder")
             }
         }
         .padding(20)

@@ -27,6 +27,13 @@ final class KhmerDictation: ObservableObject {
     @Published var error: String?
 
     @Published var hasModel = KhmerDictation.modelURL != nil
+    /// The Core ML encoder beside the model (EncoderPack): the Neural Engine does dictation's heaviest step, even in the background.
+    @Published var hasEncoder = KhmerDictation.modelURL.map(EncoderPack.isInstalled) ?? false
+    @Published var encoderProgress: Double?
+    /// Size of the encoder pack on the worker, when there is one to offer.
+    @Published var encoderMB: Int?
+    private var encoderTask: URLSessionDownloadTask?
+    private var encoderWatch: AnyCancellable?
     @Published var downloadProgress: Double?
     /// A model newer than the one on the phone, from the worker's latest.json (nil when up to date or unknown).
     @Published var update: Latest?
@@ -48,6 +55,7 @@ final class KhmerDictation: ObservableObject {
               let l = try? JSONDecoder().decode(Latest.self, from: data) else { return }
         latest = l
         update = Self.modelURL?.lastPathComponent == l.name ? nil : l
+        await checkEncoder()
     }
 
     /// Downloads the current model into Documents (excluded from iCloud backup), checks its SHA-256,
@@ -82,7 +90,8 @@ final class KhmerDictation: ObservableObject {
                 self.downloadTask = nil; self.downloadID = nil
                 self.downloadProgress = nil; self.progressWatch = nil
                 if let downloadFailure { self.error = String(format: SharedStore.localized("Download failed: %@"), downloadFailure) } else {
-                    self.hasModel = true; self.update = nil
+                    self.hasModel = true; self.update = nil; self.hasEncoder = false
+                    Task { await self.checkEncoder() }
                     self.context = nil; self.loading = nil; self.preload()  // switch to the new model
                 }
             }
@@ -94,6 +103,49 @@ final class KhmerDictation: ObservableObject {
             }
         downloadTask = task
         task.resume()
+    }
+
+    /// Looks for an encoder pack for the model on the phone, to offer when the phone doesn't have it.
+    func checkEncoder() async {
+        guard let model = Self.modelURL else { return }
+        hasEncoder = EncoderPack.isInstalled(for: model)
+        guard !hasEncoder else { encoderMB = nil; return }
+        var request = URLRequest(url: Self.modelsBase.appendingPathComponent(EncoderPack.packName(forModel: model.lastPathComponent)))
+        request.httpMethod = "HEAD"
+        guard let (_, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200, response.expectedContentLength > 0 else { encoderMB = nil; return }
+        encoderMB = Int(response.expectedContentLength / 1_000_000)
+    }
+
+    /// Downloads the encoder pack and unpacks it beside the model, then reloads the model with it.
+    func downloadEncoder() {
+        guard encoderTask == nil, let model = Self.modelURL, !isRecording, !isBusy else { return }
+        error = nil; encoderProgress = 0
+        let name = EncoderPack.packName(forModel: model.lastPathComponent)
+        let task = URLSession.shared.downloadTask(with: Self.modelsBase.appendingPathComponent(name)) { tmp, response, err in
+            var failure = err?.localizedDescription
+            if failure == nil, let tmp, (response as? HTTPURLResponse)?.statusCode == 200 {
+                do { try EncoderPack.unpack(tmp, to: EncoderPack.directory(for: model)) } catch { failure = error.localizedDescription }
+            } else if failure == nil { failure = String(format: SharedStore.localized("The server answered %lld."), (response as? HTTPURLResponse)?.statusCode ?? 0) }
+            let encoderFailure = failure
+            Task { @MainActor in
+                self.encoderTask = nil; self.encoderWatch = nil; self.encoderProgress = nil
+                if let encoderFailure, (err as? URLError)?.code != .cancelled {
+                    self.error = String(format: SharedStore.localized("Download failed: %@"), encoderFailure)
+                } else if encoderFailure == nil {
+                    self.hasEncoder = true; self.encoderMB = nil
+                    self.context = nil; self.loading = nil; self.preload()   // whisper.cpp finds the encoder when it loads the model
+                }
+            }
+        }
+        encoderWatch = task.progress.publisher(for: \.fractionCompleted).receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.encoderProgress = $0 }
+        encoderTask = task
+        task.resume()
+    }
+
+    func cancelEncoderDownload() {
+        encoderTask?.cancel()
     }
 
     func cancelDownload() {

@@ -2172,6 +2172,46 @@
           }
         }
       }
+    },
+    "Faster dictation" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការសរសេរតាមសំឡេងលឿនជាង"
+          }
+        }
+      }
+    },
+    "Download the speed-up once (%lld MB). It lets dictation keep up while Akkhara runs in the background, using the phone's Neural Engine." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ទាញយកផ្នែកបង្កើនល្បឿនតែម្តង (%lld MB)។ វាជួយឱ្យការសរសេរតាមសំឡេងដើរទាន់ ពេលអក្ខរដំណើរការនៅផ្ទៃខាងក្រោយ ដោយប្រើ Neural Engine របស់ទូរស័ព្ទ។"
+          }
+        }
+      }
+    },
+    "Unpacking…" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កំពុងពន្លា…"
+          }
+        }
+      }
+    },
+    "Download speed-up · %lld MB" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ទាញយកផ្នែកបង្កើនល្បឿន · %lld MB"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
