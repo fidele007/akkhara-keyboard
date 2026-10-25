@@ -2021,7 +2021,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
     func suggestionBarDidRequestTeach(_ bar: SuggestionBarView) {
         let word = composingContextAtCursor().word
         guard teaching == nil, emojiView == nil, !word.isEmpty,
-              word.allSatisfy({ $0.isASCII && $0.isLetter }) else { return }
+              word.allSatisfy({ ($0.isASCII && $0.isLetter) || $0 == "'" || $0 == "’" }) else { return }
         teaching = (word.lowercased(), "")
         languageBeforeTeaching = language
         language = .khmer

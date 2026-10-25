@@ -128,8 +128,20 @@ final class KeyboardView: UIView {
            let target = likelyLetterButton(at: point) {
             return target
         }
-        guard view === self, bounds.contains(point) else { return view }
-        return nearestButton(to: point) ?? view
+        guard view === self, bounds.contains(point) else { return favoringPageKey(view, at: point) }
+        return favoringPageKey(nearestButton(to: point) ?? view, at: point)
+    }
+
+    /// The page key (123 / ABC) is the one aimed for in a hurry; it takes the
+    /// gap and the near third of the language switch beside it.
+    // ponytail: fixed third, a tunable if it steals real switch taps.
+    private func favoringPageKey(_ view: UIView?, at point: CGPoint) -> UIView? {
+        guard let button = view as? KeyButton, button.key.action == .modeChange,
+              let row = buttonRows.first(where: { $0.contains { $0 === button } }),
+              let index = row.firstIndex(where: { $0 === button }), index > 0,
+              [.symbols, .alphabet, .numberShift].contains(row[index - 1].key.action),
+              point.x < button.frame.minX + button.frame.width / 3 else { return view }
+        return row[index - 1]
     }
 
     /// How often each letter continues the word being typed, asked as a tap
