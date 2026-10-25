@@ -280,9 +280,6 @@ struct ClipboardSettingsView: View {
 struct LearningSettingsView: View {
     @State private var wordLearning = SharedStore.wordLearningEnabled
     @State private var confirmForget = false
-    @State private var recordCorrections = SharedStore.typingLogEnabled
-    @State private var recorded = 0
-    @State private var confirmDeleteRecorded = false
     @State private var backupURL: URL?
     @State private var isRestoring = false
     @State private var pendingRestore: Data?
@@ -304,32 +301,6 @@ struct LearningSettingsView: View {
                     }
             } footer: {
                 Text("Ranks the words you use, in Khmer, English and French, higher in suggestions, and remembers the corrections you undo or pick, and the Khmer words you pick for roman spellings. Everything stays on this device.")
-            }
-
-            Section {
-                Toggle("Record corrections", isOn: $recordCorrections)
-                    .onChange(of: recordCorrections) { value in
-                        SharedStore.typingLogEnabled = value
-                    }
-                if recorded > 0, let url = SharedStore.typingLogURL {
-                    ShareLink(item: url) {
-                        Label(String(format: SharedStore.localized("Export %d recorded corrections"), recorded),
-                              systemImage: "square.and.arrow.up")
-                    }
-                    Button("Delete recorded corrections", role: .destructive) { confirmDeleteRecorded = true }
-                        .confirmationDialog("Delete recorded corrections?", isPresented: $confirmDeleteRecorded,
-                                            titleVisibility: .visible) {
-                            Button("Delete", role: .destructive) {
-                                if let url = SharedStore.typingLogURL { try? FileManager.default.removeItem(at: url) }
-                                recorded = 0
-                            }
-                        }
-                }
-            } footer: {
-                Text("Records the corrections the keyboard makes, the ones you undo, and the words you pick, each with only the few words around it. They stay on this device until you export them to help improve the keyboard. Needs Full Access.")
-            }
-            .onAppear {
-                recorded = SharedStore.typingLogURL.map { TypingLog.events(at: $0).count } ?? 0
             }
 
             Section {
@@ -385,7 +356,6 @@ struct LearningSettingsView: View {
                 do {
                     try DataBackup.restore(data)
                     wordLearning = SharedStore.wordLearningEnabled
-                    recordCorrections = SharedStore.typingLogEnabled
                 } catch {
                     backupError = error.localizedDescription
                 }
