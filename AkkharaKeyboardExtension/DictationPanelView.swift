@@ -15,7 +15,8 @@ final class DictationPanelView: UIView {
     var onCancel: (() -> Void)?
     var onFinish: (() -> Void)?
 
-    private let wave = SoundWaveView(color: .systemRed)
+    private static let red = UIColor(red: 0.95, green: 0.24, blue: 0.19, alpha: 1)
+    private let wave = SoundWaveView(color: .white)
     private let spinner = UIActivityIndicatorView(style: .medium)
     private let words = UILabel()
     private let pill = RoundPill()
@@ -36,14 +37,14 @@ final class DictationPanelView: UIView {
         words.textAlignment = .center
         words.lineBreakMode = .byTruncatingHead   // the newest words stay in view
 
-        pill.backgroundColor = UIColor.systemRed.withAlphaComponent(0.25)
-        pill.layer.borderColor = UIColor.systemRed.cgColor
+        // Like Superwhisper: a solid red capsule with white bars, inside a faint ring.
+        pill.layer.borderColor = Self.red.withAlphaComponent(0.45).cgColor
         pill.layer.borderWidth = 2
         pill.addAction(UIAction { [weak self] _ in self?.onFinish?() }, for: .touchUpInside)
         pill.isAccessibilityElement = true
         pill.accessibilityLabel = SharedStore.localized("Finish dictation")
         pill.accessibilityTraits = .button
-        spinner.color = .systemRed
+        spinner.color = .white
         spinner.hidesWhenStopped = true
         for view in [wave, spinner] as [UIView] {
             view.isUserInteractionEnabled = false
@@ -66,7 +67,7 @@ final class DictationPanelView: UIView {
             wave.centerXAnchor.constraint(equalTo: pill.centerXAnchor),
             wave.centerYAnchor.constraint(equalTo: pill.centerYAnchor),
             wave.widthAnchor.constraint(equalToConstant: 46),
-            wave.heightAnchor.constraint(equalTo: pill.heightAnchor, multiplier: 0.55),
+            wave.heightAnchor.constraint(equalTo: pill.heightAnchor, multiplier: 0.62),
             spinner.centerXAnchor.constraint(equalTo: pill.centerXAnchor),
             spinner.centerYAnchor.constraint(equalTo: pill.centerYAnchor),
         ])
@@ -88,9 +89,28 @@ final class DictationPanelView: UIView {
 /// Rounds itself once its own height is known: its parent's layoutSubviews runs
 /// before the stack gives it a size, which left the corners square.
 private final class RoundPill: UIControl {
+    /// The solid capsule, a few points inside the ring that is the pill's own border.
+    let fill = UIView()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        fill.backgroundColor = UIColor(red: 0.95, green: 0.24, blue: 0.19, alpha: 1)
+        fill.isUserInteractionEnabled = false
+        fill.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(fill)
+        NSLayoutConstraint.activate([
+            fill.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+            fill.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+            fill.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
+            fill.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
+        ])
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         layer.cornerRadius = bounds.height / 2
+        fill.layer.cornerRadius = fill.bounds.height / 2
     }
 }
 
@@ -98,7 +118,6 @@ private final class RoundPill: UIControl {
 final class SoundWaveView: UIView {
     private let bars: [CALayer]
     private static let shape: [CGFloat] = [0.5, 0.8, 1, 0.7, 0.9, 0.6]
-    private var tick = 0
     private var level: CGFloat = 0
 
     init(color: UIColor) {
@@ -123,14 +142,13 @@ final class SoundWaveView: UIView {
 
     func setLevel(_ level: CGFloat) {
         self.level = level
-        tick += 1
         CATransaction.begin()
-        CATransaction.setAnimationDuration(0.1)
+        CATransaction.setAnimationDuration(0.08)
         for (i, bar) in bars.enumerated() {
-            // A small wobble per bar, so a steady voice still moves.
-            let wobble = 0.75 + 0.25 * sin(CGFloat(tick + i * 2) * 0.9)
+            // Every bar answers on its own, so a steady voice still looks alive.
+            let jitter = CGFloat.random(in: 0.35...1)
             // Never flat: a quiet room still shows short bars that stir.
-            bar.transform = CATransform3DMakeScale(1, min(1, 0.3 + 0.06 * wobble + 0.7 * level * Self.shape[i] * wobble), 1)
+            bar.transform = CATransform3DMakeScale(1, min(1, 0.18 + 0.04 * jitter + 0.8 * level * Self.shape[i] * jitter), 1)
         }
         CATransaction.commit()
     }

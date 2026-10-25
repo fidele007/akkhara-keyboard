@@ -344,17 +344,9 @@ class KeyboardViewController: UIInputViewController {
         guard !text.isEmpty else { return }
         if let last = lastDictation, last.text == text, Date().timeIntervalSince(last.at) < 10 { return }
         lastDictation = (text, Date())
-        textDocumentProxy.insertText(text)
-        // The host can drop text typed the moment it becomes active: look once,
-        // late enough for it to have reported the text, and insert again only if absent.
-        let tail = String(text.suffix(16))
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-            guard let self, !(self.textDocumentProxy.documentContextBeforeInput ?? "").contains(tail) else {
-                self?.finishPaste(); return
-            }
-            self.textDocumentProxy.insertText(text)
-            self.finishPaste()
-        }
+        // The host can drop text typed the moment it becomes active, and its proxy
+        // echoes it anyway: the same retrying insert as a paste.
+        insertPasted(text)
     }
 
     override func viewDidAppear(_ animated: Bool) {

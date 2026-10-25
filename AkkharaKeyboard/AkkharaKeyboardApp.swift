@@ -15,6 +15,12 @@ struct AkkharaKeyboardApp: App {
     @AppStorage("appLanguage", store: SharedStore.defaults)
     private var appLanguage = UserDefaults.standard.string(forKey: "appLanguage") ?? "km"
 
+    init() {
+        #if DEBUG
+        FakeDictationSession.startIfRequested()
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

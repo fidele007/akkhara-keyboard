@@ -360,7 +360,12 @@ final class KhmerDictation: ObservableObject {
         start()
     }
 
-    func endSession() { cancelRecording(); closeSession() }
+    /// Ending while words are on the way (the Live Activity's ⏻) still hands them to the keyboard.
+    func endSession() {
+        if keepSessionAlive, isRecording, !text.isEmpty { DictationLink.deliver(text) }
+        cancelRecording()
+        closeSession()
+    }
 
     private func handleCommand() {
         guard keepSessionAlive, let command = DictationLink.takeCommand() else { return }
