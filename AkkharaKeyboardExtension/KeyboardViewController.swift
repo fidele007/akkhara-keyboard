@@ -261,11 +261,28 @@ class KeyboardViewController: UIInputViewController {
 
     private var lastDictation: (text: String, at: Date)?
 
+    /// The doubt with the bar's own suggestions for the word, in the context of the words before it,
+    /// after the dictionary's nearest words (at most 8 in all).
+    private func moreSuggestions(for doubt: AkkharaCorrector.DoubtfulWord, in text: String) -> AkkharaCorrector.DoubtfulWord {
+        let ns = text as NSString
+        let heard = ns.substring(with: doubt.range)
+        let before = ns.substring(to: doubt.range.location) + heard
+        let (word, prevOne, prevTwo) = composingContext(before: before)
+        let head = String(before.dropLast(word.count))
+        let more = suggestionProvider.completions(for: word, language: .khmer, prevOne: prevOne, prevTwo: prevTwo,
+                                                  isStartSentence: Self.isSentenceStart(head), sentence: Self.currentSentence(in: head))
+        var alternatives = doubt.alternatives
+        for candidate in more where candidate != heard && !alternatives.contains(candidate) && alternatives.count < 8 {
+            alternatives.append(candidate)
+        }
+        return AkkharaCorrector.DoubtfulWord(range: doubt.range, alternatives: alternatives)
+    }
+
     /// The app's dictation changed: show or update the listening panel, or take the finished text.
     private func dictationChanged() {
         if let text = DictationLink.takeResult() {
             DictationLink.log("K", "result taken: \(text.count) chars, panel \(dictationPanel != nil ? "up" : "gone")")
-            let doubts = AkkharaCorrector.shared.doubtfulWords(in: text)
+            let doubts = AkkharaCorrector.shared.doubtfulWords(in: text).map { moreSuggestions(for: $0, in: text) }
             guard !doubts.isEmpty else {
                 insertDictated(text)
                 closeDictationPanel()

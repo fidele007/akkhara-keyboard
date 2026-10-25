@@ -31,6 +31,8 @@ final class DictationPanelView: UIView {
     private let recording = UIImageView(image: UIImage(systemName: "waveform"))
     private let hint = UILabel()
     private let chips = UIStackView()
+    /// The suggestion chips scroll sideways when they don't fit.
+    private let chipScroll = UIScrollView()
     private let cancel = UIButton(type: .system)
     private let finish = UIButton(type: .system)
     private let wave: SoundWaveView
@@ -59,9 +61,11 @@ final class DictationPanelView: UIView {
         top.addArrangedSubview(recording)
         top.alignment = .center
         top.spacing = 8
-        chips.distribution = .fillEqually
         chips.spacing = 6
-        chips.isHidden = true
+        chips.translatesAutoresizingMaskIntoConstraints = false
+        chipScroll.addSubview(chips)
+        chipScroll.showsHorizontalScrollIndicator = false
+        chipScroll.isHidden = true
 
         var plain = UIButton.Configuration.filled()
         plain.cornerStyle = .capsule
@@ -103,7 +107,7 @@ final class DictationPanelView: UIView {
         middle.spacing = 6
         let area = UILayoutGuide()
         addLayoutGuide(area)
-        for view in [top, chips, cancel, finish, middle] as [UIView] {
+        for view in [top, chipScroll, cancel, finish, middle] as [UIView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -117,10 +121,15 @@ final class DictationPanelView: UIView {
             logo.widthAnchor.constraint(equalToConstant: 30),
             logo.heightAnchor.constraint(equalToConstant: 30),
             recording.widthAnchor.constraint(equalToConstant: 26),
-            chips.topAnchor.constraint(equalTo: top.topAnchor),
-            chips.bottomAnchor.constraint(equalTo: top.bottomAnchor),
-            chips.leadingAnchor.constraint(equalTo: top.leadingAnchor),
-            chips.trailingAnchor.constraint(equalTo: top.trailingAnchor),
+            chipScroll.topAnchor.constraint(equalTo: top.topAnchor),
+            chipScroll.bottomAnchor.constraint(equalTo: top.bottomAnchor),
+            chipScroll.leadingAnchor.constraint(equalTo: top.leadingAnchor),
+            chipScroll.trailingAnchor.constraint(equalTo: top.trailingAnchor),
+            chips.topAnchor.constraint(equalTo: chipScroll.contentLayoutGuide.topAnchor),
+            chips.bottomAnchor.constraint(equalTo: chipScroll.contentLayoutGuide.bottomAnchor),
+            chips.leadingAnchor.constraint(equalTo: chipScroll.contentLayoutGuide.leadingAnchor),
+            chips.trailingAnchor.constraint(equalTo: chipScroll.contentLayoutGuide.trailingAnchor),
+            chips.heightAnchor.constraint(equalTo: chipScroll.frameLayoutGuide.heightAnchor),
             cancel.topAnchor.constraint(equalTo: top.bottomAnchor, constant: 8),
             cancel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
             cancel.widthAnchor.constraint(equalToConstant: 64),
@@ -287,7 +296,7 @@ final class DictationPanelView: UIView {
         hint.font = Self.font(hint.text ?? "", 13)
         guard let picked else {
             top.isHidden = false
-            chips.isHidden = true
+            chipScroll.isHidden = true
             return
         }
         let doubt = doubts[picked]
@@ -297,7 +306,8 @@ final class DictationPanelView: UIView {
             chips.addArrangedSubview(chip(word, color: theme.keyText, filled: i == 0) { [weak self] in self?.choose(word) })
         }
         top.isHidden = true
-        chips.isHidden = false
+        chipScroll.isHidden = false
+        chipScroll.contentOffset = .zero
     }
 
     private func chip(_ title: String, color: UIColor, filled: Bool, action: @escaping () -> Void) -> UIButton {
@@ -305,7 +315,7 @@ final class DictationPanelView: UIView {
         button.setTitle(title, for: .normal)
         button.setTitleColor(color, for: .normal)
         button.titleLabel?.font = Self.font(title, 18, filled ? .semibold : .regular)
-        button.titleLabel?.adjustsFontSizeToFitWidth = true
+        button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 14, bottom: 0, right: 14)
         button.backgroundColor = filled ? theme.keyBackground : .clear
         button.layer.cornerRadius = 10
         button.addAction(UIAction { _ in action() }, for: .touchUpInside)
