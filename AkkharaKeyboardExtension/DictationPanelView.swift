@@ -348,6 +348,7 @@ extension DictationPanelView: UITextViewDelegate {
 final class SoundWaveView: UIView {
     private let bars: [CALayer]
     private static let shape: [CGFloat] = [0.5, 0.8, 1, 0.7, 0.9, 0.6]
+    private static let width: CGFloat = 3.5
     private var level: CGFloat = 0
 
     init(color: UIColor) {
@@ -360,12 +361,11 @@ final class SoundWaveView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let width: CGFloat = 3.5
+        let width = Self.width
         // Close together, as in Superwhisper; centred in whatever width the view gets.
         let gap: CGFloat = 2
         let left = (bounds.width - CGFloat(bars.count) * width - CGFloat(bars.count - 1) * gap) / 2
         for (i, bar) in bars.enumerated() {
-            bar.bounds = CGRect(x: 0, y: 0, width: width, height: bounds.height)
             bar.position = CGPoint(x: left + CGFloat(i) * (width + gap) + width / 2, y: bounds.midY)
             bar.cornerRadius = width / 2
         }
@@ -380,7 +380,9 @@ final class SoundWaveView: UIView {
             // Every bar answers on its own, so a steady voice still looks alive.
             let jitter = CGFloat.random(in: 0.35...1)
             // Never flat: a quiet room still shows short bars that stir.
-            bar.transform = CATransform3DMakeScale(1, min(1, 0.18 + 0.04 * jitter + 0.8 * level * Self.shape[i] * jitter), 1)
+            let scale = min(1, 0.18 + 0.04 * jitter + 0.8 * level * Self.shape[i] * jitter)
+            // The height itself changes, not a scale, so the ends stay fully round instead of squashed.
+            bar.bounds = CGRect(x: 0, y: 0, width: Self.width, height: max(Self.width, bounds.height * scale))
         }
         CATransaction.commit()
     }
