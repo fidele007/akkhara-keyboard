@@ -125,7 +125,8 @@ struct DictationView: View {
         }
         .overlay { if fromKeyboard && dictation.hasModel { flowScreen } }
         .task(id: dictation.keyboardRequest) {
-            dictation.preload()
+            // A keyboard session loads the model itself, on the CPU it will decode on; a GPU load first would be thrown away.
+            if !fromKeyboard { dictation.preload() }
             // Each keyboard request is a fresh dictation, not the last one's text.
             if fromKeyboard && dictation.hasModel { dictation.openKeyboardSession() }
             await dictation.checkForUpdate()

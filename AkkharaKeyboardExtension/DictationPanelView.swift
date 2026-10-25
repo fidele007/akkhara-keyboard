@@ -51,7 +51,6 @@ final class DictationPanelView: UIView {
         logo.contentMode = .scaleAspectFit
         recording.tintColor = Self.red
         recording.contentMode = .scaleAspectFit
-        hint.font = .systemFont(ofSize: 13)
         hint.textColor = theme.subLabelText
         hint.isHidden = true
         top.addArrangedSubview(logo)
@@ -78,9 +77,9 @@ final class DictationPanelView: UIView {
             if self.isReviewing { self.onInsert?(self.text) } else { self.onFinish?() }
         }, for: .touchUpInside)
 
-        status.font = .systemFont(ofSize: 15)
         status.textColor = theme.subLabelText
         status.text = SharedStore.localized("Listening…")
+        status.font = Self.font(status.text ?? "", 15)
         // VoiceOver (and the UI test) reads the status through the moving bars.
         status.isAccessibilityElement = false
         wave.isAccessibilityElement = true
@@ -144,12 +143,18 @@ final class DictationPanelView: UIView {
         ])
     }
 
+    /// The selected Khmer font for text with Khmer, the system font otherwise.
+    private static func font(_ text: String, _ size: CGFloat, _ weight: UIFont.Weight = .regular) -> UIFont {
+        KeyboardFont.current.font(for: text, size: size, weight: weight)
+    }
+
     required init?(coder: NSCoder) { fatalError() }
 
     func update(state: DictationLink.State, partial: String) {
         guard !isReviewing else { return }
         let processing = state == .processing
         status.text = SharedStore.localized(processing ? "Transcribing…" : "Listening…")
+        status.font = Self.font(status.text ?? "", 15)
         wave.accessibilityLabel = status.text
         setFinish(processing: processing)
         text = partial
@@ -162,6 +167,8 @@ final class DictationPanelView: UIView {
         self.text = text
         self.doubts = doubts
         picked = nil
+        words.contentOffset = .zero
+        makeWordButtons()
         wave.isHidden = true
         status.isHidden = true
         recording.isHidden = true
@@ -181,8 +188,8 @@ final class DictationPanelView: UIView {
         config.baseBackgroundColor = theme.keyText
         config.baseForegroundColor = theme.isDark ? .black : .white
         if isReviewing {
-            config.attributedTitle = AttributedString(SharedStore.localized("Insert"),
-                                                      attributes: AttributeContainer([.font: UIFont.systemFont(ofSize: 17, weight: .semibold)]))
+            let insert = SharedStore.localized("Insert")
+            config.attributedTitle = AttributedString(insert, attributes: AttributeContainer([.font: Self.font(insert, 17, .semibold)]))
             finish.accessibilityLabel = SharedStore.localized("Insert")
         } else {
             config.image = UIImage(systemName: "checkmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold))
@@ -227,11 +234,25 @@ final class DictationPanelView: UIView {
         return words.selectionRects(for: textRange).map(\.rect).filter { $0.width > 0 }
     }
 
+    /// One button per doubt, made when the doubts change: rebuilding them on every layout or scroll
+    /// pulls the button out from under a finger mid-tap.
+    private func makeWordButtons() {
+        wordButtons.forEach { $0.removeFromSuperview() }
+        wordButtons = doubts.enumerated().map { index, doubt in
+            // On the panel, not in the text view, which hides its subviews from VoiceOver.
+            let button = UIButton(type: .custom)
+            button.accessibilityLabel = (text as NSString).substring(with: doubt.range)
+            button.accessibilityHint = SharedStore.localized("Tap an underlined word to fix it")
+            button.accessibilityIdentifier = "doubtfulWord"
+            button.addAction(UIAction { [weak self] _ in self?.pick(index) }, for: .touchUpInside)
+            addSubview(button)
+            return button
+        }
+    }
+
     private func drawSquiggles() {
         let path = UIBezierPath()
-        wordButtons.forEach { $0.removeFromSuperview() }
-        wordButtons = []
-        for (index, doubt) in doubts.enumerated() where isReviewing {
+        for (doubt, button) in zip(doubts, wordButtons) {
             let rects = rects(for: doubt.range)
             for rect in rects {
                 // Each word its own squiggle, a little short of its ends so neighbours don't join up.
@@ -245,17 +266,12 @@ final class DictationPanelView: UIView {
                     up.toggle()
                 }
             }
-            // On the panel, not in the text view, which hides its subviews from VoiceOver.
-            let button = UIButton(type: .custom)
-            button.frame = words.convert(rects.reduce(CGRect.null) { $0.union($1) }, to: self).insetBy(dx: -4, dy: -6)
-            button.accessibilityLabel = (text as NSString).substring(with: doubt.range)
-            button.accessibilityHint = SharedStore.localized("Tap an underlined word to fix it")
-            button.accessibilityIdentifier = "doubtfulWord"
-            button.addAction(UIAction { [weak self] _ in self?.pick(index) }, for: .touchUpInside)
-            addSubview(button)
-            wordButtons.append(button)
+            // Only the part in view takes taps, so a word scrolled away can't cover the buttons above.
+            let frame = words.convert(rects.reduce(CGRect.null) { $0.union($1) }, to: self).insetBy(dx: -4, dy: -6)
+            button.frame = frame.intersection(words.convert(words.bounds, to: self))
+            button.isHidden = !isReviewing || button.frame.isNull
         }
-        squiggles.path = path.cgPath
+        squiggles.path = isReviewing ? path.cgPath : nil
     }
 
     private func pick(_ index: Int) {
@@ -268,6 +284,7 @@ final class DictationPanelView: UIView {
     private func showTopRow() {
         chips.arrangedSubviews.forEach { $0.removeFromSuperview() }
         hint.text = doubts.isEmpty ? nil : SharedStore.localized("Tap an underlined word to fix it")
+        hint.font = Self.font(hint.text ?? "", 13)
         guard let picked else {
             top.isHidden = false
             chips.isHidden = true
@@ -287,7 +304,7 @@ final class DictationPanelView: UIView {
         let button = UIButton(type: .system)
         button.setTitle(title, for: .normal)
         button.setTitleColor(color, for: .normal)
-        button.titleLabel?.font = .systemFont(ofSize: 18, weight: filled ? .semibold : .regular)
+        button.titleLabel?.font = Self.font(title, 18, filled ? .semibold : .regular)
         button.titleLabel?.adjustsFontSizeToFitWidth = true
         button.backgroundColor = filled ? theme.keyBackground : .clear
         button.layer.cornerRadius = 10
@@ -299,6 +316,7 @@ final class DictationPanelView: UIView {
     private func choose(_ word: String?) {
         guard let picked else { return }
         let doubt = doubts.remove(at: picked)
+        defer { makeWordButtons() }
         if let word {
             text = (text as NSString).replacingCharacters(in: doubt.range, with: word)
             let shift = (word as NSString).length - doubt.range.length
