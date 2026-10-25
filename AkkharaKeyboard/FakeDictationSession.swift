@@ -9,7 +9,8 @@ final class FakeDictationSession {
     static let shared = FakeDictationSession()
     private var observers: [DarwinObserver] = []
     private var tick: Timer?
-    static let text = "សួស្តី"
+    /// What the fake app "hears": -fakeDictationText, or a word the dictionary knows.
+    static var text: String { UserDefaults.standard.string(forKey: "fakeDictationText") ?? "សួស្តី" }
 
     static func startIfRequested() {
         guard ProcessInfo.processInfo.arguments.contains("-fakeDictation") else { return }

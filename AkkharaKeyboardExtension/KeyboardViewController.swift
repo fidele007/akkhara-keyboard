@@ -262,10 +262,20 @@ class KeyboardViewController: UIInputViewController {
     private func dictationChanged() {
         if let text = DictationLink.takeResult() {
             DictationLink.log("K", "result taken: \(text.count) chars, panel \(dictationPanel != nil ? "up" : "gone")")
-            insertDictated(text)
-            closeDictationPanel()
+            let doubts = AkkharaCorrector.shared.doubtfulWords(in: text)
+            guard !doubts.isEmpty else {
+                insertDictated(text)
+                closeDictationPanel()
+                return
+            }
+            // Words that may be misheard: the panel stays (or comes back) to review them before inserting.
+            DictationLink.log("K", "reviewing \(doubts.count) doubtful words")
+            if dictationPanel == nil { showDictationPanel() }
+            dictationFinishing = false
+            dictationPanel?.review(text, doubts: doubts)
             return
         }
+        if dictationPanel?.isReviewing == true { return }
         let state = DictationLink.state
         DictationLink.log("K", "state \(state.rawValue), partial \(DictationLink.partial.count) chars, alive \(DictationLink.isAlive), finishing \(dictationFinishing)")
         suggestionBar.setDictationMic(!DictationLink.isAlive ? .off : state == .listening ? .listening : .on)
@@ -283,18 +293,23 @@ class KeyboardViewController: UIInputViewController {
         closeEmoji()
         closeClipboard()
         let panel = DictationPanelView(theme: theme)
-        panel.onCancel = { [weak self] in
-            DictationLink.send(.cancel)
+        panel.onCancel = { [weak self, weak panel] in
+            // Reviewing, the app is already done: ✕ just drops the text.
+            if panel?.isReviewing != true { DictationLink.send(.cancel) }
             self?.closeDictationPanel()
         }
         panel.onFinish = { [weak self] in self?.finishDictation() }
+        panel.onInsert = { [weak self] text in
+            self?.insertDictated(text)
+            self?.closeDictationPanel()
+        }
         panel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(panel)
         NSLayoutConstraint.activate([
             panel.topAnchor.constraint(equalTo: suggestionBar.topAnchor),
             panel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             panel.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            panel.bottomAnchor.constraint(equalTo: suggestionBar.bottomAnchor),
+            panel.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
         dictationPanel = panel
         updateCoveredViews()
@@ -333,7 +348,7 @@ class KeyboardViewController: UIInputViewController {
         }
         dictationWatch?.invalidate()
         dictationWatch = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            guard let self, self.dictationPanel != nil, Date() > self.dictationGraceUntil else { return }
+            guard let self, let panel = self.dictationPanel, !panel.isReviewing, Date() > self.dictationGraceUntil else { return }
             if !DictationLink.isAlive || self.dictationFinishing {
                 DictationLink.log("K", "watch closes the panel: alive \(DictationLink.isAlive), finishing \(self.dictationFinishing), state \(DictationLink.state.rawValue)")
                 self.closeDictationPanel()
@@ -2236,7 +2251,7 @@ extension KeyboardViewController: EmojiViewDelegate {
     private func updateCoveredViews() {
         guard let keyboardView, let suggestionBar else { return }
         keyboardView.isHidden = clipboardView != nil || (emojiView != nil && !isSearchingEmoji)
-            || suggestionBar.isShowingMore
+            || suggestionBar.isShowingMore || dictationPanel != nil
         suggestionBar.isHidden = emojiView != nil || dictationPanel != nil
     }
 
@@ -2336,8 +2351,8 @@ extension KeyboardViewController: ClipboardViewDelegate {
 
     func suggestionBarDidRequestDictation(_ bar: SuggestionBarView) {
         // The mic toggles: tapped while listening, it finishes like ✓.
-        if dictationPanel != nil {
-            if DictationLink.state == .listening { finishDictation() }
+        if let panel = dictationPanel {
+            if DictationLink.state == .listening, !panel.isReviewing { finishDictation() }
             return
         }
         if DictationLink.isAlive {

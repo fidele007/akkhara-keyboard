@@ -914,6 +914,52 @@ final class AkkharaCorrector {
         return dictionary?.counts(for: [lower], gram: 1, lang: language.dbLang)[lower] ?? 0
     }
 
+    /// A word in dictated text that may be misheard, and what it may have been.
+    struct DoubtfulWord {
+        var range: NSRange
+        let alternatives: [String]
+    }
+
+    /// The words of dictated `text` worth a second look, for the panel to underline: Khmer the
+    /// dictionary doesn't know (variants and names it lists are fine) that is near a word it
+    /// does know, and known misspellings. Nearest first, then the same length, then the commoner.
+    /// Empty until the trees are built.
+    func doubtfulWords(in text: String) -> [DoubtfulWord] {
+        stateLock.lock()
+        let trees = treeSet
+        stateLock.unlock()
+        guard let trees, let dictionary else { return [] }
+        let ns = text as NSString
+        // Khmer letters and signs; its punctuation (។ ៗ …), spaces and anything else split the runs.
+        let runs = try! NSRegularExpression(pattern: "[\\u1780-\\u17D3\\u17DD]+")
+        var doubts: [DoubtfulWord] = []
+        for run in runs.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            var location = run.range.location
+            for segment in trees.segmenter.dictionarySegments(of: ns.substring(with: run.range), whole: true) {
+                let range = NSRange(location: location, length: (segment.text as NSString).length)
+                location += range.length
+                guard !isKept(segment.text) else { continue }
+                if let standard = KhmerAutocorrect.knownMisspellings[segment.text] {
+                    doubts.append(DoubtfulWord(range: range, alternatives: [standard]))
+                    continue
+                }
+                guard segment.isUnknown, !trees.foldedKhmer.contains(KhmerAutocorrect.fold(segment.text)) else { continue }
+                // ponytail: spelling distance and frequency only; Whisper's own word confidence would also catch real words misheard.
+                let near = trees.khmer.search(Array(segment.text.unicodeScalars), tolerance: KhmerAutocorrect.searchTolerance)
+                let counts = dictionary.counts(for: near.map(\.word), lang: AkkharaDictionary.langKhmer)
+                let length = segment.text.unicodeScalars.count
+                let ranked = near.sorted {
+                    ($0.distance, $0.word.unicodeScalars.count == length ? 0 : 1, -(counts[$0.word] ?? 0))
+                        < ($1.distance, $1.word.unicodeScalars.count == length ? 0 : 1, -(counts[$1.word] ?? 0))
+                }
+                var alternatives: [String] = []
+                for word in ranked.map(\.word) where !alternatives.contains(word) && alternatives.count < 3 { alternatives.append(word) }
+                if !alternatives.isEmpty { doubts.append(DoubtfulWord(range: range, alternatives: alternatives)) }
+            }
+        }
+        return doubts
+    }
+
     /// The auto-correction of the spaceless Khmer run `run`, as (typed span,
     /// correction), or nil to leave it as typed: the run mended
     /// (KhmerAutocorrect.mend) and its known misspellings standardized, then

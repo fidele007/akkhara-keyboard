@@ -2,10 +2,12 @@
 //  DictationPanelView.swift
 //  AkkharaKeyboardExtension
 //
-//  Takes the place of the suggestion bar while the app is listening, as in
-//  Superwhisper: Cancel on the left, the words so far in the middle, and a red
-//  pill on the right whose bars follow your voice. Tapping the pill finishes.
-//  The keys stay where they are.
+//  Covers the keyboard while the app is listening: the logo and a red waveform
+//  on top, ✕ and ✓ below them, then the bars that follow your voice and the
+//  words so far. When the finished text has words that may be misheard, the
+//  panel stays up to review them: each is underlined with a red squiggle, and
+//  tapping one turns the top row into a suggestion bar (the word as heard, then
+//  what it may have been). Insert puts the text in.
 //
 
 import UIKit
@@ -14,104 +16,304 @@ final class DictationPanelView: UIView {
 
     var onCancel: (() -> Void)?
     var onFinish: (() -> Void)?
+    /// Insert tapped while reviewing, with the text as corrected.
+    var onInsert: ((String) -> Void)?
+
+    private(set) var isReviewing = false
+    private var text = ""
+    private var doubts: [AkkharaCorrector.DoubtfulWord] = []
+    /// The doubt whose alternatives the top row shows.
+    private var picked: Int?
 
     private static let red = UIColor(red: 0.95, green: 0.24, blue: 0.19, alpha: 1)
-    private let wave = SoundWaveView(color: .white)
-    private let spinner = UIActivityIndicatorView(style: .medium)
-    private let words = UILabel()
-    private let pill = RoundPill()
+    private static let font = UIFont.systemFont(ofSize: 24)
+    private let theme: KeyboardTheme
+    private let top = UIStackView()
+    private let recording = UIImageView(image: UIImage(systemName: "waveform"))
+    private let hint = UILabel()
+    private let chips = UIStackView()
+    private let cancel = UIButton(type: .system)
+    private let finish = UIButton(type: .system)
+    private let wave: SoundWaveView
+    private let status = UILabel()
+    private let words = UITextView()
+    private var wordsHeight: NSLayoutConstraint!
+    private let squiggles = CAShapeLayer()
+    /// A clear button over each underlined word.
+    private var wordButtons: [UIButton] = []
 
     init(theme: KeyboardTheme) {
+        self.theme = theme
+        wave = SoundWaveView(color: theme.subLabelText)
         super.init(frame: .zero)
         backgroundColor = theme.plate
 
-        let cancel = UIButton(type: .system, primaryAction: UIAction { [weak self] _ in self?.onCancel?() })
-        cancel.setTitle(SharedStore.localized("Cancel"), for: .normal)
-        cancel.setTitleColor(theme.subLabelText, for: .normal)
-        cancel.titleLabel?.font = .systemFont(ofSize: 17)
-        cancel.setContentHuggingPriority(.required, for: .horizontal)
-        cancel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let logo = UIImageView(image: UIImage(named: "akkhara-logo"))
+        logo.contentMode = .scaleAspectFit
+        recording.tintColor = Self.red
+        recording.contentMode = .scaleAspectFit
+        hint.font = .systemFont(ofSize: 13)
+        hint.textColor = theme.subLabelText
+        hint.isHidden = true
+        top.addArrangedSubview(logo)
+        top.addArrangedSubview(UIView())
+        top.addArrangedSubview(hint)
+        top.addArrangedSubview(recording)
+        top.alignment = .center
+        top.spacing = 8
+        chips.distribution = .fillEqually
+        chips.spacing = 6
+        chips.isHidden = true
 
-        words.font = .systemFont(ofSize: 15)
-        words.textColor = theme.subLabelText
-        words.textAlignment = .center
-        words.lineBreakMode = .byTruncatingHead   // the newest words stay in view
+        var plain = UIButton.Configuration.filled()
+        plain.cornerStyle = .capsule
+        plain.baseBackgroundColor = theme.keyBackground
+        plain.baseForegroundColor = theme.keyText
+        plain.image = UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .medium))
+        cancel.configuration = plain
+        cancel.accessibilityLabel = SharedStore.localized("Cancel")
+        cancel.addAction(UIAction { [weak self] _ in self?.onCancel?() }, for: .touchUpInside)
+        setFinish(processing: false)
+        finish.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            if self.isReviewing { self.onInsert?(self.text) } else { self.onFinish?() }
+        }, for: .touchUpInside)
 
-        // Like Superwhisper: a solid red capsule with white bars, inside a faint ring.
-        pill.layer.borderColor = Self.red.withAlphaComponent(0.45).cgColor
-        pill.layer.borderWidth = 2
-        pill.addAction(UIAction { [weak self] _ in self?.onFinish?() }, for: .touchUpInside)
-        pill.isAccessibilityElement = true
-        pill.accessibilityLabel = SharedStore.localized("Finish dictation")
-        pill.accessibilityTraits = .button
-        spinner.color = .white
-        spinner.hidesWhenStopped = true
-        for view in [wave, spinner] as [UIView] {
-            view.isUserInteractionEnabled = false
+        status.font = .systemFont(ofSize: 15)
+        status.textColor = theme.subLabelText
+        status.text = SharedStore.localized("Listening…")
+        // VoiceOver (and the UI test) reads the status through the moving bars.
+        status.isAccessibilityElement = false
+        wave.isAccessibilityElement = true
+        wave.accessibilityIdentifier = "dictationLevel"
+        words.isEditable = false
+        words.isSelectable = false
+        words.backgroundColor = .clear
+        // Room below the last line for subscripts and the squiggles.
+        words.textContainerInset = UIEdgeInsets(top: 4, left: 0, bottom: 10, right: 0)
+        words.textContainer.lineFragmentPadding = 0
+        words.showsVerticalScrollIndicator = false
+        words.delegate = self
+        squiggles.strokeColor = Self.red.cgColor
+        squiggles.fillColor = nil
+        squiggles.lineWidth = 1.5
+        words.layer.addSublayer(squiggles)
+
+        let middle = UIStackView(arrangedSubviews: [wave, status, words])
+        middle.axis = .vertical
+        middle.alignment = .center
+        middle.spacing = 6
+        let area = UILayoutGuide()
+        addLayoutGuide(area)
+        for view in [top, chips, cancel, finish, middle] as [UIView] {
             view.translatesAutoresizingMaskIntoConstraints = false
-            pill.addSubview(view)
+            addSubview(view)
         }
-
-        let row = UIStackView(arrangedSubviews: [cancel, words, pill])
-        row.alignment = .center
-        row.spacing = 10
-        row.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(row)
+        wordsHeight = words.heightAnchor.constraint(equalToConstant: 0)
+        wordsHeight.priority = .init(999)
         NSLayoutConstraint.activate([
-            row.topAnchor.constraint(equalTo: topAnchor, constant: 4),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
-            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
-            pill.widthAnchor.constraint(equalToConstant: 84),
-            pill.heightAnchor.constraint(equalTo: row.heightAnchor),
-            wave.centerXAnchor.constraint(equalTo: pill.centerXAnchor),
-            wave.centerYAnchor.constraint(equalTo: pill.centerYAnchor),
+            top.topAnchor.constraint(equalTo: topAnchor, constant: 10),
+            top.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+            top.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+            top.heightAnchor.constraint(equalToConstant: 36),
+            logo.widthAnchor.constraint(equalToConstant: 30),
+            logo.heightAnchor.constraint(equalToConstant: 30),
+            recording.widthAnchor.constraint(equalToConstant: 26),
+            chips.topAnchor.constraint(equalTo: top.topAnchor),
+            chips.bottomAnchor.constraint(equalTo: top.bottomAnchor),
+            chips.leadingAnchor.constraint(equalTo: top.leadingAnchor),
+            chips.trailingAnchor.constraint(equalTo: top.trailingAnchor),
+            cancel.topAnchor.constraint(equalTo: top.bottomAnchor, constant: 8),
+            cancel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+            cancel.widthAnchor.constraint(equalToConstant: 64),
+            cancel.heightAnchor.constraint(equalToConstant: 44),
+            finish.topAnchor.constraint(equalTo: cancel.topAnchor),
+            finish.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+            finish.widthAnchor.constraint(greaterThanOrEqualToConstant: 64),
+            finish.heightAnchor.constraint(equalToConstant: 44),
+            area.topAnchor.constraint(equalTo: cancel.bottomAnchor),
+            area.bottomAnchor.constraint(equalTo: bottomAnchor),
+            middle.centerYAnchor.constraint(equalTo: area.centerYAnchor),
+            middle.topAnchor.constraint(greaterThanOrEqualTo: area.topAnchor, constant: 8),
+            middle.bottomAnchor.constraint(lessThanOrEqualTo: area.bottomAnchor, constant: -12),
+            middle.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+            middle.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
             wave.widthAnchor.constraint(equalToConstant: 46),
-            wave.heightAnchor.constraint(equalTo: pill.heightAnchor, multiplier: 0.62),
-            spinner.centerXAnchor.constraint(equalTo: pill.centerXAnchor),
-            spinner.centerYAnchor.constraint(equalTo: pill.centerYAnchor),
+            wave.heightAnchor.constraint(equalToConstant: 34),
+            words.widthAnchor.constraint(equalTo: middle.widthAnchor),
+            wordsHeight,
         ])
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
     func update(state: DictationLink.State, partial: String) {
-        words.text = partial
+        guard !isReviewing else { return }
         let processing = state == .processing
-        wave.isHidden = processing
-        if processing { spinner.startAnimating() } else { spinner.stopAnimating() }
+        status.text = SharedStore.localized(processing ? "Transcribing…" : "Listening…")
+        wave.accessibilityLabel = status.text
+        setFinish(processing: processing)
+        text = partial
+        render()
+    }
+
+    /// The finished text, with the words to look at again.
+    func review(_ text: String, doubts: [AkkharaCorrector.DoubtfulWord]) {
+        isReviewing = true
+        self.text = text
+        self.doubts = doubts
+        picked = nil
+        wave.isHidden = true
+        status.isHidden = true
+        recording.isHidden = true
+        hint.isHidden = false
+        setFinish(processing: false)
+        showTopRow()
+        render()
     }
 
     /// The app's voice level, 0...1.
     func setLevel(_ level: Double) { wave.setLevel(CGFloat(level)) }
-}
 
-/// Rounds itself once its own height is known: its parent's layoutSubviews runs
-/// before the stack gives it a size, which left the corners square.
-private final class RoundPill: UIControl {
-    /// The solid capsule, a few points inside the ring that is the pill's own border.
-    let fill = UIView()
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        fill.backgroundColor = UIColor(red: 0.95, green: 0.24, blue: 0.19, alpha: 1)
-        fill.isUserInteractionEnabled = false
-        fill.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(fill)
-        NSLayoutConstraint.activate([
-            fill.topAnchor.constraint(equalTo: topAnchor, constant: 4),
-            fill.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
-            fill.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
-            fill.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
-        ])
+    /// ✓ while listening (spinning once finished), Insert while reviewing.
+    private func setFinish(processing: Bool) {
+        var config = UIButton.Configuration.filled()
+        config.cornerStyle = .capsule
+        config.baseBackgroundColor = theme.keyText
+        config.baseForegroundColor = theme.isDark ? .black : .white
+        if isReviewing {
+            config.attributedTitle = AttributedString(SharedStore.localized("Insert"),
+                                                      attributes: AttributeContainer([.font: UIFont.systemFont(ofSize: 17, weight: .semibold)]))
+            finish.accessibilityLabel = SharedStore.localized("Insert")
+        } else {
+            config.image = UIImage(systemName: "checkmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold))
+            config.showsActivityIndicator = processing
+            finish.accessibilityLabel = SharedStore.localized("Finish dictation")
+        }
+        finish.configuration = config
     }
-    required init?(coder: NSCoder) { fatalError() }
+
+    private func render() {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        paragraph.lineSpacing = 6
+        let styled = NSMutableAttributedString(string: text, attributes: [
+            .font: Self.font, .foregroundColor: theme.keyText, .paragraphStyle: paragraph,
+        ])
+        if let picked { styled.addAttribute(.backgroundColor, value: Self.red.withAlphaComponent(0.25), range: doubts[picked].range) }
+        words.attributedText = styled
+        setNeedsLayout()
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        layer.cornerRadius = bounds.height / 2
-        fill.layer.cornerRadius = fill.bounds.height / 2
+        // As tall as the text, until the space runs out and it scrolls.
+        let fit = ceil(words.sizeThatFits(CGSize(width: words.bounds.width, height: .greatestFiniteMagnitude)).height)
+        if wordsHeight.constant != fit {
+            wordsHeight.constant = fit
+            super.layoutSubviews()
+        }
+        if !isReviewing {
+            // The newest words stay in view.
+            words.contentOffset.y = max(0, words.contentSize.height - words.bounds.height)
+        }
+        drawSquiggles()
     }
+
+    /// Where `range` of the text is in the text view, a rect per line it spans.
+    private func rects(for range: NSRange) -> [CGRect] {
+        guard let start = words.position(from: words.beginningOfDocument, offset: range.location),
+              let end = words.position(from: start, offset: range.length),
+              let textRange = words.textRange(from: start, to: end) else { return [] }
+        return words.selectionRects(for: textRange).map(\.rect).filter { $0.width > 0 }
+    }
+
+    private func drawSquiggles() {
+        let path = UIBezierPath()
+        wordButtons.forEach { $0.removeFromSuperview() }
+        wordButtons = []
+        for (index, doubt) in doubts.enumerated() where isReviewing {
+            let rects = rects(for: doubt.range)
+            for rect in rects {
+                // Each word its own squiggle, a little short of its ends so neighbours don't join up.
+                let y = rect.maxY + 2, end = rect.maxX - 2
+                var x = rect.minX + 2, up = true
+                path.move(to: CGPoint(x: x, y: y))
+                while x < end {
+                    let next = min(x + 3, end)
+                    path.addQuadCurve(to: CGPoint(x: next, y: y), controlPoint: CGPoint(x: (x + next) / 2, y: y + (up ? -2.5 : 2.5)))
+                    x = next
+                    up.toggle()
+                }
+            }
+            // On the panel, not in the text view, which hides its subviews from VoiceOver.
+            let button = UIButton(type: .custom)
+            button.frame = words.convert(rects.reduce(CGRect.null) { $0.union($1) }, to: self).insetBy(dx: -4, dy: -6)
+            button.accessibilityLabel = (text as NSString).substring(with: doubt.range)
+            button.accessibilityHint = SharedStore.localized("Tap an underlined word to fix it")
+            button.accessibilityIdentifier = "doubtfulWord"
+            button.addAction(UIAction { [weak self] _ in self?.pick(index) }, for: .touchUpInside)
+            addSubview(button)
+            wordButtons.append(button)
+        }
+        squiggles.path = path.cgPath
+    }
+
+    private func pick(_ index: Int) {
+        picked = index
+        showTopRow()
+        render()
+    }
+
+    /// The logo and hint, or the picked word's suggestion bar.
+    private func showTopRow() {
+        chips.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        hint.text = doubts.isEmpty ? nil : SharedStore.localized("Tap an underlined word to fix it")
+        guard let picked else {
+            top.isHidden = false
+            chips.isHidden = true
+            return
+        }
+        let doubt = doubts[picked]
+        let heard = (text as NSString).substring(with: doubt.range)
+        chips.addArrangedSubview(chip("“\(heard)”", color: theme.subLabelText, filled: false) { [weak self] in self?.choose(nil) })
+        for (i, word) in doubt.alternatives.enumerated() {
+            chips.addArrangedSubview(chip(word, color: theme.keyText, filled: i == 0) { [weak self] in self?.choose(word) })
+        }
+        top.isHidden = true
+        chips.isHidden = false
+    }
+
+    private func chip(_ title: String, color: UIColor, filled: Bool, action: @escaping () -> Void) -> UIButton {
+        let button = UIButton(type: .system)
+        button.setTitle(title, for: .normal)
+        button.setTitleColor(color, for: .normal)
+        button.titleLabel?.font = .systemFont(ofSize: 18, weight: filled ? .semibold : .regular)
+        button.titleLabel?.adjustsFontSizeToFitWidth = true
+        button.backgroundColor = filled ? theme.keyBackground : .clear
+        button.layer.cornerRadius = 10
+        button.addAction(UIAction { _ in action() }, for: .touchUpInside)
+        return button
+    }
+
+    /// The picked word becomes `word`, or stays as heard (nil); either way it's no longer in doubt.
+    private func choose(_ word: String?) {
+        guard let picked else { return }
+        let doubt = doubts.remove(at: picked)
+        if let word {
+            text = (text as NSString).replacingCharacters(in: doubt.range, with: word)
+            let shift = (word as NSString).length - doubt.range.length
+            for i in doubts.indices where doubts[i].range.location > doubt.range.location { doubts[i].range.location += shift }
+        }
+        self.picked = nil
+        showTopRow()
+        render()
+    }
+}
+
+extension DictationPanelView: UITextViewDelegate {
+    // The word buttons follow the text as it scrolls.
+    func scrollViewDidScroll(_ scrollView: UIScrollView) { if isReviewing { drawSquiggles() } }
 }
 
 /// Bars that rise and fall with the voice level, each a little differently, like a voice.

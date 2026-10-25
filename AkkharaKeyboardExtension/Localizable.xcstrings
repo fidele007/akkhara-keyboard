@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Insert": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "បញ្ចូល"
+          }
+        }
+      }
+    },
+    "Tap an underlined word to fix it": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ចុចពាក្យដែលមានគូសបន្ទាត់ ដើម្បីកែ"
+          }
+        }
+      }
+    },
     "Touch and hold for more characters.": {
       "extractionState": "manual",
       "localizations": {

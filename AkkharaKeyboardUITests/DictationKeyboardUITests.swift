@@ -29,9 +29,11 @@ final class DictationKeyboardUITests: XCTestCase {
         let pill = app.buttons["Finish dictation"]
         XCTAssertTrue(pill.waitForExistence(timeout: 5), "the panel appears while the app is listening")
         // The bars keep moving with the level the app shares.
-        let a = pill.screenshot().pngRepresentation
+        let bars = app.otherElements["dictationLevel"]
+        XCTAssertTrue(bars.waitForExistence(timeout: 2))
+        let a = bars.screenshot().pngRepresentation
         Thread.sleep(forTimeInterval: 0.4)
-        XCTAssertNotEqual(a, pill.screenshot().pngRepresentation)
+        XCTAssertNotEqual(a, bars.screenshot().pngRepresentation)
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "Listening"; shot.lifetime = .keepAlways; add(shot)
 
         pill.tap()
@@ -41,6 +43,45 @@ final class DictationKeyboardUITests: XCTestCase {
         expectation(for: predicate, evaluatedWith: field)
         waitForExpectations(timeout: 10)
         XCTAssertFalse(pill.waitForExistence(timeout: 2), "the panel closes once the text is delivered")
+    }
+
+    /// A misheard word (នែះ) is underlined after finishing; tapping it offers នេះ, and Insert puts the fixed text in.
+    func testReviewFixesADoubtfulWord() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-onboardingSeen", "YES", "-fakeDictation",
+                               "-fakeDictationText", "ខ្ញុំចង់ទៅផ្សារថ្ងៃនែះ"]
+        app.launch()
+        app.buttons["English"].tap()
+        let field = app.textViews["tryOut"]
+        field.tap()
+        let action = app.buttons["suggestionBarAction"]
+        for _ in 0..<4 where !action.waitForExistence(timeout: 2) {
+            let globe = app.buttons["Next keyboard"]
+            if globe.exists { globe.tap() }
+        }
+        XCTAssertTrue(action.waitForExistence(timeout: 5))
+
+        post("com.forcefidele.akkhara-keyboard.test.listening")
+        let pill = app.buttons["Finish dictation"]
+        XCTAssertTrue(pill.waitForExistence(timeout: 5))
+        pill.tap()
+
+        let doubt = app.buttons["doubtfulWord"]
+        XCTAssertTrue(doubt.waitForExistence(timeout: 10), "the misheard word is underlined")
+        XCTAssertEqual(doubt.label, "នែះ")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "Review"; shot.lifetime = .keepAlways; add(shot)
+        doubt.tap()
+        let fix = app.buttons["នេះ"]
+        XCTAssertTrue(fix.waitForExistence(timeout: 3), "its suggestions replace the top row")
+        let picking = XCTAttachment(screenshot: app.screenshot()); picking.name = "Suggestions"; picking.lifetime = .keepAlways; add(picking)
+        fix.tap()
+        XCTAssertFalse(app.buttons["doubtfulWord"].exists)
+        app.buttons["Insert"].tap()
+
+        expectation(for: NSPredicate(format: "value CONTAINS %@", "ថ្ងៃនេះ"), evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+        XCTAssertFalse(app.buttons["Insert"].exists, "the panel closes once the text is in")
     }
 
     /// Coming back to the app after the keyboard's mic opened it shows the app, not the swipe screen.

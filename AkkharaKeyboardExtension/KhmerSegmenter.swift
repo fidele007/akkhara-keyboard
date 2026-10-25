@@ -129,8 +129,9 @@ final class KhmerSegmenter {
     /// trailing prefix), flagging the chunks no dictionary word covers.
     /// Auto-correction uses this rather than the ML split: it marks unknowns
     /// and is mirrored exactly by compare_khmer_autocorrect.py.
-    func dictionarySegments(of run: String) -> [KhmerAutocorrect.Segment] {
-        segmentPieces(run, allowTrailingPrefix: false).map {
+    /// `whole`: the entire run rather than its last `windowScalars` (dictated text, segmented once).
+    func dictionarySegments(of run: String, whole: Bool = false) -> [KhmerAutocorrect.Segment] {
+        segmentPieces(run, allowTrailingPrefix: false, window: whole ? .max : Self.windowScalars).map {
             KhmerAutocorrect.Segment(text: $0.text, isUnknown: $0.unknown)
         }
     }
@@ -139,10 +140,11 @@ final class KhmerSegmenter {
         segmentPieces(run, allowTrailingPrefix: allowTrailingPrefix).map(\.text)
     }
 
-    private func segmentPieces(_ run: String, allowTrailingPrefix: Bool) -> [(text: String, unknown: Bool)] {
+    private func segmentPieces(_ run: String, allowTrailingPrefix: Bool,
+                               window: Int = windowScalars) -> [(text: String, unknown: Bool)] {
         let all = Array(run.unicodeScalars)
         guard !all.isEmpty else { return [] }
-        let scalars = Array(all.suffix(Self.windowScalars))
+        let scalars = Array(all.suffix(window))
         let truncated = all.count > scalars.count
         let n = scalars.count
 
