@@ -138,7 +138,7 @@ final class DictationPanelView: UIView {
             middle.bottomAnchor.constraint(lessThanOrEqualTo: area.bottomAnchor, constant: -12),
             middle.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
             middle.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
-            wave.widthAnchor.constraint(equalToConstant: 46),
+            wave.widthAnchor.constraint(equalToConstant: 31),
             wave.heightAnchor.constraint(equalToConstant: 34),
             words.widthAnchor.constraint(equalTo: middle.widthAnchor),
             wordsHeight,
@@ -333,10 +333,12 @@ final class SoundWaveView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         let width: CGFloat = 3.5
-        let gap = (bounds.width - CGFloat(bars.count) * width) / CGFloat(bars.count - 1)
+        // Close together, as in Superwhisper; centred in whatever width the view gets.
+        let gap: CGFloat = 2
+        let left = (bounds.width - CGFloat(bars.count) * width - CGFloat(bars.count - 1) * gap) / 2
         for (i, bar) in bars.enumerated() {
             bar.bounds = CGRect(x: 0, y: 0, width: width, height: bounds.height)
-            bar.position = CGPoint(x: CGFloat(i) * (width + gap) + width / 2, y: bounds.midY)
+            bar.position = CGPoint(x: left + CGFloat(i) * (width + gap) + width / 2, y: bounds.midY)
             bar.cornerRadius = width / 2
         }
         setLevel(level)
