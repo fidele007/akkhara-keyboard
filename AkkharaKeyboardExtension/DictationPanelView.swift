@@ -26,7 +26,6 @@ final class DictationPanelView: UIView {
     private var picked: Int?
 
     private static let red = UIColor(red: 0.95, green: 0.24, blue: 0.19, alpha: 1)
-    private static let font = UIFont.systemFont(ofSize: 24)
     private let theme: KeyboardTheme
     private let top = UIStackView()
     private let recording = UIImageView(image: UIImage(systemName: "waveform"))
@@ -198,7 +197,7 @@ final class DictationPanelView: UIView {
         paragraph.alignment = .center
         paragraph.lineSpacing = 6
         let styled = NSMutableAttributedString(string: text, attributes: [
-            .font: Self.font, .foregroundColor: theme.keyText, .paragraphStyle: paragraph,
+            .font: KeyboardFont.current.font(for: text, size: 24), .foregroundColor: theme.keyText, .paragraphStyle: paragraph,
         ])
         if let picked { styled.addAttribute(.backgroundColor, value: Self.red.withAlphaComponent(0.25), range: doubts[picked].range) }
         words.attributedText = styled
