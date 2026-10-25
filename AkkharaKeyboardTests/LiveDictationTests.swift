@@ -30,6 +30,26 @@ final class LiveDictationTests: XCTestCase {
         XCTAssertEqual(text, "សួស្តីអ្នកទាំងអស់គ្នា")
     }
 
+    /// Cancelling during a slow final decode (the keyboard's give-up) releases finish() and keeps the preview.
+    func testCancelReleasesFinishAndKeepsPreview() async throws {
+        var text = "", calls = 0
+        let session = LiveDictationSession(text: "") { _ in
+            calls += 1
+            if calls == 1 { return "preview" }
+            try await Task.sleep(nanoseconds: 60_000_000_000)   // the slow final decode
+            return "final"
+        }
+        session.onText = { text = $0 }
+        session.append(second)
+        try await eventually { text == "preview" }
+        session.append(second)
+        let finishing = Task { await session.finish() }
+        try await Task.sleep(nanoseconds: 100_000_000)
+        session.cancel()
+        await finishing.value
+        XCTAssertEqual(text, "preview")
+    }
+
     /// Audio that arrives while a decode runs is not queued behind it: the next decode covers all of it.
     func testSlowDecodeDoesNotQueueAndNextDecodeCoversAllAudio() async throws {
         var held: CheckedContinuation<String, Never>?

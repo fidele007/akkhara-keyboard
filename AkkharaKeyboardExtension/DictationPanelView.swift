@@ -18,7 +18,7 @@ final class DictationPanelView: UIView {
     private let wave = SoundWaveView(color: .systemRed)
     private let spinner = UIActivityIndicatorView(style: .medium)
     private let words = UILabel()
-    private let pill = UIControl()
+    private let pill = RoundPill()
 
     init(theme: KeyboardTheme) {
         super.init(frame: .zero)
@@ -39,7 +39,6 @@ final class DictationPanelView: UIView {
         pill.backgroundColor = UIColor.systemRed.withAlphaComponent(0.25)
         pill.layer.borderColor = UIColor.systemRed.cgColor
         pill.layer.borderWidth = 2
-        pill.layer.cornerCurve = .continuous
         pill.addAction(UIAction { [weak self] _ in self?.onFinish?() }, for: .touchUpInside)
         pill.isAccessibilityElement = true
         pill.accessibilityLabel = SharedStore.localized("Finish dictation")
@@ -75,11 +74,6 @@ final class DictationPanelView: UIView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        pill.layer.cornerRadius = pill.bounds.height / 2
-    }
-
     func update(state: DictationLink.State, partial: String) {
         words.text = partial
         let processing = state == .processing
@@ -91,11 +85,21 @@ final class DictationPanelView: UIView {
     func setLevel(_ level: Double) { wave.setLevel(CGFloat(level)) }
 }
 
+/// Rounds itself once its own height is known: its parent's layoutSubviews runs
+/// before the stack gives it a size, which left the corners square.
+private final class RoundPill: UIControl {
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layer.cornerRadius = bounds.height / 2
+    }
+}
+
 /// Bars that rise and fall with the voice level, each a little differently, like a voice.
 final class SoundWaveView: UIView {
     private let bars: [CALayer]
     private static let shape: [CGFloat] = [0.5, 0.8, 1, 0.7, 0.9, 0.6]
     private var tick = 0
+    private var level: CGFloat = 0
 
     init(color: UIColor) {
         bars = Self.shape.map { _ in CALayer() }
@@ -114,17 +118,19 @@ final class SoundWaveView: UIView {
             bar.position = CGPoint(x: CGFloat(i) * (width + gap) + width / 2, y: bounds.midY)
             bar.cornerRadius = width / 2
         }
-        setLevel(0)
+        setLevel(level)
     }
 
     func setLevel(_ level: CGFloat) {
+        self.level = level
         tick += 1
         CATransaction.begin()
         CATransaction.setAnimationDuration(0.1)
         for (i, bar) in bars.enumerated() {
             // A small wobble per bar, so a steady voice still moves.
             let wobble = 0.75 + 0.25 * sin(CGFloat(tick + i * 2) * 0.9)
-            bar.transform = CATransform3DMakeScale(1, max(0.12, min(1, level * Self.shape[i] * wobble)), 1)
+            // Never flat: a quiet room still shows short bars that stir.
+            bar.transform = CATransform3DMakeScale(1, min(1, 0.3 + 0.06 * wobble + 0.7 * level * Self.shape[i] * wobble), 1)
         }
         CATransaction.commit()
     }

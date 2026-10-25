@@ -373,7 +373,18 @@ final class KhmerDictation: ObservableObject {
         case .finish:
             guard isRecording else { return DictationLink.deliver(text) }
             DictationLink.state = .processing
-            Task { if await finishRecording() { DictationLink.deliver(text) } }
+            // The final decode gets a few seconds; past that (the CPU is slow in the
+            // background) or if it fails, the live text so far is what's delivered, so the
+            // keyboard never waits forever.
+            Task {
+                let giveUp = Task {
+                    try? await Task.sleep(nanoseconds: 12_000_000_000)
+                    if !Task.isCancelled { cancelRecording() }
+                }
+                _ = await finishRecording()
+                giveUp.cancel()
+                DictationLink.deliver(text)
+            }
         case .cancel:
             cancelRecording()
             text = ""

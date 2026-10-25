@@ -53,6 +53,8 @@ class KeyboardViewController: UIInputViewController {
     private var levelWatch: Timer?
     /// The app takes a moment to answer a command: until then its old state isn't news.
     private var dictationGraceUntil = Date.distantPast
+    /// Finish was tapped: the panel closes as soon as the app is done, whatever the outcome.
+    private var dictationFinishing = false
     /// Checks for a copy while the keyboard is on screen (iOS sends no notice).
     private var copyWatch: Timer?
 
@@ -270,7 +272,7 @@ class KeyboardViewController: UIInputViewController {
             if dictationPanel == nil { showDictationPanel() }
             dictationPanel?.update(state: state, partial: DictationLink.partial)
         case .ready, .off:
-            if dictationPanel != nil, Date() > dictationGraceUntil { closeDictationPanel() }
+            if dictationPanel != nil, dictationFinishing || Date() > dictationGraceUntil { closeDictationPanel() }
         }
     }
 
@@ -302,11 +304,13 @@ class KeyboardViewController: UIInputViewController {
     private func finishDictation() {
         DictationLink.send(.finish)
         dictationGraceUntil = Date().addingTimeInterval(30)   // the last words are still being read
+        dictationFinishing = true
         dictationPanel?.update(state: .processing, partial: DictationLink.partial)
         suggestionBar.setDictationMic(.on)
     }
 
     private func closeDictationPanel() {
+        dictationFinishing = false
         dictationWatch?.invalidate()
         dictationWatch = nil
         levelWatch?.invalidate()
@@ -326,7 +330,7 @@ class KeyboardViewController: UIInputViewController {
         dictationWatch?.invalidate()
         dictationWatch = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             guard let self, self.dictationPanel != nil, Date() > self.dictationGraceUntil else { return }
-            if !DictationLink.isAlive {
+            if !DictationLink.isAlive || self.dictationFinishing {
                 self.closeDictationPanel()
                 self.suggestionBar.setDictationMic(.off)
                 self.suggestionBar.showMessage(SharedStore.localized("Dictation stopped. Tap the mic to start it again."))
