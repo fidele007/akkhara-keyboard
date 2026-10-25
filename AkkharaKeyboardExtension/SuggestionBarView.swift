@@ -464,11 +464,23 @@ final class SuggestionBarView: UIView {
         label.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor, constant: -8).isActive = true
     }
 
+    /// The mic shows the app's dictation: orange while it holds the microphone (like the
+    /// system's indicator), a red waveform while listening, when a tap finishes.
+    enum DictationMic { case off, on, listening }
+    private var dictationMic = DictationMic.off
+    func setDictationMic(_ mic: DictationMic) {
+        guard mic != dictationMic else { return }
+        dictationMic = mic
+        updateActionButton()
+    }
+
     private func updateActionButton() {
-        actionButton.setImage(UIImage(systemName: showingSettings ? "gearshape" : "mic",
+        let mic = showingSettings ? .off : dictationMic
+        actionButton.tintColor = mic == .listening ? .systemRed : mic == .on ? .systemOrange : theme.keyText
+        actionButton.setImage(UIImage(systemName: showingSettings ? "gearshape" : mic == .listening ? "waveform" : mic == .on ? "mic.fill" : "mic",
             withConfiguration: UIImage.SymbolConfiguration(pointSize: showingSettings ? 19 : 16,
                                                             weight: showingSettings ? .medium : .regular)), for: .normal)
-        actionButton.accessibilityLabel = SharedStore.localized(showingSettings ? "Settings" : "Dictation")
+        actionButton.accessibilityLabel = SharedStore.localized(showingSettings ? "Settings" : mic == .listening ? "Finish dictation" : "Dictation")
     }
 
     @objc private func actionTapped() {

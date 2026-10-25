@@ -59,11 +59,7 @@ struct ContentView: View {
                         showDictation = true
                     } label: {
                         Label {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Khmer dictation").foregroundStyle(.primary)
-                                Text("Speak, edit and copy text • Works offline after download")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
+                            Text("Khmer dictation").foregroundStyle(.primary)
                         } icon: { Image(systemName: "mic.fill") }
                     }
                     .accessibilityIdentifier("openDictation")
@@ -151,7 +147,8 @@ struct ContentView: View {
             .fullScreenCover(isPresented: $showDictation) {
                 DictationView { showDictation = false }
             }
-            .onOpenURL { if $0.host == "dictate" { KhmerDictation.shared.keyboardRequest = UUID(); showDictation = true } }
+            .onOpenURL { if $0.host == "dictate" { HostReturn.shared.start(); KhmerDictation.shared.keyboardRequest = UUID(); showDictation = true } }
+            .task { HostReturn.shared.start() }
             .onChange(of: scenePhase) { phase in
                 if phase == .active { keyboardEnabled = Self.isKeyboardEnabled }
             }

@@ -5,6 +5,9 @@ struct DictationView: View {
     let dismiss: () -> Void
     @StateObject private var dictation = KhmerDictation.shared
     @State private var copied = false
+    @State private var showModel = false
+    /// Going back to the app the keyboard was in: nil until tried, then whether it is under way.
+    @State private var returning: Bool?
     @FocusState private var editingTranscript: Bool
     @Environment(\.scenePhase) private var scenePhase
 
@@ -20,27 +23,31 @@ struct DictationView: View {
         return String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 
-    /// Shown when the keyboard's mic opened the app: it is holding the microphone, and
-    /// the keyboard now starts, finishes and cancels dictation from the other app.
-    private var flowCard: some View {
-        VStack(spacing: 20) {
-            Image(systemName: dictation.isRecording ? "waveform" : "checkmark.circle.fill")
-                .font(.system(size: 56)).foregroundStyle(dictation.isRecording ? Color.accentColor : .green)
-            Text(tr(dictation.isRecording ? "Listening…" : dictation.isBusy ? "Transcribing…" : "Dictation is on"))
-                .font(.title2.bold())
-            Text(tr("Swipe right along the bottom edge of the screen to go back to your app, then tap ✓ on the keyboard when you finish. Dictation stays on for five minutes after you stop."))
-                .multilineTextAlignment(.center).foregroundStyle(.secondary)
-            if !dictation.text.isEmpty {
-                Text(dictation.text).font(.title3).frame(maxWidth: .infinity, alignment: .leading)
+    /// Shown over everything when the keyboard's mic opened the app, like Superwhisper: the app is
+    /// holding the microphone, and a hand shows the swipe back to the keyboard, where the keyboard takes over.
+    private var flowScreen: some View {
+        VStack(spacing: 18) {
+            Spacer()
+            if returning == false { SwipeBackHint() } else { BackChevrons() }
+            HStack(spacing: 8) {
+                Circle().fill(dictation.isRecording ? Color.red : .orange).frame(width: 10, height: 10)
+                Text(tr("Akkhara is on")).font(.headline)
             }
-            if !dictation.timing.isEmpty {
-                Text(dictation.timing).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+            Text(tr(returning == false ? "Swipe to return to the keyboard" : "Taking you back…")).foregroundStyle(.secondary)
+            if let error = dictation.error {
+                Label(error, systemImage: "exclamationmark.circle.fill")
+                    .font(.subheadline).foregroundStyle(.red).multilineTextAlignment(.center)
+                    .accessibilityIdentifier("dictationError")
             }
+            Spacer()
             Button(tr("End dictation")) { dictation.endSession(); dismiss() }
-                .buttonStyle(.bordered).accessibilityIdentifier("endDictation")
+                .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(.white)
+                .accessibilityIdentifier("endDictation")
         }
-        .padding(20).frame(maxWidth: .infinity)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+        .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black.opacity(0.85).background(.ultraThinMaterial).ignoresSafeArea())
+        .environment(\.colorScheme, .dark)
         .accessibilityIdentifier("dictationFlow")
     }
 
@@ -61,11 +68,9 @@ struct DictationView: View {
                         }
                     }
 
-                    if !dictation.hasModel || dictation.update != nil || dictation.downloadProgress != nil {
-                        downloadCard
-                    }
-                    if dictation.hasModel, !dictation.hasEncoder, dictation.encoderMB != nil || dictation.encoderProgress != nil {
-                        encoderCard
+                    if !dictation.hasModel || dictation.update != nil || dictation.downloadProgress != nil
+                        || (!dictation.hasEncoder && (dictation.encoderMB != nil || dictation.encoderProgress != nil)) {
+                        VoiceModelCard()
                     }
                     if let error = dictation.error {
                         Label(error, systemImage: "exclamationmark.circle.fill")
@@ -73,13 +78,9 @@ struct DictationView: View {
                             .accessibilityIdentifier("dictationError")
                     }
                     if dictation.hasModel {
-                        if fromKeyboard {
-                            flowCard
-                        } else {
-                            transcriptCard
-                            Text(tr("Text updates as you speak. Pause briefly between phrases. Finish dictation to edit, or tap Copy text when you’re done."))
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }
+                        transcriptCard
+                        Text(tr("Text updates as you speak. Pause briefly between phrases. Finish dictation to edit, or tap Copy text when you’re done."))
+                            .font(.footnote).foregroundStyle(.secondary)
                     } else {
                         VStack(alignment: .leading, spacing: 16) {
                             Label(tr("Works offline after download"), systemImage: "wifi.slash")
@@ -106,16 +107,35 @@ struct DictationView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(tr("Close"), action: dismiss).accessibilityIdentifier("closeDictation")
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    if dictation.hasModel {
+                        Button { showModel = true } label: { Image(systemName: "cpu") }
+                            .accessibilityLabel(tr("Voice model")).accessibilityIdentifier("dictationModel")
+                    }
+                }
+            }
+            .sheet(isPresented: $showModel) {
+                VoiceModelCard(plain: true).padding(.top, 8)
+                    .presentationDetents([.medium])
+                    .presentationDragIndicator(.visible)
             }
             .safeAreaInset(edge: .bottom) {
                 if dictation.hasModel, !fromKeyboard { recordingControls }
             }
         }
+        .overlay { if fromKeyboard && dictation.hasModel { flowScreen } }
         .task(id: dictation.keyboardRequest) {
             dictation.preload()
             // Each keyboard request is a fresh dictation, not the last one's text.
             if fromKeyboard && dictation.hasModel { dictation.openKeyboardSession() }
             await dictation.checkForUpdate()
+        }
+        .onChange(of: dictation.keyboardRequest) { _ in returning = nil }
+        // Listening: back to the app the keyboard was in, where it takes over.
+        .onChange(of: dictation.isRecording) { recording in
+            guard recording, fromKeyboard, returning == nil else { return }
+            returning = true
+            HostReturn.shared.returnToHost { opened in returning = opened }
         }
         .onChange(of: dictation.text) { _ in copied = false }
         .onChange(of: dictation.hasModel) { hasModel in
@@ -128,62 +148,6 @@ struct DictationView: View {
         .onDisappear { if !dictation.keepSessionAlive { dictation.cancelRecording() } }
     }
 
-    private var downloadCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Label(tr(dictation.hasModel ? "Model update available" : "Set up offline dictation"),
-                  systemImage: "arrow.down.circle")
-                .font(.headline)
-            Text(tr("Download the Khmer voice model once. Use Wi-Fi for the %lld MB download.", dictation.downloadMB))
-                .font(.subheadline).foregroundStyle(.secondary)
-            if let progress = dictation.downloadProgress {
-                ProgressView(value: progress)
-                HStack {
-                    Text(progress >= 1 ? tr("Verifying download…") : tr("Downloading… %lld%%", Int(progress * 100)))
-                        .font(.caption).monospacedDigit()
-                    Spacer()
-                    Button(tr("Cancel download")) { dictation.cancelDownload() }
-                        .font(.caption)
-                }
-                Text(tr("You can close this screen while the download continues. Keep Akkhara open to let it finish."))
-                    .font(.caption).foregroundStyle(.secondary)
-            } else {
-                Button { dictation.download() } label: {
-                    Text(dictation.hasModel ? tr("Update model") : tr("Download model · %lld MB", dictation.downloadMB))
-                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
-                }
-                .buttonStyle(.borderedProminent)
-                .accessibilityIdentifier("downloadDictationModel")
-            }
-        }
-        .padding(20)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
-    }
-
-    private var encoderCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Label(tr("Faster dictation"), systemImage: "bolt.fill").font(.headline)
-            Text(tr("Download the speed-up once (%lld MB). It lets dictation keep up while Akkhara runs in the background, using the phone's Neural Engine.", dictation.encoderMB ?? 0))
-                .font(.subheadline).foregroundStyle(.secondary)
-            if let progress = dictation.encoderProgress {
-                ProgressView(value: progress)
-                HStack {
-                    Text(progress >= 1 ? tr("Unpacking…") : tr("Downloading… %lld%%", Int(progress * 100))).font(.caption).monospacedDigit()
-                    Spacer()
-                    Button(tr("Cancel download")) { dictation.cancelEncoderDownload() }.font(.caption)
-                }
-            } else {
-                Button { dictation.downloadEncoder() } label: {
-                    Text(tr("Download speed-up · %lld MB", dictation.encoderMB ?? 0))
-                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
-                }
-                .buttonStyle(.borderedProminent)
-                .accessibilityIdentifier("downloadDictationEncoder")
-            }
-        }
-        .padding(20)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
-    }
-
     private var transcriptCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -193,8 +157,6 @@ struct DictationView: View {
                 Spacer()
                 if dictation.isRecording {
                     Text(recordingTime).font(.subheadline.monospacedDigit()).foregroundStyle(.red)
-                } else if !dictation.isBusy {
-                    Label(tr("Offline"), systemImage: "checkmark.shield").font(.caption).foregroundStyle(.secondary)
                 }
             }
             .accessibilityIdentifier("dictationStatus")
@@ -257,5 +219,56 @@ struct DictationView: View {
         .padding(.horizontal, 20).padding(.vertical, 12)
         .frame(maxWidth: 620).frame(maxWidth: .infinity)
         .background(.bar)
+    }
+}
+
+/// Three chevrons lighting up right to left, while Akkhara switches back to your app.
+private struct BackChevrons: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(paused: reduceMotion)) { ctx in
+            let t = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.2) / 1.2
+            HStack(spacing: 6) {
+                ForEach(0..<3) { i in
+                    // The wave runs from the right chevron to the left one.
+                    let phase = (t - Double(2 - i) * 0.22).truncatingRemainder(dividingBy: 1)
+                    let lit = reduceMotion ? 0.6 : 0.25 + 0.75 * max(0, sin((phase < 0 ? phase + 1 : phase) * .pi))
+                    Image(systemName: "chevron.left").font(.system(size: 44, weight: .medium)).opacity(lit)
+                }
+            }
+            .foregroundStyle(.white)
+            .frame(height: 270)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A phone with a hand swiping right along its bottom edge, again and again. Reduce Motion holds it mid-swipe.
+private struct SwipeBackHint: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(paused: reduceMotion)) { ctx in
+            // 2.4 s: the hand appears, presses, slides right, lifts, then a pause.
+            let t = reduceMotion ? 0.45 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.4) / 2.4
+            let slide = min(max((t - 0.2) / 0.45, 0), 1)
+            let eased = slide * slide * (3 - 2 * slide)
+            let shown = t < 0.12 ? t / 0.12 : t < 0.7 ? 1 : max(0, 1 - (t - 0.7) / 0.12)
+            ZStack(alignment: .bottom) {
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.22), lineWidth: 5)
+                    .frame(width: 150, height: 230)
+                Capsule().fill(Color.white.opacity(0.5)).frame(width: 52, height: 5).padding(.bottom, 14)
+                Image(systemName: "hand.point.up.left.fill")
+                    .font(.system(size: 46))
+                    .foregroundStyle(Color(white: 0.75))
+                    .scaleEffect(t > 0.12 && t < 0.7 ? 0.92 : 1, anchor: .topLeading)
+                    .offset(x: 20 - 40 + 70 * eased, y: 38)
+                    .opacity(shown)
+            }
+            .frame(width: 210, height: 270, alignment: .top)
+        }
+        .accessibilityHidden(true)
     }
 }

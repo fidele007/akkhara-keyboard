@@ -709,16 +709,6 @@
         }
       }
     },
-    "Open Settings › General › Keyboard › Keyboards." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "បើក ការកំណត់ › ទូទៅ › ក្ដារចុច › ក្ដារចុច។"
-          }
-        }
-      }
-    },
     "Permissions" : {
       "localizations" : {
         "km" : {
@@ -1373,16 +1363,6 @@
         }
       }
     },
-    "Tap “Add New Keyboard” and choose Akkhara." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ចុច “បន្ថែមក្ដារចុចថ្មី” រួចជ្រើសរើស «អក្ខរ-Akkhara»។"
-          }
-        }
-      }
-    },
     "Getting started" : {
       "localizations" : {
         "km" : {
@@ -1778,7 +1758,7 @@
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "សរសេរតាមសំឡេង"
+            "value" : "សរសេរតាមអាន"
           }
         }
       }
@@ -1788,7 +1768,7 @@
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "អត្ថបទដែលសរសេរតាមសំឡេង"
+            "value" : "អត្ថបទដែលសរសេរតាមអាន"
           }
         }
       }
@@ -1878,7 +1858,7 @@
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "សរសេរតាមសំឡេងជាភាសាខ្មែរ"
+            "value" : "សរសេរតាមអានខ្មែរ"
           }
         }
       }
@@ -1898,7 +1878,7 @@
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ការចូលប្រើមីក្រូហ្វូនត្រូវបានបិទ។ សូមបើកវានៅក្នុងការកំណត់ › អក្ខរ។"
+            "value" : "ការចូលប្រើមេក្រូត្រូវបានបិទ។ សូមបើកវានៅក្នុងការកំណត់ › អក្ខរ។"
           }
         }
       }
@@ -1918,7 +1898,7 @@
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "មិនមានមីក្រូហ្វូនទេ។ សូមពិនិត្យការបញ្ចូលសំឡេង រួចព្យាយាមម្តងទៀត។"
+            "value" : "មិនមានមេក្រូទេ។ សូមពិនិត្យការបញ្ចូលសំឡេង រួចព្យាយាមម្តងទៀត។"
           }
         }
       }
@@ -1929,16 +1909,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "មិនស្គាល់សំឡេងនិយាយទេ។ សូមព្យាយាមនិយាយម្តងទៀតនៅកន្លែងស្ងាត់ជាង។"
-          }
-        }
-      }
-    },
-    "Offline" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ដោយគ្មានអ៊ីនធឺណិត"
           }
         }
       }
@@ -1958,7 +1928,7 @@
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "រៀបចំការសរសេរតាមសំឡេងដោយគ្មានអ៊ីនធឺណិត"
+            "value" : "រៀបចំការសរសេរតាមអានដោយគ្មានអ៊ីនធឺណិត"
           }
         }
       }
@@ -1983,22 +1953,12 @@
         }
       }
     },
-    "Speak, edit and copy text • Works offline after download" : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "និយាយ កែ និងចម្លងអត្ថបទ • ប្រើបានដោយគ្មានអ៊ីនធឺណិតបន្ទាប់ពីទាញយក"
-          }
-        }
-      }
-    },
     "Start recording" : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ចាប់ផ្តើមថត"
+            "value" : "ថតសំឡេង"
           }
         }
       }
@@ -2108,7 +2068,7 @@
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "អត្ថបទខ្មែររបស់អ្នកនឹងលេចឡើងនៅទីនេះ។ ចុចមីក្រូហ្វូនដើម្បីចាប់ផ្តើម។"
+            "value" : "អត្ថបទសរសេរតាមអាននឹងបង្ហាញនៅទីនេះ។ ចុចមេក្រូដើម្បីចាប់ផ្ដើមថតសំឡេង។"
           }
         }
       }
@@ -2118,7 +2078,7 @@
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "អត្ថបទរបស់អ្នក"
+            "value" : "អត្ថបទ"
           }
         }
       }
@@ -2128,7 +2088,7 @@
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "សំឡេងរបស់អ្នកស្ថិតនៅលើឧបករណ៍នេះ។"
+            "value" : "សំឡេងរបស់អ្នកស្ថិតនៅលើឧបករណ៍នេះទាំងស្រុង។"
           }
         }
       }
@@ -2138,17 +2098,7 @@
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ការសរសេរតាមសំឡេងកំពុងបើក"
-          }
-        }
-      }
-    },
-    "Swipe right along the bottom edge of the screen to go back to your app, then tap ✓ on the keyboard when you finish. Dictation stays on for five minutes after you stop." : {
-      "localizations" : {
-        "km" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "អូសទៅស្តាំតាមគែមខាងក្រោមអេក្រង់ដើម្បីត្រឡប់ទៅកម្មវិធីរបស់អ្នក រួចចុច ✓ លើក្ដារចុចពេលចប់។ ការសរសេរតាមសំឡេងនៅបើកប្រាំនាទីបន្ទាប់ពីអ្នកឈប់។"
+            "value" : "ការសរសេរតាមអានកំពុងបើក"
           }
         }
       }
@@ -2158,7 +2108,7 @@
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "បញ្ចប់ការសរសេរតាមសំឡេង"
+            "value" : "បញ្ចប់ការសរសេរតាមអាន"
           }
         }
       }
@@ -2168,7 +2118,7 @@
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ការសរសេរតាមសំឡេងបានឈប់។ ចុចមីក្រូហ្វូនដើម្បីចាប់ផ្តើមម្តងទៀត។"
+            "value" : "ការសរសេរតាមអានបានឈប់។ ចុចមេក្រូដើម្បីចាប់ផ្តើមម្តងទៀត។"
           }
         }
       }
@@ -2178,7 +2128,7 @@
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ការសរសេរតាមសំឡេងលឿនជាង"
+            "value" : "ការសរសេរតាមអានលឿនជាង"
           }
         }
       }
@@ -2188,7 +2138,7 @@
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ទាញយកផ្នែកបង្កើនល្បឿនតែម្តង (%lld MB)។ វាជួយឱ្យការសរសេរតាមសំឡេងដើរទាន់ ពេលអក្ខរដំណើរការនៅផ្ទៃខាងក្រោយ ដោយប្រើ Neural Engine របស់ទូរស័ព្ទ។"
+            "value" : "ទាញយកផ្នែកបង្កើនល្បឿនតែម្តង (%lld MB)។ វាជួយឱ្យការសរសេរតាមអានដើរទាន់ ពេលអក្ខរដំណើរការនៅផ្ទៃខាងក្រោយ ដោយប្រើ Neural Engine របស់ទូរស័ព្ទ។"
           }
         }
       }
@@ -2209,6 +2159,326 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ទាញយកផ្នែកបង្កើនល្បឿន · %lld MB"
+          }
+        }
+      }
+    },
+    "Back" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ថយក្រោយ"
+          }
+        }
+      }
+    },
+    "Page %lld of %lld" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ទំព័រ %1$lld នៃ %2$lld"
+          }
+        }
+      }
+    },
+    "Dictate in Khmer" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "សរសេរតាមអានខ្មែរ"
+          }
+        }
+      }
+    },
+    "Speak, and the keyboard types it for you. It runs on your device and works offline. You can also set it up later." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ប្រើសំឡេងអ្នកវាយអក្សរដោយមិនត្រូវការអ៊ីនធឺណិត។"
+          }
+        }
+      }
+    },
+    "Allow Akkhara to use your microphone" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អនុញ្ញាតឱ្យអក្ខរប្រើមេក្រូ"
+          }
+        }
+      }
+    },
+    "Your voice is turned into text on this device. Nothing is sent anywhere." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អក្ខរនឹងចាប់យកសំឡេងរបស់អ្នកបំប្លែងជាពាក្យឃ្លាឃ្លោង ដោយផ្ទាល់លើឧបករណ៍ មិនផ្ញើទៅណាឡើយ។"
+          }
+        }
+      }
+    },
+    "Download the Khmer voice model once. Dictation works offline after that." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ទាញយកម៉ូដែលសំឡេងខ្មែរម្ដង។ បន្ទាប់មក ការសរសេរតាមអានប្រើបានដោយគ្មានអ៊ីនធឺណិត។"
+          }
+        }
+      }
+    },
+    "Set up dictation" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "រៀបចំការសរសេរតាមអាន"
+          }
+        }
+      }
+    },
+    "Allow" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អនុញ្ញាត"
+          }
+        }
+      }
+    },
+    "Download later" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ទាញយកពេលក្រោយ"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បន្ទាប់"
+          }
+        }
+      }
+    },
+    "Not now" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចាំពេលក្រោយ"
+          }
+        }
+      }
+    },
+    "Akkhara is on" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អក្ខរកំពុងរង់ចាំថតសំឡេង"
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចាំថតសំឡេង"
+          }
+        }
+      }
+    },
+    "Khmer voice model" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ម៉ូដែលសំឡេងខ្មែរ"
+          }
+        }
+      }
+    },
+    "Size" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ទំហំ"
+          }
+        }
+      }
+    },
+    "Speed" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ល្បឿន"
+          }
+        }
+      }
+    },
+    "Works offline" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ប្រើបានគ្មានអ៊ីនធឺណិត"
+          }
+        }
+      }
+    },
+    "Neural Engine speed-up" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការបង្កើនល្បឿន Neural Engine"
+          }
+        }
+      }
+    },
+    "Remove the voice model?" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "លុបម៉ូដែលសំឡេងចេញ?"
+          }
+        }
+      }
+    },
+    "Remove (%lld MB)" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "លុបចេញ (%lld MB)"
+          }
+        }
+      }
+    },
+    "Dictation won't work until you download it again." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការសរសេរតាមអាននឹងមិនដំណើរការទេ រហូតដល់អ្នកទាញយកវាម្ដងទៀត។"
+          }
+        }
+      }
+    },
+    "Installed" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ដំឡើងរួចរាល់"
+          }
+        }
+      }
+    },
+    "Get · %lld MB" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ទាញយក · %lld MB"
+          }
+        }
+      }
+    },
+    "Voice model" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ម៉ូដែលសំឡេង"
+          }
+        }
+      }
+    },
+    "Tap the mic on the keyboard. Akkhara opens and listens: swipe back to your app, talk, then tap the mic again to type it." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចុចសញ្ញាមេក្រូលើក្ដារចុច ដើម្បីឱ្យអក្ខរចាប់ផ្ដើមថតសំឡេង។ និយាយចប់ ចុចបញ្ចប់ដើម្បីបំប្លែងសំឡេងជាអក្សរ។"
+          }
+        }
+      }
+    },
+    "Full Access lets Akkhara keep what you copy and dictate with the app. Nothing you type leaves your device." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Full Access» អនុញ្ញាតឱ្យអក្ខររក្សាអ្វីដែលអ្នកចម្លង និងសរសេរតាមអានជាមួយកម្មវិធី។ គ្មានអ្វីដែលអ្នកវាយចេញពីឧបករណ៍របស់អ្នកទេ។"
+          }
+        }
+      }
+    },
+    "Open Akkhara’s settings, tap Keyboards, then turn on both toggles." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បើកការកំណត់របស់អក្ខរ ចុច Keyboards រួចបើកប៊ូតុងទាំងពីរ។"
+          }
+        }
+      }
+    },
+    "When you’re done, tap ⏻ in the Dynamic Island or on the Lock Screen to turn the microphone off." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ពេលរួចរាល់ ចុច ⏻ នៅក្នុង Dynamic Island ឬលើអេក្រង់ចាក់សោ ដើម្បីបិទមេក្រូ។"
+          }
+        }
+      }
+    },
+    "Turn dictation off" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បិទការថតសំឡេង"
+          }
+        }
+      }
+    },
+    "Swipe to return to the keyboard" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អូសដើម្បីត្រឡប់ទៅក្ដារចុចវិញ"
+          }
+        }
+      }
+    },
+    "Taking you back…" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កំពុងនាំអ្នកត្រឡប់ទៅវិញ…"
           }
         }
       }

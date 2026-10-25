@@ -248,7 +248,7 @@
         "km": {
           "stringUnit": {
             "state": "translated",
-            "value": "សរសេរតាមសំឡេង"
+            "value": "សរសេរតាមអាន"
           }
         }
       }
@@ -258,7 +258,7 @@
         "km": {
           "stringUnit": {
             "state": "translated",
-            "value": "ការសរសេរតាមសំឡេងកំពុងបើក"
+            "value": "ការសរសេរតាមអានកំពុងបើក"
           }
         }
       }
@@ -288,7 +288,7 @@
         "km": {
           "stringUnit": {
             "state": "translated",
-            "value": "ការសរសេរតាមសំឡេងបានឈប់។ ចុចមីក្រូហ្វូនដើម្បីចាប់ផ្តើមម្តងទៀត។"
+            "value": "ការសរសេរតាមអានបានឈប់។ ចុចមេក្រូដើម្បីចាប់ផ្តើមម្តងទៀត។"
           }
         }
       }
@@ -309,6 +309,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "រួចរាល់"
+          }
+        }
+      }
+    },
+    "Finish dictation": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "បញ្ចប់ការសរសេរ"
           }
         }
       }

@@ -55,10 +55,11 @@ enum DictationLink {
         set { write("dictation_partial", newValue); post(stateNotification) }
     }
 
-    /// How long the last decode took, for testing the background speed.
-    static var timing: String {
-        get { read("dictation_timing") as? String ?? "" }
-        set { write("dictation_timing", newValue) }
+    /// How loud the voice is right now, 0...1, for the keyboard's moving bars. Written
+    /// about 12 times a second while listening; no notification, the keyboard polls it.
+    static var level: Double {
+        get { read("dictation_level") as? Double ?? 0 }
+        set { write("dictation_level", newValue) }
     }
 
     /// Written every second while the app holds the microphone: a session the

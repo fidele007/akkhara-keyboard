@@ -2,8 +2,10 @@
 //  DictationPanelView.swift
 //  AkkharaKeyboardExtension
 //
-//  Takes the place of the keys while the app is listening: cancel on the left,
-//  finish on the right, the words so far in the middle.
+//  Takes the place of the suggestion bar while the app is listening, as in
+//  Superwhisper: Cancel on the left, the words so far in the middle, and a red
+//  pill on the right whose bars follow your voice. Tapping the pill finishes.
+//  The keys stay where they are.
 //
 
 import UIKit
@@ -13,82 +15,117 @@ final class DictationPanelView: UIView {
     var onCancel: (() -> Void)?
     var onFinish: (() -> Void)?
 
-    private let theme: KeyboardTheme
-    private let wave = UIImageView(image: UIImage(systemName: "waveform"))
-    private let status = UILabel()
+    private let wave = SoundWaveView(color: .systemRed)
+    private let spinner = UIActivityIndicatorView(style: .medium)
     private let words = UILabel()
-    private let timing = UILabel()
-    private let finish = UIButton(type: .system)
+    private let pill = UIControl()
 
     init(theme: KeyboardTheme) {
-        self.theme = theme
         super.init(frame: .zero)
         backgroundColor = theme.plate
 
-        func round(_ symbol: String, filled: Bool, action: @escaping () -> Void) -> UIButton {
-            let button = UIButton(type: .system, primaryAction: UIAction { _ in action() })
-            var config = filled ? UIButton.Configuration.filled() : UIButton.Configuration.gray()
-            config.image = UIImage(systemName: symbol)
-            config.cornerStyle = .capsule
-            config.baseForegroundColor = filled ? theme.plate : theme.keyText
-            config.baseBackgroundColor = filled ? theme.keyText : theme.keyText.withAlphaComponent(0.15)
-            button.configuration = config
-            return button
-        }
-        let cancel = round("xmark", filled: false) { [weak self] in self?.onCancel?() }
-        cancel.accessibilityLabel = SharedStore.localized("Cancel")
-        let done = round("checkmark", filled: true) { [weak self] in self?.onFinish?() }
-        done.accessibilityLabel = SharedStore.localized("Done")
+        let cancel = UIButton(type: .system, primaryAction: UIAction { [weak self] _ in self?.onCancel?() })
+        cancel.setTitle(SharedStore.localized("Cancel"), for: .normal)
+        cancel.setTitleColor(theme.subLabelText, for: .normal)
+        cancel.titleLabel?.font = .systemFont(ofSize: 17)
+        cancel.setContentHuggingPriority(.required, for: .horizontal)
+        cancel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        wave.tintColor = theme.keyText
-        wave.contentMode = .scaleAspectFit
-        status.font = .systemFont(ofSize: 15, weight: .medium)
-        status.textColor = theme.keyText
-        status.textAlignment = .center
-        words.font = .systemFont(ofSize: 20)
-        words.textColor = theme.keyText
-        words.numberOfLines = 3
+        words.font = .systemFont(ofSize: 15)
+        words.textColor = theme.subLabelText
         words.textAlignment = .center
-        words.adjustsFontSizeToFitWidth = true
-        words.minimumScaleFactor = 0.7
-        timing.font = .monospacedDigitSystemFont(ofSize: 10, weight: .regular)
-        timing.textColor = theme.subLabelText
-        timing.textAlignment = .center
-        timing.numberOfLines = 2
+        words.lineBreakMode = .byTruncatingHead   // the newest words stay in view
 
-        let top = UIStackView(arrangedSubviews: [cancel, UIView(), done])
-        top.alignment = .center
-        let middle = UIStackView(arrangedSubviews: [wave, status, words])
-        middle.axis = .vertical
-        middle.alignment = .fill
-        middle.spacing = 8
-        let column = UIStackView(arrangedSubviews: [top, middle, timing])
-        column.axis = .vertical
-        column.distribution = .equalSpacing
-        column.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(column)
+        pill.backgroundColor = UIColor.systemRed.withAlphaComponent(0.25)
+        pill.layer.borderColor = UIColor.systemRed.cgColor
+        pill.layer.borderWidth = 2
+        pill.layer.cornerCurve = .continuous
+        pill.addAction(UIAction { [weak self] _ in self?.onFinish?() }, for: .touchUpInside)
+        pill.isAccessibilityElement = true
+        pill.accessibilityLabel = SharedStore.localized("Finish dictation")
+        pill.accessibilityTraits = .button
+        spinner.color = .systemRed
+        spinner.hidesWhenStopped = true
+        for view in [wave, spinner] as [UIView] {
+            view.isUserInteractionEnabled = false
+            view.translatesAutoresizingMaskIntoConstraints = false
+            pill.addSubview(view)
+        }
+
+        let row = UIStackView(arrangedSubviews: [cancel, words, pill])
+        row.alignment = .center
+        row.spacing = 10
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
         NSLayoutConstraint.activate([
-            column.topAnchor.constraint(equalTo: topAnchor, constant: 10),
-            column.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10),
-            column.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
-            column.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
-            cancel.widthAnchor.constraint(equalToConstant: 56), cancel.heightAnchor.constraint(equalToConstant: 44),
-            done.widthAnchor.constraint(equalToConstant: 56), done.heightAnchor.constraint(equalToConstant: 44),
-            wave.heightAnchor.constraint(equalToConstant: 34),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            pill.widthAnchor.constraint(equalToConstant: 84),
+            pill.heightAnchor.constraint(equalTo: row.heightAnchor),
+            wave.centerXAnchor.constraint(equalTo: pill.centerXAnchor),
+            wave.centerYAnchor.constraint(equalTo: pill.centerYAnchor),
+            wave.widthAnchor.constraint(equalToConstant: 46),
+            wave.heightAnchor.constraint(equalTo: pill.heightAnchor, multiplier: 0.55),
+            spinner.centerXAnchor.constraint(equalTo: pill.centerXAnchor),
+            spinner.centerYAnchor.constraint(equalTo: pill.centerYAnchor),
         ])
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
-    func update(state: DictationLink.State, partial: String, timing text: String) {
-        let listening = state == .listening
-        status.text = SharedStore.localized(listening ? "Listening…" : state == .processing ? "Transcribing…" : "Dictation is on")
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        pill.layer.cornerRadius = pill.bounds.height / 2
+    }
+
+    func update(state: DictationLink.State, partial: String) {
         words.text = partial
-        timing.text = text
-        wave.layer.removeAllAnimations()
-        wave.alpha = 1
-        if listening {
-            UIView.animate(withDuration: 0.7, delay: 0, options: [.autoreverse, .repeat, .allowUserInteraction]) { self.wave.alpha = 0.35 }
+        let processing = state == .processing
+        wave.isHidden = processing
+        if processing { spinner.startAnimating() } else { spinner.stopAnimating() }
+    }
+
+    /// The app's voice level, 0...1.
+    func setLevel(_ level: Double) { wave.setLevel(CGFloat(level)) }
+}
+
+/// Bars that rise and fall with the voice level, each a little differently, like a voice.
+final class SoundWaveView: UIView {
+    private let bars: [CALayer]
+    private static let shape: [CGFloat] = [0.5, 0.8, 1, 0.7, 0.9, 0.6]
+    private var tick = 0
+
+    init(color: UIColor) {
+        bars = Self.shape.map { _ in CALayer() }
+        super.init(frame: .zero)
+        for bar in bars { bar.backgroundColor = color.cgColor; layer.addSublayer(bar) }
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let width: CGFloat = 3.5
+        let gap = (bounds.width - CGFloat(bars.count) * width) / CGFloat(bars.count - 1)
+        for (i, bar) in bars.enumerated() {
+            bar.bounds = CGRect(x: 0, y: 0, width: width, height: bounds.height)
+            bar.position = CGPoint(x: CGFloat(i) * (width + gap) + width / 2, y: bounds.midY)
+            bar.cornerRadius = width / 2
         }
+        setLevel(0)
+    }
+
+    func setLevel(_ level: CGFloat) {
+        tick += 1
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(0.1)
+        for (i, bar) in bars.enumerated() {
+            // A small wobble per bar, so a steady voice still moves.
+            let wobble = 0.75 + 0.25 * sin(CGFloat(tick + i * 2) * 0.9)
+            bar.transform = CATransform3DMakeScale(1, max(0.12, min(1, level * Self.shape[i] * wobble)), 1)
+        }
+        CATransaction.commit()
     }
 }

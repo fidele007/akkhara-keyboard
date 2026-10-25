@@ -1,3 +1,4 @@
+import ActivityKit
 import AVFoundation
 import Combine
 import CryptoKit
@@ -144,6 +145,27 @@ final class KhmerDictation: ObservableObject {
         task.resume()
     }
 
+    /// Megabytes the model and its encoder take on the phone.
+    var installedMB: Int {
+        guard let model = Self.modelURL else { return 0 }
+        let files = [model] + ((FileManager.default.enumerator(at: EncoderPack.directory(for: model), includingPropertiesForKeys: nil)?.allObjects as? [URL]) ?? [])
+        let bytes = files.compactMap { try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize }.reduce(0, +)
+        return bytes / 1_000_000
+    }
+
+    /// Deletes the downloaded model and its encoder to free the space (a model in the bundle stays).
+    func removeModel() {
+        guard !isRecording, !isBusy, let model = Self.modelURL,
+              model.deletingLastPathComponent() != Bundle.main.bundleURL else { return }
+        endSession()
+        try? FileManager.default.removeItem(at: EncoderPack.directory(for: model))
+        try? FileManager.default.removeItem(at: model)
+        context = nil; loading = nil
+        hasModel = Self.modelURL != nil
+        hasEncoder = Self.modelURL.map(EncoderPack.isInstalled) ?? false
+        encoderMB = nil
+    }
+
     func cancelEncoderDownload() {
         encoderTask?.cancel()
     }
@@ -264,13 +286,14 @@ final class KhmerDictation: ObservableObject {
                 guard let self, self.isRecording else { return }   // between dictations the audio is dropped
                 self.recordedSeconds += Double(chunk.count) / 16_000
                 self.liveSession?.append(chunk)
+                if self.keepSessionAlive { self.shareLevel(of: chunk) }
             }
         }
         try engine.start()
         sessionOn = true
         NotificationCenter.default.addObserver(self, selector: #selector(audioInterrupted(_:)),
                                                name: AVAudioSession.interruptionNotification, object: nil)
-        if keepSessionAlive { startHeartbeat(); DictationLink.state = .ready }
+        if keepSessionAlive { startHeartbeat(); DictationLink.state = .ready; showActivity() }
     }
 
     private func beginCapture() {
@@ -280,6 +303,7 @@ final class KhmerDictation: ObservableObject {
         recordedSeconds = 0
         isRecording = true
         if keepSessionAlive {
+            updateActivity()
             DictationLink.state = .listening
             textWatch = $text.sink { DictationLink.partial = $0 }
         }
@@ -290,6 +314,16 @@ final class KhmerDictation: ObservableObject {
         guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
               AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
         Task { @MainActor in self.cancelRecording(); self.closeSession() }
+    }
+
+    private var levelSharedAt = Date.distantPast
+
+    /// The chunk's loudness for the keyboard's bars: -55 dB (quiet room) to -10 dB (close speech) as 0...1.
+    private func shareLevel(of chunk: [Float]) {
+        guard Date().timeIntervalSince(levelSharedAt) > 0.08, !chunk.isEmpty else { return }
+        levelSharedAt = Date()
+        let rms = (chunk.reduce(0) { $0 + $1 * $1 } / Float(chunk.count)).squareRoot()
+        DictationLink.level = Double(min(max((20 * log10(max(rms, 1e-6)) + 55) / 45, 0), 1))
     }
 
     private func startHeartbeat() {
@@ -309,7 +343,7 @@ final class KhmerDictation: ObservableObject {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
         sessionOn = false
-        if keepSessionAlive { DictationLink.state = .off; DictationLink.partial = ""; DictationLink.heartbeat = nil }
+        if keepSessionAlive { DictationLink.state = .off; DictationLink.partial = ""; DictationLink.heartbeat = nil; endActivities() }
         keepSessionAlive = false
     }
 
@@ -365,7 +399,6 @@ final class KhmerDictation: ObservableObject {
                 let line = String(format: "Last decode %.1f s for %.1f s of audio (%@, encoder %.1f s, text %.1f s)",
                                   wall, seconds, context.usesGPU ? "GPU" : "CPU", encode / 1000, decode / 1000)
                 self?.timing = line
-                if self?.keepSessionAlive == true { DictationLink.timing = line }
             }
             return text
         }
@@ -416,10 +449,36 @@ final class KhmerDictation: ObservableObject {
         isTranscribing = false
     }
 
+    // MARK: Live Activity
+
+    /// Shown while the session holds the microphone, with ⏻ to end it (DictationActivity.swift).
+    /// Started here, while the keyboard's mic has the app in front: iOS won't start one from the background.
+    private func showActivity() {
+        guard #available(iOS 17.0, *) else { return }
+        EndDictationIntent.onEnd = { [weak self] in self?.endSession() }
+        endActivities()
+        let attributes = DictationActivityAttributes(onText: SharedStore.localized("On"), endLabel: SharedStore.localized("Turn dictation off"))
+        _ = try? Activity.request(attributes: attributes, content: .init(state: .init(listening: isRecording), staleDate: nil))
+    }
+
+    private func updateActivity() {
+        guard #available(iOS 17.0, *) else { return }
+        let state = DictationActivityAttributes.ContentState(listening: isRecording)
+        Task { for activity in Activity<DictationActivityAttributes>.activities { await activity.update(.init(state: state, staleDate: nil)) } }
+    }
+
+    private func endActivities() {
+        guard #available(iOS 17.0, *) else { return }
+        // Taken now: one started right after this mustn't be ended with them.
+        let activities = Activity<DictationActivityAttributes>.activities
+        Task { for activity in activities { await activity.end(nil, dismissalPolicy: .immediate) } }
+    }
+
     private func endRecording() {
         recordingID = nil
         isRecording = false
         guard keepSessionAlive else { return closeSession() }
+        updateActivity()
         idleClose?.invalidate()
         idleClose = Timer.scheduledTimer(withTimeInterval: Self.idleSeconds, repeats: false) { [weak self] _ in
             Task { @MainActor in self?.endSession() }

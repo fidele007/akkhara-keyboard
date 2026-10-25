@@ -50,6 +50,7 @@ class KeyboardViewController: UIInputViewController {
     private var dictationPanel: DictationPanelView?
     private var dictationObserver: DarwinObserver?
     private var dictationWatch: Timer?
+    private var levelWatch: Timer?
     /// The app takes a moment to answer a command: until then its old state isn't news.
     private var dictationGraceUntil = Date.distantPast
     /// Checks for a copy while the keyboard is on screen (iOS sends no notice).
@@ -263,10 +264,11 @@ class KeyboardViewController: UIInputViewController {
             return
         }
         let state = DictationLink.state
+        suggestionBar.setDictationMic(!DictationLink.isAlive ? .off : state == .listening ? .listening : .on)
         switch state {
         case .listening, .processing:
             if dictationPanel == nil { showDictationPanel() }
-            dictationPanel?.update(state: state, partial: DictationLink.partial, timing: DictationLink.timing)
+            dictationPanel?.update(state: state, partial: DictationLink.partial)
         case .ready, .off:
             if dictationPanel != nil, Date() > dictationGraceUntil { closeDictationPanel() }
         }
@@ -281,40 +283,52 @@ class KeyboardViewController: UIInputViewController {
             DictationLink.send(.cancel)
             self?.closeDictationPanel()
         }
-        panel.onFinish = { [weak self] in
-            DictationLink.send(.finish)
-            self?.dictationGraceUntil = Date().addingTimeInterval(30)   // the last words are still being read
-            self?.dictationPanel?.update(state: .processing, partial: DictationLink.partial, timing: DictationLink.timing)
-        }
+        panel.onFinish = { [weak self] in self?.finishDictation() }
         panel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(panel)
         NSLayoutConstraint.activate([
-            panel.topAnchor.constraint(equalTo: suggestionBar.bottomAnchor),
+            panel.topAnchor.constraint(equalTo: suggestionBar.topAnchor),
             panel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             panel.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            panel.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            panel.bottomAnchor.constraint(equalTo: suggestionBar.bottomAnchor),
         ])
         dictationPanel = panel
         updateCoveredViews()
-        panel.update(state: DictationLink.state, partial: DictationLink.partial, timing: DictationLink.timing)
+        panel.update(state: DictationLink.state, partial: DictationLink.partial)
         startDictationWatch()
+    }
+
+    /// The red pill, or the mic tapped again.
+    private func finishDictation() {
+        DictationLink.send(.finish)
+        dictationGraceUntil = Date().addingTimeInterval(30)   // the last words are still being read
+        dictationPanel?.update(state: .processing, partial: DictationLink.partial)
+        suggestionBar.setDictationMic(.on)
     }
 
     private func closeDictationPanel() {
         dictationWatch?.invalidate()
         dictationWatch = nil
+        levelWatch?.invalidate()
+        levelWatch = nil
         dictationPanel?.removeFromSuperview()
         dictationPanel = nil
         updateCoveredViews()
     }
 
     /// A panel for an app that was killed, or never answers, must not stay up forever.
+    /// Meanwhile the pill's bars follow the app's voice level.
     private func startDictationWatch() {
+        levelWatch?.invalidate()
+        levelWatch = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in
+            self?.dictationPanel?.setLevel(DictationLink.state == .listening ? DictationLink.level : 0)
+        }
         dictationWatch?.invalidate()
         dictationWatch = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             guard let self, self.dictationPanel != nil, Date() > self.dictationGraceUntil else { return }
             if !DictationLink.isAlive {
                 self.closeDictationPanel()
+                self.suggestionBar.setDictationMic(.off)
                 self.suggestionBar.showMessage(SharedStore.localized("Dictation stopped. Tap the mic to start it again."))
             }
         }
@@ -2214,9 +2228,9 @@ extension KeyboardViewController: EmojiViewDelegate {
     /// views they cover are hidden instead of painted over.
     private func updateCoveredViews() {
         guard let keyboardView, let suggestionBar else { return }
-        keyboardView.isHidden = clipboardView != nil || dictationPanel != nil || (emojiView != nil && !isSearchingEmoji)
+        keyboardView.isHidden = clipboardView != nil || (emojiView != nil && !isSearchingEmoji)
             || suggestionBar.isShowingMore
-        suggestionBar.isHidden = emojiView != nil
+        suggestionBar.isHidden = emojiView != nil || dictationPanel != nil
     }
 
     func emojiView(_ view: EmojiView, didPick emoji: String) {
@@ -2314,7 +2328,11 @@ extension KeyboardViewController: ClipboardViewDelegate {
     }
 
     func suggestionBarDidRequestDictation(_ bar: SuggestionBarView) {
-        if dictationPanel != nil { return }
+        // The mic toggles: tapped while listening, it finishes like ✓.
+        if dictationPanel != nil {
+            if DictationLink.state == .listening { finishDictation() }
+            return
+        }
         if DictationLink.isAlive {
             // The app is already holding the microphone: dictate right here.
             DictationLink.send(.start)
