@@ -313,11 +313,32 @@ final class KhmerDictation: ObservableObject {
         }
     }
 
+    private var interrupted = false
+
     /// A call or Siri took the microphone: end the dictation instead of recording silence.
+    /// A brief interruption (the screenshot sound) ends within moments with shouldResume: pick the microphone up again.
     @objc private func audioInterrupted(_ note: Notification) {
         guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-              AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
-        Task { @MainActor in self.cancelRecording(); self.closeSession() }
+              let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+        let resume = (note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt)
+            .map { AVAudioSession.InterruptionOptions(rawValue: $0).contains(.shouldResume) } ?? false
+        DictationLink.log("A", "interruption \(type == .began ? "began" : "ended"), resume \(resume)")
+        Task { @MainActor in
+            if type == .began {
+                self.interrupted = true
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                if self.interrupted && self.sessionOn { self.cancelRecording(); self.closeSession() }
+            } else if self.interrupted {
+                self.interrupted = false
+                guard resume, self.sessionOn else { self.cancelRecording(); self.closeSession(); return }
+                do {
+                    try AVAudioSession.sharedInstance().setActive(true)
+                    try self.engine.start()
+                } catch {
+                    self.cancelRecording(); self.closeSession()
+                }
+            }
+        }
     }
 
     private var levelSharedAt = Date.distantPast
