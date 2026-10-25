@@ -207,16 +207,20 @@ final class KhmerDictation: ObservableObject {
     /// Starts loading the model once in the background; live decoding awaits it.
     func preload() {
         guard context == nil, loading == nil, let url = Self.modelURL else { return }
-        let gpu = UIApplication.shared.applicationState == .active
+        let gpu = wantsGPU
         loading = Task.detached { WhisperContext(path: url.path, gpu: gpu) }
         Task { if let ctx = await loading?.value { context = ctx } }
     }
+
+    /// A keyboard session is about to run in the background, so it loads on the CPU up front:
+    /// loading on the GPU and reloading after the swipe back made the first dictation's words arrive late.
+    private var wantsGPU: Bool { !keepSessionAlive && UIApplication.shared.applicationState == .active }
 
     /// The model on the backend that works now: Metal while the app is in front, the
     /// CPU in the background, where iOS refuses GPU work. Reloads when that changes.
     private func contextForDecode() async -> WhisperContext? {
         await loading?.value
-        let gpu = UIApplication.shared.applicationState == .active
+        let gpu = wantsGPU
         if let context, context.usesGPU == gpu || !WhisperContext.hasGPU { return context }
         guard let url = Self.modelURL else { return context }
         loading = Task.detached { WhisperContext(path: url.path, gpu: gpu) }
@@ -353,6 +357,8 @@ final class KhmerDictation: ObservableObject {
     /// answer the keyboard's commands until the session ends.
     func openKeyboardSession() {
         keepSessionAlive = true
+        if context?.usesGPU == true, loading != nil { context = nil; loading = nil }   // reload on the CPU while the mic permission and session start
+        preload()
         if commandObserver == nil {
             commandObserver = DarwinObserver(DictationLink.commandNotification) { [weak self] in self?.handleCommand() }
         }
