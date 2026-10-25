@@ -116,19 +116,12 @@ struct ContentView: View {
                     Link(destination: URL(string: "https://github.com/khmerlang/Khmerlang-Keyboard-IOS")!) {
                         Label("Khmerlang Keyboard iOS", systemImage: "chevron.left.forwardslash.chevron.right")
                     }
-                    LabeledContent("Version", value: Self.versionString)
                     NavigationLink {
                         DeveloperView(built: Self.builtString)
                     } label: {
-                        Label { Text(verbatim: "Developer") } icon: { Image(systemName: "hammer") }
+                        Label { Text(verbatim: "Developer") } icon: { Image(systemName: "hammer").imageScale(.small) }
                     }
-                    VStack(alignment: .leading, spacing: 2) {
-                        LabeledContent("Shared data", value: Self.sharedDataStatus)
-                        Text(verbatim: SharedStore.appGroupID)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
-                    }
+                    LabeledContent("Version", value: Self.versionString)
                 } header: {
                     Text("About")
                 } footer: {
@@ -186,16 +179,6 @@ struct ContentView: View {
 
     /// Whether the app and keyboard share the App Group: a sideloaded build
     /// may not get one, and then settings never reach the keyboard.
-    private static var sharedDataStatus: String {
-        guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupID) != nil
-        else { return SharedStore.localized("Unavailable") }
-        switch SharedStore.keyboardAppGroup {
-        case SharedStore.appGroupID: return SharedStore.localized("Working")
-        case nil: return SharedStore.localized("Keyboard not seen yet")
-        default: return SharedStore.localized("Keyboard uses another group")
-        }
-    }
-
     private static var versionString: String {
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? "?"

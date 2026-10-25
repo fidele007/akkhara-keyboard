@@ -12,6 +12,13 @@ struct DeveloperView: View {
         List {
             Section {
                 LabeledContent("Built", value: built)
+                VStack(alignment: .leading, spacing: 2) {
+                    LabeledContent("Shared data", value: Self.sharedDataStatus)
+                    Text(verbatim: SharedStore.appGroupID)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
             }
 
             Section {
@@ -52,5 +59,15 @@ struct DeveloperView: View {
 
         }
         .navigationTitle(Text(verbatim: "Developer"))
+    }
+
+    private static var sharedDataStatus: String {
+        guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupID) != nil
+        else { return SharedStore.localized("Unavailable") }
+        switch SharedStore.keyboardAppGroup {
+        case SharedStore.appGroupID: return SharedStore.localized("Working")
+        case nil: return SharedStore.localized("Keyboard not seen yet")
+        default: return SharedStore.localized("Keyboard uses another group")
+        }
     }
 }
