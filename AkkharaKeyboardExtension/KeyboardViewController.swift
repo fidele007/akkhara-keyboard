@@ -261,11 +261,13 @@ class KeyboardViewController: UIInputViewController {
     /// The app's dictation changed: show or update the listening panel, or take the finished text.
     private func dictationChanged() {
         if let text = DictationLink.takeResult() {
+            DictationLink.log("K", "result taken: \(text.count) chars, panel \(dictationPanel != nil ? "up" : "gone")")
             insertDictated(text)
             closeDictationPanel()
             return
         }
         let state = DictationLink.state
+        DictationLink.log("K", "state \(state.rawValue), partial \(DictationLink.partial.count) chars, alive \(DictationLink.isAlive), finishing \(dictationFinishing)")
         suggestionBar.setDictationMic(!DictationLink.isAlive ? .off : state == .listening ? .listening : .on)
         switch state {
         case .listening, .processing:
@@ -302,6 +304,7 @@ class KeyboardViewController: UIInputViewController {
 
     /// The red pill, or the mic tapped again.
     private func finishDictation() {
+        DictationLink.log("K", "finish tapped, state \(DictationLink.state.rawValue)")
         DictationLink.send(.finish)
         dictationGraceUntil = Date().addingTimeInterval(30)   // the last words are still being read
         dictationFinishing = true
@@ -310,6 +313,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func closeDictationPanel() {
+        DictationLink.log("K", "panel closed")
         dictationFinishing = false
         dictationWatch?.invalidate()
         dictationWatch = nil
@@ -331,6 +335,7 @@ class KeyboardViewController: UIInputViewController {
         dictationWatch = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             guard let self, self.dictationPanel != nil, Date() > self.dictationGraceUntil else { return }
             if !DictationLink.isAlive || self.dictationFinishing {
+                DictationLink.log("K", "watch closes the panel: alive \(DictationLink.isAlive), finishing \(self.dictationFinishing), state \(DictationLink.state.rawValue)")
                 self.closeDictationPanel()
                 self.suggestionBar.setDictationMic(.off)
                 self.suggestionBar.showMessage(SharedStore.localized("Dictation stopped. Tap the mic to start it again."))
@@ -341,8 +346,10 @@ class KeyboardViewController: UIInputViewController {
     /// Text dictated in the app, inserted once: the same text isn't taken twice if the
     /// keyboard appears again, and the copy left on the pasteboard isn't offered as a paste chip.
     private func insertDictated(_ text: String) {
-        guard !text.isEmpty else { return }
-        if let last = lastDictation, last.text == text, Date().timeIntervalSince(last.at) < 10 { return }
+        guard !text.isEmpty else { return DictationLink.log("K", "result is empty, nothing to insert") }
+        if let last = lastDictation, last.text == text, Date().timeIntervalSince(last.at) < 10 {
+            return DictationLink.log("K", "same text inserted \(Int(Date().timeIntervalSince(last.at))) s ago, skipped")
+        }
         lastDictation = (text, Date())
         // The host can drop text typed the moment it becomes active, and its proxy
         // echoes it anyway: the same retrying insert as a paste.
@@ -1989,7 +1996,11 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             guard proxy.hasText else { return false }
             return proxy.documentContextBeforeInput.map { $0.hasSuffix(tail) } ?? true
         }
-        if attempt > 0 && landed() { return finishPaste() }
+        if attempt > 0 && landed() {
+            DictationLink.log("K", "insert landed after \(attempt) attempts")
+            return finishPaste()
+        }
+        DictationLink.log("K", "insert attempt \(attempt): hasText \(textDocumentProxy.hasText), before cursor ends \(String((textDocumentProxy.documentContextBeforeInput ?? "").suffix(8)))")
         textDocumentProxy.insertText(text)
         // Never trust the proxy right after inserting: it echoes the text even
         // when the host drops it as its input session resumes, so recheck later.

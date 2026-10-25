@@ -73,6 +73,7 @@ enum DictationLink {
     /// The finished text for the keyboard to insert, once (it keeps the id of the last it took).
     static func deliver(_ text: String) {
         write("dictation_result", ["id": UUID().uuidString, "text": text, "at": Date().timeIntervalSince1970])
+        log("A", "delivered \(text.count) chars")
         state = .ready
     }
 
@@ -84,6 +85,38 @@ enum DictationLink {
         write("dictation_consumed", id)
         return text
     }
+
+    // MARK: Log
+
+    /// A shared trace of both sides (app "A", keyboard "K") for finding why dictated text
+    /// doesn't land: read in the app under About › Dictation log.
+    private static var logURL: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupID)?
+            .appendingPathComponent("dictation-log.txt")
+    }
+
+    private static let logClock: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "HH:mm:ss.SSS"
+        return formatter
+    }()
+
+    static func log(_ side: String, _ message: String) {
+        guard let url = logURL else { return }
+        let stamp = logClock.string(from: Date())
+        let line = Data("\(stamp) \(side) \(message)\n".utf8)
+        if let handle = try? FileHandle(forWritingTo: url) {
+            defer { try? handle.close() }
+            if let size = try? handle.seekToEnd(), size > 60_000 { try? handle.truncate(atOffset: 0) }
+            try? handle.write(contentsOf: line)
+        } else {
+            try? line.write(to: url)
+        }
+    }
+
+    static func readLog() -> String { logURL.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "" }
+    static func clearLog() { if let url = logURL { try? FileManager.default.removeItem(at: url) } }
 }
 
 /// Runs `handler` on the main queue when the Darwin notification `name` arrives.

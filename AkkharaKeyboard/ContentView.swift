@@ -117,6 +117,11 @@ struct ContentView: View {
                         Label("Khmerlang Keyboard iOS", systemImage: "chevron.left.forwardslash.chevron.right")
                     }
                     LabeledContent("Version", value: Self.versionString)
+                    NavigationLink {
+                        DictationLogView()
+                    } label: {
+                        Label { Text(verbatim: "Dictation log") } icon: { Image(systemName: "doc.text.magnifyingglass") }
+                    }
                     VStack(alignment: .leading, spacing: 2) {
                         LabeledContent("Shared data", value: Self.sharedDataStatus)
                         Text(verbatim: SharedStore.appGroupID)

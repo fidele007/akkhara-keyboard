@@ -362,13 +362,17 @@ final class KhmerDictation: ObservableObject {
 
     /// Ending while words are on the way (the Live Activity's ⏻) still hands them to the keyboard.
     func endSession() {
+        DictationLink.log("A", "session ended, recording \(isRecording), text \(text.count) chars")
         if keepSessionAlive, isRecording, !text.isEmpty { DictationLink.deliver(text) }
         cancelRecording()
         closeSession()
     }
 
     private func handleCommand() {
-        guard keepSessionAlive, let command = DictationLink.takeCommand() else { return }
+        guard keepSessionAlive, let command = DictationLink.takeCommand() else {
+            return DictationLink.log("A", "command ignored: session alive \(keepSessionAlive)")
+        }
+        DictationLink.log("A", "command \(command.rawValue): recording \(isRecording), text \(text.count) chars")
         switch command {
         case .start:
             guard sessionOn, !isRecording, !isBusy else { return }
@@ -386,8 +390,9 @@ final class KhmerDictation: ObservableObject {
                     try? await Task.sleep(nanoseconds: 12_000_000_000)
                     if !Task.isCancelled { cancelRecording() }
                 }
-                _ = await finishRecording()
+                let finished = await finishRecording()
                 giveUp.cancel()
+                DictationLink.log("A", "final decode \(finished ? "done" : "cut short"), delivering \(text.count) chars, error \(error ?? "none")")
                 DictationLink.deliver(text)
             }
         case .cancel:
@@ -405,6 +410,7 @@ final class KhmerDictation: ObservableObject {
         inferenceCancellation = cancellation
         let session = LiveDictationSession(text: text, analyze: pauses.map { vad in { vad.analyze($0) } }) { [weak self] audio in
             let context = await self?.contextForDecode()
+            if context == nil { DictationLink.log("A", "no model context") }
             try Task.checkCancellation()
             guard let context else { throw DictationError(SharedStore.localized("Couldn't load the Khmer voice model. Try downloading it again.")) }
             let start = Date()
@@ -424,6 +430,7 @@ final class KhmerDictation: ObservableObject {
             self?.status = SharedStore.localized("Updating live text…")
         }
         session.onError = { [weak self] error in
+            DictationLink.log("A", "decode failed: \(error.localizedDescription)")
             self?.error = error.localizedDescription
             self?.cancelRecording()
         }
