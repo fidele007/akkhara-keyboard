@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="km">
+<meta charset="utf-8">
+<title>Dictation review — mockups</title>
+<style>
+  body { margin: 0; padding: 32px; background: #000; color: #fff;
+         font-family: -apple-system, "Khmer Sangam MN", "Noto Sans Khmer", sans-serif;
+         display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; }
+  .col { width: 390px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+  p.note { font-size: 13px; color: #8e8e93; margin: 0 0 14px; min-height: 54px; line-height: 1.35; }
+  .panel { background: #1c1c1e; border-radius: 34px; height: 400px; position: relative;
+           padding: 14px 16px; box-sizing: border-box; display: flex; flex-direction: column; }
+  .top { height: 40px; display: flex; align-items: center; justify-content: space-between; }
+  .logo { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg,#3a6ff7,#1d3fb8);
+          font-size: 12px; display: grid; place-items: center; }
+  .bars { color: #ff453a; font-size: 22px; letter-spacing: -2px; }
+  .buttons { display: flex; justify-content: space-between; margin-top: 10px; }
+  .btn { width: 64px; height: 44px; border-radius: 22px; display: grid; place-items: center; font-size: 22px; }
+  .x { background: #3a3a3c; color: #fff; }
+  .ok { background: #fff; color: #1c1c1e; }
+  .ok.dim { color: #d1d1d6; }
+  .ok.insert { width: auto; padding: 0 18px; font-size: 16px; font-weight: 600; }
+  .mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .wave { font-size: 30px; color: #aeaeb2; letter-spacing: -3px; }
+  .status { font-size: 15px; color: #aeaeb2; margin: 6px 0 4px; }
+  .text { font-size: 25px; line-height: 1.75; }
+  .flag { text-decoration: underline wavy #ff453a 1.5px; text-underline-offset: 9px; }
+  .picked { background: rgba(255,69,58,.22); border-radius: 8px; padding: 0 3px; }
+  .bottom { height: 36px; display: flex; justify-content: space-between; align-items: center;
+            font-size: 22px; color: #fff; padding: 0 6px; }
+  .chips { flex: 1; display: flex; gap: 6px; margin-left: -4px; }
+  .chip { flex: 1; text-align: center; padding: 7px 0; border-radius: 10px; font-size: 17px; }
+  .chip.orig { color: #8e8e93; }
+  .chip.best { background: #3a3a3c; font-weight: 600; }
+  .sep { width: 1px; background: #3a3a3c; margin: 8px 0; }
+</style>
+
+<div class="col">
+  <h2>1. Listening (as today)</h2>
+  <p class="note">No underlines while you talk: each pass decodes all the audio again, so words still change.</p>
+  <div class="panel">
+    <div class="top"><div class="logo">អក្ខ</div><div class="bars">ılıılı</div></div>
+    <div class="buttons"><div class="btn x">✕</div><div class="btn ok dim">✓</div></div>
+    <div class="mid">
+      <div class="wave">ılıIılı</div>
+      <div class="status">កំពុងស្តាប់…</div>
+      <div class="text">ខ្ញុំចង់ទៅផ្សាថ្ងៃនែះជាមួយម្ដាយ</div>
+    </div>
+    <div class="bottom"><span>🌐</span><span>🎙</span></div>
+  </div>
+</div>
+
+<div class="col">
+  <h2>2. Review: tapped ✓, two words flagged</h2>
+  <p class="note">Listening stops and doubtful words get a red squiggle. The button reads "Insert". If nothing is flagged, ✓ inserts straight away as it does now.</p>
+  <div class="panel">
+    <div class="top"><div class="logo">អក្ខ</div><div style="color:#8e8e93;font-size:13px">2 words to check</div></div>
+    <div class="buttons"><div class="btn x">✕</div><div class="btn ok insert">Insert</div></div>
+    <div class="mid">
+      <div class="text">ខ្ញុំចង់ទៅ<span class="flag">ផ្សា</span><span class="flag">ថ្ងៃនែះ</span>ជាមួយម្ដាយ</div>
+    </div>
+    <div class="bottom"><span>🌐</span><span>🎙</span></div>
+  </div>
+</div>
+
+<div class="col">
+  <h2>3. Tapped a flagged word</h2>
+  <p class="note">The top row turns into the suggestion bar: the word as heard (grey) on the left, the best guess in the middle. Tapping a suggestion swaps it in and the squiggle goes away.</p>
+  <div class="panel">
+    <div class="top">
+      <div class="chips">
+        <div class="chip orig">"ផ្សា"</div><div class="sep"></div>
+        <div class="chip best">ផ្សារ</div><div class="sep"></div>
+        <div class="chip">ផ្សាយ</div>
+      </div>
+    </div>
+    <div class="buttons"><div class="btn x">✕</div><div class="btn ok insert">Insert</div></div>
+    <div class="mid">
+      <div class="text">ខ្ញុំចង់ទៅ<span class="flag picked">ផ្សា</span><span class="flag">ថ្ងៃនែះ</span>ជាមួយម្ដាយ</div>
+    </div>
+    <div class="bottom"><span>🌐</span><span>🎙</span></div>
+  </div>
+</div>
