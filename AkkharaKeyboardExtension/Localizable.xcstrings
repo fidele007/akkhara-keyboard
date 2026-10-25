@@ -345,6 +345,17 @@
           }
         }
       }
+    },
+    "Loading the voice model…": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "កំពុងផ្ទុកម៉ូដែលសំឡេង…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

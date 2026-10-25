@@ -55,6 +55,12 @@ enum DictationLink {
         set { write("dictation_partial", newValue); post(stateNotification) }
     }
 
+    /// True while the app is still loading the voice model, so nothing can be heard yet.
+    static var loading: Bool {
+        get { read("dictation_loading") as? Bool ?? false }
+        set { write("dictation_loading", newValue); post(stateNotification) }
+    }
+
     /// How loud the voice is right now, 0...1, for the keyboard's moving bars. Written
     /// about 12 times a second while listening; no notification, the keyboard polls it.
     static var level: Double {

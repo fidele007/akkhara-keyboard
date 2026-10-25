@@ -208,7 +208,12 @@ final class KhmerDictation: ObservableObject {
     func preload() {
         guard context == nil, loading == nil, let url = Self.modelURL else { return }
         let gpu = wantsGPU
-        loading = Task.detached { WhisperContext(path: url.path, gpu: gpu) }
+        loading = Task.detached {
+            let began = Date()
+            let loaded = WhisperContext(path: url.path, gpu: gpu)
+            DictationLink.log("A", String(format: "model loaded in %.1f s (%@)", Date().timeIntervalSince(began), gpu ? "GPU" : "CPU"))
+            return loaded
+        }
         Task { if let ctx = await loading?.value { context = ctx } }
     }
 
@@ -308,6 +313,7 @@ final class KhmerDictation: ObservableObject {
         isRecording = true
         if keepSessionAlive {
             updateActivity()
+            DictationLink.loading = !(context.map { $0.usesGPU == wantsGPU || !WhisperContext.hasGPU } ?? false)
             DictationLink.state = .listening
             textWatch = $text.sink { DictationLink.partial = $0 }
         }
@@ -368,7 +374,7 @@ final class KhmerDictation: ObservableObject {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
         sessionOn = false
-        if keepSessionAlive { DictationLink.state = .off; DictationLink.partial = ""; DictationLink.heartbeat = nil; endActivities() }
+        if keepSessionAlive { DictationLink.state = .off; DictationLink.partial = ""; DictationLink.loading = false; DictationLink.heartbeat = nil; endActivities() }
         keepSessionAlive = false
     }
 
@@ -437,6 +443,7 @@ final class KhmerDictation: ObservableObject {
         inferenceCancellation = cancellation
         let session = LiveDictationSession(text: text, analyze: pauses.map { vad in { vad.analyze($0) } }) { [weak self] audio in
             let context = await self?.contextForDecode()
+            await MainActor.run { if self?.keepSessionAlive == true { DictationLink.loading = false } }
             if context == nil { DictationLink.log("A", "no model context") }
             try Task.checkCancellation()
             guard let context else { throw DictationError(SharedStore.localized("Couldn't load the Khmer voice model. Try downloading it again.")) }
@@ -448,6 +455,7 @@ final class KhmerDictation: ObservableObject {
                 let line = String(format: "Last decode %.1f s for %.1f s of audio (%@, encoder %.1f s, text %.1f s)",
                                   wall, seconds, context.usesGPU ? "GPU" : "CPU", encode / 1000, decode / 1000)
                 self?.timing = line
+                DictationLink.log("A", line)
             }
             return text
         }

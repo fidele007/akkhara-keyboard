@@ -162,7 +162,8 @@ final class DictationPanelView: UIView {
     func update(state: DictationLink.State, partial: String) {
         guard !isReviewing else { return }
         let processing = state == .processing
-        status.text = SharedStore.localized(processing ? "Transcribing…" : "Listening…")
+        let loading = !processing && partial.isEmpty && DictationLink.loading
+        status.text = SharedStore.localized(processing ? "Transcribing…" : loading ? "Loading the voice model…" : "Listening…")
         status.font = Self.font(status.text ?? "", 15)
         wave.accessibilityLabel = status.text
         setFinish(processing: processing)
