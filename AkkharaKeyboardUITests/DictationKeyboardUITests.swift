@@ -42,4 +42,22 @@ final class DictationKeyboardUITests: XCTestCase {
         waitForExpectations(timeout: 10)
         XCTAssertFalse(pill.waitForExistence(timeout: 2), "the panel closes once the text is delivered")
     }
+
+    /// Coming back to the app after the keyboard's mic opened it shows the app, not the swipe screen.
+    func testSwipeScreenIsGoneOnceTheAppIsLeft() throws {
+        app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-onboardingSeen", "YES"]
+        app.launch()
+        app.buttons["English"].tap()
+        XCUIDevice.shared.system.open(URL(string: "akkhara-keyboard://dictate")!)
+        let open = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+        if open.waitForExistence(timeout: 3) { open.tap() }
+        let flow = app.descendants(matching: .any)["dictationFlow"]
+        try XCTSkipUnless(flow.waitForExistence(timeout: 10), "needs the Khmer model installed in the simulator")
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 1)
+        app.activate()
+        XCTAssertTrue(app.buttons["openDictation"].waitForExistence(timeout: 5), "the app's own screen is back")
+        XCTAssertFalse(flow.exists)
+    }
 }

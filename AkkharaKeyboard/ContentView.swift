@@ -156,6 +156,12 @@ struct ContentView: View {
             .task { HostReturn.shared.start() }
             .onChange(of: scenePhase) { phase in
                 if phase == .active { keyboardEnabled = Self.isKeyboardEnabled }
+                // The keyboard's "swipe back" screen has done its job once the app is left:
+                // the session goes on in the background, and the app opens on its own screens.
+                if phase == .background, KhmerDictation.shared.keyboardRequest != nil {
+                    KhmerDictation.shared.keyboardRequest = nil
+                    showDictation = false
+                }
             }
         }
     }
