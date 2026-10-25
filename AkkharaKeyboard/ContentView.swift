@@ -117,6 +117,7 @@ struct ContentView: View {
                         Label("Khmerlang Keyboard iOS", systemImage: "chevron.left.forwardslash.chevron.right")
                     }
                     LabeledContent("Version", value: Self.versionString)
+                    LabeledContent("Built", value: Self.builtString)
                     NavigationLink {
                         DictationLogView()
                     } label: {
@@ -201,6 +202,13 @@ struct ContentView: View {
         let version = info?["CFBundleShortVersionString"] as? String ?? "?"
         let build = info?["CFBundleVersion"] as? String ?? "?"
         return "\(version) (\(build))"
+    }
+
+    /// When the app was built, stamped into Info.plist by the "Stamp build time" build phase, in local time.
+    private static var builtString: String {
+        guard let stamp = Bundle.main.infoDictionary?["BuildTimestamp"] as? String,
+              let date = ISO8601DateFormatter().date(from: stamp) else { return "?" }
+        return date.formatted(date: .abbreviated, time: .standard)
     }
 }
 

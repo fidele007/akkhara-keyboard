@@ -246,6 +246,7 @@
 				D9CDBB79300280D400B82913 /* Resources */,
 				D9CDBB99300280F900B82913 /* Embed Foundation Extensions */,
 				CCCC0004CCCC0004CCCC0004 /* Embed Frameworks */,
+				EEEE0001EEEE0001EEEE0001 /* Stamp build time */,
 			);
 			buildRules = (
 			);
@@ -436,6 +437,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		EEEE0001EEEE0001EEEE0001 /* Stamp build time */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			name = "Stamp build time";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "plist=\"$TARGET_BUILD_DIR/$INFOPLIST_PATH\"\n/usr/libexec/PlistBuddy -c \"Delete :BuildTimestamp\" \"$plist\" 2>/dev/null\n/usr/libexec/PlistBuddy -c \"Add :BuildTimestamp string $(date -u +%Y-%m-%dT%H:%M:%SZ)\" \"$plist\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		D9CDBB77300280D400B82913 /* Sources */ = {
@@ -628,6 +643,7 @@
 		D9CDBB87300280D400B82913 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = AkkharaKeyboard/AkkharaKeyboard.entitlements;
@@ -664,6 +680,7 @@
 		D9CDBB88300280D400B82913 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = AkkharaKeyboard/AkkharaKeyboard.entitlements;
