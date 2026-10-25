@@ -149,6 +149,9 @@ class KeyboardViewController: UIInputViewController {
     /// `adjustTextPosition`, so re-reading it mid-drag would miscount steps.
     private var cursorText: [Character] = []
     private var cursorIndex = 0
+    /// What a backspace drag deleted, a word per step, nearest the cursor
+    /// first; nil when no drag is deleting. Dragging back types them again.
+    private var dragDeleted: [String]?
 
     /// Last seen return-key type; the grid reloads when the host field changes it.
     private var lastReturnKeyType: UIReturnKeyType = .default
@@ -1382,6 +1385,42 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     func keyButtonDidEndCursorMove(_ button: KeyButton) {
         cursorText = []
+        updateShift()
+        updateSuggestions()
+    }
+
+    func keyButtonDidBeginDragDelete(_ button: KeyButton) {
+        // An emoji search or a word being taught has its own backspace.
+        guard emojiView?.isSearching != true, teaching == nil else { return }
+        dragDeleted = []
+        pendingAutocorrection = nil
+        revertOffer = nil
+        suggestionBar.pasteOffer = nil
+    }
+
+    /// Straight to the proxy: neither the deleting nor the restoring is
+    /// typing, so no correction, learning or shortcut runs on it.
+    func keyButton(_ button: KeyButton, didDragDeleteWords count: Int) {
+        guard var deleted = dragDeleted, deleted.count != count else { return }
+        while deleted.count < count {
+            let chunk = TypingRules.dragDeleteChunk(before: textDocumentProxy.documentContextBeforeInput ?? "") {
+                AkkharaCorrector.shared.segmenter?.dictionarySegments(of: $0).last?.text
+            }
+            guard !chunk.isEmpty else { break }
+            replaceBeforeCursor(scalarCount: chunk.unicodeScalars.count, with: "")
+            deleted.append(chunk)
+            UIDevice.current.playInputClick()
+        }
+        while deleted.count > count, let chunk = deleted.popLast() {
+            textDocumentProxy.insertText(chunk)
+            UIDevice.current.playInputClick()
+        }
+        dragDeleted = deleted
+    }
+
+    func keyButtonDidEndDragDelete(_ button: KeyButton) {
+        guard dragDeleted != nil else { return }
+        dragDeleted = nil
         updateShift()
         updateSuggestions()
     }

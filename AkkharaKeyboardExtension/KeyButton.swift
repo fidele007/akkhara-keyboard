@@ -32,6 +32,11 @@ protocol KeyButtonDelegate: AnyObject {
     func keyButtonDidBeginCursorMove(_ button: KeyButton)
     func keyButton(_ button: KeyButton, didMoveCursorBy steps: Int)
     func keyButtonDidEndCursorMove(_ button: KeyButton)
+    /// Backspace drag: dragging left deletes word by word, dragging back
+    /// restores. Reports how many words the finger is past (zero or more).
+    func keyButtonDidBeginDragDelete(_ button: KeyButton)
+    func keyButton(_ button: KeyButton, didDragDeleteWords count: Int)
+    func keyButtonDidEndDragDelete(_ button: KeyButton)
     /// Read once per touch rather than per move; the setting lives in the App
     /// Group and must not be hit on every touch event.
     var isSwipeEnabled: Bool { get }
@@ -80,6 +85,10 @@ final class KeyButton: UIView {
     /// Finger travel per cursor step, and the sideways drag that starts one.
     private static let cursorStepWidth: CGFloat = 9
     private static let cursorDragThreshold: CGFloat = 12
+    /// Backspace only: the touch is deleting by dragging, and no longer repeats.
+    private var isDragDeleting = false
+    /// Finger travel per word of a backspace drag.
+    private static let deleteStepWidth: CGFloat = 22
 
     /// True while a touch is in progress on this key. KeyboardView keeps
     /// tracking buttons alive across page switches so the touch isn't cancelled.
@@ -247,6 +256,7 @@ final class KeyButton: UIView {
         isSwiping = false
         isFlickPending = false
         isMovingCursor = false
+        isDragDeleting = false
         flickText = nil
         flickDownward = true
         swipeEnabled = key.action != .space && delegate?.isSwipeEnabled == true
@@ -325,6 +335,18 @@ final class KeyButton: UIView {
         }
         if let popup = alternatesPopup {
             popup.updateSelection(at: touch.location(in: popup))
+            return
+        }
+        if key.action == .backspace {
+            let travel = touchStart.x - touch.location(in: self).x
+            if !isDragDeleting, travel >= Self.deleteStepWidth {
+                isDragDeleting = true
+                cancelTimers()
+                delegate?.keyButtonDidBeginDragDelete(self)
+            }
+            if isDragDeleting {
+                delegate?.keyButton(self, didDragDeleteWords: max(0, Int(travel / Self.deleteStepWidth)))
+            }
             return
         }
         guard !key.isRepeatable else { return }
@@ -617,6 +639,10 @@ final class KeyButton: UIView {
         if isMovingCursor {
             isMovingCursor = false
             delegate?.keyButtonDidEndCursorMove(self)
+        }
+        if isDragDeleting {
+            isDragDeleting = false
+            delegate?.keyButtonDidEndDragDelete(self)
         }
         // If a page switch retired this button mid-touch, remove it now.
         (superview as? KeyboardView)?.keyButtonDidFinishTouch(self)

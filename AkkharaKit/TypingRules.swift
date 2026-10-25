@@ -121,6 +121,26 @@ enum TypingRules {
         return (to, to >= from ? units : -units)
     }
 
+    /// What one step of a backspace drag deletes from the end of `before`:
+    /// the word before the cursor with the spaces and punctuation after it
+    /// (`don't. ` in one go), or a line break on its own. Khmer runs have no
+    /// spaces between words, so a Khmer run gives up only its last word, as
+    /// `lastKhmerWord` splits it.
+    static func dragDeleteChunk(before: String, lastKhmerWord: (String) -> String?) -> String {
+        let isBreak = { (c: Character) in c.isWhitespace || c.isPunctuation || c.isSymbol || c == "\u{200B}" }
+        var text = Substring(before)
+        if text.last?.isNewline == true { return String(text.removeLast()) }
+        var tail = ""
+        while let c = text.last, isBreak(c), !c.isNewline {
+            tail.insert(text.removeLast(), at: tail.startIndex)
+        }
+        // An apostrophe inside a word (don't, k'nhom) is part of it.
+        let run = String(text.reversed().prefix { !isBreak($0) || $0 == "'" || $0 == "’" }.reversed())
+        let isKhmer = run.unicodeScalars.contains { (0x1780...0x17FF).contains($0.value) }
+        let word = isKhmer ? lastKhmerWord(run).flatMap { run.hasSuffix($0) && !$0.isEmpty ? $0 : nil } ?? run : run
+        return word + tail
+    }
+
     /// Whether the words before the cursor (up to two, within the sentence)
     /// are written in Latin letters, so the user is keeping this sentence in
     /// Latin script: space then stops converting roman words to Khmer. Words
