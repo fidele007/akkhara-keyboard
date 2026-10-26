@@ -199,6 +199,19 @@ enum SharedStore {
             .appendingPathComponent("typing-log.jsonl")
     }
 
+    /// "Record timing": the keyboard appends how long its lookups take
+    /// (TimingLog) to a file the app exports. Off by default.
+    static var timingLogEnabled: Bool {
+        get { defaults?.synchronize(); return defaults?.bool(forKey: timingLogKey) ?? false }
+        set { defaults?.set(newValue, forKey: timingLogKey); defaults?.synchronize() }
+    }
+    private static let timingLogKey = "key_timing_log"
+
+    static var timingLogURL: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)?
+            .appendingPathComponent("timing-log.txt")
+    }
+
     /// The keyboard's learned data (word counts, kept words, learned and
     /// rejected corrections, touch model) lives in its own container, which
     /// the app can't reach. The keyboard copies it here each time it goes

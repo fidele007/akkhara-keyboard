@@ -1198,6 +1198,8 @@ final class AkkharaCorrector {
             trees.roman.search(Array(lower.unicodeScalars), tolerance: Self.latinTolerance(for: lower))
                 .map { (roman: $0.word, distance: $0.distance) }
         }
+        // A search cut short by the next keystroke found nothing: not cached.
+        if SearchCancellation.isCancelled { return [] }
         // The model's fit, mixed with how the user writes (PersonalNgrams.adapted).
         let fit = sentence.flatMap { sentence in
             NeuralLM.khmer.map { model in

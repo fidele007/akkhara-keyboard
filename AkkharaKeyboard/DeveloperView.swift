@@ -6,6 +6,8 @@ struct DeveloperView: View {
     let built: String
     @State private var recordCorrections = SharedStore.typingLogEnabled
     @State private var recorded = 0
+    @State private var recordTiming = SharedStore.timingLogEnabled
+    @State private var hasTiming = false
     @State private var confirmDeleteRecorded = false
 
     var body: some View {
@@ -29,6 +31,27 @@ struct DeveloperView: View {
                 }
             } footer: {
                 Text(verbatim: "What the app and the keyboard each did during dictation, to send when dictated text doesn’t land.")
+            }
+
+            Section {
+                Toggle(isOn: $recordTiming) { Text(verbatim: "Record timing") }
+                    .onChange(of: recordTiming) { value in
+                        SharedStore.timingLogEnabled = value
+                    }
+                if hasTiming, let url = SharedStore.timingLogURL {
+                    ShareLink(item: url) {
+                        Label { Text(verbatim: "Export timing log") } icon: { Image(systemName: "square.and.arrow.up") }
+                    }
+                    Button(role: .destructive) {
+                        try? FileManager.default.removeItem(at: url)
+                        hasTiming = false
+                    } label: { Text(verbatim: "Delete timing log") }
+                }
+            } footer: {
+                Text(verbatim: "How long each lookup and neural-model step takes while you type, to find what makes suggestions slow. Type for a while, then export it. Needs Full Access.")
+            }
+            .onAppear {
+                hasTiming = SharedStore.timingLogURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
             }
 
             Section {

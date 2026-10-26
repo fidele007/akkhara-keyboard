@@ -228,6 +228,20 @@ class KeyboardViewController: UIInputViewController {
                                                 Unmanaged.passUnretained(self).toOpaque())
     }
 
+    private static let timingQueue = DispatchQueue(label: "timing-log", qos: .utility)
+
+    /// Appends `line` to the timing log, keeping its last ~100 KB.
+    private static func appendTimingLine(_ line: String) {
+        let stamp = Date().timeIntervalSince1970
+        timingQueue.async {
+            guard let url = SharedStore.timingLogURL else { return }
+            var text = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+            if text.utf8.count > 100_000 { text = String(text.suffix(50_000)) }
+            text += String(format: "%.3f ", stamp) + line + "\n"
+            try? text.write(to: url, atomically: true, encoding: .utf8)
+        }
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         // The extension process survives across presentations; pick up custom
@@ -238,6 +252,11 @@ class KeyboardViewController: UIInputViewController {
             SwipeEngine.shared.buildIfNeeded()
         }
         AkkharaCorrector.shared.syncPersonalWithApp()
+        if SharedStore.timingLogEnabled {
+            TimingLog.sink = { Self.appendTimingLine($0) }
+        } else {
+            TimingLog.sink = nil
+        }
         if SharedStore.keyboardAppGroup != SharedStore.appGroupID { SharedStore.keyboardAppGroup = SharedStore.appGroupID }
         AkkharaCorrector.shared.forgetKeptForNow()
 
@@ -814,7 +833,9 @@ class KeyboardViewController: UIInputViewController {
                 }
                 self.generationLock.unlock()
             }
-            let (suggestions, areNextWords, autocorrection) = compute({ !self.isCurrent(generation) }, publish)
+            let (suggestions, areNextWords, autocorrection) = SearchCancellation.run({ !self.isCurrent(generation) }) {
+                compute({ !self.isCurrent(generation) }, publish)
+            }
             publish(autocorrection)
             DispatchQueue.main.async {
                 guard self.isCurrent(generation), self.teaching == nil else { return }
@@ -947,7 +968,13 @@ class KeyboardViewController: UIInputViewController {
         // bar's completions: find it first and publish it. A roman word's
         // Khmer comes from the roman ranking alone, which the completions
         // then reuse (AkkharaCorrector.rankRoman's cache).
+        let stageStart = DispatchTime.now().uptimeNanoseconds
+        func stage(_ name: String) {
+            TimingLog.record(String(format: "%@ stage: %.1f ms (%d letters)", name,
+                                    Double(DispatchTime.now().uptimeNanoseconds - stageStart) / 1e6, word.count))
+        }
         let found = typingSignposter.withIntervalSignpost("Correction") { correction() }
+        stage("correction")
         publish(found.map { ($0.word, $0.correction, before) })
         if isCancelled() { return ([], false, nil) }
         var suggestions = typingSignposter.withIntervalSignpost("Completions") {
@@ -955,6 +982,7 @@ class KeyboardViewController: UIInputViewController {
                                            isStartSentence: isStartSentence, sentence: sentence,
                                            isCancelled: isCancelled)
         }
+        stage("completions (cumulative)")
         if let doubled {
             suggestions = [doubled.suggestion] + suggestions.filter { $0 != doubled.suggestion }
         } else if SharedStore.khmerRepeatEnabled, !midWord, !Self.containsKhmer(word),

@@ -32,8 +32,6 @@ enum RealWordModel: String, CaseIterable {
 
 final class NeuralLM {
 
-    private static let timing = Logger(subsystem: "com.forcefidele.akkhara-keyboard", category: "NeuralLM")
-
     /// Milliseconds since `start` (a `DispatchTime.now().uptimeNanoseconds`).
     private static func ms(since start: UInt64) -> Double {
         Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6
@@ -57,6 +55,8 @@ final class NeuralLM {
         guard let model = bundle.url(forResource: name, withExtension: "mlmodelc"),
               let vocabulary = bundle.url(forResource: "\(name)_vocab", withExtension: "txt")
         else { return nil }
+        let start = DispatchTime.now().uptimeNanoseconds
+        defer { TimingLog.record(String(format: "neural model %@ loaded in %.1f ms", name, ms(since: start))) }
         return NeuralLM(model: model, vocabulary: vocabulary)
     }
 
@@ -131,7 +131,8 @@ final class NeuralLM {
         lock.lock(); defer { lock.unlock() }
         let waited = Self.ms(since: start)
         defer {
-            Self.timing.info("replacement \(word, privacy: .private): \(hypotheses.count) hypotheses, lock wait \(waited, format: .fixed(precision: 1)) ms, total \(Self.ms(since: start), format: .fixed(precision: 1)) ms")
+            TimingLog.record(String(format: "neural replacement: %d hypotheses, lock wait %.1f ms, total %.1f ms",
+                                    hypotheses.count, waited, Self.ms(since: start)))
         }
         guard let totals = try? self.scores(of: hypotheses, after: context, followedBy: following),
               let best = totals.indices.dropFirst().max(by: { totals[$0] < totals[$1] }),
@@ -146,7 +147,10 @@ final class NeuralLM {
         let context = [Self.sentenceStart] + left.suffix(Self.maxContext).map { ids[$0] ?? Self.unknown }
         let signpost = typingSignposter.beginInterval("Neural probabilities")
         defer { typingSignposter.endInterval("Neural probabilities", signpost) }
+        let start = DispatchTime.now().uptimeNanoseconds
         lock.lock(); defer { lock.unlock() }
+        let waited = Self.ms(since: start)
+        defer { TimingLog.record(String(format: "neural probabilities: lock wait %.1f ms, total %.1f ms", waited, Self.ms(since: start))) }
         guard (try? advance(to: context)) != nil else { return nil }
         var out: [String: Double] = [:]
         for word in words {
@@ -241,7 +245,8 @@ final class NeuralLM {
             let output = try model.prediction(from: input)
             let predicted = Self.ms(since: start) - prepared
             defer {
-                Self.timing.info("step batch \(batch): inputs \(prepared, format: .fixed(precision: 1)) ms, predict \(predicted, format: .fixed(precision: 1)) ms, copy out \(Self.ms(since: start) - prepared - predicted, format: .fixed(precision: 1)) ms")
+                TimingLog.record(String(format: "  step batch %d: inputs %.1f ms, predict %.1f ms, copy out %.1f ms",
+                                        batch, prepared, predicted, Self.ms(since: start) - prepared - predicted))
             }
             guard let logProbs = output.featureValue(for: "logprobs")?.multiArrayValue,
                   let hOut = output.featureValue(for: "h_out")?.multiArrayValue,

@@ -195,6 +195,32 @@ final class CorrectionRankerTests: XCTestCase {
                                                    specialCases: special)
     }
 
+    /// Prints what typing a long word costs per letter: the tree search alone,
+    /// and the whole correction around it (tolerance as autocorrect uses it).
+    func testCorrectionCostByLength() throws {
+        let (dictionary, tree, special) = try shippedEnglish()
+        func ms(_ body: () -> Void) -> Double {
+            let start = DispatchTime.now().uptimeNanoseconds
+            body()
+            return Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6
+        }
+        for word in ["afternoon", "everything", "tomorrow"] {
+            for end in 1...word.count {
+                let typed = String(word.prefix(end)), tolerance = LatinRanker.autocorrectMaxTypos(for: typed)
+                var hits = 0
+                let search = ms { hits = tree.search(Array(typed.unicodeScalars), tolerance: tolerance).count }
+                let whole = ms {
+                    _ = LatinRanker.corrections(
+                        dictionary: dictionary, tree: tree, misspelling: typed,
+                        lang: AkkharaDictionary.langEnglish, tolerance: tolerance, maxTypos: tolerance,
+                        margin: LatinRanker.autocorrectMargin, prevOne: "<s>", prevTwo: "<s>",
+                        isStartSentence: false, specialCases: special)
+                }
+                print(String(format: "COST %@ tol %d: search %.1f ms (%d hits), corrections %.1f ms", typed, tolerance, search, hits, whole))
+            }
+        }
+    }
+
     private func shippedEnglish() throws -> (AkkharaDictionary, BKTree, [String: String]) {
         try shipped(AkkharaDictionary.langEnglish)
     }

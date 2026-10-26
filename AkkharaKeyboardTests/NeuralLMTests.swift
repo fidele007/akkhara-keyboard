@@ -11,6 +11,9 @@ final class NeuralLMTests: XCTestCase {
     /// Prints the timings; the model's own phases log under category NeuralLM.
     func testRealWordCheckCost() throws {
         let model = try loadModel()
+        var lines: [String] = []
+        TimingLog.sink = { lines.append($0) }
+        defer { TimingLog.sink = nil }
         let words = NeuralLM.tokens(in: "I would like to schedule the meeting for tomorrow afternoon because everyone is available then")
         var times: [(String, Int, Double)] = []
         for i in 0..<words.count - 1 {
@@ -20,6 +23,8 @@ final class NeuralLMTests: XCTestCase {
             times.append((words[i], candidates.count, Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6))
         }
         for t in times { print(String(format: "SPEED %@ (%d candidates): %.1f ms", t.0, t.1, t.2)) }
+        XCTAssertTrue(lines.contains { $0.hasPrefix("neural replacement:") && $0.contains("lock wait") })
+        XCTAssertTrue(lines.contains { $0.hasPrefix("  step batch") && $0.contains("predict") })
         print(String(format: "SPEED mean %.1f ms, max %.1f ms", times.map(\.2).reduce(0, +) / Double(times.count), times.map(\.2).max()!))
     }
 
