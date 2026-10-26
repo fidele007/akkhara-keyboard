@@ -15,6 +15,8 @@
 //
 
 import UIKit
+import ObjectiveC
+import Darwin
 
 final class HostReturn: NSObject {
     static let shared = HostReturn()
@@ -25,24 +27,87 @@ final class HostReturn: NSObject {
 
     /// Observes the remote keyboard's host from launch: the value comes and goes.
     @MainActor func start() {
-        guard remoteKeyboards == nil,
-              let type = NSClassFromString("_UIRemoteKeyboards") as? NSObject.Type,
+        guard remoteKeyboards == nil else { return }
+        guard let type = NSClassFromString("_UIRemoteKeyboards") as? NSObject.Type,
               type.responds(to: NSSelectorFromString("sharedRemoteKeyboards")),
               let shared = type.perform(NSSelectorFromString("sharedRemoteKeyboards"))?.takeUnretainedValue() as? NSObject,
-              shared.responds(to: NSSelectorFromString("currentState")) else { return }
+              shared.responds(to: NSSelectorFromString("currentState")) else {
+            return DictationLink.log("R", "return: _UIRemoteKeyboards unavailable")
+        }
+        DictationLink.log("R", "return: observing")
         remoteKeyboards = shared
         shared.addObserver(self, forKeyPath: "currentState", options: [.new, .initial], context: nil)
+        Self.dump("shared", shared)
+        // The value may arrive without a KVO change: look again for a few seconds.
+        for delay in [0.5, 1.5, 3.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self, let shared = self.remoteKeyboards else { return }
+                Self.dump("shared+\(delay)s", shared)
+            }
+        }
+    }
+
+    /// Debug: every property of `object` (and, for strings and numbers, its value) in the dictation log.
+    static func dump(_ label: String, _ object: NSObject) {
+        var count: UInt32 = 0
+        var parts: [String] = []
+        var cls: AnyClass? = type(of: object)
+        while let current = cls, current != NSObject.self {
+            if let list = class_copyPropertyList(current, &count) {
+                for i in 0..<Int(count) {
+                    let name = String(cString: property_getName(list[i]))
+                    let attrs = String(cString: property_getAttributes(list[i])!)
+                    var shown = ""
+                    if attrs.contains("NSString") || attrs.hasPrefix("T@\"NSString"),
+                       object.responds(to: NSSelectorFromString(name)),
+                       let v = object.perform(NSSelectorFromString(name))?.takeUnretainedValue() { shown = "=\(v)" }
+                    parts.append(name + shown)
+                }
+                free(list)
+            }
+            cls = class_getSuperclass(current)
+        }
+        if label.hasSuffix("+0.5s") || label == "currentState" || label == "shared" {
+            let keys = ["hostBundleIdentifier", "hostProcessIdentifier", "processIdentifier", "sourceSceneIdentityString",
+                        "sourceDisplayIdentifier", "applicationIdentifier", "bundleIdentifier", "currentHostedPIDs",
+                        "focusedSceneIdentityStringOrIdentifier", "lastEventSource", "currentKeyboard", "requiredScene", "connection"]
+            let values = keys.filter { object.responds(to: NSSelectorFromString($0)) }
+                .map { "\($0)=\(object.value(forKey: $0).map { "\($0)" } ?? "nil")" }
+            DictationLink.log("R", "keys \(label): \(values.joined(separator: " | "))")
+            return
+        }
+        DictationLink.log("R", "dump \(label) \(type(of: object)): \(parts.joined(separator: ", "))")
     }
 
     nonisolated override func observeValue(forKeyPath keyPath: String?, of object: Any?,
                                            change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
         let state = change?[.newKey] as? NSObject   // NSNull when cleared doesn't respond: nil
+        if let state { Self.dump("currentState", state) }
         let selector = NSSelectorFromString("sourceBundleIdentifier")
-        let bundle = state?.responds(to: selector) == true ? state?.perform(selector)?.takeUnretainedValue() as? String : nil
+        var bundle = state?.responds(to: selector) == true ? state?.perform(selector)?.takeUnretainedValue() as? String : nil
+        // iOS 26.4 leaves the bundle ID nil; the host's process ID is still there, and its .app folder has the Info.plist.
+        if bundle == nil, let state, state.responds(to: NSSelectorFromString("processIdentifier")),
+           let pid = state.value(forKey: "processIdentifier") as? Int32, pid > 0, pid != getpid() {
+            bundle = Self.bundleID(ofPID: pid)
+        }
         DispatchQueue.main.async { self.record(bundle) }
     }
 
+    private static func bundleID(ofPID pid: Int32) -> String? {
+        var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        // libproc isn't in the iOS SDK headers, but the symbol is in libSystem.
+        typealias PidPath = @convention(c) (Int32, UnsafeMutablePointer<CChar>, UInt32) -> Int32
+        let length = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "proc_pidpath")
+            .map { unsafeBitCast($0, to: PidPath.self)(pid, &buffer, UInt32(buffer.count)) } ?? 0
+        let path = length > 0 ? String(cString: buffer) : ""
+        let app = path.range(of: ".app/").map { String(path[..<$0.lowerBound]) + ".app" }
+        let id = app.flatMap { Bundle(path: $0)?.bundleIdentifier }
+        DictationLink.log("R", "return: pid \(pid) path \(path.isEmpty ? "unreadable" : path) bundle \(id ?? "nil")")
+        return id
+    }
+
     @MainActor private func record(_ bundle: String?) {
+        DictationLink.log("R", "return: sourceBundleIdentifier \(bundle ?? "nil")")
         guard let bundle, !bundle.isEmpty, !bundle.hasPrefix(Bundle.main.bundleIdentifier ?? "-") else { return }
         seen = (bundle, Date())
         if let waiter, Date() >= waiter.since { self.waiter = nil; waiter.done(bundle) }
@@ -52,8 +117,8 @@ final class HostReturn: NSObject {
     /// `done` says whether it switched.
     @MainActor func returnToHost(done: @escaping (Bool) -> Void) {
         let open: (String?) -> Void = { bundle in
-            guard let bundle else { return done(false) }
-            Self.open(bundle, done: done)
+            guard let bundle else { DictationLink.log("R", "return: no host seen"); return done(false) }
+            Self.open(bundle) { opened in DictationLink.log("R", "return: \(bundle) opened=\(opened)"); done(opened) }
         }
         if let seen, Date().timeIntervalSince(seen.at) < 5 { return open(seen.bundle) }
         guard remoteKeyboards != nil else { return done(false) }
@@ -67,7 +132,10 @@ final class HostReturn: NSObject {
 
     @MainActor private static func open(_ bundle: String, done: @escaping (Bool) -> Void) {
         if let scheme = schemes[bundle], let url = URL(string: scheme) {
-            UIApplication.shared.open(url, options: [:]) { opened in done(opened || openByBundleID(bundle)) }
+            UIApplication.shared.open(url, options: [:]) { opened in
+                DictationLink.log("R", "return: \(scheme) opened=\(opened)")
+                done(opened || openByBundleID(bundle))
+            }
         } else {
             done(openByBundleID(bundle))
         }
