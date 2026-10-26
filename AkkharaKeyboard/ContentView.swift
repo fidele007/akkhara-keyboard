@@ -57,7 +57,7 @@ struct ContentView: View {
                 Section {
                     Toggle("Dictation", isOn: $dictationEnabled)
                         .onChange(of: dictationEnabled) { on in
-                            if on { KhmerDictation.shared.preload() } else { KhmerDictation.shared.unload() }
+                            if on { KhmerDictation.shared.preload(warmUp: true) } else { KhmerDictation.shared.unload() }
                         }
                     if dictationEnabled {
                         Button {
@@ -155,7 +155,13 @@ struct ContentView: View {
                 DictationView { showDictation = false }
             }
             .onOpenURL { if $0.host == "dictate" { HostReturn.shared.start(); KhmerDictation.shared.keyboardRequest = UUID(); showDictation = true } }
-            .task { HostReturn.shared.start() }
+            .task {
+                HostReturn.shared.start()
+                // Load the voice model once the first screen is up, so a dictation started from the
+                // keyboard doesn't wait for it. ponytail: iOS frees it once it reclaims the suspended
+                // app; the next launch loads it again.
+                if dictationEnabled { KhmerDictation.shared.preload(warmUp: true) }
+            }
             .onChange(of: scenePhase) { phase in
                 if phase == .active { keyboardEnabled = Self.isKeyboardEnabled }
                 // The keyboard's "swipe back" screen has done its job once the app is left:

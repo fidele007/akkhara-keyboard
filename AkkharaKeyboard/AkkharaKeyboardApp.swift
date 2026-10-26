@@ -16,10 +16,6 @@ struct AkkharaKeyboardApp: App {
     private var appLanguage = UserDefaults.standard.string(forKey: "appLanguage") ?? "km"
 
     init() {
-        // Load the voice model as soon as the app starts (on the CPU, which the keyboard's
-        // background dictation uses), so a dictation started from the keyboard doesn't wait for it.
-        // ponytail: iOS frees it once the suspended app is reclaimed; the next launch loads it again.
-        if SharedStore.dictationEnabled { KhmerDictation.shared.preload() }
         #if DEBUG
         FakeDictationSession.startIfRequested()
         #endif
