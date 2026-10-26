@@ -314,6 +314,13 @@ final class KhmerDictation: ObservableObject {
         if keepSessionAlive {
             updateActivity()
             DictationLink.loading = !(context.map { $0.usesGPU == wantsGPU || !WhisperContext.hasGPU } ?? false)
+            // Say Listening… once the model is in, not only after the first decode, which waits for speech.
+            if DictationLink.loading, let loading {
+                Task { [weak self] in
+                    _ = await loading.value
+                    if self?.keepSessionAlive == true { DictationLink.loading = false }
+                }
+            }
             DictationLink.state = .listening
             textWatch = $text.sink { DictationLink.partial = $0 }
         }
