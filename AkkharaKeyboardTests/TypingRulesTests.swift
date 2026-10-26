@@ -150,6 +150,9 @@ final class TypingRulesTests: XCTestCase {
         XCTAssertEqual(TypingRules.repeatedKhmerWord(before: "ក្រុម ក្រុម", word: "ក្រុម", previous: "ក្រុម")?.span, "ក្រុម ក្រុម")
         XCTAssertNil(TypingRules.repeatedKhmerWord(before: "ក្រុមទៅ", word: "ទៅ", previous: "ក្រុម"))
         XCTAssertNil(TypingRules.repeatedKhmerWord(before: "go go", word: "go", previous: "go"))
+        let roman = TypingRules.repeatedKhmerWord(before: "ក្រុម krom", word: "ក្រុម", previous: "ក្រុម", typed: "krom")
+        XCTAssertEqual(roman?.span, "ក្រុម krom")
+        XCTAssertEqual(roman?.suggestion, "ក្រុមៗ")
     }
 
     func testDeadKeyMergesIntoLettersThatTakeTheAccent() {

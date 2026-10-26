@@ -734,11 +734,11 @@ class KeyboardViewController: UIInputViewController {
                             roman: fieldAllows && SharedStore.romanCorrectionEnabled)
         let taps = autocorrects.english ? taps(for: composingContext(before: before).word) : nil
         let applied = lastApplied
-        scheduleSuggestions(for: actualBefore) { [weak self] isCancelled, publish in
+        scheduleSuggestions(for: actualBefore) { [weak self] isCancelled, publish, preview in
             guard let self else { return ([], false, nil) }
             return self.computeSuggestions(before: before, language: language, midWord: midWord,
                                            autocorrects: autocorrects, taps: taps, applied: applied,
-                                           isCancelled: isCancelled, publish: publish)
+                                           isCancelled: isCancelled, publish: publish, preview: preview)
         }
     }
 
@@ -795,7 +795,8 @@ class KeyboardViewController: UIInputViewController {
     /// candidates.
     private func scheduleSuggestions(
         for before: String? = nil,
-        _ compute: @escaping (_ isCancelled: () -> Bool, _ publish: (Autocorrection?) -> Void)
+        _ compute: @escaping (_ isCancelled: () -> Bool, _ publish: (Autocorrection?) -> Void,
+                              _ preview: ([String], Autocorrection?) -> Void)
             -> ([String], Bool, Autocorrection?)
     ) {
         guard suggestionBar != nil, teaching == nil else { return }
@@ -814,8 +815,7 @@ class KeyboardViewController: UIInputViewController {
                 }
                 self.generationLock.unlock()
             }
-            let (suggestions, areNextWords, autocorrection) = compute({ !self.isCurrent(generation) }, publish)
-            publish(autocorrection)
+            func show(_ suggestions: [String], _ areNextWords: Bool, _ autocorrection: Autocorrection?) {
             DispatchQueue.main.async {
                 guard self.isCurrent(generation), self.teaching == nil else { return }
                 // ponytail: fixed hold; suggestions the keyboard asks for as it
@@ -867,6 +867,11 @@ class KeyboardViewController: UIInputViewController {
                     self.suggestionBar.showMessage(SharedStore.localized("Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara to paste what you copied."), onTap: { [weak self] in self?.openAppSettings() })
                 }
             }
+            }
+            let (suggestions, areNextWords, autocorrection) = compute(
+                { !self.isCurrent(generation) }, publish, { show($0, false, $1) })
+            publish(autocorrection)
+            show(suggestions, areNextWords, autocorrection)
         }
     }
 
@@ -894,7 +899,8 @@ class KeyboardViewController: UIInputViewController {
                                     autocorrects: (english: Bool, khmer: Bool, roman: Bool),
                                     taps: LatinRanker.Taps? = nil, applied: (text: String, word: String)? = nil,
                                     isCancelled: () -> Bool,
-                                    publish: (Autocorrection?) -> Void = { _ in }) -> ([String], Bool, Autocorrection?) {
+                                    publish: (Autocorrection?) -> Void = { _ in },
+                                    preview: ([String], Autocorrection?) -> Void = { _, _ in }) -> ([String], Bool, Autocorrection?) {
         let (word, prevOne, prevTwo) = composingContext(before: before)
         if isCancelled() { return ([], word.isEmpty, nil) }
         if word.isEmpty {
@@ -927,6 +933,12 @@ class KeyboardViewController: UIInputViewController {
             if autocorrects.roman,
                let khmer = romanAutocorrection(word: word, prevOne: prevOne, prevTwo: prevTwo,
                                                isStartSentence: isStartSentence, sentence: sentence) {
+                // A roman word that converts to the Khmer word before it.
+                if SharedStore.khmerRepeatEnabled, !midWord,
+                   let repeated = TypingRules.repeatedKhmerWord(before: before, word: khmer, previous: prevTwo,
+                                                                typed: word) {
+                    return (repeated.span, repeated.suggestion)
+                }
                 return (word, khmer)
             }
             guard autocorrects.english, !isCancelled() else { return nil }
@@ -944,6 +956,13 @@ class KeyboardViewController: UIInputViewController {
         let found = typingSignposter.withIntervalSignpost("Correction") { correction() }
         publish(found.map { ($0.word, $0.correction, before) })
         if isCancelled() { return ([], false, nil) }
+        // The bar's first slots now: the correction and the dictionary's plain
+        // completions. The corrections and spell checker behind `completions`
+        // follow and replace them.
+        let quick = suggestionProvider.quickCompletions(for: word, language: language, prevOne: prevOne, prevTwo: prevTwo)
+        if found != nil || !quick.isEmpty {
+            preview(quick, found.map { ($0.word, $0.correction, before) })
+        }
         var suggestions = typingSignposter.withIntervalSignpost("Completions") {
             suggestionProvider.completions(for: word, language: language, prevOne: prevOne, prevTwo: prevTwo,
                                            isStartSentence: isStartSentence, sentence: sentence,
@@ -951,6 +970,12 @@ class KeyboardViewController: UIInputViewController {
         }
         if let doubled {
             suggestions = [doubled.suggestion] + suggestions.filter { $0 != doubled.suggestion }
+        } else if SharedStore.khmerRepeatEnabled, !midWord, !Self.containsKhmer(word),
+                  TypingRules.repeatedKhmerWord(before: before, word: prevTwo, previous: prevTwo, typed: word) != nil,
+                  suggestions.contains(prevTwo) {
+            // A roman spelling of the Khmer word just before it: ៗ first, then
+            // the plain word the user evidently means by it.
+            suggestions = [prevTwo + "ៗ", prevTwo] + suggestions.filter { $0 != prevTwo }
         }
         if isCancelled() { return (suggestions, false, nil) }
         return (suggestions, false, found.map { ($0.word, $0.correction, before) })
@@ -1848,7 +1873,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         guard inserted == pending.correction else { return false }
         // Follow the converted word with next-word predictions, as a pick does.
         let sentence = Self.currentSentence(in: Self.dropping(pending.word, from: before)) + pending.correction
-        scheduleSuggestions { [weak self] _, _ in
+        scheduleSuggestions { [weak self] _, _, _ in
             guard let self else { return ([], true, nil) }
             return (self.suggestionProvider.nextWords(prevOne: context.two, prevTwo: pending.correction,
                                                       sentence: sentence), true, nil)
@@ -2047,7 +2072,8 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         if replacing == nil, !suggestionsAreNextWords, SharedStore.khmerRepeatEnabled, suggestion.hasSuffix("ៗ") {
             let before = textDocumentProxy.documentContextBeforeInput ?? ""
             let context = composingContext(before: before)
-            replacing = TypingRules.repeatedKhmerWord(before: before, word: context.word, previous: context.prevTwo)?
+            replacing = TypingRules.repeatedKhmerWord(
+                before: before, word: String(suggestion.dropLast()), previous: context.prevTwo, typed: context.word)?
                 .span
         }
         commit(suggestion: suggestion, replacing: replacing)
@@ -2257,7 +2283,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         guard followWithPredictions else { return }
         if isKhmerPick {
             // Follow the committed word with next-word predictions.
-            scheduleSuggestions { [weak self] _, _ in
+            scheduleSuggestions { [weak self] _, _, _ in
                 guard let self else { return ([], true, nil) }
                 return (self.suggestionProvider.nextWords(prevOne: context.two, prevTwo: suggestion,
                                                           sentence: sentence), true, nil)
