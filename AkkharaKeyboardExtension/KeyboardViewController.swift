@@ -254,6 +254,7 @@ class KeyboardViewController: UIInputViewController {
         // An empty field gets sentence openers before the first keystroke.
         updateSuggestions()
         dictationChanged()
+        suggestionBar.updateActionButton()
         if dictationPanel != nil { startDictationWatch() }
         offerClipboardIfNew()
         watchForCopies()

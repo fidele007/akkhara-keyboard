@@ -166,6 +166,12 @@ final class KhmerDictation: ObservableObject {
         encoderMB = nil
     }
 
+    /// Dictation was turned off: stop any session and free the model's memory.
+    func unload() {
+        endSession()
+        context = nil; loading = nil
+    }
+
     func cancelEncoderDownload() {
         encoderTask?.cancel()
     }

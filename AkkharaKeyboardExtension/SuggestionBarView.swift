@@ -55,6 +55,7 @@ final class SuggestionBarView: UIView {
     /// Pulled in to the chevron while it shows, so candidates never scroll
     /// under it (it has no fill to hide them on iOS 27).
     private lazy var scrollTrailing = scrollView.trailingAnchor.constraint(equalTo: actionButton.leadingAnchor)
+    private lazy var actionWidth = actionButton.widthAnchor.constraint(equalToConstant: 44)
 
     var isShowingMore: Bool { morePanel != nil }
     /// What the stack currently displays: the candidate list, or nil when it
@@ -151,7 +152,7 @@ final class SuggestionBarView: UIView {
 
             moreButton.trailingAnchor.constraint(equalTo: actionButton.leadingAnchor),
             actionButton.trailingAnchor.constraint(equalTo: trailingAnchor),
-            actionButton.widthAnchor.constraint(equalToConstant: 44),
+            actionWidth,
             actionButton.topAnchor.constraint(equalTo: topAnchor),
             actionButton.bottomAnchor.constraint(equalTo: bottomAnchor),
             moreButton.topAnchor.constraint(equalTo: topAnchor),
@@ -474,8 +475,13 @@ final class SuggestionBarView: UIView {
         updateActionButton()
     }
 
-    private func updateActionButton() {
+    /// Also called when the keyboard appears: dictation may have been turned off in the app.
+    func updateActionButton() {
         let mic = showingSettings ? .off : dictationMic
+        // With dictation off there is no mic; the gear still shows in quick settings.
+        let shown = showingSettings || mic != .off || SharedStore.dictationEnabled
+        actionButton.isHidden = !shown
+        actionWidth.constant = shown ? 44 : 0
         actionButton.tintColor = mic == .listening ? .systemRed : mic == .on ? .systemOrange : theme.keyText
         actionButton.setImage(UIImage(systemName: showingSettings ? "gearshape" : mic == .listening ? "waveform" : mic == .on ? "mic.fill" : "mic",
             withConfiguration: UIImage.SymbolConfiguration(pointSize: showingSettings ? 19 : 16,

@@ -19,6 +19,7 @@ struct ContentView: View {
     /// (someone updating from a version without the walkthrough).
     @State private var showOnboarding = !UserDefaults.standard.bool(forKey: "onboardingSeen") && !Self.isKeyboardEnabled
     @State private var showDictation = false
+    @AppStorage(SharedStore.dictationKey, store: SharedStore.defaults) private var dictationEnabled = true
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -54,16 +55,24 @@ struct ContentView: View {
                 }
 
                 Section {
-                    Button {
-                        KhmerDictation.shared.keyboardRequest = nil
-                        showDictation = true
-                    } label: {
-                        Label {
-                            Text("Khmer dictation").foregroundStyle(.primary)
-                        } icon: { Image(systemName: "mic.fill") }
+                    Toggle("Dictation", isOn: $dictationEnabled)
+                        .onChange(of: dictationEnabled) { on in
+                            if on { KhmerDictation.shared.preload() } else { KhmerDictation.shared.unload() }
+                        }
+                    if dictationEnabled {
+                        Button {
+                            KhmerDictation.shared.keyboardRequest = nil
+                            showDictation = true
+                        } label: {
+                            Label {
+                                Text("Khmer dictation").foregroundStyle(.primary)
+                            } icon: { Image(systemName: "mic.fill") }
+                        }
+                        .accessibilityIdentifier("openDictation")
                     }
-                    .accessibilityIdentifier("openDictation")
-                } header: { Text("Dictation") }
+                } header: { Text("Dictation") } footer: {
+                    Text("Shows the mic on the keyboard. The app loads the voice model when it starts, so dictation is ready sooner. Turn it off to hide the mic and free the memory.")
+                }
 
                 Section("Settings") {
                     NavigationLink {

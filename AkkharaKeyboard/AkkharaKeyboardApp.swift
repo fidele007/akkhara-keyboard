@@ -16,13 +16,10 @@ struct AkkharaKeyboardApp: App {
     private var appLanguage = UserDefaults.standard.string(forKey: "appLanguage") ?? "km"
 
     init() {
-        // The first model load after an update is slow (Core ML sets the encoder up again): do it
-        // once at launch, so a dictation started from the keyboard doesn't wait for it.
-        let build = (try? Bundle.main.executableURL?.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970
-        if let build, UserDefaults.standard.double(forKey: "warmedBuild") != build {
-            UserDefaults.standard.set(build, forKey: "warmedBuild")
-            KhmerDictation.shared.preload()
-        }
+        // Load the voice model as soon as the app starts (on the CPU, which the keyboard's
+        // background dictation uses), so a dictation started from the keyboard doesn't wait for it.
+        // ponytail: iOS frees it once the suspended app is reclaimed; the next launch loads it again.
+        if SharedStore.dictationEnabled { KhmerDictation.shared.preload() }
         #if DEBUG
         FakeDictationSession.startIfRequested()
         #endif

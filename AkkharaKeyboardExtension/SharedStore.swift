@@ -241,6 +241,13 @@ enum SharedStore {
     }
     private static let clipboardHistoryKey = "key_clipboard_history"
 
+    /// Khmer dictation: the keyboard's mic, and the app keeping the voice model loaded. On by default.
+    static var dictationEnabled: Bool {
+        get { defaults?.synchronize(); return defaults?.object(forKey: dictationKey) as? Bool ?? true }
+        set { defaults?.set(newValue, forKey: dictationKey); defaults?.synchronize() }
+    }
+    static let dictationKey = "key_dictation"
+
     /// Pinned snippets, then recent copies, newest first (ClipboardHistory).
     static var clipboardItems: [ClipboardItem] {
         get {
