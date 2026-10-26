@@ -212,12 +212,11 @@ final class KhmerDictation: ObservableObject {
 
     /// Starts loading the model once in the background; live decoding awaits it.
     /// `warmUp` (the app opened, or dictation was turned on): load on the CPU, which the keyboard's
-    /// background dictation uses, at low priority so it doesn't hold up the app's first screens
-    /// (a decode that awaits it raises its priority).
+    /// background dictation uses. At the default priority: dictation got slow when the model loaded at .utility.
     func preload(warmUp: Bool = false) {
         guard context == nil, loading == nil, let url = Self.modelURL else { return }
         let gpu = warmUp ? false : wantsGPU
-        loading = Task.detached(priority: warmUp ? .utility : nil) {
+        loading = Task.detached {
             let began = Date()
             let loaded = WhisperContext(path: url.path, gpu: gpu)
             DictationLink.log("A", String(format: "model loaded in %.1f s (%@)", Date().timeIntervalSince(began), gpu ? "GPU" : "CPU"))
