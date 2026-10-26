@@ -99,12 +99,7 @@ final class SuggestionBarView: UIView {
 
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.showsHorizontalScrollIndicator = false
-        // The bar only scrolls sideways, but iOS 26+ still blurs its top and
-        // bottom edges, smearing the upper line of a two-line message.
-        if #available(iOS 26.0, *) {
-            scrollView.topEdgeEffect.isHidden = true
-            scrollView.bottomEdgeEffect.isHidden = true
-        }
+        scrollView.hideEdgeBlur()
         addSubview(scrollView)
 
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -361,6 +356,7 @@ final class SuggestionBarView: UIView {
         }
         let scroll = UIScrollView()
         scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.hideEdgeBlur()
         scroll.addSubview(rows)
         let panel = UIView()
         panel.backgroundColor = theme.plate
@@ -930,5 +926,16 @@ private final class PaddedLabel: UILabel {
     }
     override func drawText(in rect: CGRect) {
         super.drawText(in: rect.inset(by: UIEdgeInsets(top: 6, left: 12, bottom: 6, right: 12)))
+    }
+}
+
+extension UIScrollView {
+    /// iOS 26+ blurs a scroll view's top and bottom edges, smearing the upper
+    /// vowels of Khmer words in the first row (and whole rows this short).
+    func hideEdgeBlur() {
+        if #available(iOS 26.0, *) {
+            topEdgeEffect.isHidden = true
+            bottomEdgeEffect.isHidden = true
+        }
     }
 }

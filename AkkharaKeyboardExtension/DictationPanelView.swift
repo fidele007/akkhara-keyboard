@@ -65,6 +65,7 @@ final class DictationPanelView: UIView {
         chips.translatesAutoresizingMaskIntoConstraints = false
         chipScroll.addSubview(chips)
         chipScroll.showsHorizontalScrollIndicator = false
+        chipScroll.hideEdgeBlur()
         chipScroll.isHidden = true
 
         var plain = UIButton.Configuration.filled()
