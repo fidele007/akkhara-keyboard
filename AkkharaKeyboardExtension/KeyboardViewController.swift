@@ -1359,7 +1359,7 @@ extension KeyboardViewController: KeyButtonDelegate {
                                 pitch: SwipeDecoder.pitch(of: Array(centres.values)))
     }
 
-    var isSwipeEnabled: Bool { SharedStore.swipeEnabled && !isSearchingEmoji && teaching == nil }
+    var isSwipeEnabled: Bool { SharedStore.swipeEnabled && teaching == nil }
 
     /// A character picked from a key's hold-to-reveal popup.
     func keyButton(_ button: KeyButton, didSelect text: String) {
@@ -1448,6 +1448,11 @@ extension KeyboardViewController: KeyButtonDelegate {
     /// deleteBackward(): a sub-label can be more than one scalar (ាំ, េះ), and
     /// hosts differ on how much one backspace removes.
     func keyButton(_ button: KeyButton, didRetract text: String) {
+        if let emojiView, emojiView.isSearching {
+            emojiView.query = String(String.UnicodeScalarView(
+                emojiView.query.unicodeScalars.dropLast(text.unicodeScalars.count)))
+            return
+        }
         replaceBeforeCursor(scalarCount: text.unicodeScalars.count, with: "")
         // The letter typed on touch-down turned shift off; a swipe that
         // starts there should still be capitalized.
@@ -1463,6 +1468,8 @@ extension KeyboardViewController: KeyButtonDelegate {
         // The swipe already retracted the key it started on; when no word
         // comes out, type that key rather than silently losing it.
         let typeStartKey = { [weak self] in self?.handle(action: button.key.action) }
+        // An emoji search takes the word into its query, not the document.
+        let searchView = emojiView?.isSearching == true ? emojiView : nil
         // English shift is the same keys in capitals, so a swipe there (as
         // auto-capitalization leaves it at a sentence start) decodes like one
         // on the normal page and is capitalized after.
@@ -1504,6 +1511,7 @@ extension KeyboardViewController: KeyButtonDelegate {
             }
             DispatchQueue.main.async {
                 guard let top = words.first else { typeStartKey(); return }
+                if let searchView { searchView.query += top; return }
                 // A swipe always produces a NEW word rather than replacing the
                 // one being composed, which is exactly what the next-word
                 // branch of commit(suggestion:) does — including the space
