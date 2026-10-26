@@ -6,6 +6,23 @@ final class NeuralLMTests: XCTestCase {
 
     private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
 
+    /// Wall-clock cost of the real-word check as a sentence is typed (each
+    /// word judged once the next is typed, every known slip a candidate).
+    /// Prints the timings; the model's own phases log under category NeuralLM.
+    func testRealWordCheckCost() throws {
+        let model = try loadModel()
+        let words = NeuralLM.tokens(in: "I would like to schedule the meeting for tomorrow afternoon because everyone is available then")
+        var times: [(String, Int, Double)] = []
+        for i in 0..<words.count - 1 {
+            let candidates = Array(NeuralLM.oneSlips(of: words[i]).filter(model.knows).sorted().prefix(63))
+            let start = DispatchTime.now().uptimeNanoseconds
+            _ = model.replacement(for: words[i], candidates: candidates, left: Array(words[..<i]), next: words[i + 1])
+            times.append((words[i], candidates.count, Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6))
+        }
+        for t in times { print(String(format: "SPEED %@ (%d candidates): %.1f ms", t.0, t.1, t.2)) }
+        print(String(format: "SPEED mean %.1f ms, max %.1f ms", times.map(\.2).reduce(0, +) / Double(times.count), times.map(\.2).max()!))
+    }
+
     func testOneSlipsMatchTheBenchmarkEdits() {
         let slips = NeuralLM.oneSlips(of: "form")
         for word in ["from", "for", "firm", "fork", "dorm", "formn", "fofm"] {

@@ -32,6 +32,13 @@ enum RealWordModel: String, CaseIterable {
 
 final class NeuralLM {
 
+    private static let timing = Logger(subsystem: "com.forcefidele.akkhara-keyboard", category: "NeuralLM")
+
+    /// Milliseconds since `start` (a `DispatchTime.now().uptimeNanoseconds`).
+    private static func ms(since start: UInt64) -> Double {
+        Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6
+    }
+
     /// How much likelier (in log) the replacement and the word after it must
     /// be than what was typed: 300×. On held-out email text, judged once the
     /// next word is typed (tools/neural_lm/bench_ahead.py coreml=1, the
@@ -120,7 +127,12 @@ final class NeuralLM {
 
         let signpost = typingSignposter.beginInterval("Neural replacement")
         defer { typingSignposter.endInterval("Neural replacement", signpost) }
+        let start = DispatchTime.now().uptimeNanoseconds
         lock.lock(); defer { lock.unlock() }
+        let waited = Self.ms(since: start)
+        defer {
+            Self.timing.info("replacement \(word, privacy: .private): \(hypotheses.count) hypotheses, lock wait \(waited, format: .fixed(precision: 1)) ms, total \(Self.ms(since: start), format: .fixed(precision: 1)) ms")
+        }
         guard let totals = try? self.scores(of: hypotheses, after: context, followedBy: following),
               let best = totals.indices.dropFirst().max(by: { totals[$0] < totals[$1] }),
               Double(totals[best] - totals[0]) > threshold else { return nil }
@@ -212,6 +224,7 @@ final class NeuralLM {
     private func step(_ tokens: [Int32], h: [Float], c: [Float], logProbs wantsLogProbs: Bool) throws
         -> (logProbs: [Float16], h: [Float], c: [Float]) {
         let batch = tokens.count
+        let start = DispatchTime.now().uptimeNanoseconds
         let token = try MLMultiArray(shape: [NSNumber(value: batch), 1], dataType: .int32)
         let tokenPointer = token.dataPointer.bindMemory(to: Int32.self, capacity: batch)
         for (i, id) in tokens.enumerated() { tokenPointer[i] = id }
@@ -223,8 +236,13 @@ final class NeuralLM {
         // Each prediction's output buffers are autoreleased: drained per step,
         // or a sentence's worth of steps exhausts Core ML's buffer pool. So
         // they're copied out here, never kept.
+        let prepared = Self.ms(since: start)
         return try autoreleasepool {
             let output = try model.prediction(from: input)
+            let predicted = Self.ms(since: start) - prepared
+            defer {
+                Self.timing.info("step batch \(batch): inputs \(prepared, format: .fixed(precision: 1)) ms, predict \(predicted, format: .fixed(precision: 1)) ms, copy out \(Self.ms(since: start) - prepared - predicted, format: .fixed(precision: 1)) ms")
+            }
             guard let logProbs = output.featureValue(for: "logprobs")?.multiArrayValue,
                   let hOut = output.featureValue(for: "h_out")?.multiArrayValue,
                   let cOut = output.featureValue(for: "c_out")?.multiArrayValue
