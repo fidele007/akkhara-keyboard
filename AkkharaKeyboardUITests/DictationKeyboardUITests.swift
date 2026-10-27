@@ -47,25 +47,7 @@ final class DictationKeyboardUITests: XCTestCase {
 
     /// A misheard word (នែះ) is underlined after finishing; tapping it offers នេះ, and Insert puts the fixed text in.
     func testReviewFixesADoubtfulWord() throws {
-        continueAfterFailure = false
-        app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-onboardingSeen", "YES", "-fakeDictation",
-                               "-fakeDictationText", "ខ្ញុំចង់ទៅផ្សារថ្ងៃនែះ"]
-        app.launch()
-        app.buttons["English"].tap()
-        let field = app.textViews["tryOut"]
-        field.tap()
-        let action = app.buttons["suggestionBarAction"]
-        for _ in 0..<4 where !action.waitForExistence(timeout: 2) {
-            let globe = app.buttons["Next keyboard"]
-            if globe.exists { globe.tap() }
-        }
-        XCTAssertTrue(action.waitForExistence(timeout: 5))
-
-        post("com.forcefidele.akkhara-keyboard.test.listening")
-        let pill = app.buttons["Finish dictation"]
-        XCTAssertTrue(pill.waitForExistence(timeout: 5))
-        pill.tap()
+        let field = dictate("ខ្ញុំចង់ទៅផ្សារថ្ងៃនែះ")
 
         let doubt = app.buttons["doubtfulWord"]
         XCTAssertTrue(doubt.waitForExistence(timeout: 10), "the misheard word is underlined")
@@ -85,6 +67,49 @@ final class DictationKeyboardUITests: XCTestCase {
         expectation(for: NSPredicate(format: "value CONTAINS %@", "ថ្ងៃនេះ"), evaluatedWith: field)
         waitForExpectations(timeout: 10)
         XCTAssertFalse(app.buttons["Insert"].exists, "the panel closes once the text is in")
+    }
+
+    /// A real word the model was unsure of (ទ of ទៅ, nearly ន) is underlined too, offering what it nearly heard (នៅ).
+    func testReviewOffersWhatTheModelNearlyHeard() throws {
+        let field = dictate("ខ្ញុំចង់ទៅផ្សារ", unsure: "8,1,ន")
+
+        let doubt = app.buttons["doubtfulWord"]
+        XCTAssertTrue(doubt.waitForExistence(timeout: 10), "the unsure word is underlined")
+        XCTAssertEqual(doubt.label, "ទៅ")
+        doubt.tap()
+        let nearly = app.buttons["នៅ"]
+        XCTAssertTrue(nearly.waitForExistence(timeout: 3), "what the model nearly heard is offered")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "Nearly heard"; shot.lifetime = .keepAlways; add(shot)
+        nearly.tap()
+        app.buttons["Insert"].tap()
+
+        expectation(for: NSPredicate(format: "value CONTAINS %@", "ចង់នៅផ្សារ"), evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+    }
+
+    /// Dictates `text` through the fake app (with an `unsure` character, "location,length,instead"),
+    /// finishing it from the keyboard; returns the field it goes into.
+    private func dictate(_ text: String, unsure: String? = nil) -> XCUIElement {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-onboardingSeen", "YES", "-fakeDictation",
+                               "-fakeDictationText", text] + (unsure.map { ["-fakeDictationUnsure", $0] } ?? [])
+        app.launch()
+        app.buttons["English"].tap()
+        let field = app.textViews["tryOut"]
+        field.tap()
+        let action = app.buttons["suggestionBarAction"]
+        for _ in 0..<4 where !action.waitForExistence(timeout: 2) {
+            let globe = app.buttons["Next keyboard"]
+            if globe.exists { globe.tap() }
+        }
+        XCTAssertTrue(action.waitForExistence(timeout: 5))
+
+        post("com.forcefidele.akkhara-keyboard.test.listening")
+        let pill = app.buttons["Finish dictation"]
+        XCTAssertTrue(pill.waitForExistence(timeout: 5))
+        pill.tap()
+        return field
     }
 
     /// Coming back to the app after the keyboard's mic opened it shows the app, not the swipe screen.

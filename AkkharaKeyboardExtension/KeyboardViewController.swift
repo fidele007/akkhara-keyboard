@@ -302,12 +302,44 @@ class KeyboardViewController: UIInputViewController {
         return AkkharaCorrector.DoubtfulWord(range: doubt.range, alternatives: alternatives)
     }
 
+    /// The id of the dictation in review, to tell the app how its phrases went in.
+    private var reviewedDictation: String?
+
+    /// The last dictation's phrases as inserted (and which had a word fixed in review), for donation
+    /// once you've moved on and its edits are done.
+    private var donation: (id: String, phrases: [String], fixed: Set<Int>)?
+
+    private func holdDonation(_ id: String, text: String, ends: [Int], fixed: Set<Int>) {
+        guard !ends.isEmpty else { return }
+        donation = (id, DictationLink.phrases(of: text, ends: ends), fixed)
+    }
+
+    /// Tells the app which phrases of the last dictation to train on, and as what: only those you
+    /// corrected, in review or afterwards in the text, as you left them. Those the model got right
+    /// teach it little; those reworded or no longer around the cursor may not match their audio.
+    private func sendDonation() {
+        guard let (id, phrases, fixed) = donation else { return }
+        donation = nil
+        let proxy = textDocumentProxy
+        let context = (proxy.documentContextBeforeInput ?? "") + (proxy.selectedText ?? "") + (proxy.documentContextAfterInput ?? "")
+        let found = DictationLink.edited(phrases, in: context)
+        let kept = zip(phrases, found).enumerated().map { k, pair -> String in
+            let (inserted, now) = pair
+            guard let now else { return "" }
+            return now != inserted || fixed.contains(k) ? now : ""
+        }
+        DictationLink.log("K", "donating \(kept.filter { !$0.isEmpty }.count) of \(phrases.count) phrases")
+        DictationLink.sendInserted(id, phrases: kept)
+    }
+
     /// The app's dictation changed: show or update the listening panel, or take the finished text.
     private func dictationChanged() {
-        if let text = DictationLink.takeResult() {
-            DictationLink.log("K", "result taken: \(text.count) chars, panel \(dictationPanel != nil ? "up" : "gone")")
-            let doubts = AkkharaCorrector.shared.doubtfulWords(in: text).map { moreSuggestions(for: $0, in: text) }
+        if let (id, text, unsure, phraseEnds) = DictationLink.takeResult() {
+            sendDonation()   // the last dictation's edits are done once the next one comes
+            DictationLink.log("K", "result taken: \(text.count) chars, \(unsure.count) unsure, panel \(dictationPanel != nil ? "up" : "gone")")
+            let doubts = AkkharaCorrector.shared.doubtfulWords(in: text, unsure: unsure).map { moreSuggestions(for: $0, in: text) }
             guard !doubts.isEmpty else {
+                holdDonation(id, text: text, ends: phraseEnds, fixed: [])
                 insertDictated(text)
                 closeDictationPanel()
                 return
@@ -316,7 +348,8 @@ class KeyboardViewController: UIInputViewController {
             DictationLink.log("K", "reviewing \(doubts.count) doubtful words")
             if dictationPanel == nil { showDictationPanel() }
             dictationFinishing = false
-            dictationPanel?.review(text, doubts: doubts)
+            dictationPanel?.review(text, doubts: doubts, phraseEnds: phraseEnds)
+            reviewedDictation = id
             return
         }
         if dictationPanel?.isReviewing == true { return }
@@ -343,7 +376,10 @@ class KeyboardViewController: UIInputViewController {
             self?.closeDictationPanel()
         }
         panel.onFinish = { [weak self] in self?.finishDictation() }
-        panel.onInsert = { [weak self] text in
+        panel.onInsert = { [weak self] text, phraseEnds, fixed in
+            if let id = self?.reviewedDictation {
+                self?.holdDonation(id, text: text, ends: phraseEnds, fixed: fixed)
+            }
             self?.insertDictated(text)
             self?.closeDictationPanel()
         }
@@ -428,6 +464,7 @@ class KeyboardViewController: UIInputViewController {
         copyWatch?.invalidate()
         copyWatch = nil
         dictationWatch?.invalidate()
+        sendDonation()
         closeClipboard()
         leaveTeaching()
         AkkharaCorrector.shared.savePersonal()

@@ -22,6 +22,10 @@ final class KhmerDictation: ObservableObject {
     @Published var status = ""
     @Published var recordedSeconds = 0.0
     @Published var text = ""
+    /// The last decode, for the characters it was unsure of while `text` still matches it.
+    private var heard = Transcript()
+    /// The finished recording's phrases, audio and text, when they're kept for donation.
+    private var phrases: [(audio: [Float], text: String)] = []
     /// Set each time the keyboard's mic opens the app (nil when opened from the app),
     /// so a request reaches a dictation screen that is already open.
     @Published var keyboardRequest: UUID?
@@ -413,12 +417,13 @@ final class KhmerDictation: ObservableObject {
     /// Ending while words are on the way (the Live Activity's ⏻) still hands them to the keyboard.
     func endSession() {
         DictationLink.log("A", "session ended, recording \(isRecording), text \(text.count) chars")
-        if keepSessionAlive, isRecording, !text.isEmpty { DictationLink.deliver(text) }
+        if keepSessionAlive, isRecording, !text.isEmpty { deliver() }
         cancelRecording()
         closeSession()
     }
 
     private func handleCommand() {
+        DictationDonation.collect()
         guard keepSessionAlive, let command = DictationLink.takeCommand() else {
             return DictationLink.log("A", "command ignored: session alive \(keepSessionAlive)")
         }
@@ -430,7 +435,7 @@ final class KhmerDictation: ObservableObject {
             error = nil
             beginCapture()
         case .finish:
-            guard isRecording else { return DictationLink.deliver(text) }
+            guard isRecording else { return deliver() }
             DictationLink.state = .processing
             // The final decode gets a few seconds; past that (the CPU is slow in the
             // background) or if it fails, the live text so far is what's delivered, so the
@@ -443,7 +448,7 @@ final class KhmerDictation: ObservableObject {
                 let finished = await finishRecording()
                 giveUp.cancel()
                 DictationLink.log("A", "final decode \(finished ? "done" : "cut short"), delivering \(text.count) chars, error \(error ?? "none")")
-                DictationLink.deliver(text)
+                deliver()
             }
         case .cancel:
             cancelRecording()
@@ -454,10 +459,22 @@ final class KhmerDictation: ObservableObject {
         }
     }
 
+    /// Hands the text to the keyboard, with the characters to underline unless it was edited here,
+    /// and the phrases' audio held for donation while the text is still theirs.
+    private func deliver() {
+        let kept = phrases.map(\.text).joined(separator: " ") == text ? phrases : []
+        phrases = []
+        var end = -1
+        let ends = kept.map { end += 1 + ($0.text as NSString).length; return end }
+        let id = DictationLink.deliver(text, unsure: heard.text == text ? heard.unsure : [], phraseEnds: ends)
+        if !kept.isEmpty { DictationDonation.hold(id, phrases: kept.map(\.audio)) }
+    }
+
     private func beginLiveTranscription() {
         preload()
         let cancellation = WhisperCancellation()
         inferenceCancellation = cancellation
+        phrases = []
         let session = LiveDictationSession(text: text, analyze: pauses.map { vad in { vad.analyze($0) } }) { [weak self] audio in
             let context = await self?.contextForDecode()
             await MainActor.run { if self?.keepSessionAlive == true { DictationLink.loading = false } }
@@ -476,7 +493,8 @@ final class KhmerDictation: ObservableObject {
             }
             return text
         }
-        session.onText = { [weak self] in self?.text = $0 }
+        session.onText = { [weak self] in self?.heard = $0; self?.text = $0.text }
+        session.keepsPhrases = keepSessionAlive && DictationDonation.isOn
         session.onDecoding = { [weak self] decoding in
             self?.isTranscribing = decoding
             self?.status = SharedStore.localized("Updating live text…")
@@ -504,6 +522,7 @@ final class KhmerDictation: ObservableObject {
         isBusy = true
         await session.finish()
         guard liveSession === session else { return false }
+        phrases = session.phrases
         isBusy = false
         isTranscribing = false
         liveSession = nil
@@ -591,10 +610,10 @@ final class WhisperContext: @unchecked Sendable {
 
     deinit { whisper_free(ctx) }
 
-    nonisolated func transcribe(_ samples: [Float], cancellation: WhisperCancellation = WhisperCancellation()) -> String {
+    nonisolated func transcribe(_ samples: [Float], cancellation: WhisperCancellation = WhisperCancellation()) -> Transcript {
         decodeLock.lock()
         defer { decodeLock.unlock() }
-        guard !cancellation.isCancelled else { return "" }
+        guard !cancellation.isCancelled else { return Transcript() }
         var params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY)
         params.n_threads = Int32(max(1, min(6, ProcessInfo.processInfo.activeProcessorCount - 2)))
         // Full audio context, as in the FLEURS scores: shortening it for short clips costs accuracy.
@@ -604,29 +623,111 @@ final class WhisperContext: @unchecked Sendable {
             guard let data else { return false }
             return Unmanaged<WhisperCancellation>.fromOpaque(data).takeUnretainedValue().isCancelled
         }
+        let runnersUp = RunnersUp()
+        params.logits_filter_callback_user_data = Unmanaged.passUnretained(runnersUp).toOpaque()
+        params.logits_filter_callback = { ctx, _, _, n, logits, data in
+            guard let ctx, let logits, let data else { return }
+            Unmanaged<RunnersUp>.fromOpaque(data).takeUnretainedValue().record(step: Int(n), logits: logits, count: Int(whisper_token_eot(ctx)))
+        }
         params.print_progress = false
         params.print_realtime = false
         params.print_timestamps = false
         params.print_special = false
         params.translate = false
         params.temperature_inc = 0  // greedy, no temperature fallback: what the FLEURS scores used
-        return withExtendedLifetime(cancellation) {
+        return withExtendedLifetime((cancellation, runnersUp)) {
             "km".withCString { lang in
                 params.language = lang
                 whisper_reset_timings(ctx)
                 let ok = samples.withUnsafeBufferPointer { whisper_full(ctx, params, $0.baseAddress, Int32($0.count)) }
                 if let t = whisper_get_timings(ctx)?.pointee { lastTimings = (t.encode_ms, t.decode_ms + t.batchd_ms + t.prompt_ms) }
-                guard ok == 0 else { return "" }
-                // Join raw bytes first: a segment boundary can fall inside a multi-byte Khmer character.
-                var bytes: [UInt8] = []
-                for i in 0..<whisper_full_n_segments(ctx) {
-                    if let s = whisper_full_get_segment_text(ctx, i) { bytes += Array(UnsafeBufferPointer(start: UnsafeRawPointer(s).assumingMemoryBound(to: UInt8.self), count: strlen(s))) }
+                guard ok == 0 else { return Transcript() }
+                // Raw bytes, as a segment or token boundary can fall inside a multi-byte Khmer character.
+                var tokens: [(bytes: [UInt8], p: Float, runnerUp: [UInt8]?)] = []
+                let eot = whisper_token_eot(ctx), segments = whisper_full_n_segments(ctx)
+                // Each 30 s pass is one segment here; if they don't line up, there are no runners-up.
+                let passes = runnersUp.passes.count == Int(segments) ? runnersUp.passes : []
+                for i in 0..<segments {
+                    for j in 0..<whisper_full_n_tokens(ctx, i) {
+                        let id = whisper_full_get_token_id(ctx, i, j)
+                        guard id < eot, let s = whisper_token_to_str(ctx, id) else { continue }
+                        var runnerUp: [UInt8]?
+                        if Int(i) < passes.count, Int(j) < passes[Int(i)].count, passes[Int(i)][Int(j)].best == id,
+                           let r = whisper_token_to_str(ctx, passes[Int(i)][Int(j)].second) {
+                            runnerUp = Self.bytes(r)
+                        }
+                        tokens.append((Self.bytes(s), whisper_full_get_token_p(ctx, i, j), runnerUp))
+                    }
                 }
-                // The model can emit a broken byte sequence; drop the replacement character it becomes.
-                return String(decoding: bytes, as: UTF8.self).replacingOccurrences(of: "\u{FFFD}", with: "")
-                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                return Self.transcript(of: tokens)
             }
         }
+    }
+
+    nonisolated private static func bytes(_ s: UnsafePointer<CChar>) -> [UInt8] {
+        Array(UnsafeBufferPointer(start: UnsafeRawPointer(s).assumingMemoryBound(to: UInt8.self), count: strlen(s)))
+    }
+
+    /// Below this, a character is about as likely wrong as right (on FLEURS clips, 57% of them were).
+    nonisolated static let unsureBelow: Float = 0.5
+
+    /// The text of decoded tokens, and its characters the model gave under `unsureBelow` (the product
+    /// of its tokens' odds), with the character it nearly wrote: the runner-up of a token inside it.
+    nonisolated static func transcript(of tokens: [(bytes: [UInt8], p: Float, runnerUp: [UInt8]?)]) -> Transcript {
+        var bytes: [UInt8] = [], owner: [Int] = []
+        for (t, token) in tokens.enumerated() {
+            bytes += token.bytes
+            owner += Array(repeating: t, count: token.bytes.count)
+        }
+        var result = Transcript(), length = 0, i = 0
+        while i < bytes.count {
+            let lead = bytes[i]
+            let n = lead < 0x80 ? 1 : lead >> 5 == 0b110 ? 2 : lead >> 4 == 0b1110 ? 3 : lead >> 3 == 0b11110 ? 4 : 1
+            // The model can emit a broken byte sequence: it is dropped.
+            guard i + n <= bytes.count, let character = String(bytes: bytes[i..<i + n], encoding: .utf8) else { i += 1; continue }
+            if length == 0, character.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { i += n; continue }
+            let span = i..<i + n
+            let inside = Set(owner[span])
+            if inside.reduce(Float(1), { $0 * tokens[$1].p }) < unsureBelow {
+                var instead = ""
+                // The least sure token wholly inside the character, swapped for its runner-up.
+                if let t = inside.filter({ owner.firstIndex(of: $0)! >= span.lowerBound && owner.lastIndex(of: $0)! < span.upperBound })
+                                 .min(by: { tokens[$0].p < tokens[$1].p }),
+                   let runnerUp = tokens[t].runnerUp {
+                    let start = owner.firstIndex(of: t)!
+                    var swapped = Array(bytes[span])
+                    swapped.replaceSubrange(start - i..<start - i + tokens[t].bytes.count, with: runnerUp)
+                    instead = String(bytes: swapped, encoding: .utf8) ?? ""
+                    if instead.count != 1 || instead == character { instead = "" }
+                }
+                let utf16 = (character as NSString).length
+                result.unsure.append(DictationLink.Unsure(range: NSRange(location: length, length: utf16), instead: instead))
+            }
+            result.text += character
+            length += (character as NSString).length
+            i += n
+        }
+        let trimmed = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let kept = (trimmed as NSString).length
+        return Transcript(text: trimmed, unsure: result.unsure.filter { NSMaxRange($0.range) <= kept })
+    }
+}
+
+/// The two likeliest text tokens at each decoding step, per 30 s pass, from whisper.cpp's logits
+/// callback (greedy, one decoder: each step is the token at that index of the pass's segment).
+final class RunnersUp: @unchecked Sendable {
+    nonisolated(unsafe) private(set) var passes: [[(best: whisper_token, second: whisper_token)]] = []
+
+    nonisolated init() {}
+
+    nonisolated func record(step: Int, logits: UnsafeMutablePointer<Float>, count: Int) {
+        if step == 0 || passes.isEmpty { passes.append([]) }
+        var best: (Int32, Float) = (-1, -.infinity), second: (Int32, Float) = (-1, -.infinity)
+        for i in 0..<count where logits[i] > second.1 {
+            if logits[i] > best.1 { second = best; best = (Int32(i), logits[i]) } else { second = (Int32(i), logits[i]) }
+        }
+        // ponytail: a step index past what's recorded (a decoder restart) just leaves later tokens without a runner-up.
+        if step == passes[passes.count - 1].count { passes[passes.count - 1].append((best.0, second.0)) }
     }
 }
 

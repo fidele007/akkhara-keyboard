@@ -11,6 +11,12 @@ final class FakeDictationSession {
     private var tick: Timer?
     /// What the fake app "hears": -fakeDictationText, or a word the dictionary knows.
     static var text: String { UserDefaults.standard.string(forKey: "fakeDictationText") ?? "សួស្តី" }
+    /// A character the fake model was unsure of: -fakeDictationUnsure "location,length,instead".
+    static var unsure: [DictationLink.Unsure] {
+        guard let parts = UserDefaults.standard.string(forKey: "fakeDictationUnsure")?.split(separator: ","), parts.count == 3,
+              let location = Int(parts[0]), let length = Int(parts[1]) else { return [] }
+        return [DictationLink.Unsure(range: NSRange(location: location, length: length), instead: String(parts[2]))]
+    }
 
     static func startIfRequested() {
         guard ProcessInfo.processInfo.arguments.contains("-fakeDictation") else { return }
@@ -34,7 +40,7 @@ final class FakeDictationSession {
                 DictationLink.state = .processing
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                     DictationLink.state = .ready   // as finishRecording does, just before the text is delivered
-                    DictationLink.deliver(Self.text)
+                    DictationLink.deliver(Self.text, unsure: Self.unsure)
                 }
             },
         ]

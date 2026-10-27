@@ -922,9 +922,10 @@ final class AkkharaCorrector {
 
     /// The words of dictated `text` worth a second look, for the panel to underline: Khmer the
     /// dictionary doesn't know (variants and names it lists are fine) that is near a word it
-    /// does know, and known misspellings. Nearest first, then the same length, then the commoner.
-    /// Empty until the trees are built.
-    func doubtfulWords(in text: String) -> [DoubtfulWord] {
+    /// does know, known misspellings, and words with a character the voice model was `unsure`
+    /// of, even real ones. What the model nearly heard first (when it's a word), then the
+    /// nearest, the same length, the commoner. Empty until the trees are built.
+    func doubtfulWords(in text: String, unsure: [DictationLink.Unsure] = []) -> [DoubtfulWord] {
         stateLock.lock()
         let trees = treeSet
         stateLock.unlock()
@@ -943,18 +944,25 @@ final class AkkharaCorrector {
                     doubts.append(DoubtfulWord(range: range, alternatives: [standard]))
                     continue
                 }
-                guard segment.isUnknown, !trees.foldedKhmer.contains(KhmerAutocorrect.fold(segment.text)) else { continue }
-                // ponytail: spelling distance and frequency only; Whisper's own word confidence would also catch real words misheard.
-                let near = trees.khmer.search(Array(segment.text.unicodeScalars), tolerance: KhmerAutocorrect.searchTolerance)
-                let counts = dictionary.counts(for: near.map(\.word), lang: AkkharaDictionary.langKhmer)
-                let length = segment.text.unicodeScalars.count
-                let ranked = near.sorted {
-                    ($0.distance, $0.word.unicodeScalars.count == length ? 0 : 1, -(counts[$0.word] ?? 0))
-                        < ($1.distance, $1.word.unicodeScalars.count == length ? 0 : 1, -(counts[$1.word] ?? 0))
-                }
+                let spots = unsure.filter { NSLocationInRange($0.range.location, range) && NSMaxRange($0.range) <= NSMaxRange(range) }
                 var alternatives: [String] = []
-                for word in ranked.map(\.word) where !alternatives.contains(word) && alternatives.count < 3 { alternatives.append(word) }
-                if !alternatives.isEmpty { doubts.append(DoubtfulWord(range: range, alternatives: alternatives)) }
+                for spot in spots where !spot.instead.isEmpty {
+                    let at = NSRange(location: spot.range.location - range.location, length: spot.range.length)
+                    let word = (segment.text as NSString).replacingCharacters(in: at, with: spot.instead)
+                    if word != segment.text, !alternatives.contains(word), trees.foldedKhmer.contains(KhmerAutocorrect.fold(word)) { alternatives.append(word) }
+                }
+                if segment.isUnknown, !trees.foldedKhmer.contains(KhmerAutocorrect.fold(segment.text)) {
+                    let near = trees.khmer.search(Array(segment.text.unicodeScalars), tolerance: KhmerAutocorrect.searchTolerance)
+                    let counts = dictionary.counts(for: near.map(\.word), lang: AkkharaDictionary.langKhmer)
+                    let length = segment.text.unicodeScalars.count
+                    let ranked = near.sorted {
+                        ($0.distance, $0.word.unicodeScalars.count == length ? 0 : 1, -(counts[$0.word] ?? 0))
+                            < ($1.distance, $1.word.unicodeScalars.count == length ? 0 : 1, -(counts[$1.word] ?? 0))
+                    }
+                    let limit = alternatives.count + 3
+                    for word in ranked.map(\.word) where !alternatives.contains(word) && alternatives.count < limit { alternatives.append(word) }
+                }
+                if !alternatives.isEmpty || !spots.isEmpty { doubts.append(DoubtfulWord(range: range, alternatives: alternatives)) }
             }
         }
         return doubts

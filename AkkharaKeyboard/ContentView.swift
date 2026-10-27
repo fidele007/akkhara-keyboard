@@ -20,6 +20,7 @@ struct ContentView: View {
     @State private var showOnboarding = !UserDefaults.standard.bool(forKey: "onboardingSeen") && !Self.isKeyboardEnabled
     @State private var showDictation = false
     @AppStorage(SharedStore.dictationKey, store: SharedStore.defaults) private var dictationEnabled = true
+    @AppStorage(DictationDonation.enabledKey, store: SharedStore.defaults) private var donateDictations = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -72,6 +73,15 @@ struct ContentView: View {
                     }
                 } header: { Text("Dictation") } footer: {
                     Text("Shows the mic on the keyboard. The app loads the voice model when it starts, so dictation is ready sooner. Turn it off to hide the mic and free the memory.")
+                }
+
+                if dictationEnabled, DictationDonation.isAvailable {
+                    Section {
+                        Toggle("Help improve dictation", isOn: $donateDictations)
+                            .accessibilityIdentifier("donateDictations")
+                    } footer: {
+                        Text("Sends the recording of each phrase you dictate from the keyboard, with the text as you inserted it, to train the Khmer voice model. Recordings are checked by hand before use and may be shared without your name. Don't turn this on if your dictations are private. Dictations you cancel are never sent. To have yours deleted, give the code \(String(DictationDonation.speaker.prefix(8))).")
+                    }
                 }
 
                 Section("Settings") {
@@ -166,7 +176,10 @@ struct ContentView: View {
                 if dictationEnabled { KhmerDictation.shared.preload(warmUp: true) }
             }
             .onChange(of: scenePhase) { phase in
-                if phase == .active { keyboardEnabled = Self.isKeyboardEnabled }
+                if phase == .active {
+                    keyboardEnabled = Self.isKeyboardEnabled
+                    DictationDonation.collect()
+                }
                 // The keyboard's "swipe back" screen has done its job once the app is left:
                 // the session goes on in the background, and the app opens on its own screens.
                 if phase == .background, KhmerDictation.shared.keyboardRequest != nil {

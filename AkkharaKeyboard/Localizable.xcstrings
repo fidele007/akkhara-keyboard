@@ -2492,6 +2492,26 @@
           }
         }
       }
+    },
+    "Help improve dictation" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ជួយកែលម្អការសរសេរតាមអាន"
+          }
+        }
+      }
+    },
+    "Sends the recording of each phrase you dictate from the keyboard, with the text as you inserted it, to train the Khmer voice model. Recordings are checked by hand before use and may be shared without your name. Don't turn this on if your dictations are private. Dictations you cancel are never sent. To have yours deleted, give the code %@." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ផ្ញើសំឡេងនៃឃ្លានីមួយៗដែលអ្នកនិយាយពីក្ដារចុច រួមជាមួយអត្ថបទដូចដែលអ្នកបានបញ្ចូល ដើម្បីបង្វឹកម៉ូដែលសំឡេងខ្មែរ។ សំឡេងត្រូវបានពិនិត្យដោយដៃមុនពេលប្រើ ហើយអាចត្រូវបានចែករំលែកដោយគ្មានឈ្មោះរបស់អ្នក។ កុំបើកវា ប្រសិនបើអ្វីដែលអ្នកនិយាយជារឿងឯកជន។ ការនិយាយដែលអ្នកបោះបង់ មិនត្រូវបានផ្ញើទេ។ ដើម្បីលុបសំឡេងរបស់អ្នក សូមផ្ដល់លេខកូដ %@។"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

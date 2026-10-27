@@ -76,21 +76,102 @@ enum DictationLink {
     }
     static var isAlive: Bool { state != .off && (heartbeat.map { Date().timeIntervalSince($0) < 4 } ?? false) }
 
-    /// The finished text for the keyboard to insert, once (it keeps the id of the last it took).
-    static func deliver(_ text: String) {
-        write("dictation_result", ["id": UUID().uuidString, "text": text, "at": Date().timeIntervalSince1970])
-        log("A", "delivered \(text.count) chars")
-        state = .ready
+    /// A character of dictated text the voice model gave under even odds, and what it nearly
+    /// wrote there instead ("" when that wasn't a whole character).
+    struct Unsure: Equatable {
+        var range: NSRange
+        var instead: String
     }
 
-    static func takeResult() -> String? {
+    /// The finished text for the keyboard to insert, once (it keeps the id of the last it took).
+    /// `phraseEnds`, when the phrases' audio is kept for donation: where each phrase of the text ends
+    /// (the next starts after a space). Returns the id, which the keyboard's `sendInserted` answers with.
+    @discardableResult
+    static func deliver(_ text: String, unsure: [Unsure] = [], phraseEnds: [Int] = []) -> String {
+        let id = UUID().uuidString.lowercased()
+        let spots = unsure.map { [$0.range.location, $0.range.length, $0.instead] as [Any] }
+        write("dictation_result", ["id": id, "text": text, "unsure": spots, "phraseEnds": phraseEnds, "at": Date().timeIntervalSince1970])
+        log("A", "delivered \(text.count) chars, \(unsure.count) unsure, \(phraseEnds.count) phrases kept")
+        state = .ready
+        return id
+    }
+
+    static func takeResult() -> (id: String, text: String, unsure: [Unsure], phraseEnds: [Int])? {
         guard let result = read("dictation_result") as? [String: Any],
               let id = result["id"] as? String, let text = result["text"] as? String,
               let at = result["at"] as? Double, Date().timeIntervalSince1970 - at < 120,
               read("dictation_consumed") as? String != id else { return nil }
         write("dictation_consumed", id)
-        return text
+        let length = (text as NSString).length
+        let unsure = (result["unsure"] as? [[Any]] ?? []).compactMap { spot -> Unsure? in
+            guard spot.count == 3, let location = spot[0] as? Int, let count = spot[1] as? Int, let instead = spot[2] as? String,
+                  location >= 0, count > 0, location + count <= length else { return nil }
+            return Unsure(range: NSRange(location: location, length: count), instead: instead)
+        }
+        let ends = result["phraseEnds"] as? [Int] ?? []
+        return (id, text, unsure, ends.last == length ? ends : [])
     }
+
+    // MARK: Keyboard → app, for donation
+
+    /// The text of each phrase of dictation `id` as it went in, after the review's fixes.
+    static func sendInserted(_ id: String, phrases: [String]) {
+        write("dictation_inserted", ["id": id, "phrases": phrases])
+        post(commandNotification)
+    }
+
+    static func takeInserted() -> (id: String, phrases: [String])? {
+        guard let inserted = read("dictation_inserted") as? [String: Any], let id = inserted["id"] as? String,
+              let phrases = inserted["phrases"] as? [String] else { return nil }
+        write("dictation_inserted", nil)
+        return (id, phrases)
+    }
+
+    /// Splits `text` at `phraseEnds` (each phrase is followed by a space).
+    static func phrases(of text: String, ends: [Int]) -> [String] {
+        let ns = text as NSString
+        var start = 0
+        return ends.map { end in
+            defer { start = end + 1 }
+            guard start <= end, end <= ns.length else { return "" }
+            return ns.substring(with: NSRange(location: start, length: end - start))
+        }
+    }
+
+    /// What became of each inserted phrase in `context` (the text around the cursor once you've moved on):
+    /// its text there, unchanged or fixed in up to a third of its characters, or nil when it's gone or
+    /// reworded beyond that (a change of mind, not a correction of what was heard).
+    static func edited(_ phrases: [String], in context: String) -> [String?] {
+        let text = Array(context.unicodeScalars)
+        return phrases.map { phrase in
+            let pattern = Array(phrase.unicodeScalars)
+            guard !pattern.isEmpty, !text.isEmpty else { return nil }
+            // Approximate substring match: cost[j] is the edit distance from the phrase so far to the
+            // best span of the context ending at j, which starts at start[j].
+            // ponytail: span edges can be off by a changed letter or two; clips are checked on /admin.
+            var cost = Array(repeating: 0, count: text.count + 1), start = Array(0...text.count)
+            for p in pattern {
+                var diagonal = (cost[0], start[0])
+                cost[0] += 1
+                for j in 1...text.count {
+                    var best = (diagonal.0 + (text[j - 1] == p ? 0 : 1), diagonal.1)
+                    diagonal = (cost[j], start[j])
+                    if cost[j] + 1 < best.0 { best = (cost[j] + 1, start[j]) }
+                    if cost[j - 1] + 1 < best.0 { best = (cost[j - 1] + 1, start[j - 1]) }
+                    (cost[j], start[j]) = best
+                }
+            }
+            var end = cost.indices.min { cost[$0] < cost[$1] }!, from = start[end], edits = cost[end]
+            // A word typed on at either end (a name completed) still belongs to the phrase, which runs
+            // between spaces or punctuation: the cheapest match stops short of it.
+            let gap = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
+            while end < text.count, !gap.contains(text[end]) { end += 1; edits += 1 }
+            while from > 0, !gap.contains(text[from - 1]) { from -= 1; edits += 1 }
+            guard edits <= pattern.count / 3 else { return nil }
+            return String(String.UnicodeScalarView(text[from..<end]))
+        }
+    }
+
 
     // MARK: Log
 

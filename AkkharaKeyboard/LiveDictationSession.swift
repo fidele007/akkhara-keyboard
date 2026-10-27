@@ -1,5 +1,11 @@
 import Foundation
 
+/// Decoded text, and the characters in it the model was unsure of.
+struct Transcript: Equatable {
+    var text = ""
+    var unsure: [DictationLink.Unsure] = []
+}
+
 /// Live dictation that ends as accurate as recording first and decoding after.
 /// Every decode is the whole recording so far at Whisper's full context, the
 /// same call the model was scored with. While you speak, a decode starts as soon
@@ -13,14 +19,14 @@ import Foundation
 /// cut at 25 s (ponytail: that cut can land mid-word).
 @MainActor
 final class LiveDictationSession {
-    typealias Decoder = ([Float]) async throws -> String
+    typealias Decoder = ([Float]) async throws -> Transcript
     /// Whether the audio holds speech, and the sample to cut at if a pause follows a finished phrase.
     typealias Analyzer = ([Float]) -> (speech: Bool, cut: Int?)
     private static let previewStep = 16_000
     private static let chunkLimit = 400_000
     private static let minimum = 8_000
 
-    var onText: ((String) -> Void)?
+    var onText: ((Transcript) -> Void)?
     var onDecoding: ((Bool) -> Void)?
     var onError: ((Error) -> Void)?
     private let decode: Decoder
@@ -28,8 +34,8 @@ final class LiveDictationSession {
     private var analyzedAt = 0
     private var hearsSpeech = true
     private static let minimumPhrase = 24_000
-    private var committed: String
-    private var preview = ""
+    private var committed: Transcript
+    private var preview = Transcript()
     private var audio: [Float] = []
     private var decodedSamples = 0
     private var decoding: Task<Void, Never>?
@@ -38,9 +44,18 @@ final class LiveDictationSession {
     private var cancelled = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
     private(set) var recognizedSpeech = false
+    /// Keep each finished phrase's audio, for `phrases` (dictation donation).
+    var keepsPhrases = false
+    private var kept: [(audio: [Float], text: String)] = []
+    /// The audio and text of each phrase, in the order joined into the text (the last one is the
+    /// phrase being spoken). Empty unless `keepsPhrases`.
+    var phrases: [(audio: [Float], text: String)] {
+        guard keepsPhrases else { return [] }
+        return preview.text.isEmpty ? kept : kept + [(audio, preview.text)]
+    }
 
     init(text: String, analyze: Analyzer? = nil, decode: @escaping Decoder) {
-        committed = text
+        committed = Transcript(text: text)
         self.analyze = analyze
         self.decode = decode
     }
@@ -91,12 +106,13 @@ final class LiveDictationSession {
         onDecoding?(true)
         decoding = Task {
             do {
-                let result = try await decode(snapshot).trimmingCharacters(in: .whitespacesAndNewlines)
+                let result = try await decode(snapshot)
                 guard !cancelled, !Task.isCancelled else { return }
-                if !result.isEmpty { recognizedSpeech = true }
+                if !result.text.isEmpty { recognizedSpeech = true }
                 if commit > 0 {
+                    if keepsPhrases, !result.text.isEmpty { kept.append((snapshot, result.text)) }
                     committed = joined(committed, result)
-                    preview = ""
+                    preview = Transcript()
                     audio.removeFirst(commit)
                     decodedSamples = 0
                     analyzedAt = 0
@@ -118,9 +134,12 @@ final class LiveDictationSession {
         }
     }
 
-    private func joined(_ prefix: String, _ suffix: String) -> String {
-        if suffix.isEmpty { return prefix }
-        return prefix.isEmpty ? suffix : prefix + " " + suffix
+    private func joined(_ prefix: Transcript, _ suffix: Transcript) -> Transcript {
+        if suffix.text.isEmpty { return prefix }
+        if prefix.text.isEmpty { return suffix }
+        let shift = (prefix.text as NSString).length + 1
+        let moved = suffix.unsure.map { DictationLink.Unsure(range: NSRange(location: $0.range.location + shift, length: $0.range.length), instead: $0.instead) }
+        return Transcript(text: prefix.text + " " + suffix.text, unsure: prefix.unsure + moved)
     }
 
     private func complete() {

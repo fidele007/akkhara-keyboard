@@ -16,11 +16,14 @@ final class DictationPanelView: UIView {
 
     var onCancel: (() -> Void)?
     var onFinish: (() -> Void)?
-    /// Insert tapped while reviewing, with the text as corrected.
-    var onInsert: ((String) -> Void)?
+    /// Insert tapped while reviewing, with the text as corrected, where its phrases end, and which had a word fixed.
+    var onInsert: ((String, [Int], Set<Int>) -> Void)?
 
     private(set) var isReviewing = false
     private var text = ""
+    /// Where each dictated phrase ends in `text`, kept in step with the fixes.
+    private var phraseEnds: [Int] = []
+    private var fixedPhrases: Set<Int> = []
     private var doubts: [AkkharaCorrector.DoubtfulWord] = []
     /// The doubt whose alternatives the top row shows.
     private var picked: Int?
@@ -79,7 +82,7 @@ final class DictationPanelView: UIView {
         setFinish(processing: false)
         finish.addAction(UIAction { [weak self] _ in
             guard let self else { return }
-            if self.isReviewing { self.onInsert?(self.text) } else { self.onFinish?() }
+            if self.isReviewing { self.onInsert?(self.text, self.phraseEnds, self.fixedPhrases) } else { self.onFinish?() }
         }, for: .touchUpInside)
 
         status.textColor = theme.subLabelText
@@ -174,9 +177,11 @@ final class DictationPanelView: UIView {
     }
 
     /// The finished text, with the words to look at again.
-    func review(_ text: String, doubts: [AkkharaCorrector.DoubtfulWord]) {
+    func review(_ text: String, doubts: [AkkharaCorrector.DoubtfulWord], phraseEnds: [Int] = []) {
         isReviewing = true
         self.text = text
+        self.phraseEnds = phraseEnds
+        fixedPhrases = []
         self.doubts = doubts
         picked = nil
         words.contentOffset = .zero
@@ -334,9 +339,11 @@ final class DictationPanelView: UIView {
         let doubt = doubts.remove(at: picked)
         defer { makeWordButtons() }
         if let word {
+            if let phrase = phraseEnds.firstIndex(where: { $0 >= NSMaxRange(doubt.range) }) { fixedPhrases.insert(phrase) }
             text = (text as NSString).replacingCharacters(in: doubt.range, with: word)
             let shift = (word as NSString).length - doubt.range.length
             for i in doubts.indices where doubts[i].range.location > doubt.range.location { doubts[i].range.location += shift }
+            phraseEnds = phraseEnds.map { $0 > doubt.range.location ? $0 + shift : $0 }
         }
         self.picked = nil
         showTopRow()
