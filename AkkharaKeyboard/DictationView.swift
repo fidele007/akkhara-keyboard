@@ -6,6 +6,7 @@ struct DictationView: View {
     @StateObject private var dictation = KhmerDictation.shared
     @State private var copied = false
     @State private var showModel = false
+    @AppStorage(DictationDonation.enabledKey, store: SharedStore.defaults) private var donateDictations = false
     /// Going back to the app the keyboard was in: nil until tried, then whether it is under way.
     @State private var returning: Bool?
     @FocusState private var editingTranscript: Bool
@@ -51,6 +52,20 @@ struct DictationView: View {
         .accessibilityIdentifier("dictationFlow")
     }
 
+    /// Opt-in: the phrases you correct after dictating from the keyboard train the voice model (DictationDonation).
+    private var donationCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle(tr("Help improve dictation"), isOn: $donateDictations)
+                .padding(16)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+                .accessibilityIdentifier("donateDictations")
+            Text(tr("Help improve dictation sends the recording of each phrase you correct after dictating from the keyboard, with your corrected text, to train the Khmer voice model. Recordings are checked by hand before use and may be shared without your name. Don't turn this on if your dictations are private. To have yours deleted, give the code %@.",
+                    String(DictationDonation.speaker.prefix(8))))
+                .font(.footnote).foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -63,7 +78,8 @@ struct DictationView: View {
                             .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
                         VStack(alignment: .leading, spacing: 4) {
                             Text(tr("Speak in Khmer")).font(.title2.bold())
-                            Text(tr("Your voice stays on this device."))
+                            Text(tr(donateDictations && DictationDonation.isAvailable
+                                    ? "Phrases you correct are sent to help train the voice model." : "Your voice stays on this device."))
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
@@ -81,6 +97,7 @@ struct DictationView: View {
                         transcriptCard
                         Text(tr("Text updates as you speak. Pause briefly between phrases. Finish dictation to edit, or tap Copy text when you’re done."))
                             .font(.footnote).foregroundStyle(.secondary)
+                        if DictationDonation.isAvailable { donationCard }
                     } else {
                         VStack(alignment: .leading, spacing: 16) {
                             Label(tr("Works offline after download"), systemImage: "wifi.slash")

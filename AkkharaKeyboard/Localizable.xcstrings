@@ -2512,6 +2512,16 @@
           }
         }
       }
+    },
+    "Phrases you correct are sent to help train the voice model." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ឃ្លាដែលអ្នកកែ ត្រូវបានផ្ញើទៅជួយបង្វឹកម៉ូដែលសំឡេង។"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
