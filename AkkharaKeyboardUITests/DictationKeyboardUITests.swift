@@ -87,6 +87,24 @@ final class DictationKeyboardUITests: XCTestCase {
         waitForExpectations(timeout: 10)
     }
 
+    /// A word the dictionary barely knows (កើល) is underlined with its neighbour, offering the common word they misheard (ជួនកាល).
+    func testReviewDoubtsARareWordNearACommonOne() throws {
+        let field = dictate("ជូនកើលល្អ")
+
+        let doubt = app.buttons["doubtfulWord"]
+        XCTAssertTrue(doubt.waitForExistence(timeout: 10), "the rare word is underlined")
+        XCTAssertEqual(doubt.label, "ជូនកើល")
+        doubt.tap()
+        let fix = app.buttons["ជួនកាល"]
+        XCTAssertTrue(fix.waitForExistence(timeout: 3), "the common word is offered")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "Rare word"; shot.lifetime = .keepAlways; add(shot)
+        fix.tap()
+        app.buttons["Insert"].tap()
+
+        expectation(for: NSPredicate(format: "value CONTAINS %@", "ជួនកាលល្អ"), evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+    }
+
     /// Dictates `text` through the fake app (with an `unsure` character, "location,length,instead"),
     /// finishing it from the keyboard; returns the field it goes into.
     private func dictate(_ text: String, unsure: String? = nil) -> XCUIElement {

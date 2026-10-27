@@ -936,9 +936,13 @@ final class AkkharaCorrector {
         var doubts: [DoubtfulWord] = []
         for run in runs.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
             var location = run.range.location
-            for segment in trees.segmenter.dictionarySegments(of: ns.substring(with: run.range), whole: true) {
+            let segments = trees.segmenter.dictionarySegments(of: ns.substring(with: run.range), whole: true)
+            let runStart = doubts.count
+            var ranges: [NSRange] = []
+            for segment in segments {
                 let range = NSRange(location: location, length: (segment.text as NSString).length)
                 location += range.length
+                ranges.append(range)
                 guard !isKept(segment.text) else { continue }
                 if let standard = KhmerAutocorrect.knownMisspellings[segment.text] {
                     doubts.append(DoubtfulWord(range: range, alternatives: [standard]))
@@ -964,8 +968,31 @@ final class AkkharaCorrector {
                 }
                 if !alternatives.isEmpty || !spots.isEmpty { doubts.append(DoubtfulWord(range: range, alternatives: alternatives)) }
             }
+            // A word the dictionary barely knows (ជូនកើល's កើល, seen once) that is, with a
+            // neighbour or alone, near a common word (ជួនកាល) was more likely misheard.
+            // ponytail: rare/common are fixed counts; use bigram context if this flags names.
+            let doubted = doubts[runStart...].map(\.range)
+            let free = { (i: Int) in segments.indices.contains(i) && !doubted.contains(ranges[i]) && !self.isKept(segments[i].text) }
+            let counts = dictionary.counts(for: segments.map(\.text), lang: AkkharaDictionary.langKhmer)
+            var taken = Set<Int>()
+            for i in segments.indices where free(i) && !taken.contains(i) && !segments[i].isUnknown && (counts[segments[i].text] ?? 0) <= 2 {
+                for span in [[i - 1, i], [i, i + 1], [i]] where span.allSatisfy({ free($0) && !taken.contains($0) }) {
+                    let range = NSUnionRange(ranges[span[0]], ranges[span.last!])
+                    let heard = ns.substring(with: range)
+                    // One misheard sign per word; costs are by keyboard, so any other sign costs 2.
+                    let near = trees.khmer.search(Array(heard.unicodeScalars), tolerance: 2 * span.count)
+                        .filter { $0.word != heard }
+                    let nearCounts = dictionary.counts(for: near.map(\.word), lang: AkkharaDictionary.langKhmer)
+                    let common = near.filter { (nearCounts[$0.word] ?? 0) >= 50 }
+                        .sorted { ($0.distance, -(nearCounts[$0.word] ?? 0)) < ($1.distance, -(nearCounts[$1.word] ?? 0)) }
+                    guard !common.isEmpty else { continue }
+                    doubts.append(DoubtfulWord(range: range, alternatives: common.prefix(3).map(\.word)))
+                    taken.formUnion(span)
+                    break
+                }
+            }
         }
-        return doubts
+        return doubts.sorted { $0.range.location < $1.range.location }
     }
 
     /// The auto-correction of the spaceless Khmer run `run`, as (typed span,
