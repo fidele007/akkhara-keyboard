@@ -81,7 +81,7 @@ final class HostReturn: NSObject {
             Self.open(bundle) { opened in DictationLink.log("R", "return: \(bundle) opened=\(opened)"); done(opened) }
         }
         // What the keyboard found at the mic tap; the app may take a few seconds to start listening.
-        if let host = DictationLink.host, Date().timeIntervalSince(host.at) < 30,
+        if let host = DictationLink.host, Date().timeIntervalSince(host.at) < 60,
            !host.bundle.hasPrefix(Bundle.main.bundleIdentifier ?? "-") { return open(host.bundle) }
         if let seen, Date().timeIntervalSince(seen.at) < 5 { return open(seen.bundle) }
         guard remoteKeyboards != nil else { return done(false) }

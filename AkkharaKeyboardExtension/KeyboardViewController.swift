@@ -2561,8 +2561,25 @@ extension KeyboardViewController: ClipboardViewDelegate {
             .map { unsafeBitCast($0, to: PidPath.self)(connection.processIdentifier, &buffer, UInt32(buffer.count)) } ?? 0
         let path = length > 0 ? String(cString: buffer) : ""
         let bundle = path.range(of: ".app/").flatMap { Bundle(path: String(path[..<$0.lowerBound]) + ".app")?.bundleIdentifier }
-        DictationLink.log("K", "host: pid \(connection.processIdentifier) path \(path.isEmpty ? "unreadable" : path) bundle \(bundle ?? "nil")")
-        return bundle
+        let signer = Self.signingIdentifier(of: connection)
+        DictationLink.log("K", "host: pid \(connection.processIdentifier) path \(path.isEmpty ? "unreadable" : path) bundle \(bundle ?? "nil") signer \(signer ?? "nil")")
+        return bundle ?? signer
+    }
+
+    /// The host's code-signing identifier, which for an App Store app is its bundle ID: asked of the
+    /// kernel by audit token, for when the sandbox won't show the host's file path.
+    private static func signingIdentifier(of connection: NSXPCConnection) -> String? {
+        let get = NSSelectorFromString("auditToken")
+        let library = UnsafeMutableRawPointer(bitPattern: -2)   // RTLD_DEFAULT: Security is already loaded
+        guard connection.responds(to: get),
+              let create = dlsym(library, "SecTaskCreateWithAuditToken"),
+              let copy = dlsym(library, "SecTaskCopySigningIdentifier") else { return nil }
+        typealias Token = @convention(c) (NSObject, Selector) -> audit_token_t
+        typealias Create = @convention(c) (CFAllocator?, audit_token_t) -> Unmanaged<CFTypeRef>?
+        typealias Copy = @convention(c) (CFTypeRef, UnsafeMutablePointer<Unmanaged<CFError>?>?) -> Unmanaged<CFString>?
+        let token = unsafeBitCast(connection.method(for: get), to: Token.self)(connection, get)
+        guard let task = unsafeBitCast(create, to: Create.self)(nil, token)?.takeRetainedValue() else { return nil }
+        return unsafeBitCast(copy, to: Copy.self)(task, nil)?.takeRetainedValue() as String?
     }
 
     func suggestionBarDidRequestClipboard(_ bar: SuggestionBarView) {
