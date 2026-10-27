@@ -195,7 +195,9 @@ final class KhmerDictation: ObservableObject {
     private var liveSession: LiveDictationSession?
     private var inferenceCancellation: WhisperCancellation?
     private var recordingID: UUID?
-    private let pauses = SpeechPauses()
+    // Made at the first dictation: whisper.cpp sets its backends up (Metal shaders, ~0.3 s) the first
+    // time either model loads, and that should happen in the background model load, not on the main thread.
+    private lazy var pauses = SpeechPauses()
     private var context: WhisperContext?
     private var loading: Task<WhisperContext?, Never>?
 

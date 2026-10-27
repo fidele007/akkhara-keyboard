@@ -157,9 +157,12 @@ struct ContentView: View {
             .onOpenURL { if $0.host == "dictate" { HostReturn.shared.start(); KhmerDictation.shared.keyboardRequest = UUID(); showDictation = true } }
             .task {
                 HostReturn.shared.start()
-                // Load the voice model once the first screen is up, so a dictation started from the
-                // keyboard doesn't wait for it. ponytail: iOS frees it once it reclaims the suspended
-                // app; the next launch loads it again.
+                // Load the voice model a moment after the first screen is up, so a dictation started from
+                // the keyboard doesn't wait for it. Right at launch, its CPU and disk work (~15 s after an
+                // update, while Core ML sets the encoder up) held back the first screen, which stayed black.
+                // ponytail: iOS frees it once it reclaims the suspended app; the next launch loads it again.
+                guard dictationEnabled else { return }
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
                 if dictationEnabled { KhmerDictation.shared.preload(warmUp: true) }
             }
             .onChange(of: scenePhase) { phase in
