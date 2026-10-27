@@ -2548,10 +2548,13 @@ extension KeyboardViewController: ClipboardViewDelegate {
     private func probeHost() {
         // The token is a 32-byte Data on the extension context: no runtime walking, nothing that can raise.
         // An ivar, not a property: no accessor to respond to, but KVC reads it once the ivar is known to exist.
-        guard let ctx = extensionContext as? NSObject, class_getInstanceVariable(type(of: ctx), "_extensionHostAuditToken") != nil,
-              let token = ctx.value(forKey: "_extensionHostAuditToken") as? Data, token.count == 32 else {
-            return DictationLink.log("X", "no host audit token")
+        guard let ctx = extensionContext as? NSObject else { return DictationLink.log("X", "no extensionContext") }
+        let hasIvar = class_getInstanceVariable(type(of: ctx), "_extensionHostAuditToken") != nil
+        let raw = hasIvar ? ctx.value(forKey: "_extensionHostAuditToken") : nil
+        guard let data = raw as? NSData, data.length == 32 else {
+            return DictationLink.log("X", "no host audit token: \(type(of: ctx)) ivar \(hasIvar) value \(raw.map { "\(type(of: $0))" } ?? "nil")")
         }
+        let token = data as Data
         let words = (0..<8).map { i in token.subdata(in: i * 4..<i * 4 + 4).withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) } }
         let pid = Int32(bitPattern: words[5])
         DictationLink.log("X", "token words \(words.map { String($0, radix: 16) }.joined(separator: " ")) pid \(pid)")
