@@ -5,8 +5,9 @@
 //  Takes you back to the app you were typing in once the keyboard's mic has
 //  opened Akkhara and it is listening, as Superwhisper and Wispr Flow do.
 //
-//  iOS has no API for this, and since iOS 26.4 the keyboard can't learn its
-//  host. UIKit in this app still hears it, in the private
+//  iOS has no API for this, and since iOS 26.4 the keyboard isn't told its
+//  host. The keyboard finds it from its private XPC connection's process at the
+//  mic tap (DictationLink.host). Before iOS 27, UIKit in this app also heard it, in the private
 //  _UIRemoteKeyboards.currentState.sourceBundleIdentifier, about a second
 //  after the keyboard opens the app (found by OpenWhispr, MIT). That app is
 //  then opened by its URL scheme, or failing that by bundle ID through the
@@ -37,52 +38,11 @@ final class HostReturn: NSObject {
         DictationLink.log("R", "return: observing")
         remoteKeyboards = shared
         shared.addObserver(self, forKeyPath: "currentState", options: [.new, .initial], context: nil)
-        Self.dump("shared", shared)
-        // The value may arrive without a KVO change: look again for a few seconds.
-        for delay in [0.5, 1.5, 3.0] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
-                guard let self, let shared = self.remoteKeyboards else { return }
-                Self.dump("shared+\(delay)s", shared)
-            }
-        }
-    }
-
-    /// Debug: every property of `object` (and, for strings and numbers, its value) in the dictation log.
-    static func dump(_ label: String, _ object: NSObject) {
-        var count: UInt32 = 0
-        var parts: [String] = []
-        var cls: AnyClass? = type(of: object)
-        while let current = cls, current != NSObject.self {
-            if let list = class_copyPropertyList(current, &count) {
-                for i in 0..<Int(count) {
-                    let name = String(cString: property_getName(list[i]))
-                    let attrs = String(cString: property_getAttributes(list[i])!)
-                    var shown = ""
-                    if attrs.contains("NSString") || attrs.hasPrefix("T@\"NSString"),
-                       object.responds(to: NSSelectorFromString(name)),
-                       let v = object.perform(NSSelectorFromString(name))?.takeUnretainedValue() { shown = "=\(v)" }
-                    parts.append(name + shown)
-                }
-                free(list)
-            }
-            cls = class_getSuperclass(current)
-        }
-        if label.hasSuffix("+0.5s") || label == "currentState" || label == "shared" {
-            let keys = ["hostBundleIdentifier", "hostProcessIdentifier", "processIdentifier", "sourceSceneIdentityString",
-                        "sourceDisplayIdentifier", "applicationIdentifier", "bundleIdentifier", "currentHostedPIDs",
-                        "focusedSceneIdentityStringOrIdentifier", "lastEventSource", "currentKeyboard", "requiredScene", "connection"]
-            let values = keys.filter { object.responds(to: NSSelectorFromString($0)) }
-                .map { "\($0)=\(object.value(forKey: $0).map { "\($0)" } ?? "nil")" }
-            DictationLink.log("R", "keys \(label): \(values.joined(separator: " | "))")
-            return
-        }
-        DictationLink.log("R", "dump \(label) \(type(of: object)): \(parts.joined(separator: ", "))")
     }
 
     nonisolated override func observeValue(forKeyPath keyPath: String?, of object: Any?,
                                            change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
         let state = change?[.newKey] as? NSObject   // NSNull when cleared doesn't respond: nil
-        if let state { Self.dump("currentState", state) }
         let selector = NSSelectorFromString("sourceBundleIdentifier")
         var bundle = state?.responds(to: selector) == true ? state?.perform(selector)?.takeUnretainedValue() as? String : nil
         // iOS 26.4 leaves the bundle ID nil; the host's process ID is still there, and its .app folder has the Info.plist.
@@ -120,6 +80,9 @@ final class HostReturn: NSObject {
             guard let bundle else { DictationLink.log("R", "return: no host seen"); return done(false) }
             Self.open(bundle) { opened in DictationLink.log("R", "return: \(bundle) opened=\(opened)"); done(opened) }
         }
+        // What the keyboard found at the mic tap; the app may take a few seconds to start listening.
+        if let host = DictationLink.host, Date().timeIntervalSince(host.at) < 30,
+           !host.bundle.hasPrefix(Bundle.main.bundleIdentifier ?? "-") { return open(host.bundle) }
         if let seen, Date().timeIntervalSince(seen.at) < 5 { return open(seen.bundle) }
         guard remoteKeyboards != nil else { return done(false) }
         waiter = (Date(), open)
@@ -131,13 +94,18 @@ final class HostReturn: NSObject {
     }
 
     @MainActor private static func open(_ bundle: String, done: @escaping (Bool) -> Void) {
+        // By bundle ID the app comes back as it was left; a URL scheme can open a new screen (sms:// a blank message).
+        if openByBundleID(bundle) {
+            DictationLink.log("R", "return: opened by bundle ID")
+            return done(true)
+        }
         if let scheme = schemes[bundle], let url = URL(string: scheme) {
             UIApplication.shared.open(url, options: [:]) { opened in
                 DictationLink.log("R", "return: \(scheme) opened=\(opened)")
-                done(opened || openByBundleID(bundle))
+                done(opened)
             }
         } else {
-            done(openByBundleID(bundle))
+            done(false)
         }
     }
 

@@ -76,6 +76,16 @@ enum DictationLink {
     }
     static var isAlive: Bool { state != .off && (heartbeat.map { Date().timeIntervalSince($0) < 4 } ?? false) }
 
+    /// The app the keyboard was typing in when its mic opened Akkhara, for the app to go back to:
+    /// since iOS 26.4 only the keyboard can still find it out.
+    static var host: (bundle: String, at: Date)? {
+        get {
+            guard let bundle = read("dictation_host") as? String, let at = read("dictation_host_at") as? Double else { return nil }
+            return (bundle, Date(timeIntervalSince1970: at))
+        }
+        set { write("dictation_host", newValue?.bundle); write("dictation_host_at", newValue?.at.timeIntervalSince1970) }
+    }
+
     /// A character of dictated text the voice model gave under even odds, and what it nearly
     /// wrote there instead ("" when that wasn't a whole character).
     struct Unsure: Equatable {

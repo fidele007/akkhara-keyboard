@@ -2539,36 +2539,30 @@ extension KeyboardViewController: ClipboardViewDelegate {
             dictationGraceUntil = Date().addingTimeInterval(4)
             showDictationPanel()
         } else if let url = URL(string: "akkhara-keyboard://dictate") {
-            probeHost()
+            DictationLink.host = hostBundleID().map { ($0, Date()) }
             // A keyboard can't record: the app starts listening and keeps doing so after you switch back.
             openViaHostApplication(url)
         }
     }
 
-    /// Debug: the host's audit token → PID → app path / bundle ID, each step logged.
-    private func probeHost() {
-        // The token is a 32-byte Data on the extension context: no runtime walking, nothing that can raise.
-        // An ivar, not a property: no accessor to respond to, but KVC reads it once the ivar is known to exist.
-        guard let ctx = extensionContext as? NSObject else { return DictationLink.log("X", "no extensionContext") }
-        let hasIvar = class_getInstanceVariable(type(of: ctx), "_extensionHostAuditToken") != nil
-        let raw = hasIvar ? ctx.value(forKey: "_extensionHostAuditToken") : nil
-        guard let data = raw as? NSData, data.length == 32 else {
-            return DictationLink.log("X", "no host audit token: \(type(of: ctx)) ivar \(hasIvar) value \(raw.map { "\(type(of: $0))" } ?? "nil")")
+    /// The app this keyboard is typing in. iOS 26.4 stopped telling keyboards, but the extension's
+    /// private XPC connection still runs to the host's process, and that process's file is in its .app.
+    private func hostBundleID() -> String? {
+        let get = NSSelectorFromString("_auxiliaryConnection")
+        guard let context = extensionContext as? NSObject, context.responds(to: get),
+              let connection = context.perform(get)?.takeUnretainedValue() as? NSXPCConnection else {
+            DictationLink.log("K", "host: no connection")
+            return nil
         }
-        let token = data as Data
-        let words = (0..<8).map { i in token.subdata(in: i * 4..<i * 4 + 4).withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) } }
-        let pid = Int32(bitPattern: words[5])
-        DictationLink.log("X", "token words \(words.map { String($0, radix: 16) }.joined(separator: " ")) pid \(pid)")
+        // libproc isn't in the iOS SDK headers, but the symbol is in libSystem.
         typealias PidPath = @convention(c) (Int32, UnsafeMutablePointer<CChar>, UInt32) -> Int32
         var buffer = [CChar](repeating: 0, count: 4096)
         let length = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "proc_pidpath")
-            .map { unsafeBitCast($0, to: PidPath.self)(pid, &buffer, UInt32(buffer.count)) } ?? -1
+            .map { unsafeBitCast($0, to: PidPath.self)(connection.processIdentifier, &buffer, UInt32(buffer.count)) } ?? 0
         let path = length > 0 ? String(cString: buffer) : ""
-        DictationLink.log("X", "proc_pidpath \(length) \(path)")
-        if let range = path.range(of: ".app/") {
-            let app = String(path[..<range.lowerBound]) + ".app"
-            DictationLink.log("X", "Bundle(path:) \(Bundle(path: app)?.bundleIdentifier ?? "nil")")
-        }
+        let bundle = path.range(of: ".app/").flatMap { Bundle(path: String(path[..<$0.lowerBound]) + ".app")?.bundleIdentifier }
+        DictationLink.log("K", "host: pid \(connection.processIdentifier) path \(path.isEmpty ? "unreadable" : path) bundle \(bundle ?? "nil")")
+        return bundle
     }
 
     func suggestionBarDidRequestClipboard(_ bar: SuggestionBarView) {
