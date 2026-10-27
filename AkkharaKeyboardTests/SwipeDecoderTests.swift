@@ -67,6 +67,21 @@ final class SwipeDecoderTests: XCTestCase {
         XCTAssertEqual(decoder.decode(path: decoder.template(for: keys)).first, "cat")
     }
 
+    func testATappedPrefixLeavesOnlyTheRestToSwipe() {
+        // "eve" alone is a better fit for the path, but "un" was tapped first.
+        let decoder = makeDecoder(words: [("unveil", 10), ("veil", 500), ("evil", 500)])
+        let rest = decoder.lexicon.keySequence(of: "unveil")!.dropFirst(2)
+        let path = decoder.template(for: Array(rest))
+        XCTAssertEqual(decoder.decode(path: path, prefix: "Un"), ["Unveil"])
+        XCTAssertEqual(decoder.decode(path: path).first, "veil")
+    }
+
+    func testAPrefixNoWordStartsWithDecodesToNothing() {
+        let decoder = makeDecoder(words: [("cat", 100)])
+        let path = decoder.template(for: decoder.lexicon.keySequence(of: "at")!)
+        XCTAssertEqual(decoder.decode(path: path, prefix: "x"), [])
+    }
+
     func testJitteredPathsStillDecodeAcrossAnAmplitudeSweep() {
         let words = [("cat", 90), ("cot", 40), ("cut", 30), ("dog", 80),
                      ("did", 20), ("date", 60), ("tea", 50), ("toast", 25)]

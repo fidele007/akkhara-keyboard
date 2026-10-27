@@ -144,6 +144,10 @@ class KeyboardViewController: UIInputViewController {
     /// is on; a space the user typed is never removed.
     private var endsInPickSpace = false
 
+    /// The word the last swipe committed, until the next key press: a
+    /// runner-up picked from the bar replaces it rather than following it.
+    private var swipedWord: String?
+
     /// The text around the cursor when a space-bar cursor drag began, and the
     /// cursor's index into it. Read once: the proxy's context lags behind
     /// `adjustTextPosition`, so re-reading it mid-drag would miscount steps.
@@ -1541,23 +1545,41 @@ extension KeyboardViewController: KeyButtonDelegate {
                 : self.suggestionProvider.latinLanguages(prevOne: context.prevOne, prevTwo: context.prevTwo)
                     .first?.dbLang ?? AkkharaDictionary.langEnglish
             let decoder = SwipeDecoder(lexicon: lexicon, keyCentres: centres)
-            let words = decoder.decode(path: path) { candidate in
+            let bigramCount: (String) -> Int = { candidate in
                 guard !previousWord.isEmpty, previousWord != "<s>" else { return 0 }
                 return dictionary?.counts(for: ["\(previousWord) \(candidate)"],
                                           lang: langCode).values.first ?? 0
-            }.map { word in
+            }
+            // Letters tapped before the swipe start its word ("un" + swipe →
+            // "unbelievable"). Spaceless Khmer can't tell a word continued from
+            // a new one, so there the better-scoring decode decides; a Latin
+            // swipe glued to letters always continues them.
+            let fresh = decoder.scored(path: path, bigramCount: bigramCount)
+            let prefixed = context.word.isEmpty || searchView != nil ? []
+                : decoder.scored(path: path, prefix: context.word, bigramCount: bigramCount)
+            let continues = prefixed.first.map { top in
+                !isKhmer || fresh.first.map { top.score <= $0.score } ?? true
+            } ?? false
+            let words = (continues ? prefixed : fresh).map(\.word).map { word in
                 guard shifted else { return word }
                 return capsLocked ? word.uppercased() : word.prefix(1).uppercased() + word.dropFirst()
             }
             DispatchQueue.main.async {
                 guard let top = words.first else { typeStartKey(); return }
                 if let searchView { searchView.query += top; return }
-                // A swipe always produces a NEW word rather than replacing the
-                // one being composed, which is exactly what the next-word
-                // branch of commit(suggestion:) does — including the space
-                // after English.
-                self.suggestionsAreNextWords = true
-                self.commit(suggestion: top, followWithPredictions: false)
+                if continues {
+                    // The decoded word holds the tapped prefix, so it replaces it.
+                    self.suggestionsAreNextWords = false
+                    self.commit(suggestion: top, replacing: context.word, followWithPredictions: false)
+                } else {
+                    // A swipe otherwise produces a NEW word rather than
+                    // replacing the one being composed, which is exactly what
+                    // the next-word branch of commit(suggestion:) does —
+                    // including the space after English.
+                    self.suggestionsAreNextWords = true
+                    self.commit(suggestion: top, followWithPredictions: false)
+                }
+                self.swipedWord = top
                 self.suggestionBar.setSuggestions(Array(words.dropFirst()), highlighting: nil)
             }
         }
@@ -1574,6 +1596,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         // System key click (respects the user's "Keyboard Clicks" setting).
         UIDevice.current.playInputClick()
 
+        swipedWord = nil
         let deadKey = pendingDeadKey
         pendingDeadKey = nil
         // Page keys (123 to reach "!") keep the pick's space removable.
@@ -2090,6 +2113,15 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             replacing = TypingRules.repeatedKhmerWord(
                 before: before, word: String(suggestion.dropLast()), previous: context.prevTwo, typed: context.word)?
                 .span
+        }
+        // A runner-up of a swipe stands in for the swiped word (and its space).
+        if let swiped = swipedWord {
+            swipedWord = nil
+            let before = textDocumentProxy.documentContextBeforeInput ?? ""
+            if let span = [swiped + " ", swiped].first(where: before.hasSuffix) {
+                replacing = span
+                suggestionsAreNextWords = false
+            }
         }
         commit(suggestion: suggestion, replacing: replacing)
         if isRevert { reverted = (textDocumentProxy.documentContextBeforeInput ?? "", suggestion) }

@@ -99,26 +99,55 @@ struct SwipeDecoder {
     /// `bigramCount` supplies the frequency of `(previous word, candidate)` so
     /// context can outrank raw popularity; it defaults to no context, which
     /// makes the decoder usable in tests and before the database is ready.
+    ///
+    /// `prefix` is letters already tapped for this word: the path then traces
+    /// only the rest, and only words starting with the prefix are offered,
+    /// each returned whole with the prefix as typed ("Un" + swipe → "Unbelievable").
     func decode(path: [CGPoint],
+                prefix: String = "",
                 limit: Int = 6,
                 bigramCount: (String) -> Int = { _ in 0 }) -> [String] {
+        scored(path: path, prefix: prefix, limit: limit, bigramCount: bigramCount).map(\.word)
+    }
+
+    /// `decode` with each word's score (lower is better), so a caller can
+    /// weigh a prefixed decode against a fresh one for the same path.
+    func scored(path: [CGPoint],
+                prefix: String = "",
+                limit: Int = 6,
+                bigramCount: (String) -> Int = { _ in 0 }) -> [(word: String, score: CGFloat)] {
         // A path needs real extent: a tap or a stationary touch is not a swipe.
         guard path.count > 1, SwipePath.length(of: path) > keyPitch / 2 else { return [] }
         guard let start = path.first, let end = path.last else { return [] }
 
         let resampled = SwipePath.resample(path)
         let normalised = SwipePath.normalized(resampled)
+        let startKeys = nearestKeys(to: start, count: 4)
+        let endKeys = nearestKeys(to: end, count: 4)
 
         // Endpoints are the most reliable thing a swipe reports, so they drive
         // pruning — with their three nearest neighbours each to forgive a
         // sloppy finger. The length range admits every bucket for those
         // endpoints; the longest Khmer unigram is 24 scalars.
-        let candidates = lexicon.candidates(firstKeys: nearestKeys(to: start, count: 4),
-                                            lastKeys: nearestKeys(to: end, count: 4),
-                                            lengths: 1 ... 24)
+        let candidates: [SwipeLexicon.Entry]
+        let typedKeys: Int
+        if prefix.isEmpty {
+            typedKeys = 0
+            candidates = lexicon.candidates(firstKeys: startKeys, lastKeys: endKeys, lengths: 1 ... 24)
+        } else {
+            // A prefixed word is bucketed by the prefix's first key; the path
+            // starts on the key after the prefix instead.
+            // Keys carry lowercase labels; "Un" is typed on the same keys as "un".
+            let lower = prefix.lowercased()
+            guard let keys = lexicon.keySequence(of: lower), keys.count < 24 else { return [] }
+            typedKeys = keys.count
+            candidates = lexicon.candidates(firstKeys: [keys[0]], lastKeys: endKeys,
+                                            lengths: keys.count + 1 ... 24)
+                .filter { startKeys.contains(Int($0.keys[keys.count])) && $0.word.lowercased().hasPrefix(lower) }
+        }
 
         let scored = candidates.map { entry -> (word: String, score: CGFloat) in
-            let template = template(for: entry.keys.map(Int.init))
+            let template = template(for: entry.keys.dropFirst(typedKeys).map(Int.init))
             let location = SwipePath.locationDistance(resampled, template) / keyPitch
             let shape = SwipePath.locationDistance(normalised, SwipePath.normalized(template))
             // log(1 + n) on both counts: raw frequencies span several orders
@@ -126,7 +155,10 @@ struct SwipeDecoder {
             // unseen bigram scores 0 — neutral, not penalised.
             let frequency = log(1 + CGFloat(entry.count))
             let context = log(1 + CGFloat(bigramCount(entry.word)))
-            return (entry.word,
+            // The prefix keeps the case it was typed in.
+            let word = prefix.isEmpty ? entry.word
+                : prefix + String(entry.word.unicodeScalars.dropFirst(prefix.unicodeScalars.count))
+            return (word,
                     weights.shape * shape
                     + weights.location * location
                     - weights.frequency * frequency
@@ -134,9 +166,8 @@ struct SwipeDecoder {
         }
 
         var seen = Set<String>()
-        return scored.sorted { $0.score < $1.score }
+        return Array(scored.sorted { $0.score < $1.score }
             .filter { seen.insert($0.word).inserted }
-            .prefix(limit)
-            .map(\.word)
+            .prefix(limit))
     }
 }
