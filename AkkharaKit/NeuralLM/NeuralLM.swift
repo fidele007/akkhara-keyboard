@@ -159,6 +159,42 @@ final class NeuralLM {
         return out
     }
 
+    /// log P(word | left, the words before it) for each of `words` in turn
+    /// (one the model doesn't know as "<unk>"): how well each word of a
+    /// dictated sentence fits it. Nil if the model fails.
+    func logProbs(of words: [String], after left: [String]) -> [Double]? {
+        let context = [Self.sentenceStart] + left.suffix(Self.maxContext).map { ids[$0] ?? Self.unknown }
+        let tokens = words.map { ids[$0] ?? Self.unknown }
+        lock.lock(); defer { lock.unlock() }
+        var out: [Double] = []
+        for (k, token) in tokens.enumerated() {
+            guard (try? advance(to: Array((context + tokens[..<k]).suffix(Self.maxContext + 1)))) != nil else { return nil }
+            out.append(Double(Float(prefixLogProbs[Int(token)])))
+        }
+        return out
+    }
+
+    /// log P(word | left) + log P(its `next` | left, word) for each of
+    /// `words` (`next` nil: the sentence ends), in one batched step: how
+    /// well each reading of a dictated word fits its sentence. Nil if the
+    /// model fails.
+    func logProbs(of words: [String], followedBy next: [String?], after left: [String]) -> [Double]? {
+        let context = [Self.sentenceStart] + left.suffix(Self.maxContext).map { ids[$0] ?? Self.unknown }
+        lock.lock(); defer { lock.unlock() }
+        var out: [Double] = []
+        for chunk in stride(from: 0, to: words.count, by: Self.maxBatch) {
+            let range = chunk..<min(chunk + Self.maxBatch, words.count)
+            let hypotheses = words[range].map { ids[$0] ?? Self.unknown }
+            guard (try? scores(of: hypotheses, after: context, followedBy: Self.unknown)) != nil else { return nil }
+            let v = batchLogProbs.count / hypotheses.count
+            for (i, (id, following)) in zip(hypotheses, next[range]).enumerated() {
+                let after = following.map { Double(Float(batchLogProbs[i * v + Int(ids[$0] ?? Self.unknown)])) } ?? 0
+                out.append(Double(Float(prefixLogProbs[Int(id)])) + after)
+            }
+        }
+        return out
+    }
+
     /// The `limit` words likeliest after the words `left` (this sentence's
     /// tokens), best first; never "<num>" and the like. Nil if the model fails.
     func nextWords(after left: [String], limit: Int) -> [String]? {

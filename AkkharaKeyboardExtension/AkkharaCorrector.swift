@@ -922,9 +922,15 @@ final class AkkharaCorrector {
 
     /// The words of dictated `text` worth a second look, for the panel to underline: Khmer the
     /// dictionary doesn't know (variants and names it lists are fine) that is near a word it
-    /// does know, known misspellings, and words with a character the voice model was `unsure`
-    /// of, even real ones. What the model nearly heard first (when it's a word), then the
+    /// does know, known misspellings, words with a character the voice model was `unsure`
+    /// of, even real ones, and real words the Khmer model finds the sentence rules out
+    /// (ជូនកើល → ជួនកាល). What the model nearly heard first (when it's a word), then the
     /// nearest, the same length, the commoner. Empty until the trees are built.
+    /// How much likelier (in log) the Khmer model must find a near word than what was
+    /// dictated to doubt it, and how many near words it weighs.
+    static let misheard = log(100.0)
+    static let misheardCandidates = 16
+
     func doubtfulWords(in text: String, unsure: [DictationLink.Unsure] = []) -> [DoubtfulWord] {
         stateLock.lock()
         let trees = treeSet
@@ -968,27 +974,62 @@ final class AkkharaCorrector {
                 }
                 if !alternatives.isEmpty || !spots.isEmpty { doubts.append(DoubtfulWord(range: range, alternatives: alternatives)) }
             }
-            // A word the dictionary barely knows (ជូនកើល's កើល, seen once) that is, with a
-            // neighbour or alone, near a common word (ជួនកាល) was more likely misheard.
-            // ponytail: rare/common are fixed counts; use bigram context if this flags names.
+            // The Khmer model reads the sentence for words heard as other real ones
+            // (ជូនកើល for ជួនកាល): one or two words are doubted when a word near them,
+            // one misheard sign per word, fits the sentence `misheard` likelier per word.
+            guard let model = NeuralLM.khmer else { continue }
             let doubted = doubts[runStart...].map(\.range)
             let free = { (i: Int) in segments.indices.contains(i) && !doubted.contains(ranges[i]) && !self.isKept(segments[i].text) }
-            let counts = dictionary.counts(for: segments.map(\.text), lang: AkkharaDictionary.langKhmer)
+            let tokens = segments.map { $0.isUnknown ? "<unk>" : KhmerAutocorrect.knownMisspellings[$0.text] ?? $0.text }
+            let before = khmerModelTokens(in: ns.substring(to: run.range.location), segmenter: trees.segmenter)
+            let after = khmerModelTokens(in: ns.substring(from: NSMaxRange(run.range)), segmenter: trees.segmenter).first
+            // How well each heard word fits, and the word after the run.
+            guard let heardFit = model.logProbs(of: tokens + (after.map { [$0] } ?? []), after: before) else { continue }
+            // Words one misheard sign from each heard one (keyboard costs: a sign that isn't a
+            // neighbouring key costs 2), the same length give or take a sign.
+            var nearby: [Int: [String]] = [:]
+            func near(_ i: Int) -> [String] {
+                if let words = nearby[i] { return words }
+                let heard = segments[i].text, length = heard.unicodeScalars.count
+                let words = trees.khmer.search(Array(heard.unicodeScalars), tolerance: 2)
+                    .filter { $0.word != heard && abs($0.word.unicodeScalars.count - length) <= 1 }
+                    .sorted { $0.distance < $1.distance }.prefix(Self.misheardCandidates).map(\.word)
+                nearby[i] = words
+                return words
+            }
             var taken = Set<Int>()
-            for i in segments.indices where free(i) && !taken.contains(i) && !segments[i].isUnknown && (counts[segments[i].text] ?? 0) <= 2 {
+            for i in segments.indices where free(i) && !taken.contains(i) {
+                // Readings of the words from i - 1 or i, all after the same words.
+                var readings: [(span: [Int], word: String)] = []
                 for span in [[i - 1, i], [i, i + 1], [i]] where span.allSatisfy({ free($0) && !taken.contains($0) }) {
-                    let range = NSUnionRange(ranges[span[0]], ranges[span.last!])
-                    let heard = ns.substring(with: range)
-                    // One misheard sign per word; costs are by keyboard, so any other sign costs 2.
-                    let near = trees.khmer.search(Array(heard.unicodeScalars), tolerance: 2 * span.count)
-                        .filter { $0.word != heard }
-                    let nearCounts = dictionary.counts(for: near.map(\.word), lang: AkkharaDictionary.langKhmer)
-                    let common = near.filter { (nearCounts[$0.word] ?? 0) >= 50 }
-                        .sorted { ($0.distance, -(nearCounts[$0.word] ?? 0)) < ($1.distance, -(nearCounts[$1.word] ?? 0)) }
-                    guard !common.isEmpty else { continue }
-                    doubts.append(DoubtfulWord(range: range, alternatives: common.prefix(3).map(\.word)))
-                    taken.formUnion(span)
-                    break
+                    let heard = span.map { segments[$0].text }.joined()
+                    // Two words read as one: each as heard or a near word, joined.
+                    let words = span.count == 1 ? near(span[0])
+                        : near(span[0]).flatMap { a in near(span[1]).map { a + $0 } } + near(span[0]).map { $0 + segments[span[1]].text }
+                            + near(span[1]).map { segments[span[0]].text + $0 }
+                    var seen = Set<String>()
+                    readings += words.filter { $0 != heard && model.knows($0) && seen.insert($0).inserted }.map { (span, $0) }
+                }
+                for start in Set(readings.map { $0.span[0] }).sorted() {
+                    let group = readings.filter { $0.span[0] == start }
+                    // The word after each reading: the run's next, the text's after it, or none.
+                    let next = group.map { reading -> String? in
+                        let last = reading.span.last! + 1
+                        return last < tokens.count ? tokens[last] : last < heardFit.count ? after : nil
+                    }
+                    guard let fits = model.logProbs(of: group.map(\.word), followedBy: next, after: before + tokens[..<start]) else { continue }
+                    let gains = zip(group, fits).map { reading, fit in
+                        let last = reading.span.last! + 1
+                        return fit - reading.span.map { heardFit[$0] }.reduce(0, +) - (last < heardFit.count ? heardFit[last] : 0)
+                    }
+                    let likelier = group.indices.filter { gains[$0] > Self.misheard * Double(group[$0].span.count) }
+                        .sorted { gains[$0] > gains[$1] }
+                    let best = likelier.first.map { top in
+                        (span: group[top].span, words: likelier.filter { group[$0].span == group[top].span }.map { group[$0].word }) }
+                    guard let best, best.span.allSatisfy({ !taken.contains($0) }) else { continue }
+                    doubts.append(DoubtfulWord(range: NSUnionRange(ranges[best.span[0]], ranges[best.span.last!]),
+                                               alternatives: Array(best.words.prefix(3))))
+                    taken.formUnion(best.span)
                 }
             }
         }

@@ -87,21 +87,32 @@ final class DictationKeyboardUITests: XCTestCase {
         waitForExpectations(timeout: 10)
     }
 
-    /// A word the dictionary barely knows (កើល) is underlined with its neighbour, offering the common word they misheard (ជួនកាល).
-    func testReviewDoubtsARareWordNearACommonOne() throws {
-        let field = dictate("ជូនកើលល្អ")
+    /// Correct sentences go straight in: the model's reading doubts none of their words.
+    func testReviewLeavesCorrectSentencesAlone() throws {
+        let sentence = "ជួនកាលល្អ ជួនកាលអត់សូវល្អ ថ្ងៃនេះខ្ញុំទៅធ្វើការនៅក្រុមហ៊ុនជាមួយមិត្តភក្តិ"
+        let field = dictate(sentence)
+        expectation(for: NSPredicate(format: "value CONTAINS %@", sentence), evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+        XCTAssertFalse(app.buttons["doubtfulWord"].exists)
+    }
 
-        let doubt = app.buttons["doubtfulWord"]
-        XCTAssertTrue(doubt.waitForExistence(timeout: 10), "the rare word is underlined")
-        XCTAssertEqual(doubt.label, "ជូនកើល")
-        doubt.tap()
-        let fix = app.buttons["ជួនកាល"]
-        XCTAssertTrue(fix.waitForExistence(timeout: 3), "the common word is offered")
-        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "Rare word"; shot.lifetime = .keepAlways; add(shot)
-        fix.tap()
+    /// Two words heard as other real ones (ជូនកើល), the sentence calls for ជួនកាល: the model's reading underlines them together.
+    func testReviewDoubtsWordsTheSentenceRulesOut() throws {
+        let field = dictate("ជូនកើលល្អ? ជូនកើលអត់សូវល្អ?")
+
+        let doubts = app.buttons.matching(identifier: "doubtfulWord")
+        XCTAssertTrue(doubts.firstMatch.waitForExistence(timeout: 10), "the misheard words are underlined")
+        XCTAssertEqual(doubts.count, 2, "both, and nothing else")
+        XCTAssertEqual(doubts.firstMatch.label, "ជូនកើល")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "Misheard"; shot.lifetime = .keepAlways; add(shot)
+        for _ in 0..<2 {
+            doubts.firstMatch.tap()
+            let fix = app.buttons["ជួនកាល"]
+            XCTAssertTrue(fix.waitForExistence(timeout: 3), "the word the sentence calls for is offered")
+            fix.tap()
+        }
         app.buttons["Insert"].tap()
-
-        expectation(for: NSPredicate(format: "value CONTAINS %@", "ជួនកាលល្អ"), evaluatedWith: field)
+        expectation(for: NSPredicate(format: "value CONTAINS %@", "ជួនកាលល្អ? ជួនកាលអត់សូវល្អ?"), evaluatedWith: field)
         waitForExpectations(timeout: 10)
     }
 
