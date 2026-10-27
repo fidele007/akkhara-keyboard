@@ -233,7 +233,10 @@ final class SuggestionProvider {
         if word == "i", languages.contains(.english) { return "I" }
         // What the user picked from the bar for this misspelling before.
         if var learned = corrector.learnedCorrection(of: word), !corrector.isKept(word) {
-            if word.first?.isUppercase == true { learned = learned.prefix(1).uppercased() + learned.dropFirst() }
+            // A sentence capital, bar a word with capitals of its own (Ios → iOS).
+            if word.first?.isUppercase == true, learned == learned.lowercased() {
+                learned = learned.prefix(1).uppercased() + learned.dropFirst()
+            }
             return learned == word ? nil : learned
         }
         // Letters only, and not an all-caps acronym.

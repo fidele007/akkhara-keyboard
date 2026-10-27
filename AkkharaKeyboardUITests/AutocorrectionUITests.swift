@@ -216,6 +216,21 @@ final class AutocorrectionUITests: XCTestCase {
         assertTyping([("I love sokhs", "I love sokha")])
     }
 
+    /// Picking a recasing of a word from the bar (ios → iOS) twice teaches
+    /// it like any other pick: space then corrects it, at a sentence start too.
+    func testPickingARecasingTwiceCorrectsToIt() {
+        forgetLearnedWords()
+        openKeyboard()
+        for _ in 0..<2 {
+            clear()
+            type("I use ios")
+            let pick = app.buttons.matching(NSPredicate(format: "label CONTAINS 'iOS'")).firstMatch
+            XCTAssertTrue(pick.waitForExistence(timeout: 3), "bar: \(barLabels())")
+            pick.tap()
+        }
+        assertTyping([("I use ios", "I use iOS"), ("Ios is", "iOS is")])
+    }
+
     /// Undo an auto-correction (Delete, then the word as typed in the bar):
     /// only that correction is barred. Going on with the word keeps it;
     /// editing it instead leaves it a misspelling.
