@@ -930,6 +930,21 @@ final class AkkharaCorrector {
     /// dictated to doubt it, and how many near words it weighs.
     static let misheard = log(100.0)
     static let misheardCandidates = 16
+    /// What a word the model expects (not one near what was heard) must clear on top: 200×
+    /// in all. គាប់ → ក៏ in ធ្វើអ្វីគាប់ពិបាកដែរ gains 5.6; ផ្សារថ្ងៃ → ថ្មី, which was right, 4.7.
+    static let misheardExpected = log(2.0)
+
+    /// Whether `a` and `b` open with the same consonant sound: the same letter, or its pair in
+    /// the other series (ក គ, ច ជ, ត ទ …), which Khmer speech tells apart only by the vowel.
+    static func soundsAlike(_ a: String, _ b: String) -> Bool {
+        guard let x = a.unicodeScalars.first, let y = b.unicodeScalars.first else { return false }
+        func sound(_ c: Unicode.Scalar) -> Unicode.Scalar { consonantSounds[c] ?? c }
+        return sound(x) == sound(y)
+    }
+
+    private static let consonantSounds: [Unicode.Scalar: Unicode.Scalar] = [
+        "គ": "ក", "ឃ": "ខ", "ជ": "ច", "ឈ": "ឆ", "ឌ": "ដ", "ឍ": "ឋ", "ណ": "ន", "ទ": "ត", "ធ": "ថ", "ព": "ប", "ភ": "ផ",
+    ]
 
     func doubtfulWords(in text: String, unsure: [DictationLink.Unsure] = []) -> [DoubtfulWord] {
         stateLock.lock()
@@ -1000,7 +1015,7 @@ final class AkkharaCorrector {
             var taken = Set<Int>()
             for i in segments.indices where free(i) && !taken.contains(i) {
                 // Readings of the words from i - 1 or i, all after the same words.
-                var readings: [(span: [Int], word: String)] = []
+                var readings: [(span: [Int], word: String, expected: Bool)] = []
                 for span in [[i - 1, i], [i, i + 1], [i]] where span.allSatisfy({ free($0) && !taken.contains($0) }) {
                     let heard = span.map { segments[$0].text }.joined()
                     // Two words read as one: each as heard or a near word, joined.
@@ -1008,7 +1023,12 @@ final class AkkharaCorrector {
                         : near(span[0]).flatMap { a in near(span[1]).map { a + $0 } } + near(span[0]).map { $0 + segments[span[1]].text }
                             + near(span[1]).map { segments[span[0]].text + $0 }
                     var seen = Set<String>()
-                    readings += words.filter { $0 != heard && model.knows($0) && seen.insert($0).inserted }.map { (span, $0) }
+                    // A word heard as another that starts alike (គាប់ for ក៏): the words the model
+                    // expects here that open with the same consonant sound, about as long.
+                    let expected = span.count > 1 ? [] : (model.nextWords(after: before + tokens[..<i], limit: Self.misheardCandidates * 4) ?? [])
+                        .filter { Self.soundsAlike($0, heard) && abs($0.unicodeScalars.count - heard.unicodeScalars.count) <= 2 }
+                    readings += words.filter { $0 != heard && model.knows($0) && seen.insert($0).inserted }.map { (span, $0, false) }
+                        + expected.filter { $0 != heard && seen.insert($0).inserted }.map { (span, $0, true) }
                 }
                 for start in Set(readings.map { $0.span[0] }).sorted() {
                     let group = readings.filter { $0.span[0] == start }
@@ -1022,7 +1042,9 @@ final class AkkharaCorrector {
                         let last = reading.span.last! + 1
                         return fit - reading.span.map { heardFit[$0] }.reduce(0, +) - (last < heardFit.count ? heardFit[last] : 0)
                     }
-                    let likelier = group.indices.filter { gains[$0] > Self.misheard * Double(group[$0].span.count) }
+                    let likelier = group.indices.filter {
+                        gains[$0] > Self.misheard * Double(group[$0].span.count) + (group[$0].expected ? Self.misheardExpected : 0)
+                    }
                         .sorted { gains[$0] > gains[$1] }
                     let best = likelier.first.map { top in
                         (span: group[top].span, words: likelier.filter { group[$0].span == group[top].span }.map { group[$0].word }) }
