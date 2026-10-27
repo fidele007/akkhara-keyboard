@@ -1597,6 +1597,8 @@ extension KeyboardViewController: KeyButtonDelegate {
         UIDevice.current.playInputClick()
 
         swipedWord = nil
+        // A swipe retracting this key's letter turns shift back on from it.
+        pageBeforeTap = page
         let deadKey = pendingDeadKey
         pendingDeadKey = nil
         // Page keys (123 to reach "!") keep the pick's space removable.
