@@ -70,6 +70,9 @@ final class DictationKeyboardUITests: XCTestCase {
         let doubt = app.buttons["doubtfulWord"]
         XCTAssertTrue(doubt.waitForExistence(timeout: 10), "the misheard word is underlined")
         XCTAssertEqual(doubt.label, "នែះ")
+        // The tap target sits on the word as drawn, not where the text was while listening.
+        let words = app.textViews["dictatedWords"]
+        XCTAssertTrue(words.frame.contains(CGPoint(x: doubt.frame.midX, y: doubt.frame.midY)), "\(doubt.frame) outside \(words.frame)")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "Review"; shot.lifetime = .keepAlways; add(shot)
         doubt.tap()
         let fix = app.buttons["នេះ"]

@@ -97,6 +97,7 @@ final class DictationPanelView: UIView {
         words.textContainer.lineFragmentPadding = 0
         words.showsVerticalScrollIndicator = false
         words.delegate = self
+        words.accessibilityIdentifier = "dictatedWords"
         squiggles.strokeColor = Self.red.cgColor
         squiggles.fillColor = nil
         squiggles.lineWidth = 1.5
@@ -234,6 +235,9 @@ final class DictationPanelView: UIView {
             // The newest words stay in view.
             words.contentOffset.y = max(0, words.contentSize.height - words.bounds.height)
         }
+        // The stack places the text after this pass; settle it now or the buttons land where the text
+        // was while listening (below the word, with the bars and status still above it).
+        words.superview?.layoutIfNeeded()
         drawSquiggles()
     }
 
