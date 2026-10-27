@@ -2538,8 +2538,31 @@ extension KeyboardViewController: ClipboardViewDelegate {
             dictationGraceUntil = Date().addingTimeInterval(4)
             showDictationPanel()
         } else if let url = URL(string: "akkhara-keyboard://dictate") {
+            probeHost()
             // A keyboard can't record: the app starts listening and keeps doing so after you switch back.
             openViaHostApplication(url)
+        }
+    }
+
+    /// Debug: the host's audit token → PID → app path / bundle ID, each step logged.
+    private func probeHost() {
+        // The token is a 32-byte Data on the extension context: no runtime walking, nothing that can raise.
+        guard let ctx = extensionContext as? NSObject, ctx.responds(to: NSSelectorFromString("_extensionHostAuditToken")),
+              let token = ctx.value(forKey: "_extensionHostAuditToken") as? Data, token.count == 32 else {
+            return DictationLink.log("X", "no host audit token")
+        }
+        let words = (0..<8).map { i in token.subdata(in: i * 4..<i * 4 + 4).withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) } }
+        let pid = Int32(bitPattern: words[5])
+        DictationLink.log("X", "token words \(words.map { String($0, radix: 16) }.joined(separator: " ")) pid \(pid)")
+        typealias PidPath = @convention(c) (Int32, UnsafeMutablePointer<CChar>, UInt32) -> Int32
+        var buffer = [CChar](repeating: 0, count: 4096)
+        let length = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "proc_pidpath")
+            .map { unsafeBitCast($0, to: PidPath.self)(pid, &buffer, UInt32(buffer.count)) } ?? -1
+        let path = length > 0 ? String(cString: buffer) : ""
+        DictationLink.log("X", "proc_pidpath \(length) \(path)")
+        if let range = path.range(of: ".app/") {
+            let app = String(path[..<range.lowerBound]) + ".app"
+            DictationLink.log("X", "Bundle(path:) \(Bundle(path: app)?.bundleIdentifier ?? "nil")")
         }
     }
 
