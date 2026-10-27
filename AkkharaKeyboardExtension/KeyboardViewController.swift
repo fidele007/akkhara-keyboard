@@ -2547,7 +2547,8 @@ extension KeyboardViewController: ClipboardViewDelegate {
     /// Debug: the host's audit token → PID → app path / bundle ID, each step logged.
     private func probeHost() {
         // The token is a 32-byte Data on the extension context: no runtime walking, nothing that can raise.
-        guard let ctx = extensionContext as? NSObject, ctx.responds(to: NSSelectorFromString("_extensionHostAuditToken")),
+        // An ivar, not a property: no accessor to respond to, but KVC reads it once the ivar is known to exist.
+        guard let ctx = extensionContext as? NSObject, class_getInstanceVariable(type(of: ctx), "_extensionHostAuditToken") != nil,
               let token = ctx.value(forKey: "_extensionHostAuditToken") as? Data, token.count == 32 else {
             return DictationLink.log("X", "no host audit token")
         }
