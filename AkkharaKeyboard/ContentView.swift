@@ -70,17 +70,17 @@ struct ContentView: View {
                             } icon: { Image(systemName: "mic.fill") }
                         }
                         .accessibilityIdentifier("openDictation")
+                        if DictationDonation.isAvailable {
+                            Toggle("Help improve dictation", isOn: $donateDictations)
+                                .accessibilityIdentifier("donateDictations")
+                        }
                     }
                 } header: { Text("Dictation") } footer: {
-                    Text("Shows the mic on the keyboard. The app loads the voice model when it starts, so dictation is ready sooner. Turn it off to hide the mic and free the memory.")
-                }
-
-                if dictationEnabled, DictationDonation.isAvailable {
-                    Section {
-                        Toggle("Help improve dictation", isOn: $donateDictations)
-                            .accessibilityIdentifier("donateDictations")
-                    } footer: {
-                        Text("Sends the recording of each phrase you dictate from the keyboard, with the text as you inserted it, to train the Khmer voice model. Recordings are checked by hand before use and may be shared without your name. Don't turn this on if your dictations are private. Dictations you cancel are never sent. To have yours deleted, give the code \(String(DictationDonation.speaker.prefix(8))).")
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Shows the mic on the keyboard. The app loads the voice model when it starts, so dictation is ready sooner. Turn it off to hide the mic and free the memory.")
+                        if dictationEnabled, DictationDonation.isAvailable {
+                            Text("Help improve dictation sends the recording of each phrase you correct after dictating from the keyboard, with your corrected text, to train the Khmer voice model. Recordings are checked by hand before use and may be shared without your name. Don't turn this on if your dictations are private. To have yours deleted, give the code \(String(DictationDonation.speaker.prefix(8))).")
+                        }
                     }
                 }
 
