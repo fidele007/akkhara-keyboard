@@ -130,6 +130,14 @@ final class DictationKeyboardUITests: XCTestCase {
         XCTAssertLessThan(fix.frame.minX, app.buttons["ចាប់"].exists ? app.buttons["ចាប់"].frame.minX : .infinity, "ahead of the near spellings")
     }
 
+    /// Keeps the keyboard up while it scores tools/dictation_eval.py's transcripts; skipped unless
+    /// DICTATION_EVAL is set (TEST_RUNNER_DICTATION_EVAL=1 xcodebuild test …).
+    func testHoldKeyboardForDictationEval() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["DICTATION_EVAL"] != nil)
+        _ = dictate("សួស្តី")
+        Thread.sleep(forTimeInterval: 1500)
+    }
+
     /// Dictates `text` through the fake app (with an `unsure` character, "location,length,instead"),
     /// finishing it from the keyboard; returns the field it goes into.
     private func dictate(_ text: String, unsure: String? = nil) -> XCUIElement {

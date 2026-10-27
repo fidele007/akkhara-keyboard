@@ -159,17 +159,42 @@ final class NeuralLM {
         return out
     }
 
-    /// log P(word | left, the words before it) for each of `words` in turn
-    /// (one the model doesn't know as "<unk>"): how well each word of a
-    /// dictated sentence fits it. Nil if the model fails.
-    func logProbs(of words: [String], after left: [String]) -> [Double]? {
+    /// The model's guess for one place in a sentence: log P(word | the words before).
+    struct Guess {
+        fileprivate let model: NeuralLM
+        fileprivate let logProbs: [Float16]
+
+        /// log P(`word`), a word the model doesn't know as "<unk>".
+        func callAsFunction(_ word: String) -> Double {
+            Double(Float(logProbs[Int(model.ids[word] ?? NeuralLM.unknown)]))
+        }
+
+        /// The best log-prob of any word here.
+        var best: Double { Double(Float(logProbs.max() ?? 0)) }
+
+        /// The `limit` likeliest words, best first; never "<num>" and the like.
+        func top(_ limit: Int) -> [String] {
+            var best: [(id: Int, logProb: Float16)] = []
+            for (id, logProb) in logProbs.enumerated() where best.count < limit || logProb > best[best.count - 1].logProb {
+                guard id < model.words.count, !model.words[id].hasPrefix("<"), !model.words[id].isEmpty else { continue }
+                best.insert((id, logProb), at: best.firstIndex { $0.logProb < logProb } ?? best.count)
+                if best.count > limit { best.removeLast() }
+            }
+            return best.map { model.words[$0.id] }
+        }
+    }
+
+    /// The model's guess at each place of `words` after the words `left`: before each word
+    /// (k: given left and words[..<k]) and after the last, words.count + 1 in all. One step
+    /// a word. Nil if the model fails.
+    func guesses(along words: [String], after left: [String]) -> [Guess]? {
         let context = [Self.sentenceStart] + left.suffix(Self.maxContext).map { ids[$0] ?? Self.unknown }
         let tokens = words.map { ids[$0] ?? Self.unknown }
         lock.lock(); defer { lock.unlock() }
-        var out: [Double] = []
-        for (k, token) in tokens.enumerated() {
+        var out: [Guess] = []
+        for k in 0...tokens.count {
             guard (try? advance(to: Array((context + tokens[..<k]).suffix(Self.maxContext + 1)))) != nil else { return nil }
-            out.append(Double(Float(prefixLogProbs[Int(token)])))
+            out.append(Guess(model: self, logProbs: prefixLogProbs))
         }
         return out
     }

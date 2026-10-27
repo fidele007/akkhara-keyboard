@@ -190,6 +190,9 @@ class KeyboardViewController: UIInputViewController {
         KeyboardLayouts.khmerLayout = SharedStore.selectedLayout
         KeyboardLayouts.latinLayout = SharedStore.latinLayout
         buildKeyboard()
+        #if DEBUG
+        AkkharaCorrector.shared.runDictationEval()
+        #endif
         // Covers hosts that keep the input view alive while the user changes
         // the font in the container app, without touching Latin key labels.
         CFNotificationCenterAddObserver(
@@ -299,7 +302,7 @@ class KeyboardViewController: UIInputViewController {
         for candidate in more where candidate != heard && !alternatives.contains(candidate) && alternatives.count < 8 {
             alternatives.append(candidate)
         }
-        return AkkharaCorrector.DoubtfulWord(range: doubt.range, alternatives: alternatives)
+        return AkkharaCorrector.DoubtfulWord(range: doubt.range, alternatives: alternatives, gain: doubt.gain, source: doubt.source)
     }
 
     /// The id of the dictation in review, to tell the app how its phrases went in.

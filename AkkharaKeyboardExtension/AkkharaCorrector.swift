@@ -917,7 +917,13 @@ final class AkkharaCorrector {
     /// A word in dictated text that may be misheard, and what it may have been.
     struct DoubtfulWord {
         var range: NSRange
-        let alternatives: [String]
+        var alternatives: [String]
+        /// How much likelier (in log) the Khmer model finds the first alternative in the
+        /// sentence than what was heard; 0 when it isn't the model's doubt.
+        var gain: Double = 0
+        /// Where the model's alternative came from: "near" (spelled alike), "joined" (two
+        /// words read as one) or "expected" (the model's own guess, sounding alike).
+        var source = ""
     }
 
     /// The words of dictated `text` worth a second look, for the panel to underline: Khmer the
@@ -994,12 +1000,18 @@ final class AkkharaCorrector {
             // one misheard sign per word, fits the sentence `misheard` likelier per word.
             guard let model = NeuralLM.khmer else { continue }
             let doubted = doubts[runStart...].map(\.range)
-            let free = { (i: Int) in segments.indices.contains(i) && !doubted.contains(ranges[i]) && !self.isKept(segments[i].text) }
+            // A chunk no word covers is "<unk>" to the model, which anything beats.
+            let free = { (i: Int) in
+                segments.indices.contains(i) && !segments[i].isUnknown && !doubted.contains(ranges[i]) && !self.isKept(segments[i].text)
+            }
             let tokens = segments.map { $0.isUnknown ? "<unk>" : KhmerAutocorrect.knownMisspellings[$0.text] ?? $0.text }
             let before = khmerModelTokens(in: ns.substring(to: run.range.location), segmenter: trees.segmenter)
             let after = khmerModelTokens(in: ns.substring(from: NSMaxRange(run.range)), segmenter: trees.segmenter).first
-            // How well each heard word fits, and the word after the run.
-            guard let heardFit = model.logProbs(of: tokens + (after.map { [$0] } ?? []), after: before) else { continue }
+            // The model's guess at each word, the word after the run, and past it; and how well
+            // each heard word (and the word after the run) fits.
+            let heard = tokens + (after.map { [$0] } ?? [])
+            guard let guesses = model.guesses(along: heard, after: before) else { continue }
+            let heardFit = heard.indices.map { guesses[$0](heard[$0]) }
             // Words one misheard sign from each heard one (keyboard costs: a sign that isn't a
             // neighbouring key costs 2), the same length give or take a sign.
             var nearby: [Int: [String]] = [:]
@@ -1012,11 +1024,18 @@ final class AkkharaCorrector {
                 nearby[i] = words
                 return words
             }
+            // What the heard words, and the word after them, score.
+            func heardScore(_ span: [Int]) -> Double {
+                let last = span.last! + 1
+                return span.map { heardFit[$0] }.reduce(0, +) + (last < heardFit.count ? heardFit[last] : 0)
+            }
             var taken = Set<Int>()
             for i in segments.indices where free(i) && !taken.contains(i) {
                 // Readings of the words from i - 1 or i, all after the same words.
                 var readings: [(span: [Int], word: String, expected: Bool)] = []
                 for span in [[i - 1, i], [i, i + 1], [i]] where span.allSatisfy({ free($0) && !taken.contains($0) }) {
+                    // No word the model could put here beats what was heard by enough: nothing to search.
+                    guard guesses[span[0]].best - heardScore(span) > Self.misheard * Double(span.count) else { continue }
                     let heard = span.map { segments[$0].text }.joined()
                     // Two words read as one: each as heard or a near word, joined.
                     let words = span.count == 1 ? near(span[0])
@@ -1025,38 +1044,85 @@ final class AkkharaCorrector {
                     var seen = Set<String>()
                     // A word heard as another that starts alike (គាប់ for ក៏): the words the model
                     // expects here that open with the same consonant sound, about as long.
-                    let expected = span.count > 1 ? [] : (model.nextWords(after: before + tokens[..<i], limit: Self.misheardCandidates * 4) ?? [])
+                    let expected = span.count > 1 ? [] : guesses[i].top(Self.misheardCandidates * 4)
                         .filter { Self.soundsAlike($0, heard) && abs($0.unicodeScalars.count - heard.unicodeScalars.count) <= 2 }
                     readings += words.filter { $0 != heard && model.knows($0) && seen.insert($0).inserted }.map { (span, $0, false) }
                         + expected.filter { $0 != heard && seen.insert($0).inserted }.map { (span, $0, true) }
                 }
                 for start in Set(readings.map { $0.span[0] }).sorted() {
-                    let group = readings.filter { $0.span[0] == start }
+                    func needed(_ reading: (span: [Int], word: String, expected: Bool)) -> Double {
+                        Self.misheard * Double(reading.span.count) + (reading.expected ? Self.misheardExpected : 0)
+                    }
+                    // A reading scores at most its own word's fit (the next word's is at most 1):
+                    // those that can't clear the bar on that alone skip the batched step.
+                    let context = before + tokens[..<start]
+                    let group = readings.filter { $0.span[0] == start && guesses[start]($0.word) - heardScore($0.span) > needed($0) }
+                    guard !group.isEmpty else { continue }
                     // The word after each reading: the run's next, the text's after it, or none.
                     let next = group.map { reading -> String? in
                         let last = reading.span.last! + 1
                         return last < tokens.count ? tokens[last] : last < heardFit.count ? after : nil
                     }
-                    guard let fits = model.logProbs(of: group.map(\.word), followedBy: next, after: before + tokens[..<start]) else { continue }
-                    let gains = zip(group, fits).map { reading, fit in
-                        let last = reading.span.last! + 1
-                        return fit - reading.span.map { heardFit[$0] }.reduce(0, +) - (last < heardFit.count ? heardFit[last] : 0)
-                    }
-                    let likelier = group.indices.filter {
-                        gains[$0] > Self.misheard * Double(group[$0].span.count) + (group[$0].expected ? Self.misheardExpected : 0)
-                    }
+                    guard let fits = model.logProbs(of: group.map(\.word), followedBy: next, after: context) else { continue }
+                    let gains = zip(group, fits).map { reading, fit in fit - heardScore(reading.span) }
+                    let likelier = group.indices.filter { gains[$0] > needed(group[$0]) }
                         .sorted { gains[$0] > gains[$1] }
                     let best = likelier.first.map { top in
-                        (span: group[top].span, words: likelier.filter { group[$0].span == group[top].span }.map { group[$0].word }) }
+                        (span: group[top].span, words: likelier.filter { group[$0].span == group[top].span }.map { group[$0].word },
+                         gain: gains[top], source: group[top].expected ? "expected" : group[top].span.count > 1 ? "joined" : "near") }
                     guard let best, best.span.allSatisfy({ !taken.contains($0) }) else { continue }
                     doubts.append(DoubtfulWord(range: NSUnionRange(ranges[best.span[0]], ranges[best.span.last!]),
-                                               alternatives: Array(best.words.prefix(3))))
+                                               alternatives: Array(best.words.prefix(3)), gain: best.gain, source: best.source))
                     taken.formUnion(best.span)
                 }
             }
         }
         return doubts.sorted { $0.range.location < $1.range.location }
     }
+
+    #if DEBUG
+    /// Scores dictated transcripts for tuning the model's doubts (`misheard`, `misheardExpected`):
+    /// each line "id<TAB>text" of dictation-eval.tsv in the App Group, once the trees are
+    /// built, adds a line "id<TAB>location<TAB>length<TAB>first alternative<TAB>gain" per
+    /// doubt of the model's to dictation-eval-out.tsv, then "id<TAB>scored"; "done" at the
+    /// end. tools/dictation_eval.py.
+    func runDictationEval() {
+        guard let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupID)
+        else { return }
+        let inputURL = folder.appendingPathComponent("dictation-eval.tsv")
+        let output = folder.appendingPathComponent("dictation-eval-out.tsv")
+        guard let input = try? String(contentsOf: inputURL, encoding: .utf8) else { return }
+        // Resumable: a keyboard killed midway (memory, a new instance) leaves what it scored.
+        let scored = Set(((try? String(contentsOf: output, encoding: .utf8)) ?? "").split(separator: "\n")
+            .compactMap { $0.hasSuffix("\tscored") ? String($0.dropLast(7)) : nil })
+        if !FileManager.default.fileExists(atPath: output.path) { FileManager.default.createFile(atPath: output.path, contents: nil) }
+        notifyWhenReady {
+            DispatchQueue.global(qos: .userInitiated).async {
+                // One keyboard at a time; the lock goes with the process.
+                let lock = open(folder.appendingPathComponent("dictation-eval.lock").path, O_CREAT | O_RDWR, 0o644)
+                guard lock >= 0, flock(lock, LOCK_EX | LOCK_NB) == 0 else { return }
+                guard let handle = try? FileHandle(forWritingTo: output) else { return }
+                defer { try? handle.close() }
+                _ = try? handle.seekToEnd()
+                for line in input.split(separator: "\n") {
+                    let fields = line.split(separator: "\t", maxSplits: 1).map(String.init)
+                    guard fields.count == 2, !scored.contains(fields[0]) else { continue }
+                    var lines: [String] = []
+                    autoreleasepool {
+                        for doubt in self.doubtfulWords(in: fields[1]) where doubt.gain > 0 {
+                            lines.append([fields[0], "\(doubt.range.location)", "\(doubt.range.length)", doubt.alternatives[0],
+                                          String(format: "%.2f", doubt.gain), doubt.source].joined(separator: "\t"))
+                        }
+                    }
+                    lines.append(fields[0] + "\tscored")
+                    try? handle.write(contentsOf: Data((lines.joined(separator: "\n") + "\n").utf8))
+                }
+                try? handle.write(contentsOf: Data("done\n".utf8))
+                try? FileManager.default.removeItem(at: inputURL)
+            }
+        }
+    }
+    #endif
 
     /// The auto-correction of the spaceless Khmer run `run`, as (typed span,
     /// correction), or nil to leave it as typed: the run mended
