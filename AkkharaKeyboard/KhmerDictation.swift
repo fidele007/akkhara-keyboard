@@ -310,6 +310,7 @@ final class KhmerDictation: ObservableObject {
                 self.recordedSeconds += Double(chunk.count) / 16_000
                 self.liveSession?.append(chunk)
                 if self.keepSessionAlive { self.shareLevel(of: chunk) }
+                if self.autoStop.hears(chunk) { self.stopByItself() }
             }
         }
         try engine.start()
@@ -321,6 +322,7 @@ final class KhmerDictation: ObservableObject {
 
     private func beginCapture() {
         idleClose?.invalidate()
+        autoStop = DictationAutoStop()
         recordingID = UUID()
         beginLiveTranscription()
         recordedSeconds = 0
@@ -368,14 +370,21 @@ final class KhmerDictation: ObservableObject {
         }
     }
 
+    private var autoStop = DictationAutoStop()
+
+    /// A forgotten microphone: finish as if the user had, so the words so far still arrive.
+    private func stopByItself() {
+        DictationLink.log("A", String(format: "auto-stop after %.0f s of audio", recordedSeconds))
+        if keepSessionAlive { finishForKeyboard() } else { stop() }
+    }
+
     private var levelSharedAt = Date.distantPast
 
     /// The chunk's loudness for the keyboard's bars: -55 dB (quiet room) to -10 dB (close speech) as 0...1.
     private func shareLevel(of chunk: [Float]) {
         guard Date().timeIntervalSince(levelSharedAt) > 0.08, !chunk.isEmpty else { return }
         levelSharedAt = Date()
-        let rms = (chunk.reduce(0) { $0 + $1 * $1 } / Float(chunk.count)).squareRoot()
-        DictationLink.level = Double(min(max((20 * log10(max(rms, 1e-6)) + 55) / 45, 0), 1))
+        DictationLink.level = Double(min(max((DictationAutoStop.decibels(of: chunk) + 55) / 45, 0), 1))
     }
 
     private func startHeartbeat() {
@@ -435,21 +444,7 @@ final class KhmerDictation: ObservableObject {
             error = nil
             beginCapture()
         case .finish:
-            guard isRecording else { return deliver() }
-            DictationLink.state = .processing
-            // The final decode gets a few seconds; past that (the CPU is slow in the
-            // background) or if it fails, the live text so far is what's delivered, so the
-            // keyboard never waits forever.
-            Task {
-                let giveUp = Task {
-                    try? await Task.sleep(nanoseconds: 12_000_000_000)
-                    if !Task.isCancelled { cancelRecording() }
-                }
-                let finished = await finishRecording()
-                giveUp.cancel()
-                DictationLink.log("A", "final decode \(finished ? "done" : "cut short"), delivering \(text.count) chars, error \(error ?? "none")")
-                deliver()
-            }
+            finishForKeyboard()
         case .cancel:
             cancelRecording()
             text = ""
@@ -505,6 +500,24 @@ final class KhmerDictation: ObservableObject {
             self?.cancelRecording()
         }
         liveSession = session
+    }
+
+    private func finishForKeyboard() {
+        guard isRecording else { return deliver() }
+        DictationLink.state = .processing
+        // The final decode gets a few seconds; past that (the CPU is slow in the
+        // background) or if it fails, the live text so far is what's delivered, so the
+        // keyboard never waits forever.
+        Task {
+            let giveUp = Task {
+                try? await Task.sleep(nanoseconds: 12_000_000_000)
+                if !Task.isCancelled { cancelRecording() }
+            }
+            let finished = await finishRecording()
+            giveUp.cancel()
+            DictationLink.log("A", "final decode \(finished ? "done" : "cut short"), delivering \(text.count) chars, error \(error ?? "none")")
+            deliver()
+        }
     }
 
     func stop() {
@@ -579,6 +592,31 @@ final class KhmerDictation: ObservableObject {
         }
     }
 
+}
+
+/// Ends a dictation nobody is using: after 30 s quieter than speech, or 10 minutes in all.
+/// (A simulator left listening to the room decoded for 4.5 hours at 250% CPU.)
+struct DictationAutoStop {
+    /// Calibration knob: a quiet room is about -55 dB, speech at arm's length -35 to -20 dB.
+    static let quietBelow: Float = -40
+    var silenceLimit = 30.0
+    var lengthLimit = 600.0
+    private var quiet = 0.0
+    private var total = 0.0
+
+    static func decibels(of chunk: [Float]) -> Float {
+        guard !chunk.isEmpty else { return -120 }
+        let rms = (chunk.reduce(0) { $0 + $1 * $1 } / Float(chunk.count)).squareRoot()
+        return 20 * log10(max(rms, 1e-6))
+    }
+
+    /// Takes 16 kHz audio; true once the recording should stop.
+    mutating func hears(_ chunk: [Float]) -> Bool {
+        let seconds = Double(chunk.count) / 16_000
+        total += seconds
+        quiet = Self.decibels(of: chunk) < Self.quietBelow ? quiet + seconds : 0
+        return quiet >= silenceLimit || total >= lengthLimit
+    }
 }
 
 struct DictationError: LocalizedError {
