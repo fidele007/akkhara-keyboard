@@ -107,4 +107,46 @@ final class DictationUITests: XCTestCase {
         if open.waitForExistence(timeout: 3) { open.tap() }
         XCTAssertTrue(app.buttons["closeDictation"].waitForExistence(timeout: 10))
     }
+
+    /// The real model on known speech: TEST_RUNNER_DICTATION_FILE=<16 kHz mono WAV> xcodebuild test …, with a
+    /// model installed in the simulator's Documents. The app hears the file instead of the microphone (-dictationFile).
+    func testDictatesAFileWithTheInstalledModel() throws {
+        let path = try XCTUnwrap(ProcessInfo.processInfo.environment["DICTATION_FILE"].flatMap { $0.isEmpty ? nil : $0 },
+                                 "Set TEST_RUNNER_DICTATION_FILE")
+        app.terminate()
+        app.launchArguments += ["-dictationFile", path]
+        app.launch()
+        if app.buttons["English"].waitForExistence(timeout: 3) { app.buttons["English"].tap() }
+        openDictation()
+        let record = app.buttons["dictationRecord"]
+        try XCTSkipUnless(record.waitForExistence(timeout: 10), "Install a Khmer model in the simulator's Documents.")
+        record.tap()
+        let allow = app.alerts.buttons["Allow"]
+        if allow.waitForExistence(timeout: 2) { allow.tap() }
+        XCTAssertTrue(app.staticTexts["Listening…"].waitForExistence(timeout: 10))
+        let transcript = app.textViews["dictationTranscript"]
+        expectation(for: NSPredicate(format: "value != nil AND value != ''"), evaluatedWith: transcript)
+        waitForExpectations(timeout: 30)
+        capture("Live text")
+        sleep(UInt32(ProcessInfo.processInfo.environment["DICTATION_SECONDS"].flatMap(UInt32.init) ?? 25))
+        record.tap()   // Finish dictation
+        expectation(for: NSPredicate(format: "label == %@", "Record again"), evaluatedWith: record)
+        waitForExpectations(timeout: 60)
+        capture("Finished")
+        print("DICTATED: \(transcript.value as? String ?? "")")
+        if let timing = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Last decode'")).firstMatch.label as String? { print("TIMING: \(timing)") }
+    }
+
+    /// A real model download from the worker (TEST_RUNNER_DOWNLOAD_MODEL=1, with no model in the simulator's Documents):
+    /// it downloads, verifies and unpacks, and the record button appears.
+    func testDownloadsTheModel() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["DOWNLOAD_MODEL"] != nil, "Set TEST_RUNNER_DOWNLOAD_MODEL=1")
+        openDictation()
+        let download = app.buttons["downloadDictationModel"]
+        XCTAssertTrue(download.waitForExistence(timeout: 10), "Remove the installed model first")
+        capture("Before download")
+        download.tap()
+        XCTAssertTrue(app.buttons["dictationRecord"].waitForExistence(timeout: 900))
+        capture("Model installed")
+    }
 }

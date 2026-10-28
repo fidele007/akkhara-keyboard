@@ -44,7 +44,13 @@ final class KhmerDictation: ObservableObject {
     @Published var update: Latest?
     struct Latest: Decodable { let name: String; let version: Int; let size: Int; let sha256: String; let notes: String }
     static let modelsBase = URL(string: "https://khmer-voice.forcefidele.workers.dev/models/")!
-    private static let fallback = Latest(name: "ggml-khmer-turbo-q5_0-v1.bin", version: 1, size: 574_041_195, sha256: "", notes: "")
+    /// The worker's latest.json still names the Whisper model for builds before the Core ML one; this build follows the
+    /// CTC track (Omnilingual, OmniContext), whose models are packed folders (EncoderPack format) unpacked into Documents.
+    private static let manifest = "latest-ctc.json"
+    private static let fallback = Latest(name: "omni-khm-int8-v2.pack.bin", version: 2, size: 321_306_380,
+                                         sha256: "c7e0664a73b59fc53d55e41597b643817efb4e1b16a6dccb6dff88685adcac7d", notes: "")
+    /// The name a download is installed under: a pack unpacks to a folder named without ".pack.bin".
+    nonisolated static func installedName(_ name: String) -> String { name.hasSuffix(".pack.bin") ? String(name.dropLast(9)) : name }
     private var latest: Latest?
     private var progressWatch: AnyCancellable?
 
@@ -55,16 +61,16 @@ final class KhmerDictation: ObservableObject {
 
     /// Asks the worker which model is current; offers it when the phone has a different one. Quiet when offline.
     func checkForUpdate() async {
-        guard let (data, response) = try? await URLSession.shared.data(from: Self.modelsBase.appendingPathComponent("latest.json")),
+        guard let (data, response) = try? await URLSession.shared.data(from: Self.modelsBase.appendingPathComponent(Self.manifest)),
               (response as? HTTPURLResponse)?.statusCode == 200,
               let l = try? JSONDecoder().decode(Latest.self, from: data) else { return }
         latest = l
-        update = Self.modelURL?.lastPathComponent == l.name ? nil : l
+        update = Self.modelURL?.lastPathComponent == Self.installedName(l.name) ? nil : l
         await checkEncoder()
     }
 
     /// Downloads the current model into Documents (excluded from iCloud backup), checks its SHA-256,
-    /// removes older ggml-khmer-*.bin files, then loads it.
+    /// unpacks it when it's a pack, removes every other model (and Whisper encoder), then loads it.
     func download() {
         guard downloadTask == nil, !isRecording, !isBusy else { return }
         let id = UUID()
@@ -72,19 +78,21 @@ final class KhmerDictation: ObservableObject {
         error = nil; downloadProgress = 0
         let target = update ?? latest ?? Self.fallback
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let dest = docs.appendingPathComponent(target.name)
+        let dest = docs.appendingPathComponent(Self.installedName(target.name))
         let task = URLSession.shared.downloadTask(with: Self.modelsBase.appendingPathComponent(target.name)) { tmp, response, err in
             // runs on a background queue: move the file before it's deleted
             var failure = err?.localizedDescription
             if failure == nil, let tmp, (response as? HTTPURLResponse)?.statusCode == 200 {
                 do {
                     if !target.sha256.isEmpty, try Self.sha256(of: tmp) != target.sha256 { throw DictationError(SharedStore.localized("The download was corrupted; try again.")) }
-                    try? FileManager.default.removeItem(at: dest)
-                    try FileManager.default.moveItem(at: tmp, to: dest)
-                    var url = dest; var values = URLResourceValues(); values.isExcludedFromBackup = true
-                    try url.setResourceValues(values)
+                    if target.name.hasSuffix(".pack.bin") { try EncoderPack.unpack(tmp, to: dest) } else {
+                        try? FileManager.default.removeItem(at: dest)
+                        try FileManager.default.moveItem(at: tmp, to: dest)
+                        var url = dest; var values = URLResourceValues(); values.isExcludedFromBackup = true
+                        try url.setResourceValues(values)
+                    }
                     for old in (try? FileManager.default.contentsOfDirectory(atPath: docs.path)) ?? []
-                    where old.hasPrefix("ggml-khmer-") && old.hasSuffix(".bin") && old != target.name {
+                    where (old.hasPrefix("ggml-khmer-") || old.hasPrefix("omni-khm-")) && old != dest.lastPathComponent {
                         try? FileManager.default.removeItem(at: docs.appendingPathComponent(old))
                     }
                 } catch { failure = error.localizedDescription }
@@ -112,7 +120,7 @@ final class KhmerDictation: ObservableObject {
 
     /// Looks for an encoder pack for the model on the phone, to offer when the phone doesn't have it.
     func checkEncoder() async {
-        guard let model = Self.modelURL else { return }
+        guard let model = Self.modelURL, model.pathExtension == "bin" else { encoderMB = nil; return }   // only Whisper has one
         hasEncoder = EncoderPack.isInstalled(for: model)
         guard !hasEncoder else { encoderMB = nil; return }
         var request = URLRequest(url: Self.modelsBase.appendingPathComponent(EncoderPack.packName(forModel: model.lastPathComponent)))
@@ -124,7 +132,7 @@ final class KhmerDictation: ObservableObject {
 
     /// Downloads the encoder pack and unpacks it beside the model, then reloads the model with it.
     func downloadEncoder() {
-        guard encoderTask == nil, let model = Self.modelURL, !isRecording, !isBusy else { return }
+        guard encoderTask == nil, let model = Self.modelURL, model.pathExtension == "bin", !isRecording, !isBusy else { return }
         error = nil; encoderProgress = 0
         let name = EncoderPack.packName(forModel: model.lastPathComponent)
         let task = URLSession.shared.downloadTask(with: Self.modelsBase.appendingPathComponent(name)) { tmp, response, err in
@@ -152,7 +160,8 @@ final class KhmerDictation: ObservableObject {
     /// Megabytes the model and its encoder take on the phone.
     var installedMB: Int {
         guard let model = Self.modelURL else { return 0 }
-        let files = [model] + ((FileManager.default.enumerator(at: EncoderPack.directory(for: model), includingPropertiesForKeys: nil)?.allObjects as? [URL]) ?? [])
+        let folder = model.pathExtension == "bin" ? EncoderPack.directory(for: model) : model
+        let files = [model] + ((FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.allObjects as? [URL]) ?? [])
         let bytes = files.compactMap { try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize }.reduce(0, +)
         return bytes / 1_000_000
     }
@@ -202,8 +211,8 @@ final class KhmerDictation: ObservableObject {
     // Made at the first dictation: whisper.cpp sets its backends up (Metal shaders, ~0.3 s) the first
     // time either model loads, and that should happen in the background model load, not on the main thread.
     private lazy var pauses = SpeechPauses()
-    private var context: WhisperContext?
-    private var loading: Task<WhisperContext?, Never>?
+    private var context: SpeechModel?
+    private var loading: Task<SpeechModel?, Never>?
 
     /// The microphone is held open (the tap just drops audio between dictations),
     /// so the keyboard can start and stop dictating while the app is in the background.
@@ -224,8 +233,8 @@ final class KhmerDictation: ObservableObject {
         let gpu = warmUp ? false : wantsGPU
         loading = Task.detached {
             let began = Date()
-            let loaded = WhisperContext(path: url.path, gpu: gpu)
-            DictationLink.log("A", String(format: "model loaded in %.1f s (%@)", Date().timeIntervalSince(began), gpu ? "GPU" : "CPU"))
+            let loaded = Self.load(url, gpu: gpu)
+            DictationLink.log("A", String(format: "model loaded in %.1f s (%@)", Date().timeIntervalSince(began), loaded?.usesGPU == true ? "GPU" : "CPU"))
             return loaded
         }
         Task { if let ctx = await loading?.value { context = ctx } }
@@ -237,26 +246,32 @@ final class KhmerDictation: ObservableObject {
 
     /// The model on the backend that works now: Metal while the app is in front, the
     /// CPU in the background, where iOS refuses GPU work. Reloads when that changes.
-    private func contextForDecode() async -> WhisperContext? {
+    private func contextForDecode() async -> SpeechModel? {
         await loading?.value
         let gpu = wantsGPU
-        if let context, context.usesGPU == gpu || !WhisperContext.hasGPU { return context }
+        if let context, context.usesGPU == gpu || !WhisperContext.hasGPU || context is OmniContext { return context }
         guard let url = Self.modelURL else { return context }
-        loading = Task.detached { WhisperContext(path: url.path, gpu: gpu) }
+        loading = Task.detached { Self.load(url, gpu: gpu) }
         context = await loading?.value
         return context
     }
 
-    /// The first ggml-khmer-*.bin in Documents, else in the app bundle, so a test build can swap models without a code change.
+    /// The last omni-khm-* model directory (Core ML, OmniContext) in Documents, else the last ggml-khmer-*.bin
+    /// (whisper.cpp), else the same in the app bundle, so a test build can swap models without a code change.
     static var modelURL: URL? {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         for dir in [docs, Bundle.main.bundleURL] {
             let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
-            if let name = names.filter({ $0.hasPrefix("ggml-khmer-") && $0.hasSuffix(".bin") }).sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }).last {
+            let last = { (match: (String) -> Bool) in names.filter(match).sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }).last }
+            if let name = last({ $0.hasPrefix("omni-khm-") }) ?? last({ $0.hasPrefix("ggml-khmer-") && $0.hasSuffix(".bin") }) {
                 return dir.appendingPathComponent(name)
             }
         }
         return nil
+    }
+
+    nonisolated private static func load(_ url: URL, gpu: Bool) -> SpeechModel? {
+        url.lastPathComponent.hasPrefix("omni-khm-") ? OmniContext(directory: url) : WhisperContext(path: url.path, gpu: gpu)
     }
 
     func start() {
@@ -307,6 +322,9 @@ final class KhmerDictation: ObservableObject {
             let chunk = Array(UnsafeBufferPointer(start: out.floatChannelData![0], count: Int(out.frameLength)))
             Task { @MainActor in
                 guard let self, self.isRecording else { return }   // between dictations the audio is dropped
+                #if DEBUG
+                let chunk = self.fileChunk(replacing: chunk)
+                #endif
                 self.recordedSeconds += Double(chunk.count) / 16_000
                 self.liveSession?.append(chunk)
                 if self.keepSessionAlive { self.shareLevel(of: chunk) }
@@ -326,10 +344,13 @@ final class KhmerDictation: ObservableObject {
         recordingID = UUID()
         beginLiveTranscription()
         recordedSeconds = 0
+        #if DEBUG
+        fileAt = 0
+        #endif
         isRecording = true
         if keepSessionAlive {
             updateActivity()
-            DictationLink.loading = !(context.map { $0.usesGPU == wantsGPU || !WhisperContext.hasGPU } ?? false)
+            DictationLink.loading = !(context.map { $0.usesGPU == wantsGPU || !WhisperContext.hasGPU || $0 is OmniContext } ?? false)
             // Say Listening… once the model is in, not only after the first decode, which waits for speech.
             if DictationLink.loading, let loading {
                 Task { [weak self] in
@@ -341,6 +362,24 @@ final class KhmerDictation: ObservableObject {
             textWatch = $text.sink { DictationLink.partial = $0 }
         }
     }
+
+    #if DEBUG
+    /// UI tests only (-dictationFile <16 kHz mono WAV>): the microphone's audio is swapped for the file's, at the
+    /// same pace, then silence, so a simulator dictation runs the real model on known speech.
+    private lazy var fileAudio: [Float]? = UserDefaults.standard.string(forKey: "dictationFile").flatMap { path in
+        guard let file = try? AVAudioFile(forReading: URL(fileURLWithPath: path)),
+              let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)),
+              (try? file.read(into: buffer)) != nil else { return nil }
+        return Array(UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength)))
+    }
+    private var fileAt = 0
+
+    private func fileChunk(replacing chunk: [Float]) -> [Float] {
+        guard let file = fileAudio else { return chunk }
+        defer { fileAt += chunk.count }
+        return (fileAt..<fileAt + chunk.count).map { $0 < file.count ? file[$0] : 0 }
+    }
+    #endif
 
     private var interrupted = false
 

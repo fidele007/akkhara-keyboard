@@ -19,7 +19,11 @@ struct VoiceModelCard: View {
         String(format: SharedStore.localized(key), arguments: args)
     }
 
-    /// "ggml-khmer-turbo-q5_0-v1.bin" → "v1".
+    /// The installed model is Whisper (ggml-khmer-*.bin, with an optional Neural Engine encoder); otherwise it is,
+    /// or the download will be, Omnilingual (omni-khm-*, Core ML on the CPU, no encoder).
+    private var whisper: Bool { KhmerDictation.modelURL?.pathExtension == "bin" }
+
+    /// "ggml-khmer-turbo-q5_0-v1.bin" / "omni-khm-int8-v2" → "v1" / "v2".
     private var version: String? {
         KhmerDictation.modelURL?.deletingPathExtension().lastPathComponent
             .split(separator: "-").last.flatMap { $0.hasPrefix("v") ? String($0) : nil }
@@ -35,7 +39,7 @@ struct VoiceModelCard: View {
                                 in: RoundedRectangle(cornerRadius: 13))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tr("Khmer voice model")).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(verbatim: ["Whisper turbo", version].compactMap { $0 }.joined(separator: " · "))
+                    Text(verbatim: [whisper ? "Whisper turbo" : "Omnilingual", version].compactMap { $0 }.joined(separator: " · "))
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -48,10 +52,10 @@ struct VoiceModelCard: View {
                         .monospacedDigit().foregroundStyle(.secondary)
                 }
                 Divider()
-                row(tr("Speed")) { bars(dictation.hasEncoder ? 5 : 3) }
+                row(tr("Speed")) { bars(dictation.hasEncoder || !whisper ? 5 : 3) }
                 Divider()
                 row(tr("Works offline")) { Image(systemName: "checkmark").foregroundStyle(.green) }
-                if dictation.hasModel {
+                if dictation.hasModel && whisper {
                     Divider()
                     row(tr("Neural Engine speed-up")) { encoder }
                 }

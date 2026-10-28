@@ -2,6 +2,8 @@
 //  EncoderPack.swift
 //  AkkharaKeyboard
 //
+//  Also how a Core ML model folder (OmniContext) is shipped: KhmerDictation unpacks "omni-khm-*.pack.bin" downloads.
+//
 //  The Core ML encoder (a .mlmodelc folder next to the model) runs dictation's heaviest
 //  step on the Neural Engine, which iOS lets an app use in the background where it
 //  refuses the GPU. The worker serves single .bin files, so the folder travels as one
