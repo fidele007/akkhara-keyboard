@@ -12,7 +12,9 @@
 //  has no corners to find), and skipping it is both more robust and less code.
 //
 
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
 import Foundation
 
 struct SwipeDecoder {

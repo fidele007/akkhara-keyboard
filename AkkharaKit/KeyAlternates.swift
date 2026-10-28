@@ -9,7 +9,9 @@
 //  keyboard — KeyButton owns only the drawing.
 //
 
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
 import Foundation
 
 enum KeyAlternates {

@@ -8,7 +8,9 @@
 //  can never lose a way to type, delete or switch keyboards.
 //
 
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
 import Foundation
 
 struct KhmerLayout: Codable, Equatable, Identifiable {

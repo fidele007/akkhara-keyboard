@@ -1,0 +1,3 @@
+.build/
+Sources/SQLite3/sqlite3.c
+Sources/SQLite3/include/sqlite3.h

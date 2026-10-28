@@ -15,7 +15,9 @@
 //  distance from that key makes it unlikely, as the system keyboard does.
 //
 
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
 import Foundation
 
 enum LatinRanker {

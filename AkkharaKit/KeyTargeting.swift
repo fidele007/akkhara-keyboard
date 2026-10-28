@@ -8,7 +8,9 @@
 //  key always type that key.
 //
 
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
 
 enum KeyTargeting {
 

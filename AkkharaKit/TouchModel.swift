@@ -9,7 +9,9 @@
 //  for KeyTargeting and LatinRanker.tapChannel.
 //
 
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
 
 struct TouchModel: Codable, Equatable {
 

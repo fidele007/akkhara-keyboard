@@ -10,7 +10,9 @@
 //  without a keyboard, a simulator, or a database.
 //
 
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
 import Foundation
 
 enum SwipePath {

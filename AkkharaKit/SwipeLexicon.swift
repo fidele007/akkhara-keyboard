@@ -14,7 +14,9 @@
 //  five words — small enough that frequency and context ranking settle it.
 //
 
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
 import Foundation
 
 struct SwipeLexicon {
