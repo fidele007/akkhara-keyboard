@@ -19,7 +19,11 @@
 //  re-run the script.
 //
 
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 enum KhmerAutocorrect {
 
@@ -187,13 +191,38 @@ enum KhmerAutocorrect {
     /// follows (ស្រី្ត, never correct Khmer): common typos that render the same
     /// or nearly. Register shifters (៉ ៊) may precede a subscript, so stay.
     static func normalize(_ text: String) -> String {
-        canonical(text).replacingOccurrences(of: "េី", with: "ើ", options: .literal)
-            .replacingOccurrences(of: "េា", with: "ោ", options: .literal)
-            .replacingOccurrences(of: "ំា", with: "ាំ", options: .literal)
-            .replacingOccurrences(of: "ំុ", with: "ុំ", options: .literal)
-            .replacingOccurrences(of: "([\u{17B6}-\u{17C5}])([\u{17C9}\u{17CA}])", with: "$2$1", options: .regularExpression)
-            .replacingOccurrences(of: "([\u{17B6}-\u{17C5}\u{17D0}])((?:\u{17D2}[\u{1780}-\u{17A2}])+)",
-                                  with: "$2$1", options: .regularExpression)
+        var s = Array(canonical(text).replacingScalars("េី", with: "ើ")
+            .replacingScalars("េា", with: "ោ")
+            .replacingScalars("ំា", with: "ាំ")
+            .replacingScalars("ំុ", with: "ុំ").unicodeScalars)
+        // A register shifter typed after its vowel goes before it.
+        var i = 0
+        while i + 1 < s.count {
+            if isVowel(s[i]), s[i + 1].value == 0x17C9 || s[i + 1].value == 0x17CA {
+                s.swapAt(i, i + 1)
+                i += 2
+            } else {
+                i += 1
+            }
+        }
+        // A vowel (or ័) typed before the subscripts it follows goes after them.
+        i = 0
+        while i < s.count {
+            guard isVowel(s[i]) || s[i].value == 0x17D0 else { i += 1; continue }
+            var end = i + 1
+            while end + 1 < s.count, s[end] == coeng, (0x1780...0x17A2).contains(s[end + 1].value) { end += 2 }
+            if end > i + 1 {
+                s.insert(s.remove(at: i), at: end - 1)
+                i = end
+            } else {
+                i += 1
+            }
+        }
+        return String(String.UnicodeScalarView(s))
+    }
+
+    private static func isVowel(_ scalar: Unicode.Scalar) -> Bool {
+        (0x17B6...0x17C5).contains(scalar.value)
     }
 
     /// Encodings of the same glyphs that are never the right one, made
@@ -201,20 +230,30 @@ enum KhmerAutocorrect {
     /// Unicode wants and the dictionaries spell it (ស្ត្រ, not ស្រ្ត), and the
     /// deprecated independent vowels ឣ and ឤ (អ, អា).
     static func canonical(_ text: String) -> String {
-        text.replacingOccurrences(of: "\u{17D2}\u{179A}(\u{17D2}[\u{1780}-\u{1799}\u{179B}-\u{17A2}])",
-                                  with: "$1\u{17D2}\u{179A}", options: .regularExpression)
-            .replacingOccurrences(of: "\u{17A3}", with: "\u{17A2}", options: .literal)
-            .replacingOccurrences(of: "\u{17A4}", with: "\u{17A2}\u{17B6}", options: .literal)
+        var s = Array(text.unicodeScalars)
+        var i = 0
+        while i + 3 < s.count {
+            if s[i] == coeng, s[i + 1].value == 0x179A, s[i + 2] == coeng,
+               (0x1780...0x17A2).contains(s[i + 3].value), s[i + 3].value != 0x179A {
+                s.swapAt(i + 1, i + 3)
+                i += 4
+            } else {
+                i += 1
+            }
+        }
+        return String(String.UnicodeScalarView(s))
+            .replacingScalars("\u{17A3}", with: "\u{17A2}")
+            .replacingScalars("\u{17A4}", with: "\u{17A2}\u{17B6}")
     }
 
     /// Whether `a` and `b` render the same: they differ only in the mends that
     /// change no glyph (េី / ើ, េា / ោ, ំា / ាំ, ំុ / ុំ, canonical).
     static func looksSame(_ a: String, _ b: String) -> Bool {
         func shown(_ text: String) -> String {
-            canonical(text).replacingOccurrences(of: "េី", with: "ើ", options: .literal)
-                .replacingOccurrences(of: "េា", with: "ោ", options: .literal)
-                .replacingOccurrences(of: "ំា", with: "ាំ", options: .literal)
-                .replacingOccurrences(of: "ំុ", with: "ុំ", options: .literal)
+            canonical(text).replacingScalars("េី", with: "ើ")
+                .replacingScalars("េា", with: "ោ")
+                .replacingScalars("ំា", with: "ាំ")
+                .replacingScalars("ំុ", with: "ុំ")
         }
         return shown(a) == shown(b)
     }
@@ -291,24 +330,33 @@ enum KhmerAutocorrect {
     /// mends is a typo, and folding it too made every such typo look like a
     /// correct variant, never corrected.
     static func fold(_ text: String) -> String {
-        text.replacingOccurrences(of: "្ដ", with: "្ត", options: .literal)
-            .replacingOccurrences(of: "ឲ", with: "ឱ", options: .literal)
+        text.replacingScalars("្ដ", with: "្ត")
+            .replacingScalars("ឲ", with: "ឱ")
     }
 
     /// One orthographic syllable: a base (consonant or independent vowel), up
     /// to two subscripts, a register shifter or robat, one dependent vowel,
     /// then signs; ៗ may follow the word. 98% of dictionary words match, and
     /// a third of typos don't.
-    private static let wellFormed: NSRegularExpression = {
-        let syllable = "[\\u1780-\\u17B3](?:\\u17D2[\\u1780-\\u17B3]){0,2}[\\u17C9\\u17CA\\u17CC]?"
-            + "[\\u17B6-\\u17C5]?[\\u17C6-\\u17D1\\u17DD]*"
-        // Force-try: a constant pattern, exercised by the unit tests.
-        return try! NSRegularExpression(pattern: "^(?:\(syllable))+\\u17D7*$")
-    }()
-
     static func isWellFormed(_ text: String) -> Bool {
-        let range = NSRange(text.startIndex..., in: text)
-        return wellFormed.firstMatch(in: text, range: range) != nil
+        let s = Array(text.unicodeScalars)
+        var i = 0
+        func take(_ matches: (UInt32) -> Bool) -> Bool {
+            guard i < s.count, matches(s[i].value) else { return false }
+            i += 1
+            return true
+        }
+        func base(_ value: UInt32) -> Bool { (0x1780...0x17B3).contains(value) }
+        var syllables = 0
+        while take(base) {
+            syllables += 1
+            for _ in 0..<2 where i + 1 < s.count && s[i] == coeng && base(s[i + 1].value) { i += 2 }
+            _ = take { $0 == 0x17C9 || $0 == 0x17CA || $0 == 0x17CC }
+            _ = take { (0x17B6...0x17C5).contains($0) }
+            while take({ (0x17C6...0x17D1).contains($0) || $0 == 0x17DD }) {}
+        }
+        while take({ $0 == 0x17D7 }) {}
+        return syllables > 0 && i == s.count
     }
 
     private static func isBase(_ scalar: Unicode.Scalar) -> Bool {

@@ -15,7 +15,11 @@
 //  Scalars match the Android implementation's UTF-16 units for this data.
 //
 
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 enum Levenshtein {
 

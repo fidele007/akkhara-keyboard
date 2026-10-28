@@ -13,7 +13,11 @@
 //  Characters are derived on demand for the same reason.
 //
 
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 /// Lets the keystroke that outdates a lookup stop the tree search inside it.
 /// The suggestion queue runs one lookup at a time, with its cancel check set
@@ -21,20 +25,23 @@ import Foundation
 /// nothing once it says so. Callers must not keep what a cancelled lookup
 /// computed (`isCancelled`).
 enum SearchCancellation {
-    private static let key = "BKTree.cancelled"
+    /// A class so the closure can be a task-local value, which must be Sendable.
+    private final class Probe: @unchecked Sendable {
+        let cancelled: () -> Bool
+        init(_ cancelled: @escaping () -> Bool) { self.cancelled = cancelled }
+    }
+
+    /// Thread-local outside a task, which is where the keyboard searches.
+    @TaskLocal private static var current: Probe?
 
     static func run<T>(_ cancelled: @escaping () -> Bool, _ body: () -> T) -> T {
-        Thread.current.threadDictionary[key] = cancelled
-        defer { Thread.current.threadDictionary[key] = nil }
-        return body()
+        $current.withValue(Probe(cancelled), operation: body)
     }
 
     /// Whether the lookup running on this thread has been outdated.
-    static var isCancelled: Bool {
-        (Thread.current.threadDictionary[key] as? () -> Bool)?() ?? false
-    }
+    static var isCancelled: Bool { current?.cancelled() ?? false }
 
-    fileprivate static var probe: (() -> Bool)? { Thread.current.threadDictionary[key] as? () -> Bool }
+    fileprivate static var probe: (() -> Bool)? { current?.cancelled }
 }
 
 struct BKResult {

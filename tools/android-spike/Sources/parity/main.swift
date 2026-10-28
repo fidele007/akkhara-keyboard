@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 import SQLite3
 
 let root = URL(fileURLWithPath: CommandLine.arguments[1])
@@ -96,5 +100,5 @@ for c in cases {
         }
     }
 }
-print("parity: \(mismatches) mismatches of \(cases.count * 2) checks in \(String(format: "%.1f", Date().timeIntervalSince(start))) s")
+print("parity: \(mismatches) mismatches of \(cases.count * 2) checks in \(Int(Date().timeIntervalSince(start) * 1000)) ms")
 exit(mismatches == 0 ? 0 : 1)

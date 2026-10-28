@@ -11,7 +11,11 @@
 #if canImport(CoreGraphics)
 import CoreGraphics
 #endif
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 
 struct KhmerLayout: Codable, Equatable, Identifiable {
 
@@ -62,7 +66,7 @@ struct KhmerLayout: Codable, Equatable, Identifiable {
     }
 
     func validate() throws {
-        guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { throw ValidationError.emptyName }
+        guard !name.allSatisfy(\.isWhitespace) else { throw ValidationError.emptyName }
         guard (3...4).contains(rows.count) else { throw ValidationError.wrongRowCount }
         for (index, row) in rows.enumerated() {
             let limit = index == rows.count - 1 ? Self.maxKeysPerRow - 2 : Self.maxKeysPerRow
