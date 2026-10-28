@@ -59,6 +59,8 @@ class KeyboardViewController: UIInputViewController {
     private var levelWatch: Timer?
     /// The app takes a moment to answer a command: until then its old state isn't news.
     private var dictationGraceUntil = Date.distantPast
+    /// When a key was last tapped: a mic tap just after one is a finger overshooting the top row.
+    private var lastKeyTapAt = Date.distantPast
     /// Finish was tapped: the panel closes as soon as the app is done, whatever the outcome.
     private var dictationFinishing = false
     /// Checks for a copy while the keyboard is on screen (iOS sends no notice).
@@ -1498,6 +1500,7 @@ class KeyboardViewController: UIInputViewController {
 extension KeyboardViewController: KeyButtonDelegate {
 
     func keyButton(_ button: KeyButton, didTap key: Key) {
+        lastKeyTapAt = Date()
         if case .character(let text) = key.action, case let scalars = text.lowercased().unicodeScalars,
            scalars.count == 1, let letter = scalars.first, CharacterSet.letters.contains(letter) {
             letterTaps.append((letter, button.convert(button.touchStart, to: keyboardView)))
@@ -2614,6 +2617,11 @@ extension KeyboardViewController: ClipboardViewDelegate {
         if let panel = dictationPanel {
             if DictationLink.state == .listening, !panel.isReviewing { finishDictation() }
             return
+        }
+        // Mid-typing, a mic tap is almost always a miss aimed at the top row: starting dictation
+        // would switch to the app, so ignore it.
+        guard Date().timeIntervalSince(lastKeyTapAt) > 0.6 else {
+            return DictationLink.log("K", "mic tapped while typing, ignored")
         }
         if DictationLink.isAlive {
             // The app is already holding the microphone: dictate right here.
