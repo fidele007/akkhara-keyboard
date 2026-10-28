@@ -25,8 +25,16 @@ final class DictationPanelView: UIView {
     private var phraseEnds: [Int] = []
     private var fixedPhrases: Set<Int> = []
     private var doubts: [AkkharaCorrector.DoubtfulWord] = []
-    /// The doubt whose alternatives the top row shows.
-    private var picked: Int?
+    /// Every word of the text, the doubts among them: any can be tapped to fix.
+    private var tappable: [NSRange] = []
+    /// The word whose alternatives the top row shows.
+    private var picked: NSRange?
+    /// The text's words (the controller has the segmenter).
+    var segment: ((String) -> [NSRange])?
+    /// Alternatives for a word nothing doubted, in the text it's in.
+    var suggest: ((NSRange, String) -> [String])?
+    /// ✎ tapped: type over `selection` of the text with the keys.
+    var onEdit: ((String, NSRange) -> Void)?
 
     private static let red = UIColor(red: 0.95, green: 0.24, blue: 0.19, alpha: 1)
     private let theme: KeyboardTheme
@@ -122,7 +130,7 @@ final class DictationPanelView: UIView {
             top.topAnchor.constraint(equalTo: topAnchor, constant: 10),
             top.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
             top.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
-            top.heightAnchor.constraint(equalToConstant: 36),
+            top.heightAnchor.constraint(equalToConstant: 46),
             logo.widthAnchor.constraint(equalToConstant: 30),
             logo.heightAnchor.constraint(equalToConstant: 30),
             recording.widthAnchor.constraint(equalToConstant: 26),
@@ -223,7 +231,7 @@ final class DictationPanelView: UIView {
         let styled = NSMutableAttributedString(string: text, attributes: [
             .font: KeyboardFont.current.font(for: text, size: 24), .foregroundColor: theme.keyText, .paragraphStyle: paragraph,
         ])
-        if let picked { styled.addAttribute(.backgroundColor, value: Self.red.withAlphaComponent(0.25), range: doubts[picked].range) }
+        if let picked { styled.addAttribute(.backgroundColor, value: Self.red.withAlphaComponent(0.25), range: picked) }
         words.attributedText = styled
         setNeedsLayout()
     }
@@ -257,24 +265,33 @@ final class DictationPanelView: UIView {
     /// One button per doubt, made when the doubts change: rebuilding them on every layout or scroll
     /// pulls the button out from under a finger mid-tap.
     private func makeWordButtons() {
+        let words = segment?(text) ?? []
+        tappable = (doubts.map(\.range) + words.filter { word in !doubts.contains { NSIntersectionRange($0.range, word).length > 0 } })
+            .sorted { $0.location < $1.location }
         wordButtons.forEach { $0.removeFromSuperview() }
-        wordButtons = doubts.enumerated().map { index, doubt in
+        wordButtons = tappable.map { range in
             // On the panel, not in the text view, which hides its subviews from VoiceOver.
             let button = UIButton(type: .custom)
-            button.accessibilityLabel = (text as NSString).substring(with: doubt.range)
-            button.accessibilityHint = SharedStore.localized("Tap an underlined word to fix it")
-            button.accessibilityIdentifier = "doubtfulWord"
-            button.addAction(UIAction { [weak self] _ in self?.pick(index) }, for: .touchUpInside)
+            button.accessibilityLabel = (text as NSString).substring(with: range)
+            let doubted = doubts.contains { $0.range == range }
+            button.accessibilityHint = doubted ? SharedStore.localized("Tap an underlined word to fix it") : nil
+            button.accessibilityIdentifier = doubted ? "doubtfulWord" : "dictatedWord"
+            button.addAction(UIAction { [weak self] _ in self?.pick(range) }, for: .touchUpInside)
             addSubview(button)
             return button
         }
     }
 
     private func drawSquiggles() {
+        for (range, button) in zip(tappable, wordButtons) {
+            // Only the part in view takes taps, so a word scrolled away can't cover the buttons above.
+            let frame = words.convert(rects(for: range).reduce(CGRect.null) { $0.union($1) }, to: self).insetBy(dx: -2, dy: -6)
+            button.frame = frame.intersection(words.convert(words.bounds, to: self))
+            button.isHidden = !isReviewing || button.frame.isNull
+        }
         let path = UIBezierPath()
-        for (doubt, button) in zip(doubts, wordButtons) {
-            let rects = rects(for: doubt.range)
-            for rect in rects {
+        for doubt in doubts {
+            for rect in rects(for: doubt.range) {
                 // Each word its own squiggle, a little short of its ends so neighbours don't join up.
                 let y = rect.maxY + 2, end = rect.maxX - 2
                 var x = rect.minX + 2, up = true
@@ -286,16 +303,12 @@ final class DictationPanelView: UIView {
                     up.toggle()
                 }
             }
-            // Only the part in view takes taps, so a word scrolled away can't cover the buttons above.
-            let frame = words.convert(rects.reduce(CGRect.null) { $0.union($1) }, to: self).insetBy(dx: -4, dy: -6)
-            button.frame = frame.intersection(words.convert(words.bounds, to: self))
-            button.isHidden = !isReviewing || button.frame.isNull
         }
         squiggles.path = isReviewing ? path.cgPath : nil
     }
 
-    private func pick(_ index: Int) {
-        picked = index
+    private func pick(_ range: NSRange) {
+        picked = range
         showTopRow()
         render()
     }
@@ -310,12 +323,25 @@ final class DictationPanelView: UIView {
             chipScroll.isHidden = true
             return
         }
-        let doubt = doubts[picked]
-        let heard = (text as NSString).substring(with: doubt.range)
+        let heard = (text as NSString).substring(with: picked)
+        let alternatives = doubts.first { $0.range == picked }?.alternatives
+            ?? (suggest?(picked, text) ?? []).filter { $0 != heard }
         chips.addArrangedSubview(chip("“\(heard)”", color: theme.subLabelText, filled: false) { [weak self] in self?.choose(nil) })
-        for (i, word) in doubt.alternatives.enumerated() {
+        for (i, word) in alternatives.enumerated() {
             chips.addArrangedSubview(chip(word, color: theme.keyText, filled: i == 0) { [weak self] in self?.choose(word) })
         }
+        let edit = chip("", color: theme.keyText, filled: true) { [weak self] in
+            guard let self else { return }
+            self.picked = nil
+            self.showTopRow()
+            self.render()
+            self.onEdit?(self.text, picked)
+        }
+        edit.setImage(UIImage(systemName: "pencil", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .medium)), for: .normal)
+        edit.tintColor = theme.keyText
+        edit.accessibilityLabel = SharedStore.localized("Edit")
+        edit.accessibilityIdentifier = "editDictatedWord"
+        chips.addArrangedSubview(edit)
         top.isHidden = true
         chipScroll.isHidden = false
         chipScroll.contentOffset = .zero
@@ -326,7 +352,7 @@ final class DictationPanelView: UIView {
         button.setTitle(title, for: .normal)
         button.setTitleColor(color, for: .normal)
         button.titleLabel?.font = Self.font(title, 18, filled ? .semibold : .regular)
-        button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 14, bottom: 0, right: 14)
+        button.contentEdgeInsets = UIEdgeInsets(top: 4, left: 14, bottom: 0, right: 14)
         button.backgroundColor = filled ? theme.keyBackground : .clear
         button.layer.cornerRadius = 10
         button.addAction(UIAction { _ in action() }, for: .touchUpInside)
@@ -336,18 +362,175 @@ final class DictationPanelView: UIView {
     /// The picked word becomes `word`, or stays as heard (nil); either way it's no longer in doubt.
     private func choose(_ word: String?) {
         guard let picked else { return }
-        let doubt = doubts.remove(at: picked)
-        defer { makeWordButtons() }
-        if let word {
-            if let phrase = phraseEnds.firstIndex(where: { $0 >= NSMaxRange(doubt.range) }) { fixedPhrases.insert(phrase) }
-            text = (text as NSString).replacingCharacters(in: doubt.range, with: word)
-            let shift = (word as NSString).length - doubt.range.length
-            for i in doubts.indices where doubts[i].range.location > doubt.range.location { doubts[i].range.location += shift }
-            phraseEnds = phraseEnds.map { $0 > doubt.range.location ? $0 + shift : $0 }
-        }
+        doubts.removeAll { $0.range == picked }
+        if let word { replace(picked, with: word) }
         self.picked = nil
+        makeWordButtons()
         showTopRow()
         render()
+    }
+
+    /// `range` of the text becomes `word`: doubts it touches are settled, those after it and the
+    /// phrase ends move with it, and its phrase counts as fixed.
+    private func replace(_ range: NSRange, with word: String) {
+        let end = NSMaxRange(range)
+        if let phrase = phraseEnds.firstIndex(where: { $0 >= end }) { fixedPhrases.insert(phrase) }
+        text = (text as NSString).replacingCharacters(in: range, with: word)
+        let shift = (word as NSString).length - range.length
+        doubts.removeAll { NSIntersectionRange($0.range, range).length > 0 }
+        for i in doubts.indices where doubts[i].range.location >= end { doubts[i].range.location += shift }
+        phraseEnds = phraseEnds.map { $0 >= end ? $0 + shift : $0 > range.location ? range.location + (word as NSString).length : $0 }
+    }
+
+    /// Back from typing: the text as left, the one span between what's unchanged at either end
+    /// replaced (edits in two places settle the words between them too).
+    func finishEdit(_ edited: String) {
+        let old = Array(text.utf16), new = Array(edited.utf16)
+        var head = 0
+        while head < min(old.count, new.count), old[head] == new[head] { head += 1 }
+        var tail = 0
+        while tail < min(old.count, new.count) - head, old[old.count - 1 - tail] == new[new.count - 1 - tail] { tail += 1 }
+        if head + tail < max(old.count, new.count) {
+            let range = NSRange(location: head, length: old.count - head - tail)
+            replace(range, with: (edited as NSString).substring(with: NSRange(location: head, length: new.count - head - tail)))
+        }
+        makeWordButtons()
+        showTopRow()
+        render()
+    }
+}
+
+/// While a dictated word is being fixed, the dictated text in place of the app's field: the
+/// keyboard's keys, suggestions and corrections work on it as they would on the app's text.
+final class DictationTextProxy: NSObject, UITextDocumentProxy {
+    private(set) var text: NSString
+    /// In UTF-16 units, as `adjustTextPosition` counts.
+    private(set) var selection: NSRange
+    var onChange: (() -> Void)?
+
+    init(text: String, selection: NSRange) {
+        self.text = text as NSString
+        self.selection = selection
+    }
+
+    var documentContextBeforeInput: String? { text.substring(to: selection.location) }
+    var documentContextAfterInput: String? { text.substring(from: NSMaxRange(selection)) }
+    var selectedText: String? { selection.length > 0 ? text.substring(with: selection) : nil }
+    var documentInputMode: UITextInputMode? { nil }
+    let documentIdentifier = UUID()
+    var hasText: Bool { text.length > 0 }
+
+    func insertText(_ string: String) {
+        text = text.replacingCharacters(in: selection, with: string) as NSString
+        selection = NSRange(location: selection.location + (string as NSString).length, length: 0)
+        onChange?()
+    }
+
+    /// The selection, or one mark before the cursor (as iOS does with Khmer).
+    func deleteBackward() {
+        if selection.length == 0 {
+            guard let last = text.substring(to: selection.location).unicodeScalars.last else { return }
+            selection = NSRange(location: selection.location - last.utf16.count, length: last.utf16.count)
+        }
+        insertText("")
+    }
+
+    func adjustTextPosition(byCharacterOffset offset: Int) {
+        select(NSRange(location: (offset < 0 ? selection.location : NSMaxRange(selection)) + offset, length: 0))
+    }
+
+    /// Clamped to the text.
+    func select(_ range: NSRange) {
+        let location = min(max(0, range.location), text.length)
+        selection = NSRange(location: location, length: min(max(0, range.length), text.length - location))
+        onChange?()
+    }
+
+    func setMarkedText(_ markedText: String, selectedRange: NSRange) { insertText(markedText) }
+    func unmarkText() {}
+}
+
+/// Above the keys while a dictated word is fixed: the text with its cursor or selection, and ✓
+/// to go back to the review. Tapping the text moves the cursor there.
+final class DictationEditView: UIView {
+    static let height: CGFloat = 64
+    var onDone: (() -> Void)?
+    var onTap: ((Int) -> Void)?
+    private let words = UITextView()
+    private let caret = CALayer()
+    private let theme: KeyboardTheme
+
+    init(theme: KeyboardTheme) {
+        self.theme = theme
+        super.init(frame: .zero)
+        backgroundColor = theme.plate
+        words.isEditable = false
+        words.isSelectable = false
+        words.backgroundColor = .clear
+        words.textContainerInset = UIEdgeInsets(top: 8, left: 0, bottom: 8, right: 0)
+        words.textContainer.lineFragmentPadding = 0
+        words.showsVerticalScrollIndicator = false
+        words.accessibilityIdentifier = "dictationEditText"
+        words.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
+        caret.backgroundColor = tintColor.cgColor
+        words.layer.addSublayer(caret)
+        var config = UIButton.Configuration.filled()
+        config.cornerStyle = .capsule
+        config.baseBackgroundColor = theme.keyText
+        config.baseForegroundColor = theme.isDark ? .black : .white
+        config.image = UIImage(systemName: "checkmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold))
+        let done = UIButton(configuration: config)
+        done.accessibilityLabel = SharedStore.localized("Done")
+        done.accessibilityIdentifier = "dictationEditDone"
+        done.addAction(UIAction { [weak self] _ in self?.onDone?() }, for: .touchUpInside)
+        for view in [words, done] as [UIView] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
+        }
+        NSLayoutConstraint.activate([
+            words.topAnchor.constraint(equalTo: topAnchor),
+            words.bottomAnchor.constraint(equalTo: bottomAnchor),
+            words.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+            words.trailingAnchor.constraint(equalTo: done.leadingAnchor, constant: -12),
+            done.centerYAnchor.constraint(equalTo: centerYAnchor),
+            done.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            done.widthAnchor.constraint(equalToConstant: 52),
+            done.heightAnchor.constraint(equalToConstant: 40),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    private var selection = NSRange(location: 0, length: 0)
+
+    func show(_ proxy: DictationTextProxy) {
+        let text = proxy.text as String
+        selection = proxy.selection
+        let styled = NSMutableAttributedString(string: text, attributes: [
+            .font: KeyboardFont.current.font(for: text, size: 20), .foregroundColor: theme.keyText,
+        ])
+        if selection.length > 0 { styled.addAttribute(.backgroundColor, value: tintColor.withAlphaComponent(0.3), range: selection) }
+        words.attributedText = styled
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        words.layoutIfNeeded()
+        guard let position = words.position(from: words.beginningOfDocument, offset: NSMaxRange(selection)) else { return }
+        let rect = words.caretRect(for: position)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        caret.frame = CGRect(x: rect.minX, y: rect.minY, width: 2, height: rect.height)
+        caret.isHidden = selection.length > 0
+        CATransaction.commit()
+        // The cursor stays in view.
+        words.scrollRectToVisible(rect.insetBy(dx: 0, dy: -8), animated: false)
+    }
+
+    @objc private func tapped(_ tap: UITapGestureRecognizer) {
+        guard let position = words.closestPosition(to: tap.location(in: words)) else { return }
+        onTap?(words.offset(from: words.beginningOfDocument, to: position))
     }
 }
 

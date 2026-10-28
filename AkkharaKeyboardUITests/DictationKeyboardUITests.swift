@@ -69,6 +69,36 @@ final class DictationKeyboardUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Insert"].exists, "the panel closes once the text is in")
     }
 
+    /// Any word can be picked, not only doubted ones; ✎ brings the Akkhara keys back to type over it,
+    /// with their own suggestions, and ✓ returns to the review with the word as typed.
+    func testReviewTypesOverAWord() throws {
+        let field = dictate("ខ្ញុំចង់ទៅផ្សារថ្ងៃនែះ")
+        XCTAssertTrue(app.buttons["doubtfulWord"].waitForExistence(timeout: 10))
+        let plain = app.buttons.matching(identifier: "dictatedWord").matching(NSPredicate(format: "label == 'ថ្ងៃ'")).firstMatch
+        XCTAssertTrue(plain.exists, "words nothing doubted can be tapped too")
+        plain.tap()
+        XCTAssertTrue(app.buttons["editDictatedWord"].waitForExistence(timeout: 3), "a picked word offers ✎")
+
+        app.buttons["doubtfulWord"].tap()
+        app.buttons["editDictatedWord"].tap()
+        let next = app.keys["Next Layout"]
+        XCTAssertTrue(next.waitForExistence(timeout: 3), "the keys come back")
+        for _ in 0..<3 where !app.keys["ក"].exists { next.tap() }
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "Editing"; shot.lifetime = .keepAlways; add(shot)
+        // Typing replaces the selected word.
+        for character in "នេ".unicodeScalars { app.keys[String(character)].tap() }
+        let pick = app.buttons["នេះ"]
+        XCTAssertTrue(pick.waitForExistence(timeout: 3), "the bar suggests for the word being typed")
+        pick.tap()
+        let typed = XCTAttachment(screenshot: app.screenshot()); typed.name = "Typed"; typed.lifetime = .keepAlways; add(typed)
+        app.buttons["dictationEditDone"].tap()
+        XCTAssertFalse(app.buttons["doubtfulWord"].exists, "the word typed over is settled")
+        XCTAssertEqual(app.textViews["dictatedWords"].value as? String, "ខ្ញុំចង់ទៅផ្សារថ្ងៃនេះ")
+        app.buttons["Insert"].tap()
+        expectation(for: NSPredicate(format: "value BEGINSWITH %@", "ខ្ញុំចង់ទៅផ្សារថ្ងៃនេះ"), evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+    }
+
     /// A real word the model was unsure of (ទ of ទៅ, nearly ន) is underlined too, offering what it nearly heard (នៅ).
     func testReviewOffersWhatTheModelNearlyHeard() throws {
         let field = dictate("ខ្ញុំចង់ទៅផ្សារ", unsure: "8,1,ន")

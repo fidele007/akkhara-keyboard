@@ -36,6 +36,7 @@ class KeyboardViewController: UIInputViewController {
     private var suggestionBar: SuggestionBarView!
     private var heightConstraint: NSLayoutConstraint!
     private var barHeightConstraint: NSLayoutConstraint!
+    private var barTopConstraint: NSLayoutConstraint!
 
     /// The emoji panel, while open, and its bottom edge: the keyboard's while
     /// browsing, the keys' top while searching.
@@ -48,6 +49,11 @@ class KeyboardViewController: UIInputViewController {
     /// The clipboard panel, while open, over the keys below the bar.
     private var clipboardView: ClipboardView?
     private var dictationPanel: DictationPanelView?
+    /// A dictated word being fixed with the keys: the text they type into, shown above the bar.
+    private var dictationEdit: (proxy: DictationTextProxy, view: DictationEditView)?
+
+    /// The dictated text while a word of it is being fixed, the app's field otherwise.
+    override var textDocumentProxy: UITextDocumentProxy { dictationEdit?.proxy ?? super.textDocumentProxy }
     private var dictationObserver: DarwinObserver?
     private var dictationWatch: Timer?
     private var levelWatch: Timer?
@@ -379,6 +385,11 @@ class KeyboardViewController: UIInputViewController {
             self?.closeDictationPanel()
         }
         panel.onFinish = { [weak self] in self?.finishDictation() }
+        panel.segment = { Self.dictatedWords(in: $0) }
+        panel.suggest = { [weak self] range, text in
+            self?.moreSuggestions(for: AkkharaCorrector.DoubtfulWord(range: range, alternatives: []), in: text).alternatives ?? []
+        }
+        panel.onEdit = { [weak self] text, selection in self?.startDictationEdit(text, selection: selection) }
         panel.onInsert = { [weak self] text, phraseEnds, fixed in
             if let id = self?.reviewedDictation {
                 self?.holdDonation(id, text: text, ends: phraseEnds, fixed: fixed)
@@ -410,8 +421,74 @@ class KeyboardViewController: UIInputViewController {
         suggestionBar.setDictationMic(.on)
     }
 
+    /// The words of dictated text: Khmer runs split by the segmenter, anything else at its spaces.
+    private static func dictatedWords(in text: String) -> [NSRange] {
+        let ns = text as NSString
+        let segmenter = AkkharaCorrector.shared.segmenter
+        let runs = try! NSRegularExpression(pattern: "[\\u1780-\\u17D3\\u17DD]+|[\\p{L}\\p{M}\\p{N}'’]+")
+        return runs.matches(in: text, range: NSRange(location: 0, length: ns.length)).flatMap { run -> [NSRange] in
+            let piece = ns.substring(with: run.range)
+            guard let segmenter, let first = piece.unicodeScalars.first, (0x1780...0x17DD).contains(first.value) else { return [run.range] }
+            var location = run.range.location
+            return segmenter.dictionarySegments(of: piece, whole: true).map { segment in
+                let range = NSRange(location: location, length: (segment.text as NSString).length)
+                location += range.length
+                return range
+            }
+        }
+    }
+
+    /// ✎ on a dictated word: the panel gives way to the keys, which type over the word.
+    private func startDictationEdit(_ text: String, selection: NSRange) {
+        guard dictationEdit == nil else { return }
+        let proxy = DictationTextProxy(text: text, selection: selection)
+        let edit = DictationEditView(theme: theme)
+        edit.onDone = { [weak self] in self?.endDictationEdit() }
+        edit.onTap = { [weak self, weak proxy] offset in
+            proxy?.select(NSRange(location: offset, length: 0))
+            self?.textDidChange(nil)
+        }
+        proxy.onChange = { [weak edit, weak proxy] in if let proxy { edit?.show(proxy) } }
+        edit.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(edit)
+        NSLayoutConstraint.activate([
+            edit.topAnchor.constraint(equalTo: view.topAnchor),
+            edit.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            edit.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            edit.heightAnchor.constraint(equalToConstant: DictationEditView.height),
+        ])
+        edit.show(proxy)
+        dictationEdit = (proxy, edit)
+        DictationLink.log("K", "editing dictated text")
+        layOutDictationEdit()
+    }
+
+    /// ✓: back to the review with the text as typed.
+    private func endDictationEdit() {
+        guard let (proxy, _) = dictationEdit else { return }
+        let text = proxy.text as String
+        dropDictationEdit()
+        dictationPanel?.finishEdit(text)
+    }
+
+    private func dropDictationEdit() {
+        guard let (_, edit) = dictationEdit else { return }
+        edit.removeFromSuperview()
+        dictationEdit = nil
+        layOutDictationEdit()
+    }
+
+    /// The bar moves down for the text above it, or back up; the keys then follow the field they type in.
+    private func layOutDictationEdit() {
+        barTopConstraint.constant = dictationEdit != nil ? DictationEditView.height : 0
+        heightConstraint?.constant = preferredKeyboardHeight
+        updateCoveredViews()
+        textDidChange(nil)
+    }
+
     private func closeDictationPanel() {
         DictationLink.log("K", "panel closed")
+        dropDictationEdit()
         dictationFinishing = false
         dictationWatch?.invalidate()
         dictationWatch = nil
@@ -603,7 +680,7 @@ class KeyboardViewController: UIInputViewController {
 
     /// Total input-view height (suggestion bar + keys).
     private var preferredKeyboardHeight: CGFloat {
-        let height = barHeight + preferredKeysHeight
+        let height = barHeight + preferredKeysHeight + (dictationEdit != nil ? DictationEditView.height : 0)
         // In portrait the emoji panel is one height, four rows, whatever page it covers.
         let portrait = UIScreen.main.bounds.height > UIScreen.main.bounds.width
         return emojiView != nil && !isSearchingEmoji && portrait ? EmojiView.browsingHeight : height
@@ -635,11 +712,12 @@ class KeyboardViewController: UIInputViewController {
         self.keyboardView = view
 
         barHeightConstraint = bar.heightAnchor.constraint(equalToConstant: barHeight)
+        barTopConstraint = bar.topAnchor.constraint(equalTo: self.view.topAnchor, constant: dictationEdit != nil ? DictationEditView.height : 0)
         NSLayoutConstraint.activate([
             barHeightConstraint,
             bar.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: self.view.trailingAnchor),
-            bar.topAnchor.constraint(equalTo: self.view.topAnchor),
+            barTopConstraint,
 
             view.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
             view.trailingAnchor.constraint(equalTo: self.view.trailingAnchor),
@@ -2432,8 +2510,9 @@ extension KeyboardViewController: EmojiViewDelegate {
     private func updateCoveredViews() {
         guard let keyboardView, let suggestionBar else { return }
         keyboardView.isHidden = clipboardView != nil || (emojiView != nil && !isSearchingEmoji)
-            || suggestionBar.isShowingMore || dictationPanel != nil
-        suggestionBar.isHidden = emojiView != nil || dictationPanel != nil
+            || suggestionBar.isShowingMore || (dictationPanel != nil && dictationEdit == nil)
+        suggestionBar.isHidden = emojiView != nil || (dictationPanel != nil && dictationEdit == nil)
+        dictationPanel?.isHidden = dictationEdit != nil
     }
 
     func emojiView(_ view: EmojiView, didPick emoji: String) {
