@@ -6,6 +6,15 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableStateListOf
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import org.json.JSONObject
 import android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS
 import android.provider.Settings.Secure
 import android.view.inputmethod.InputMethodManager
@@ -85,9 +94,78 @@ import kotlin.math.exp
  */
 class SettingsActivity : ComponentActivity() {
     enum class Setup { OFF, ON, CURRENT }
-    enum class Screen(val title: String) {
+    enum class Screen(val title: String, val parent: String = "HOME") {
         HOME("Akkhara Keyboard"), KHMER("Khmer keyboard"), LATIN("Latin keyboard"), FONT("Font"), TYPING("Typing"),
-        LEARNING("Learning & dictionary"), CLIPBOARD("Clipboard"), TIPS("Tips"),
+        LEARNING("Learning & dictionary"), LEARNED("Learned words", "LEARNING"), CUSTOM("Custom dictionary", "LEARNING"),
+        CLIPBOARD("Clipboard"), TIPS("Tips"),
+    }
+
+    /** The learned words, loaded from the engine when their page opens. */
+    val learned = mutableStateListOf<String>()
+    var learnedQuery by mutableStateOf("")
+    /** A backup picked to restore, waiting for the user's go-ahead. */
+    var pendingRestore by mutableStateOf<Uri?>(null)
+
+    private val exporter = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        uri?.let(::writeBackup)
+    }
+    private val importer = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> pendingRestore = uri }
+
+    /** Everything to one file: the settings and all the engine learned (filesDir). */
+    fun backUp() {
+        if (Engine.isReady) Engine.call("save")
+        exporter.launch("Akkhara backup.zip")
+    }
+
+    fun pickBackup() = importer.launch(arrayOf("application/zip", "application/octet-stream"))
+
+    private fun writeBackup(uri: Uri) = runCatching {
+        contentResolver.openOutputStream(uri)!!.use { out ->
+            ZipOutputStream(out).use { zip ->
+                zip.putNextEntry(ZipEntry("settings.json"))
+                zip.write(JSONObject(Settings.prefs(this).all).toString().toByteArray())
+                zip.closeEntry()
+                filesDir.walkTopDown().filter { it.isFile }.forEach { file ->
+                    zip.putNextEntry(ZipEntry("files/" + file.relativeTo(filesDir).path))
+                    file.inputStream().use { it.copyTo(zip) }
+                    zip.closeEntry()
+                }
+            }
+        }
+    }.onFailure { Toast.makeText(this, "Couldn’t back up: ${it.message}", Toast.LENGTH_LONG).show() }
+
+    /** Replace everything with the backup, then start over: the engine holds the old data in memory. */
+    fun restore(uri: Uri) {
+        runCatching {
+            val root = filesDir.canonicalPath + File.separator
+            ZipInputStream(contentResolver.openInputStream(uri)!!).use { zip ->
+                generateSequence { zip.nextEntry }.forEach { entry ->
+                    if (entry.name == "settings.json") {
+                        val json = JSONObject(zip.readBytes().decodeToString())
+                        Settings.prefs(this).edit().clear().apply {
+                            json.keys().forEach { key ->
+                                when (val value = json.get(key)) {
+                                    is Boolean -> putBoolean(key, value)
+                                    is String -> putString(key, value)
+                                    is Number -> putInt(key, value.toInt())
+                                }
+                            }
+                        }.commit()
+                    } else if (entry.name.startsWith("files/") && !entry.isDirectory) {
+                        val file = File(filesDir, entry.name.removePrefix("files/"))
+                        // Nothing outside the app's own files (a crafted zip's ../ paths).
+                        if (!file.canonicalPath.startsWith(root)) return@forEach
+                        file.parentFile?.mkdirs()
+                        file.outputStream().use { zip.copyTo(it) }
+                    }
+                }
+            }
+        }.onFailure {
+            Toast.makeText(this, "Couldn’t restore: ${it.message}", Toast.LENGTH_LONG).show()
+            return
+        }
+        startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        Process.killProcess(Process.myPid())
     }
 
     var setup by mutableStateOf(Setup.OFF)
@@ -158,21 +236,23 @@ class SettingsActivity : ComponentActivity() {
     @Composable
     private fun App() {
         var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
-        BackHandler(screen != Screen.HOME) { screen = Screen.HOME }
+        BackHandler(screen != Screen.HOME) { screen = Screen.valueOf(screen.parent) }
         AnimatedContent(screen, transitionSpec = {
-            val forward = targetState != Screen.HOME
+            val forward = targetState.parent == initialState.name
             slideInHorizontally { if (forward) it else -it / 3 } togetherWith slideOutHorizontally { if (forward) -it / 3 else it }
         }, label = "screen") { shown ->
             when (shown) {
                 Screen.HOME -> Home { screen = it }
-                else -> Page(shown.title, onBack = { screen = Screen.HOME }) {
+                else -> Page(shown.title, onBack = { screen = Screen.valueOf(shown.parent) }) {
                     when (shown) {
                         Screen.KHMER -> khmerKeyboardPage(this@SettingsActivity)
                         Screen.LATIN -> latinKeyboardPage(this@SettingsActivity)
                         Screen.FONT -> fontPage(this@SettingsActivity)
                         Screen.CLIPBOARD -> clipboardPage(this@SettingsActivity)
                         Screen.TYPING -> typingPage(this@SettingsActivity)
-                        Screen.LEARNING -> learningPage(this@SettingsActivity)
+                        Screen.LEARNING -> learningPage(this@SettingsActivity) { screen = it }
+                        Screen.LEARNED -> learnedWordsPage(this@SettingsActivity)
+                        Screen.CUSTOM -> customDictionaryPage(this@SettingsActivity)
                         else -> tipsPage()
                     }
                 }

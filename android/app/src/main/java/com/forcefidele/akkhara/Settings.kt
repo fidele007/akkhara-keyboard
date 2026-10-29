@@ -26,6 +26,8 @@ object Settings {
     const val LANGUAGE = "language"
     /** The clipboard panel's items, as the engine's ClipboardHistory JSON. */
     const val CLIPBOARD_ITEMS = "clipboardItems"
+    /** The user's roman spellings for Khmer words, [{"khmer", "roman"}] (CustomMapping). */
+    const val CUSTOM_MAPPINGS = "customMappings"
 
     val defaults = mapOf(
         AUTO_CORRECTION to true, WORD_LEARNING to true, ROMAN_CORRECTION to false, KHMER_REPEAT to true,
@@ -54,6 +56,6 @@ object Settings {
             .put("khmerRepeat", flag(context, KHMER_REPEAT))
             .put("layout", prefs.getString(LAYOUT, null) ?: "NiDA")
             .put("latinLayout", prefs.getString(LATIN_LAYOUT, null) ?: "qwerty")
-            .put("customMappings", JSONArray())
+            .put("customMappings", JSONArray(prefs.getString(CUSTOM_MAPPINGS, null) ?: "[]"))
     }
 }

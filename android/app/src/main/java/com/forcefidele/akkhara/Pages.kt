@@ -1,6 +1,13 @@
 package com.forcefidele.akkhara
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
@@ -180,7 +187,7 @@ fun LazyListScope.clipboardPage(app: SettingsActivity) {
     }))
 }
 
-fun LazyListScope.learningPage(app: SettingsActivity) {
+fun LazyListScope.learningPage(app: SettingsActivity, go: (SettingsActivity.Screen) -> Unit) {
     section(
         footer = "Ranks the words you use, in Khmer and English, higher in suggestions, and remembers the corrections you " +
             "undo or pick, and the Khmer words you pick for roman spellings. Everything stays on this device.",
@@ -201,6 +208,102 @@ fun LazyListScope.learningPage(app: SettingsActivity) {
             },
         ),
     )
+    section(rows = listOf(
+        { LinkRow(R.drawable.ic_menu_book, "Learned words", it) { go(SettingsActivity.Screen.LEARNED) } },
+        { LinkRow(R.drawable.ic_translate, "Custom dictionary", it) { go(SettingsActivity.Screen.CUSTOM) } },
+    ))
+    section(
+        footer = "Saves your settings, custom dictionary, clipboard snippets and everything the keyboard learned to one " +
+            "file, to keep or to move to another phone. Restoring replaces what’s here, and Akkhara starts over.",
+        rows = listOf(
+            { ActionRow("Back up all data", it) { app.backUp() } },
+            { shape ->
+                ActionRow("Restore from backup", shape) { app.pickBackup() }
+                app.pendingRestore?.let { uri ->
+                    AlertDialog(
+                        onDismissRequest = { app.pendingRestore = null },
+                        title = { Text("Replace all data with this backup?") },
+                        text = { Text("Your settings and learned words are replaced by the backup's.") },
+                        confirmButton = { TextButton({ app.pendingRestore = null; app.restore(uri) }) { Text("Restore") } },
+                        dismissButton = { TextButton({ app.pendingRestore = null }) { Text("Cancel") } },
+                    )
+                }
+            },
+        ),
+    )
+}
+
+/** The words the keyboard learned, to search and remove (iOS: LearnedWordsView). */
+fun LazyListScope.learnedWordsPage(app: SettingsActivity) {
+    item {
+        LaunchedEffect(Unit) {
+            Engine.start(app) {
+                app.learned.clear()
+                app.learned += Engine.call("learnedWords").optJSONArray("list")?.strings().orEmpty()
+            }
+        }
+        OutlinedTextField(app.learnedQuery, { app.learnedQuery = it }, Modifier.fillMaxWidth().padding(top = 8.dp),
+            placeholder = { Text("Search learned words") }, singleLine = true, shape = MaterialTheme.shapes.extraLarge,
+            leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) })
+    }
+    val shown = app.learned.filter { it.contains(app.learnedQuery, ignoreCase = true) }
+    section(
+        footer = if (app.learned.isEmpty()) "Nothing learned yet. As you type Khmer, the words you use appear here."
+            else "Tap ✕ to remove a word; the keyboard forgets it. Saved roman spellings live in the custom dictionary.",
+        rows = shown.map<String, @Composable (Shape) -> Unit> { word ->
+            { shape ->
+                Cell(shape) {
+                    ListItem(
+                        headlineContent = { Text(word) },
+                        trailingContent = {
+                            IconButton({
+                                Engine.call("removeLearned", "words" to JSONArray(listOf(word)))
+                                app.learned.remove(word)
+                            }) { Icon(painterResource(R.drawable.ic_close), "Remove") }
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    )
+                }
+            }
+        },
+    )
+}
+
+/** Roman spellings of the user's own for Khmer words (iOS: CustomMappingsView). */
+fun LazyListScope.customDictionaryPage(app: SettingsActivity) {
+    val mappings = JSONArray(app.string(Settings.CUSTOM_MAPPINGS, "[]"))
+    val list = (0 until mappings.length()).map { mappings.getJSONObject(it) }
+    fun save(items: List<JSONObject>) = app.setString(Settings.CUSTOM_MAPPINGS, JSONArray(items).toString())
+    section(
+        footer = "Type the romanization on the Latin keyboard to get the Khmer word as a suggestion. Changes apply the next time the keyboard opens.",
+        rows = listOf({ shape ->
+            var khmer by rememberSaveable { mutableStateOf("") }
+            var roman by rememberSaveable { mutableStateOf("") }
+            Cell(shape) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(khmer, { khmer = it }, Modifier.fillMaxWidth(), placeholder = { Text("ពាក្យខ្មែរ (Khmer word)") }, singleLine = true)
+                    OutlinedTextField(roman, { roman = it }, Modifier.fillMaxWidth(), placeholder = { Text("Romanization (e.g. songsa)") }, singleLine = true)
+                    Button({
+                        val item = JSONObject().put("khmer", khmer.trim()).put("roman", roman.trim().lowercase())
+                        save(list.filter { it.getString("khmer") != item.getString("khmer") || it.getString("roman") != item.getString("roman") } + item)
+                        khmer = ""; roman = ""
+                    }, enabled = khmer.isNotBlank() && roman.isNotBlank() && roman.trim().all { it.isLetter() && it.code < 128 }) { Text("Add") }
+                }
+            }
+        }),
+    )
+    if (list.isNotEmpty()) section("My mappings", rows = list.reversed().map<JSONObject, @Composable (Shape) -> Unit> { item ->
+        { shape ->
+            Cell(shape) {
+                ListItem(
+                    headlineContent = { Text(item.getString("khmer")) },
+                    supportingContent = { Text(item.getString("roman")) },
+                    trailingContent = { IconButton({ save(list - item) }) { Icon(painterResource(R.drawable.ic_delete), "Delete") } },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                )
+            }
+        }
+    })
 }
 
 fun LazyListScope.tipsPage() {

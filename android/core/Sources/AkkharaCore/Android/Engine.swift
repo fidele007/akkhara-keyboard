@@ -291,6 +291,16 @@ enum Engine {
         case "latinLayouts":
             return LatinLayout.allCases.map { ["id": $0.rawValue, "name": $0.name] }
 
+        case "learnedWords":
+            // Most-used first, kept words (no count) last, as the iOS app lists them.
+            AkkharaCorrector.shared.syncPersonalWithApp()
+            return SharedStore.learnedWords.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map(\.key)
+
+        case "removeLearned":
+            SharedStore.learnedWordRemovals = request.words ?? []
+            AkkharaCorrector.shared.syncPersonalWithApp()
+            return [:]
+
         case "forget":
             // "Forget learned words", as the iOS app asks for it.
             SharedStore.learnedWordsResetCount += 1
