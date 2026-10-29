@@ -28,13 +28,13 @@ import kotlin.math.sqrt
  * (Darayut/Omnilingual-ASR-Khm, a 300M CTC model over Khmer letter clusters),
  * here as 8-bit ONNX (akkhara-asr tools/khmer_asr/export_onnx.py) run by
  * ONNX Runtime on the CPU. Downloaded once from the same Worker as iOS's, on
- * its "onnx" track (latest-onnx.json): a zip of model.onnx and vocab.json.
+ * its "onnx" track (latest-onnx.json): a zip of model.onnx and vocab.json (named .zip.bin, as the Worker takes only .bin).
  */
 object Dictation {
     private const val MODELS = "https://khmer-voice.forcefidele.workers.dev/models/"
     private const val MANIFEST = "latest-onnx.json"
     /** What to fetch when the manifest can't be read. */
-    private val fallback = Latest("omni-khm-onnx-int8-v1.zip", 1, 378_992_469,
+    private val fallback = Latest("omni-khm-onnx-int8-v1.zip.bin", 1, 378_992_469,
         "9380279922ebf7d5af56ac13e9bd8e950cb65f17483ac61bd7918ef5567ed827")
     const val RATE = 16_000
     private const val MAX_SAMPLES = 30 * RATE
@@ -98,7 +98,7 @@ object Dictation {
                 check(latest.sha256.isEmpty() || sha == latest.sha256) { t("The download was corrupted; try again.") }
                 // Older models make way for the new one.
                 dir.listFiles()?.filter { it != partial }?.forEach { it.deleteRecursively() }
-                check(partial.renameTo(File(dir, latest.name.removeSuffix(".zip"))))
+                check(partial.renameTo(File(dir, latest.name.removeSuffix(".bin").removeSuffix(".zip"))))
                 unload()
                 installs++
             } catch (e: Exception) {
