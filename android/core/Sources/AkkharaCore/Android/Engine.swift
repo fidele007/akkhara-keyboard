@@ -301,6 +301,14 @@ enum Engine {
             AkkharaCorrector.shared.syncPersonalWithApp()
             return [:]
 
+        case "neuralNextWords":
+            // The language models' guesses after `before` (English or Khmer tokens, space-separated), to check them.
+            let model = language == .khmer ? NeuralLM.khmer : NeuralLM.bundled
+            let left = language == .khmer ? before.split(separator: " ").map(String.init) : NeuralLM.tokens(in: before)
+            let start = Date()
+            let words = model?.nextWords(after: left, limit: 8) ?? []
+            return ["words": words, "ms": Int(Date().timeIntervalSince(start) * 1000), "loaded": model != nil]
+
         case "forget":
             // "Forget learned words", as the iOS app asks for it.
             SharedStore.learnedWordsResetCount += 1

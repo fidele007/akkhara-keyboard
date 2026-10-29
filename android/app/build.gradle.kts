@@ -35,8 +35,14 @@ android {
     }
 
     buildTypes {
+        // Shrunk in debug too: Compose's unshrunk code is 30 MB, too much for a test device's space.
+        debug {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             signingConfig = signingConfigs.findByName("release")
         }
     }

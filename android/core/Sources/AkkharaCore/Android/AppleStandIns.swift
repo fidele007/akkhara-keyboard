@@ -4,8 +4,8 @@
 //
 //  What the shared engine calls on iOS that Android has no counterpart for
 //  yet, standing in with "nothing there": no system spell checker, no
-//  signposts, and no Core ML models (NeuralLM, MLWordSegmenter), so the
-//  engine ranks by its n-gram counts as iOS does before a model loads.
+//  signposts, and no Core ML word segmenter (MLWordSegmenter). The language
+//  models run without Core ML (LSTMStep).
 //
 
 import Foundation
@@ -72,37 +72,6 @@ enum DictationLink {
 }
 
 /// The model that judges a correctly spelled word against its sentence.
-enum RealWordModel: String, CaseIterable {
-    case ngram
-    case neural
-}
-
-/// The Core ML language models: none on Android yet, so every use falls
-/// back to the n-gram counts. Never instantiated.
-final class NeuralLM {
-    static let threshold = log(300.0)
-    static let bundled: NeuralLM? = nil
-    static let khmer: NeuralLM? = nil
-
-    private init() {}
-
-    static func tokens(in text: String) -> [String] { [] }
-    static func oneSlips(of word: String) -> Set<String> { [] }
-
-    struct Guess {
-        func callAsFunction(_ word: String) -> Double { 0 }
-        var best: Double { 0 }
-        func top(_ limit: Int) -> [String] { [] }
-    }
-
-    func knows(_ word: String) -> Bool { false }
-    func guesses(along words: [String], after left: [String]) -> [Guess]? { nil }
-    func replacement(for word: String, candidates: [String], left: [String], next: String,
-                     threshold: Double = NeuralLM.threshold) -> String? { nil }
-    func probabilities(of words: [String], after left: [String]) -> [String: Double]? { nil }
-    func logProbs(of words: [String], followedBy next: [String?], after left: [String]) -> [Double]? { nil }
-    func nextWords(after left: [String], limit: Int) -> [String]? { nil }
-}
 
 /// UserDefaults over a JSON file in the app's files directory. Foundation's
 /// own crashes off Apple platforms when given a Swift array (CF bridging).

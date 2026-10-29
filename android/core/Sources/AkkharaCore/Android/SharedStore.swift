@@ -27,6 +27,7 @@ enum SharedStore {
         var khmerRepeat = true
         var layout = KhmerLayout.default.name
         var latinLayout = LatinLayout.qwerty.rawValue
+        var realWordModel = RealWordModel.neural.rawValue
         var customMappings: [CustomMapping] = []
     }
 
@@ -53,8 +54,8 @@ enum SharedStore {
         set { settings.customMappings = newValue }
     }
     private(set) static var customMappingsVersion = 0
-    /// No neural model on Android yet (NeuralLM is nil), so the n-gram counts judge.
-    static var realWordModel: RealWordModel { .ngram }
+    /// What judges a correctly spelled word against its sentence; the neural model by default, as on iOS.
+    static var realWordModel: RealWordModel { RealWordModel(rawValue: settings.realWordModel) ?? .neural }
 
     // The app reads the engine directly: nothing to mirror or restore.
     static let appGroupID: String? = nil

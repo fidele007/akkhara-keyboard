@@ -18,10 +18,14 @@
 //  the dictionary segmenter's words (AkkharaCorrector.khmerModelTokens).
 //
 
+#if canImport(CoreML)
 import Accelerate
 import CoreML
+#endif
 import Foundation
+#if canImport(os)
 import os
+#endif
 
 /// The model that judges a correctly spelled word against its sentence
 /// (form → from): the dictionary's n-gram counts, or the neural model.
@@ -51,10 +55,17 @@ final class NeuralLM {
     static let khmer = named("KhmerWordLSTM")
 
     private static func named(_ name: String) -> NeuralLM? {
+        #if canImport(CoreML)
         let bundle = Bundle(for: NeuralLM.self)
         guard let model = bundle.url(forResource: name, withExtension: "mlmodelc"),
               let vocabulary = bundle.url(forResource: "\(name)_vocab", withExtension: "txt")
         else { return nil }
+        #else
+        // Elsewhere the same weights in 8-bit (tools/neural_lm/to_android.py), run by LSTMStep.
+        guard let model = EngineResources.url(forResource: name, withExtension: "aklm"),
+              let vocabulary = EngineResources.url(forResource: "\(name)_vocab", withExtension: "txt")
+        else { return nil }
+        #endif
         let start = DispatchTime.now().uptimeNanoseconds
         defer { TimingLog.record(String(format: "neural model %@ loaded in %.1f ms", name, ms(since: start))) }
         return NeuralLM(model: model, vocabulary: vocabulary)
@@ -67,7 +78,11 @@ final class NeuralLM {
     /// Words of context kept before the judged word.
     private static let maxContext = 48
 
+    #if canImport(CoreML)
     private let model: MLModel
+    #else
+    private let model: LSTMStep
+    #endif
     private let words: [String]
     private let ids: [String: Int32]
     private let hidden: Int
@@ -87,6 +102,7 @@ final class NeuralLM {
     private var batchLogProbs: [Float16] = []
 
     init?(model url: URL, vocabulary: URL) {
+        #if canImport(CoreML)
         let configuration = MLModelConfiguration()
         configuration.computeUnits = .cpuOnly
         guard let model = try? MLModel(contentsOf: url, configuration: configuration),
@@ -94,6 +110,12 @@ final class NeuralLM {
               let hidden = model.modelDescription.inputDescriptionsByName["h"]?
                 .multiArrayConstraint?.shape.last?.intValue
         else { return nil }
+        #else
+        guard let model = (try? Data(contentsOf: url)).flatMap(LSTMStep.init),
+              let text = try? String(contentsOf: vocabulary, encoding: .utf8)
+        else { return nil }
+        let hidden = model.hidden
+        #endif
         let words = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         var ids: [String: Int32] = [:]
         for (index, word) in words.enumerated() where !word.isEmpty {
@@ -283,6 +305,12 @@ final class NeuralLM {
         }
     }
 
+    #if !canImport(CoreML)
+    private func step(_ tokens: [Int32], h: [Float], c: [Float], logProbs wantsLogProbs: Bool) throws
+        -> (logProbs: [Float16], h: [Float], c: [Float]) {
+        model.step(tokens, h: h, c: c, logProbs: wantsLogProbs)
+    }
+    #else
     /// One model step for a batch of tokens and their states (batch × hidden,
     /// row by row): the log-probs of the next word (batch × vocabulary) and
     /// the new states. The log-probs are left empty unless `logProbs`.
@@ -382,6 +410,7 @@ final class NeuralLM {
         }
         return out
     }
+    #endif
 
     // MARK: - Words
 

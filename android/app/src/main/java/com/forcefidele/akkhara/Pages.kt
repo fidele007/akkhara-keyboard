@@ -66,6 +66,16 @@ fun LazyListScope.typingPage(app: SettingsActivity) {
             toggle(app, Settings.SMART_PUNCTUATION, "Smart Punctuation"),
         ),
     )
+    val model = app.string(Settings.REAL_WORD_MODEL, "neural")
+    section(
+        "Real-word correction",
+        footer = "Fixes a typo that makes another English word, like “I came form the office” → “from”. Word statistics " +
+            "fixes it when you press space. The neural model, the default, reads the whole sentence and fixes it after " +
+            "the next word, with fewer false fixes.",
+        rows = listOf("ngram" to "Word statistics", "neural" to "Neural model").map { (id, name) ->
+            { shape -> RadioRow(t(name), id == model, shape) { app.setString(Settings.REAL_WORD_MODEL, id) } }
+        },
+    )
     val roman = app.flags[Settings.ROMAN_CORRECTION] == true
     section(
         "Khmer",

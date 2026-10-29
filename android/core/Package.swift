@@ -18,8 +18,10 @@ let package = Package(
             dependencies: [.target(name: "SQLite3", condition: .when(platforms: [.android])),
                            .target(name: "CJNI", condition: .when(platforms: [.android]))],
             exclude: [
-                // UIKit, CoreML and os only; Android/ stands in where the engine needs them.
-                "AkkharaKit/KeyboardFont.swift", "AkkharaKit/NeuralLM", "AkkharaKit/TypingSignposts.swift",
+                // UIKit and os only, and the Core ML models; Android/ stands in where the engine needs them.
+                "AkkharaKit/KeyboardFont.swift", "AkkharaKit/TypingSignposts.swift",
+                "AkkharaKit/NeuralLM/EnglishWordLSTM.mlpackage", "AkkharaKit/NeuralLM/KhmerWordLSTM.mlpackage",
+                "AkkharaKit/NeuralLM/EnglishWordLSTM_vocab.txt", "AkkharaKit/NeuralLM/KhmerWordLSTM_vocab.txt",
                 "AkkharaKit/Fonts", "AkkharaKit/emoji.tsv", "AkkharaKit/emoji-keywords.tsv",
             ],
             swiftSettings: [.swiftLanguageMode(.v5)],

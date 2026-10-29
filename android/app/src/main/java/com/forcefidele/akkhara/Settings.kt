@@ -23,6 +23,8 @@ object Settings {
     /** The enabled Latin languages, in the user's order, comma-separated ("en,fr"). */
     const val LATIN_LANGUAGES = "latinLanguages"
     const val FONT = "font"
+    /** What judges a correctly spelled English word against its sentence: "neural" or "ngram". */
+    const val REAL_WORD_MODEL = "realWordModel"
     const val LANGUAGE = "language"
     /** The app's own language: "km" or "en". */
     const val APP_LANGUAGE = "appLanguage"
@@ -58,6 +60,7 @@ object Settings {
             .put("khmerRepeat", flag(context, KHMER_REPEAT))
             .put("layout", prefs.getString(LAYOUT, null) ?: "NiDA")
             .put("latinLayout", prefs.getString(LATIN_LAYOUT, null) ?: "qwerty")
+            .put("realWordModel", prefs.getString(REAL_WORD_MODEL, null) ?: "neural")
             .put("customMappings", JSONArray(prefs.getString(CUSTOM_MAPPINGS, null) ?: "[]"))
     }
 }

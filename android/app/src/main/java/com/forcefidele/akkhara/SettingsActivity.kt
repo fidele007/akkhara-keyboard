@@ -184,7 +184,14 @@ class SettingsActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         L10n.load(this)
-        Engine.start(this) {}
+        Engine.start(this) {
+            // Debug builds log the language models' guesses, to check them against tools/neural_lm.
+            if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) Engine.background.execute {
+                for ((language, text) in listOf("english" to "i came from the", "khmer" to "ខ្ញុំ ទៅ")) {
+                    android.util.Log.i("AkkharaLM", "$language: ${Engine.call("neuralNextWords", "before" to text, "language" to language)}")
+                }
+            }
+        }
         layouts = Engine.call("layouts").getJSONArray("list").strings()
         latinLayouts = Engine.call("latinLayouts").getJSONArray("list").let { list ->
             List(list.length()) { list.getJSONObject(it).let { item -> item.getString("id") to item.getString("name") } }
