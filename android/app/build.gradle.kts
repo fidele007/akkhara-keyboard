@@ -15,7 +15,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.fidele007.akkhara.keyboard"
+        applicationId = "com.forcefidele.akkhara.keyboard"
         minSdk = 28
         targetSdk = 36
         versionCode = 1
