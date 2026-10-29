@@ -68,7 +68,8 @@ class KeyboardViewController: UIInputViewController {
 
     /// Candidate sources; only ever touched on `suggestionQueue` so the
     /// UITextChecker and lexicon inside need no locking.
-    private let suggestionProvider = SuggestionProvider()
+    private let engine = TypingEngine()
+    private var suggestionProvider: SuggestionProvider { engine.suggestionProvider }
 
     /// Serial worker for candidate computation (BK-tree search, SQLite,
     /// segmentation). Key handling never blocks on it: `handle(action:)`
@@ -302,10 +303,10 @@ class KeyboardViewController: UIInputViewController {
         let ns = text as NSString
         let heard = ns.substring(with: doubt.range)
         let before = ns.substring(to: doubt.range.location) + heard
-        let (word, prevOne, prevTwo) = composingContext(before: before)
+        let (word, prevOne, prevTwo) = engine.composingContext(before: before)
         let head = String(before.dropLast(word.count))
         let more = suggestionProvider.completions(for: word, language: .khmer, prevOne: prevOne, prevTwo: prevTwo,
-                                                  isStartSentence: Self.isSentenceStart(head), sentence: Self.currentSentence(in: head))
+                                                  isStartSentence: TypingEngine.isSentenceStart(head), sentence: TypingEngine.currentSentence(in: head))
         var alternatives = doubt.alternatives
         for candidate in more where candidate != heard && !alternatives.contains(candidate) && alternatives.count < 8 {
             alternatives.append(candidate)
@@ -839,10 +840,10 @@ class KeyboardViewController: UIInputViewController {
         letterCountQueue.async { [weak self] in
             guard let self else { return }
             var counts: [Unicode.Scalar: Int] = [:]
-            let word = Self.trailingWord(in: before)
+            let word = TypingEngine.trailingWord(in: before)
             if language == .khmer {
-                if word.isEmpty || Self.containsKhmer(word) {
-                    counts = dictionary.nextCharacterCounts(unspaced: self.composingContext(before: before).word,
+                if word.isEmpty || TypingEngine.containsKhmer(word) {
+                    counts = dictionary.nextCharacterCounts(unspaced: self.engine.composingContext(before: before).word,
                                                             lang: AkkharaDictionary.langKhmer)
                 }
             } else if case let prefix = word.lowercased(), LatinText.isLatinWord(prefix) {
@@ -875,11 +876,11 @@ class KeyboardViewController: UIInputViewController {
         let fieldAllows = fieldAllowsCorrection && SharedStore.autoCorrectionEnabled && !midWord
         let autocorrects = (english: fieldAllows && language == .english, khmer: fieldAllows,
                             roman: fieldAllows && SharedStore.romanCorrectionEnabled)
-        let taps = autocorrects.english ? taps(for: composingContext(before: before).word) : nil
+        let taps = autocorrects.english ? taps(for: engine.composingContext(before: before).word) : nil
         let applied = lastApplied
         scheduleSuggestions(for: actualBefore) { [weak self] isCancelled, publish in
             guard let self else { return ([], false, nil) }
-            return self.computeSuggestions(before: before, language: language, midWord: midWord,
+            return self.engine.computeSuggestions(before: before, language: language, midWord: midWord,
                                            autocorrects: autocorrects, taps: taps, applied: applied,
                                            isCancelled: isCancelled, publish: publish)
         }
@@ -889,42 +890,14 @@ class KeyboardViewController: UIInputViewController {
     /// thread); empty at a word's end or start, or between words.
     private func cursorWordTail() -> String {
         let proxy = textDocumentProxy
-        return Self.wordTail(before: proxy.documentContextBeforeInput ?? "",
+        return TypingEngine.wordTail(before: proxy.documentContextBeforeInput ?? "",
                              after: proxy.documentContextAfterInput ?? "",
                              segmenter: AkkharaCorrector.shared.segmenter)
     }
 
     /// The composing word as a whole, including what follows the cursor.
     private func composingContextAtCursor() -> (word: String, prevOne: String, prevTwo: String) {
-        composingContext(before: (textDocumentProxy.documentContextBeforeInput ?? "") + cursorWordTail())
-    }
-
-    /// The characters after the cursor that finish the word it is inside
-    /// (`before` ends in a word character and `after` starts with one). A
-    /// Latin word runs to the next boundary. A spaceless Khmer run is cut by
-    /// the segmenter: only a cursor inside one of its words counts, between
-    /// two words it keeps ending the first. Mixed scripts are left alone.
-    static func wordTail(before: String, after: String, segmenter: KhmerSegmenter? = nil) -> String {
-        let head = trailingWord(in: before)
-        let rest = String(after.prefix { !isBoundary($0) })
-        guard !head.isEmpty, !rest.isEmpty else { return "" }
-        let isKhmer: (String) -> Bool = { $0.unicodeScalars.allSatisfy { (0x1780...0x17FF).contains($0.value) } }
-        guard containsKhmer(head + rest) else { return rest }
-        guard let segmenter, isKhmer(head), isKhmer(rest) else { return "" }
-        let run = head + rest
-        let words = segmenter.words(in: run)
-        guard run.hasSuffix(words.joined()) else { return "" }
-        // Walk the words from the end of the run to the one holding the cursor.
-        let cursorFromEnd = rest.unicodeScalars.count
-        var wordEnd = 0
-        for word in words.reversed() {
-            let wordStart = wordEnd + word.unicodeScalars.count
-            if cursorFromEnd > wordEnd && cursorFromEnd < wordStart {
-                return String(String.UnicodeScalarView(rest.unicodeScalars.prefix(cursorFromEnd - wordEnd)))
-            }
-            wordEnd = wordStart
-        }
-        return ""
+        engine.composingContext(before: (textDocumentProxy.documentContextBeforeInput ?? "") + cursorWordTail())
     }
 
     /// Run `compute` on the suggestion queue and apply its (candidates,
@@ -971,7 +944,7 @@ class KeyboardViewController: UIInputViewController {
                 // always be kept over whatever space would turn it into.
                 let typed = areNextWords ? ""
                     : self.composingContextAtCursor().word
-                let offersTyped = !Self.containsKhmer(typed) && typed.contains(where: \.isLetter)
+                let offersTyped = !TypingEngine.containsKhmer(typed) && typed.contains(where: \.isLetter)
                 // A roman word can be taught even when Khmer is on offer: the
                 // one the user wants may not be among the candidates.
                 let canTeach = !areNextWords && typed.count >= 2
@@ -1034,164 +1007,6 @@ class KeyboardViewController: UIInputViewController {
         return generation == suggestionGeneration
     }
 
-    /// The candidate lookup itself; runs on `suggestionQueue`.
-    private func computeSuggestions(before: String, language: KeyboardLanguage, midWord: Bool = false,
-                                    autocorrects: (english: Bool, khmer: Bool, roman: Bool),
-                                    taps: LatinRanker.Taps? = nil, applied: (text: String, word: String)? = nil,
-                                    isCancelled: () -> Bool,
-                                    publish: (Autocorrection?) -> Void = { _ in }) -> ([String], Bool, Autocorrection?) {
-        let (word, prevOne, prevTwo) = composingContext(before: before)
-        if isCancelled() { return ([], word.isEmpty, nil) }
-        if word.isEmpty {
-            // At the start of a sentence, the dictionary's common Khmer
-            // sentence openers (Android offered nothing here). English is
-            // left out: its openers would need capitalising.
-            let atStart = prevTwo.isEmpty || prevTwo == "<s>"
-            let sentence = Self.currentSentence(in: before)
-            let suggestions = !atStart
-                ? suggestionProvider.nextWords(prevOne: prevOne, prevTwo: prevTwo, sentence: sentence)
-                : language == .khmer
-                ? suggestionProvider.nextWords(prevOne: "<s>", prevTwo: "<s>", langs: [AkkharaDictionary.langKhmer],
-                                               sentence: "")
-                : []
-            return (suggestions, true, nil)
-        }
-        let isStartSentence = Self.isSentenceStart(String(before.dropLast(word.count)))
-        // The sentence before the word, for the Khmer model.
-        let sentence = Self.currentSentence(in: String(before.dropLast(word.count)))
-        // A Khmer word typed twice leads with the word and ៗ, which space or
-        // punctuation applies like any auto-correction.
-        let doubled = SharedStore.khmerRepeatEnabled && !midWord
-            ? TypingRules.repeatedKhmerWord(before: before, word: word, previous: prevTwo) : nil
-        func correction() -> (word: String, correction: String)? {
-            if Self.containsKhmer(word) {
-                return !autocorrects.khmer ? nil
-                    : doubled.map { ($0.span, $0.suggestion) } ?? khmerAutocorrection(before: before)
-            }
-            // Converting a roman word to Khmer beats English auto-correction.
-            if autocorrects.roman,
-               let khmer = romanAutocorrection(word: word, prevOne: prevOne, prevTwo: prevTwo,
-                                               isStartSentence: isStartSentence, sentence: sentence) {
-                // A roman word that converts to the Khmer word before it.
-                if SharedStore.khmerRepeatEnabled, !midWord,
-                   let repeated = TypingRules.repeatedKhmerWord(before: before, word: khmer, previous: prevTwo,
-                                                                typed: word) {
-                    return (repeated.span, repeated.suggestion)
-                }
-                return (word, khmer)
-            }
-            guard autocorrects.english, !isCancelled() else { return nil }
-            let head = String(before.dropLast(word.count))
-            return joinAutocorrection(before: before, word: word, applied: applied)
-                ?? suggestionProvider.autocorrection(
-                    for: word, prevOne: prevOne, prevTwo: prevTwo, taps: taps,
-                    left: NeuralLM.tokens(in: Self.currentSentence(in: head))).map { (word, $0) }
-                ?? lookbackAutocorrection(before: before, word: word)
-        }
-        // A space waits for the correction (settledAutocorrection), not the
-        // bar's completions: find it first and publish it. A roman word's
-        // Khmer comes from the roman ranking alone, which the completions
-        // then reuse (AkkharaCorrector.rankRoman's cache).
-        let stageStart = DispatchTime.now().uptimeNanoseconds
-        func stage(_ name: String) {
-            TimingLog.record(String(format: "%@ stage: %.1f ms (%d letters)", name,
-                                    Double(DispatchTime.now().uptimeNanoseconds - stageStart) / 1e6, word.count))
-        }
-        let found = typingSignposter.withIntervalSignpost("Correction") { correction() }
-        stage("correction")
-        publish(found.map { ($0.word, $0.correction, before) })
-        if isCancelled() { return ([], false, nil) }
-        var suggestions = typingSignposter.withIntervalSignpost("Completions") {
-            suggestionProvider.completions(for: word, language: language, prevOne: prevOne, prevTwo: prevTwo,
-                                           isStartSentence: isStartSentence, sentence: sentence,
-                                           isCancelled: isCancelled)
-        }
-        stage("completions (cumulative)")
-        if let doubled {
-            suggestions = [doubled.suggestion] + suggestions.filter { $0 != doubled.suggestion }
-        } else if SharedStore.khmerRepeatEnabled, !midWord, !Self.containsKhmer(word),
-                  TypingRules.repeatedKhmerWord(before: before, word: prevTwo, previous: prevTwo, typed: word) != nil,
-                  suggestions.contains(prevTwo) {
-            // A roman spelling of the Khmer word just before it: ៗ first, then
-            // the plain word the user evidently means by it.
-            suggestions = [prevTwo + "ៗ", prevTwo] + suggestions.filter { $0 != prevTwo }
-        }
-        if isCancelled() { return (suggestions, false, nil) }
-        return (suggestions, false, found.map { ($0.word, $0.correction, before) })
-    }
-
-    /// The auto-correction of the word before `word` that `word` settles,
-    /// as the two words (typed span, correction) — "Dont know" → "Don't know",
-    /// and with the neural model, "form the" → "from the".
-    private func lookbackAutocorrection(before: String, word: String) -> (word: String, correction: String)? {
-        guard case let (previous, earlier, one, two)? = previousWord(before: before, word: word),
-              let fixed = suggestionProvider.lookbackCorrection(previous: previous, word: word,
-                                                                prevOne: one, prevTwo: two)
-                ?? suggestionProvider.neuralLookbackCorrection(
-                    previous: previous, word: word, left: NeuralLM.tokens(in: Self.currentSentence(in: earlier)),
-                    prevOne: one, prevTwo: two)
-        else { return nil }
-        return ("\(previous) \(word)", "\(fixed) \(word)")
-    }
-
-    /// The word before `word` and `word` as one, when the space between them
-    /// was a slip (th is → this), as (typed span, correction). The word
-    /// before is judged as typed, before `applied` auto-corrected it (th,
-    /// made the, still joins is).
-    private func joinAutocorrection(before: String, word: String,
-                                    applied: (text: String, word: String)?) -> (word: String, correction: String)? {
-        guard case let (previous, earlier, one, two)? = previousWord(before: before, word: word) else { return nil }
-        let typed = applied.flatMap {
-            $0.text == earlier + previous && !$0.word.contains(" ") ? $0.word : nil
-        } ?? previous
-        return suggestionProvider.joinCorrection(previous: typed, word: word, prevOne: one, prevTwo: two)
-            .map { ("\(previous) \(word)", $0) }
-    }
-
-    /// The Latin word before `word` (one space between them), the text
-    /// before it, and the two words before that as n-gram context.
-    private func previousWord(before: String, word: String)
-        -> (previous: String, earlier: String, one: String, two: String)? {
-        let head = String(before.dropLast(word.count))
-        guard head.hasSuffix(" "), case let rest = String(head.dropLast()),
-              case let previous = Self.trailingWord(in: rest), !previous.isEmpty,
-              case let earlier = String(rest.dropLast(previous.count)),
-              earlier.last.map(\.isWhitespace) ?? true,
-              !Self.containsKhmer(previous) else { return nil }
-        var (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: earlier))
-        (one, two) = (one.lowercased(), two.lowercased())
-        if two.isEmpty { (one, two) = ("<s>", "<s>") } else if one.isEmpty { one = "<s>" }
-        return (previous, earlier, one, two)
-    }
-
-    /// The Khmer word the roman `word` auto-corrects to, when it is safe to
-    /// commit silently (a custom mapping or a clearly dominant exact
-    /// spelling, not a common English word — AkkharaCorrector.romanAutoCommit).
-    /// Latin words before it mean the sentence is being kept in Latin, and a
-    /// word the user kept stays roman.
-    private func romanAutocorrection(word: String, prevOne: String, prevTwo: String,
-                                     isStartSentence: Bool, sentence: String) -> String? {
-        guard word.contains(where: \.isLetter),
-              !TypingRules.isLatinContext(previous: [prevOne, prevTwo]),
-              !AkkharaCorrector.shared.isKept(word), !UITextChecker.hasLearnedWord(word)
-        else { return nil }
-        return AkkharaCorrector.shared.romanAutoCommit(word: word, prevOne: prevOne, prevTwo: prevTwo,
-                                                       isStartSentence: isStartSentence, sentence: sentence)
-    }
-
-    /// The auto-correction of the spaceless Khmer run before the cursor, as
-    /// (typed span, correction). Runs mixing in other scripts, and spellings
-    /// the user kept, are left alone.
-    private func khmerAutocorrection(before: String, settled: Bool = false) -> (word: String, correction: String)? {
-        let run = Self.trailingWord(in: before)
-        guard !run.isEmpty, run.unicodeScalars.allSatisfy({ (0x1780...0x17FF).contains($0.value) })
-        else { return nil }
-        let (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: String(before.dropLast(run.count))))
-        return AkkharaCorrector.shared.khmerAutocorrection(
-            run: run, prevOne: one.isEmpty ? "<s>" : one, prevTwo: two.isEmpty ? "<s>" : two, settled: settled,
-            isKept: { UITextChecker.hasLearnedWord($0) || AkkharaCorrector.shared.isKept(inside: $0) })
-    }
-
     /// As you type, fix a Khmer typo the next word has settled
     /// (KhmerAutocorrect.correctRun, settled): Khmer seldom has the space
     /// auto-correction would wait for. The fix goes in at once, as Latin's
@@ -1199,9 +1014,9 @@ class KeyboardViewController: UIInputViewController {
     private func scheduleSettledAutocorrection() {
         guard fieldAllowsCorrection, SharedStore.autoCorrectionEnabled, cursorWordTail().isEmpty else { return }
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
-        guard Self.containsKhmer(Self.trailingWord(in: before)) else { return }
+        guard TypingEngine.containsKhmer(TypingEngine.trailingWord(in: before)) else { return }
         suggestionQueue.async { [weak self] in
-            guard let self, let fix = self.khmerAutocorrection(before: before, settled: true) else { return }
+            guard let self, let fix = self.engine.khmerAutocorrection(before: before, settled: true) else { return }
             DispatchQueue.main.async {
                 // Typed on meanwhile: the next keystroke looks again.
                 guard self.textDocumentProxy.documentContextBeforeInput == before else { return }
@@ -1217,101 +1032,13 @@ class KeyboardViewController: UIInputViewController {
     /// cursor, as the text from it to the cursor as typed and as fixed.
     private func settledRestore() -> (typed: String, corrected: String)? {
         guard let revert = settledRevert else { return nil }
-        let run = Array(Self.trailingWord(in: textDocumentProxy.documentContextBeforeInput ?? "").unicodeScalars)
+        let run = Array(TypingEngine.trailingWord(in: textDocumentProxy.documentContextBeforeInput ?? "").unicodeScalars)
         let fixed = Array(revert.correction.unicodeScalars)
         guard fixed.count <= run.count,
               let start = (0...(run.count - fixed.count)).last(where: { Array(run[$0..<($0 + fixed.count)]) == fixed })
         else { return nil }
         let rest = String(String.UnicodeScalarView(run[(start + fixed.count)...]))
         return (revert.word + rest, revert.correction + rest)
-    }
-
-    /// The word being composed plus its two preceding context words, for the
-    /// given document context. Khmer is written without spaces, so a trailing
-    /// Khmer run is split with the dictionary segmenter (when built): the
-    /// run's last segment is the composing word and earlier segments provide
-    /// the n-gram context. Latin input keeps the whitespace-based behaviour.
-    /// Doesn't touch the proxy, so it can run on `suggestionQueue`.
-    private func composingContext(before: String) -> (word: String, prevOne: String, prevTwo: String) {
-        let run = Self.trailingWord(in: before)
-        let contextBefore = String(before.dropLast(run.count))
-        // N-gram context never crosses a sentence boundary.
-        var (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: contextBefore))
-        var word = run
-        let segmenter = AkkharaCorrector.shared.segmenter
-
-        if run.isEmpty {
-            // Right after a space/punctuation: the newest context token may
-            // itself be a spaceless Khmer run — use its last two words.
-            if let segmenter, Self.containsKhmer(two) {
-                let words = segmenter.words(in: two)
-                if let last = words.last {
-                    one = words.count >= 2 ? words[words.count - 2] : one
-                    two = last
-                }
-            }
-        } else if let segmenter, Self.containsKhmer(run) {
-            // A roman tail glued to Khmer text (e.g. សួស្ដីbay) is itself the
-            // composing word: the Khmer segmenter maps Latin scalars to
-            // "unknown" and splits the tail unpredictably, losing its first
-            // letters. Only the Khmer part goes to the segmenter (as context).
-            let tail = Self.trailingNonKhmer(in: run)
-            let context: [String]
-            if tail.isEmpty {
-                let split = segmenter.composingSplit(of: run)
-                word = split.composing
-                context = split.context
-            } else {
-                word = tail
-                context = segmenter.words(in: String(run.dropLast(tail.count)))
-            }
-            if context.count >= 2 {
-                (one, two) = (context[context.count - 2], context[context.count - 1])
-            } else if context.count == 1 {
-                (one, two) = (two, context[0])
-            }
-        }
-
-        // Missing leading context means start of sentence; the n-gram database
-        // marks that with "<s>" (matches the Android setComposingTextBasedOnInput).
-        // Its keys are lowercase, so "Do yui" must look up "do you", not "Do you".
-        (one, two) = (one.lowercased(), two.lowercased())
-        if two.isEmpty { return (word, "<s>", "<s>") }
-        if one.isEmpty { return (word, "<s>", two) }
-        return (word, one, two)
-    }
-
-    /// Sentence-ending characters (the Android WordTokenizer CHAR_END_SENTENCE
-    /// set plus newline).
-    private static let sentenceEnders: Set<Character> = [".", "?", "!", "។", "៕", "៘", "៚", "\n"]
-
-    /// The text after the last sentence terminator.
-    static func currentSentence(in text: String) -> String {
-        if let boundary = text.lastIndex(where: { sentenceEnders.contains($0) }) {
-            return String(text[text.index(after: boundary)...])
-        }
-        return text
-    }
-
-    /// `text` without its last `word`'s scalars (scalar-accurate for Khmer clusters).
-    static func dropping(_ word: String, from text: String) -> String {
-        String(String.UnicodeScalarView(text.unicodeScalars.dropLast(word.unicodeScalars.count)))
-    }
-
-    /// Whether `text` contains any scalar from the Khmer block.
-    static func containsKhmer(_ text: String) -> Bool {
-        text.unicodeScalars.contains { (0x1780...0x17FF).contains($0.value) }
-    }
-
-    /// The trailing characters of `text` containing no Khmer scalar (a roman
-    /// word typed directly after spaceless Khmer text).
-    static func trailingNonKhmer(in text: String) -> String {
-        var characters: [Character] = []
-        for character in text.reversed() {
-            if character.unicodeScalars.contains(where: { (0x1780...0x17FF).contains($0.value) }) { break }
-            characters.append(character)
-        }
-        return String(characters.reversed())
     }
 
     // MARK: - Precise deletion
@@ -1325,59 +1052,6 @@ class KeyboardViewController: UIInputViewController {
                                          context: { proxy.documentContextBeforeInput },
                                          deleteBackward: { proxy.deleteBackward() },
                                          insert: { proxy.insertText($0) })
-    }
-
-    /// Zero-width space: an invisible separator between Khmer words that
-    /// other keyboards (Android Khmerlang among them) insert. Akkhara no
-    /// longer types it but still reads it as a word boundary. Not Unicode
-    /// whitespace, so it needs explicit handling.
-    static let zeroWidthSpace: Character = "\u{200B}"
-
-    /// The two whitespace-delimited words immediately preceding the cursor,
-    /// returned as (older, newer) to match the Android context order. French
-    /// elisions count as words of their own (l'homme → l' homme) and curly
-    /// apostrophes are straightened, as the n-gram data stores them.
-    static func previousTwoWords(in text: String) -> (String, String) {
-        let tokens = LatinText.contextWords(
-            text.split { $0.isWhitespace || $0.isNewline || $0 == zeroWidthSpace }.map(String.init))
-        let newer = tokens.last ?? ""
-        let older = tokens.count >= 2 ? tokens[tokens.count - 2] : ""
-        return (older, newer)
-    }
-
-    /// Whether the cursor is at the start of a sentence (used to capitalise
-    /// English corrections).
-    static func isSentenceStart(_ contextBefore: String) -> Bool {
-        let trimmed = contextBefore.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let last = trimmed.last else { return true }
-        return ".!?".contains(last)
-    }
-
-    /// The run of word characters immediately preceding the cursor (the word
-    /// currently being composed), mirroring the Android composing-word buffer.
-    /// An apostrophe between Latin letters is part of the word (don't,
-    /// k'nhom, s'aat), except after a French elision while French is on
-    /// (l'homme ends at the l').
-    static func trailingWord(in text: String) -> String {
-        let isLatinLetter = { (c: Character) in c.isLetter && !containsKhmer(String(c)) }
-        var start = text.endIndex
-        while start > text.startIndex {
-            let i = text.index(before: start)
-            if !isBoundary(text[i]) { start = i; continue }
-            guard text[i] == "'" || text[i] == "’", start < text.endIndex, isLatinLetter(text[start]),
-                  i > text.startIndex, isLatinLetter(text[text.index(before: i)]) else { break }
-            let head = String(text[..<i].reversed().prefix(while: isLatinLetter).reversed())
-            if LatinText.isElision(head + "'"), SharedStore.latinLanguages.contains(.french) { break }
-            start = i
-        }
-        return String(text[start...])
-    }
-
-    /// Whether `character` ends a word run: whitespace, punctuation, a
-    /// symbol, or a zero-width space.
-    nonisolated static func isBoundary(_ character: Character) -> Bool {
-        character.isWhitespace || character.isPunctuation || character.isSymbol
-            || character == zeroWidthSpace
     }
 
     // MARK: - Learning
@@ -1402,7 +1076,7 @@ class KeyboardViewController: UIInputViewController {
     /// The two words a pick from the bar follows (older first). A
     /// prediction follows the whole run; a completion replaces its end.
     private func pickContext() -> (one: String, two: String) {
-        let ctx = composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "")
+        let ctx = engine.composingContext(before: textDocumentProxy.documentContextBeforeInput ?? "")
         return suggestionsAreNextWords && !ctx.word.isEmpty
             ? (ctx.prevTwo, ctx.word) : (ctx.prevOne, ctx.prevTwo)
     }
@@ -1414,53 +1088,24 @@ class KeyboardViewController: UIInputViewController {
         pickedInRun.append(word)
     }
 
-    /// Learn the Khmer run a space, return or punctuation mark just ended:
-    /// its dictionary words in context, less the ones already learned as
-    /// picks. Chunks no dictionary word covers (names, typos) are skipped.
+    /// Learn the Khmer run a space, return or punctuation mark just ended
+    /// (TypingEngine.learnFinishedRun), less the words already learned as picks.
     private func learnFinishedRun() {
         let picked = pickedInRun
         pickedInRun = []
-        guard learnsFromTyping, let segmenter = AkkharaCorrector.shared.segmenter else { return }
-        var text = textDocumentProxy.documentContextBeforeInput ?? ""
-        while let last = text.last, Self.isBoundary(last) { text.removeLast() }
-        let run = Self.trailingWord(in: text)
-        guard !run.isEmpty, run.unicodeScalars.allSatisfy({ (0x1780...0x17FF).contains($0.value) })
-        else { return }
-        var (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: String(text.dropLast(run.count))))
-        if two.isEmpty { (one, two) = ("<s>", "<s>") } else if one.isEmpty { one = "<s>" }
-        var unlearnedPicks = picked
-        let segments = segmenter.dictionarySegments(of: run)
-        // Where this user aims at each key, from a run of words typed as tapped.
-        if !segments.contains(where: \.isUnknown) {
-            learnTouches(spelling: run.unicodeScalars.filter(CharacterSet.letters.contains))
-        }
-        for segment in segments {
-            if let index = unlearnedPicks.firstIndex(of: segment.text) {
-                unlearnedPicks.remove(at: index)
-            } else if !segment.isUnknown {
-                AkkharaCorrector.shared.learnWord(segment.text, prevOne: one, prevTwo: two)
-            }
-            (one, two) = (two, segment.text)
-        }
+        guard learnsFromTyping,
+              let letters = engine.learnFinishedRun(before: textDocumentProxy.documentContextBeforeInput ?? "",
+                                                    picked: picked) else { return }
+        learnTouches(spelling: letters)
     }
 
-    /// Learn the Latin word a space, return or punctuation mark just ended,
-    /// in its sentence's context. Not a word auto-correction just wrote: the
-    /// keyboard would teach itself its own guesses, so a wrong one kept once
-    /// (I'll be riht → rift) wins again the next time.
+    /// Learn the Latin word a space, return or punctuation mark just ended
+    /// (TypingEngine.learnFinishedLatinWord).
     private func learnFinishedLatinWord() {
-        guard learnsFromTyping else { return }
-        var text = textDocumentProxy.documentContextBeforeInput ?? ""
-        while let last = text.last, Self.isBoundary(last) { text.removeLast() }
-        guard text != lastApplied?.text else { return }
-        let word = Self.trailingWord(in: text)
-        guard word.count > 1 || word.lowercased() == "a" || word.lowercased() == "i",
-              word.allSatisfy({ $0.isLetter || $0 == "'" }), !Self.containsKhmer(word) else { return }
-        learnLatin([word], after: text.dropLast(word.count))
-        // Where this user aims at each key, when it's a word.
-        if SharedStore.latinLanguages.contains(where: { AkkharaCorrector.shared.count(of: word, in: $0) > 0 }) {
-            learnTouches(spelling: Array(word.lowercased().unicodeScalars))
-        }
+        guard learnsFromTyping,
+              let letters = engine.learnFinishedLatinWord(before: textDocumentProxy.documentContextBeforeInput ?? "",
+                                                          applied: lastApplied?.text) else { return }
+        learnTouches(spelling: letters)
     }
 
     /// Teach the touch model (TouchModel) the taps behind `letters`, just
@@ -1475,16 +1120,6 @@ class KeyboardViewController: UIInputViewController {
         AkkharaCorrector.shared.learnTouches(Array(recent), centres: centres,
                                              pitch: SwipeDecoder.pitch(of: Array(centres.values)))
         keyboardView.touchModel = AkkharaCorrector.shared.touchModel
-    }
-
-    /// Learn the Latin `words`, in order, after the text `head` of their sentence.
-    private func learnLatin(_ words: [String], after head: Substring) {
-        var (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: String(head)))
-        if two.isEmpty { (one, two) = ("<s>", "<s>") } else if one.isEmpty { one = "<s>" }
-        for word in words {
-            AkkharaCorrector.shared.learnLatinWord(word, prevOne: one, prevTwo: two)
-            (one, two) = (two, word)
-        }
     }
 
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
@@ -1654,7 +1289,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         // the main thread, before any of it crosses to the suggestion queue.
         let centres = keyboardView.characterKeyCentres()
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
-        let context = composingContext(before: before)
+        let context = engine.composingContext(before: before)
         let previousWord = context.prevTwo
         let isKhmer = language == .khmer
         let dictionary = AkkharaCorrector.shared.dictionary
@@ -1789,12 +1424,12 @@ extension KeyboardViewController: KeyButtonDelegate {
         let finishesRun: Bool
         switch action {
         case .space, .enter: finishesRun = true
-        case .character(let text): finishesRun = text.allSatisfy(Self.isBoundary)
+        case .character(let text): finishesRun = text.allSatisfy(TypingEngine.isBoundary)
         default: finishesRun = false
         }
         let last = (proxy.documentContextBeforeInput ?? "").last
-        let endsInKhmer = last.map { !Self.isBoundary($0) && Self.containsKhmer(String($0)) } ?? false
-        let endsInLatin = last.map { $0.isLetter && !Self.containsKhmer(String($0)) } ?? false
+        let endsInKhmer = last.map { !TypingEngine.isBoundary($0) && TypingEngine.containsKhmer(String($0)) } ?? false
+        let endsInLatin = last.map { $0.isLetter && !TypingEngine.containsKhmer(String($0)) } ?? false
         defer {
             let signpost = typingSignposter.beginInterval("Learn")
             if finishesRun && endsInKhmer { learnFinishedRun() }
@@ -1881,7 +1516,7 @@ extension KeyboardViewController: KeyButtonDelegate {
             //
             // A zero-width space (from other keyboards or pasted text) is
             // invisible, so deleting it alone would look like a dead press.
-            if (proxy.documentContextBeforeInput ?? "").last == Self.zeroWidthSpace {
+            if (proxy.documentContextBeforeInput ?? "").last == TypingEngine.zeroWidthSpace {
                 proxy.deleteBackward()
             }
             proxy.deleteBackward()
@@ -1987,15 +1622,15 @@ extension KeyboardViewController: KeyButtonDelegate {
               ![.username, .password, .newPassword, .oneTimeCode, .emailAddress, .URL, .creditCardNumber,
                 .telephoneNumber].contains(proxy.textContentType ?? .name),
               !KhmerAutocorrect.looksSame(typed, correction) else { return }
-        let language = !Self.containsKhmer(correction) ? "latin" : Self.containsKhmer(typed) ? "km" : "roman"
-        var run = Self.trailingWord(in: before)
-        var (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: String(before.dropLast(run.count))))
+        let language = !TypingEngine.containsKhmer(correction) ? "latin" : TypingEngine.containsKhmer(typed) ? "km" : "roman"
+        var run = TypingEngine.trailingWord(in: before)
+        var (one, two) = TypingEngine.previousTwoWords(in: TypingEngine.currentSentence(in: String(before.dropLast(run.count))))
         var offered: [String]?, rank: Int?
         if language == "roman" {
             // The roman word alone, after the Khmer words before it, as the
             // bar ranked it (សួស្ដីsomleng: somleng after សួស្ដី).
-            (run, one, two) = composingContext(before: before)
-            offered = Array((suggestionBar.displayedSuggestions ?? []).filter { Self.containsKhmer($0) }.prefix(6))
+            (run, one, two) = engine.composingContext(before: before)
+            offered = Array((suggestionBar.displayedSuggestions ?? []).filter { TypingEngine.containsKhmer($0) }.prefix(6))
             rank = offered?.firstIndex(of: correction)
         }
         var event = TypingLog.Event(kind: kind, time: TypingLog.now(), language: language, typed: typed,
@@ -2025,7 +1660,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         logCorrection(.applied, typed: pending.word, correction: pending.correction, before: before)
         // Khmer is written without spaces, so the space that converts a roman
         // word to Khmer only commits it, as on a pinyin keyboard.
-        let isRoman = !Self.containsKhmer(pending.word) && Self.containsKhmer(pending.correction)
+        let isRoman = !TypingEngine.containsKhmer(pending.word) && TypingEngine.containsKhmer(pending.correction)
         let inserted = pending.correction + (isRoman && suffix == " " ? "" : suffix)
         let context = pickContext()
         replaceBeforeCursor(scalarCount: pending.word.unicodeScalars.count, with: inserted)
@@ -2033,7 +1668,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         learnPick(pending.correction, after: context)
         guard inserted == pending.correction else { return false }
         // Follow the converted word with next-word predictions, as a pick does.
-        let sentence = Self.currentSentence(in: Self.dropping(pending.word, from: before)) + pending.correction
+        let sentence = TypingEngine.currentSentence(in: TypingEngine.dropping(pending.word, from: before)) + pending.correction
         scheduleSuggestions { [weak self] _, _ in
             guard let self else { return ([], true, nil) }
             return (self.suggestionProvider.nextWords(prevOne: context.two, prevTwo: pending.correction,
@@ -2179,10 +1814,10 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         } else if !suggestionsAreNextWords {
             // A word picked for the one typed, not a completion of it.
             let before = textDocumentProxy.documentContextBeforeInput ?? ""
-            let typed = composingContext(before: before).word
+            let typed = engine.composingContext(before: before).word
             // A roman word's Khmer counts even as the one space would commit:
             // the ranker's first pick was right.
-            let romanPick = !Self.containsKhmer(typed) && Self.containsKhmer(suggestion)
+            let romanPick = !TypingEngine.containsKhmer(typed) && TypingEngine.containsKhmer(suggestion)
             if !typed.isEmpty, !suggestion.hasPrefix(typed), romanPick || suggestion != pendingAutocorrection?.correction,
                settledRestore()?.typed != suggestion, revertOffer?.word != suggestion {
                 logCorrection(.picked, typed: typed, correction: suggestion, before: before)
@@ -2193,10 +1828,10 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // twice does (Its → It's), and so does recasing it (ios → iOS). Not
         // a completion of the typed letters (tes → test), which is a word
         // unfinished, not misspelled.
-        if !suggestionsAreNextWords, learnsFromTyping, !Self.containsKhmer(suggestion) {
+        if !suggestionsAreNextWords, learnsFromTyping, !TypingEngine.containsKhmer(suggestion) {
             let context = composingContextAtCursor()
             let typed = context.word, lower = typed.lowercased(), picked = suggestion.lowercased()
-            if typed.count > 1, !Self.containsKhmer(typed), typed.allSatisfy({ $0.isLetter || $0 == "'" }),
+            if typed.count > 1, !TypingEngine.containsKhmer(typed), typed.allSatisfy({ $0.isLetter || $0 == "'" }),
                suggestion != typed, picked == lower || !picked.hasPrefix(lower), EmojiCatalog.byText[suggestion] == nil {
                 // A word kept before (and so spell-checked as fine) counts as
                 // a misspelling: picking something else for it takes the keep back.
@@ -2206,9 +1841,9 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             }
         }
         // Picking Khmer for a roman word teaches the keyboard that spelling.
-        if !suggestionsAreNextWords, SharedStore.romanCorrectionEnabled, Self.containsKhmer(suggestion) {
+        if !suggestionsAreNextWords, SharedStore.romanCorrectionEnabled, TypingEngine.containsKhmer(suggestion) {
             let word = composingContextAtCursor().word
-            if !Self.containsKhmer(word) {
+            if !TypingEngine.containsKhmer(word) {
                 AkkharaCorrector.shared.learn(roman: word, khmer: suggestion)
             }
         }
@@ -2233,7 +1868,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // The word with ៗ stands for the doubled word before the cursor.
         if replacing == nil, !suggestionsAreNextWords, SharedStore.khmerRepeatEnabled, suggestion.hasSuffix("ៗ") {
             let before = textDocumentProxy.documentContextBeforeInput ?? ""
-            let context = composingContext(before: before)
+            let context = engine.composingContext(before: before)
             replacing = TypingRules.repeatedKhmerWord(
                 before: before, word: String(suggestion.dropLast()), previous: context.prevTwo, typed: context.word)?
                 .span
@@ -2416,11 +2051,11 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // chosen candidate. Khmer is written without spaces, so only Latin
         // candidates get the Android-style trailing space.
         let proxy = textDocumentProxy
-        let isKhmerPick = Self.containsKhmer(suggestion)
+        let isKhmerPick = TypingEngine.containsKhmer(suggestion)
         // Next-word predictions replace nothing; other picks replace the
         // composing word.
         let word = suggestionsAreNextWords ? nil
-            : replacing ?? composingContext(before: proxy.documentContextBeforeInput ?? "").word
+            : replacing ?? engine.composingContext(before: proxy.documentContextBeforeInput ?? "").word
         // Khmer words are joined with nothing between them. Upstream put a
         // zero-width space before predicted words, but it cost an invisible
         // backspace and broke search; text engines segment Khmer themselves.
@@ -2428,20 +2063,20 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // A word already followed by whitespace (cursor placed on it) needs no second one.
         let spaceFollows = proxy.documentContextAfterInput?.first?.isWhitespace == true
         let spaced = !spaceFollows
-            && (EmojiCatalog.byText[suggestion] != nil ? !Self.containsKhmer(word ?? "") : !isKhmerPick)
+            && (EmojiCatalog.byText[suggestion] != nil ? !TypingEngine.containsKhmer(word ?? "") : !isKhmerPick)
         let insertion = spaced ? suggestion + " " : suggestion
         // The words the pick follows, read before the text changes: they
         // teach the keyboard, and with the pick they seed the predictions
         // that follow — exactly, rather than re-segmenting the joined run.
         let context = pickContext()
-        let sentence = Self.currentSentence(in: Self.dropping(word ?? "", from: proxy.documentContextBeforeInput ?? ""))
+        let sentence = TypingEngine.currentSentence(in: TypingEngine.dropping(word ?? "", from: proxy.documentContextBeforeInput ?? ""))
             + suggestion
         if isKhmerPick { learnPick(suggestion, after: context) }
         // A Latin word picked from the bar is a finished word too ("this is": two).
         if !isKhmerPick, learnsFromTyping, EmojiCatalog.byText[suggestion] == nil,
            suggestion.allSatisfy({ $0.isLetter || $0 == "'" || $0 == " " }) {
             let before = proxy.documentContextBeforeInput ?? ""
-            learnLatin(suggestion.split(separator: " ").map(String.init), after: before.dropLast(word?.count ?? 0))
+            engine.learnLatin(suggestion.split(separator: " ").map(String.init), after: before.dropLast(word?.count ?? 0))
         }
         if let word {
             // Replace the composing word (scalar-accurate for Khmer clusters).

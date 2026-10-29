@@ -43,7 +43,7 @@ final class AkkharaDictionary {
 
     /// Opens the bundled database, or the one at `path` (tests pass the
     /// source tree's copy).
-    init?(path: String? = Bundle.main.path(forResource: "akkhara", ofType: "sqlite")) {
+    init?(path: String? = EngineResources.url(forResource: "akkhara", withExtension: "sqlite")?.path) {
         guard let path else { return nil }
         self.path = path
         // FULLMUTEX: the same connection is used from the main thread (completions)

@@ -8,7 +8,11 @@
 //  cursor, so they are testable without a host.
 //
 
+#if canImport(UIKit)
 import UIKit
+#else
+import Foundation
+#endif
 
 enum TypingRules {
 

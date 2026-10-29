@@ -11,6 +11,8 @@
 
 #if canImport(CoreGraphics)
 import CoreGraphics
+#else
+import Foundation
 #endif
 
 struct TouchModel: Codable, Equatable {

@@ -1,0 +1,10 @@
+.gradle/
+build/
+local.properties
+keystore.properties
+*.jks
+*.keystore
+app/src/main/jniLibs/
+core/.build/
+core/Sources/SQLite3/sqlite3.c
+core/Sources/SQLite3/include/sqlite3.h

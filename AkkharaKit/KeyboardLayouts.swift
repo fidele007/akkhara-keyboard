@@ -8,7 +8,11 @@
 //    qwerty_symbol_shift.xml, number.xml
 //
 
+#if canImport(UIKit)
 import UIKit
+#else
+import Foundation
+#endif
 
 enum KeyboardLayouts {
 

@@ -15,8 +15,14 @@
 //  roman-prefix lookup so the bar is never silently empty.
 //
 
+#if canImport(UIKit)
 import UIKit
+#else
+import Foundation
+#endif
+#if canImport(os)
 import os
+#endif
 
 final class AkkharaCorrector {
 
@@ -748,7 +754,7 @@ final class AkkharaCorrector {
             // "roman<TAB>word<TAB>P(roman | word)" per line. They join the
             // roman tree so typos of them are found too.
             var generated: [(roman: String, word: String, probability: Double)] = []
-            if let url = Bundle.main.url(forResource: "RomanSpellings", withExtension: "tsv"),
+            if let url = EngineResources.url(forResource: "RomanSpellings", withExtension: "tsv"),
                let text = try? String(contentsOf: url, encoding: .utf8) {
                 for line in text.split(separator: "\n") {
                     let fields = line.split(separator: "\t")
@@ -765,7 +771,7 @@ final class AkkharaCorrector {
             // (tools/khmer_ngrams/grow_vocab.py). Not dictionary words: as
             // words the segmenter would cut typos with them.
             var foldedKhmer = Set(khmerCounts.keys.map(KhmerAutocorrect.fold))
-            if let url = Bundle.main.url(forResource: "KhmerWords", withExtension: "txt"),
+            if let url = EngineResources.url(forResource: "KhmerWords", withExtension: "txt"),
                let text = try? String(contentsOf: url, encoding: .utf8) {
                 for line in text.split(separator: "\n") {
                     foldedKhmer.insert(KhmerAutocorrect.fold(String(line)))
@@ -781,7 +787,7 @@ final class AkkharaCorrector {
             let segmenter = KhmerSegmenter(counts: segmenterCounts,
                                            maxWordScalars: maxWordScalars,
                                            ml: MLWordSegmenter())
-            let slips = Bundle.main.url(forResource: "KhmerSlips", withExtension: "tsv")
+            let slips = EngineResources.url(forResource: "KhmerSlips", withExtension: "tsv")
                 .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
                 .map { KhmerAutocorrect.SlipModel(tsv: $0, table: khmerTable) }
             DispatchQueue.main.async {
@@ -1403,7 +1409,7 @@ final class AkkharaCorrector {
         let signpost = typingSignposter.beginInterval("Khmer tokens")
         defer { typingSignposter.endInterval("Khmer tokens", signpost) }
         var tokens: [String] = []
-        for piece in KhmerAutocorrect.normalize(sentence).split(whereSeparator: KeyboardViewController.isBoundary) {
+        for piece in KhmerAutocorrect.normalize(sentence).split(whereSeparator: TypingEngine.isBoundary) {
             var run = "", runIsKhmer = false
             func flush() {
                 guard !run.isEmpty else { return }

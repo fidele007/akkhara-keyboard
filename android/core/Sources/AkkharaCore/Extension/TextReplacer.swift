@@ -1,0 +1,1 @@
+../../../../../AkkharaKeyboardExtension/TextReplacer.swift

@@ -1,0 +1,65 @@
+//
+//  SharedStore.swift
+//  AkkharaCore (Android)
+//
+//  The iOS SharedStore's API over the settings the Kotlin side pushes
+//  (Engine "configure"). iOS shares them through an App Group because the
+//  keyboard and the app are separate processes; on Android they are one app,
+//  so what iOS mirrors to the app (learned words, restores) has nowhere to go.
+//
+
+import Foundation
+
+struct CustomMapping: Codable, Equatable, Identifiable {
+    let khmer: String
+    let roman: String
+
+    var id: String { khmer + "|" + roman }
+}
+
+enum SharedStore {
+    /// What the user chose in the app, as the Kotlin side sends it.
+    struct Settings: Codable, Equatable {
+        var latinLanguages = ["en"]
+        var autoCorrection = true
+        var wordLearning = true
+        var romanCorrection = false
+        var khmerRepeat = true
+        var layout = KhmerLayout.default.name
+        var customMappings: [CustomMapping] = []
+    }
+
+    // ponytail: read off the engine thread by the tree builds unlocked; a
+    // settings change mid-build at worst rebuilds once more.
+    static var settings = Settings() {
+        didSet {
+            if settings.customMappings != oldValue.customMappings { customMappingsVersion += 1 }
+        }
+    }
+
+    static var latinLanguages: [LatinLanguage] {
+        settings.latinLanguages.compactMap(LatinLanguage.init(rawValue:))
+    }
+    static var autoCorrectionEnabled: Bool { settings.autoCorrection }
+    static var wordLearningEnabled: Bool { settings.wordLearning }
+    static var romanCorrectionEnabled: Bool { settings.romanCorrection }
+    static var khmerRepeatEnabled: Bool { settings.khmerRepeat }
+    static var selectedLayout: KhmerLayout {
+        KhmerLayout.builtIns.first { $0.name == settings.layout } ?? .default
+    }
+    static var customMappings: [CustomMapping] {
+        get { settings.customMappings }
+        set { settings.customMappings = newValue }
+    }
+    private(set) static var customMappingsVersion = 0
+    /// No neural model on Android yet (NeuralLM is nil), so the n-gram counts judge.
+    static var realWordModel: RealWordModel { .ngram }
+
+    // The app reads the engine directly: nothing to mirror or restore.
+    static let appGroupID: String? = nil
+    static let keyboardDataURL: URL? = nil
+    static let keyboardRestoreCount = 0
+    static let learnedWordsResetCount = 0
+    static var learnedWords: [String: Int] = [:]
+    static var learnedWordRemovals: [String] = []
+}

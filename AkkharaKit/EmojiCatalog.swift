@@ -37,7 +37,7 @@ enum EmojiCatalog {
     ]
 
     static let categories: [Category] = {
-        guard let url = Bundle.main.url(forResource: "emoji", withExtension: "tsv"),
+        guard let url = EngineResources.url(forResource: "emoji", withExtension: "tsv"),
               let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
         typealias Row = (text: String, version: Double, name: String, tones: [String], tonesVersion: Double)
         var groups: [(name: String, emoji: [Row])] = []
@@ -102,7 +102,7 @@ enum EmojiCatalog {
     }
 
     private static let keywords: [String: [String]] = {
-        guard let url = Bundle.main.url(forResource: "emoji-keywords", withExtension: "tsv"),
+        guard let url = EngineResources.url(forResource: "emoji-keywords", withExtension: "tsv"),
               let text = try? String(contentsOf: url, encoding: .utf8) else { return [:] }
         var keywords: [String: [String]] = [:]
         for line in text.split(separator: "\n") {

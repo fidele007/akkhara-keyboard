@@ -313,7 +313,7 @@ final class SuggestionBarView: UIView {
         // interleaved, to offer the best of both.
         func script(_ word: String) -> Int {
             if word.unicodeScalars.first?.properties.isEmojiPresentation == true { return 2 }
-            return KeyboardViewController.containsKhmer(word) ? 0 : 1
+            return TypingEngine.containsKhmer(word) ? 0 : 1
         }
         let lead = rest.map(script).first { $0 != 2 } ?? 0
         let order = [lead, 1 - lead, 2]

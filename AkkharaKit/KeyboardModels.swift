@@ -6,7 +6,11 @@
 //  (com.rathanak.khmerroman). Describes keys, layouts, pages and languages.
 //
 
+#if canImport(UIKit)
 import UIKit
+#else
+import Foundation
+#endif
 
 /// The action a key performs when tapped.
 enum KeyAction: Equatable {
@@ -177,6 +181,7 @@ enum KeyboardLanguage: String {
     }
 }
 
+#if canImport(UIKit)
 /// Light/dark theme derived from the host's keyboard appearance, matched to the
 /// iOS 26 system keyboard.
 ///
@@ -247,3 +252,4 @@ struct KeyboardTheme {
         popupBackground: UIColor(white: 0.42, alpha: 0.98)
     )
 }
+#endif

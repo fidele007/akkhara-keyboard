@@ -1,0 +1,78 @@
+//
+//  JNI.swift
+//  AkkharaCore (Android)
+//
+//  The native methods of com.forcefidele.akkhara.Engine. Requests and
+//  replies cross as UTF-8 JSON in byte arrays: JNI's own strings are
+//  "modified UTF-8", which mangles emoji.
+//
+
+import CJNI
+import Foundation
+
+@_silgen_name("_dispatch_get_main_queue_handle_4CF")
+private func dispatchMainQueueHandle() -> Int32
+
+@_silgen_name("_dispatch_main_queue_callback_4CF")
+private func dispatchMainQueueDrain(_ message: UnsafeMutableRawPointer?)
+
+private func string(_ env: UnsafeMutablePointer<JNIEnv?>, _ value: jstring) -> String {
+    let jni = env.pointee!.pointee
+    guard let chars = jni.GetStringUTFChars(env, value, nil) else { return "" }
+    defer { jni.ReleaseStringUTFChars(env, value, chars) }
+    return String(cString: chars)
+}
+
+/// Point the engine at its unpacked data files (`dataDir`) and the app's
+/// private storage (`filesDir`), where Foundation keeps learned words and
+/// defaults. Returns the file descriptor that turns readable when the
+/// Swift main queue has work, for the main Looper to watch.
+@_cdecl("Java_com_forcefidele_akkhara_Engine_nativeStart")
+public func nativeStart(_ env: UnsafeMutablePointer<JNIEnv?>, _ cls: jclass,
+                        _ dataDir: jstring, _ filesDir: jstring) -> jint {
+    let files = string(env, filesDir)
+    // Foundation finds Application Support and defaults from these.
+    setenv("HOME", files, 1)
+    setenv("XDG_DATA_HOME", files + "/data", 1)
+    setenv("XDG_CONFIG_HOME", files + "/config", 1)
+    EngineResources.directory = URL(fileURLWithPath: string(env, dataDir))
+    mainQueueHandle = dispatchMainQueueHandle()
+    return mainQueueHandle
+}
+
+private var mainQueueHandle: Int32 = -1
+
+/// Run what the main queue holds; called on Android's main thread.
+@_cdecl("Java_com_forcefidele_akkhara_Engine_nativeDrainMainQueue")
+public func nativeDrainMainQueue(_ env: UnsafeMutablePointer<JNIEnv?>, _ cls: jclass) {
+    // The drain leaves the eventfd readable; reset it (libdispatch makes it
+    // non-blocking) or the Looper calls back forever.
+    var count: UInt64 = 0
+    _ = read(mainQueueHandle, &count, 8)
+    dispatchMainQueueDrain(nil)
+}
+
+@_cdecl("Java_com_forcefidele_akkhara_Engine_nativeSupersede")
+public func nativeSupersede(_ env: UnsafeMutablePointer<JNIEnv?>, _ cls: jclass, _ generation: jlong) {
+    Engine.supersede(by: Int64(generation))
+}
+
+@_cdecl("Java_com_forcefidele_akkhara_Engine_nativeCall")
+public func nativeCall(_ env: UnsafeMutablePointer<JNIEnv?>, _ cls: jclass, _ request: jbyteArray) -> jbyteArray? {
+    let jni = env.pointee!.pointee
+    let count = Int(jni.GetArrayLength(env, request))
+    var bytes = [UInt8](repeating: 0, count: count)
+    bytes.withUnsafeMutableBufferPointer { buffer in
+        buffer.baseAddress!.withMemoryRebound(to: jbyte.self, capacity: count) {
+            jni.GetByteArrayRegion(env, request, 0, jsize(count), $0)
+        }
+    }
+    let reply = [UInt8](Engine.handle(Data(bytes)))
+    guard let out = jni.NewByteArray(env, jsize(reply.count)) else { return nil }
+    reply.withUnsafeBufferPointer { buffer in
+        buffer.baseAddress!.withMemoryRebound(to: jbyte.self, capacity: reply.count) {
+            jni.SetByteArrayRegion(env, out, 0, jsize(reply.count), $0)
+        }
+    }
+    return out
+}

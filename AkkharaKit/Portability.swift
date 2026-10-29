@@ -39,6 +39,24 @@ extension String {
     }
 }
 
+/// Where the engine's data files are (akkhara.sqlite, KhmerWords.txt…):
+/// the app bundle on Apple platforms; on Android, the folder the app
+/// unpacked them to (android/core's Engine start).
+enum EngineResources {
+    #if os(Android)
+    static var directory = URL(fileURLWithPath: "/")
+
+    static func url(forResource name: String, withExtension ext: String) -> URL? {
+        let url = directory.appendingPathComponent("\(name).\(ext)")
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+    #else
+    static func url(forResource name: String, withExtension ext: String) -> URL? {
+        Bundle.main.url(forResource: name, withExtension: ext)
+    }
+    #endif
+}
+
 #if !canImport(Darwin)
 typealias CGFloat = Double
 

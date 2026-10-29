@@ -8,8 +8,14 @@
 //    - UITextChecker / UILexicon: Latin-language augmentation and personal shortcuts
 //
 
+#if canImport(UIKit)
 import UIKit
+#else
+import Foundation
+#endif
+#if canImport(os)
 import os
+#endif
 
 final class SuggestionProvider {
 
@@ -138,10 +144,10 @@ final class SuggestionProvider {
         // at a time ahead of the Latin ones, rather than behind a Latin
         // completion. A sentence already kept in Latin leaves the Latin
         // languages leading (AkkharaCorrector.correct).
-        if SharedStore.romanCorrectionEnabled, !KeyboardViewController.containsKhmer(word),
+        if SharedStore.romanCorrectionEnabled, !TypingEngine.containsKhmer(word),
            !TypingRules.isLatinContext(previous: [prevOne, prevTwo]) {
-            let roman = corrections.filter { KeyboardViewController.containsKhmer($0) }
-            let latin = corrections.filter { !KeyboardViewController.containsKhmer($0) }
+            let roman = corrections.filter { TypingEngine.containsKhmer($0) }
+            let latin = corrections.filter { !TypingEngine.containsKhmer($0) }
             results.append(contentsOf: interleave(roman, latin, taking: 2) + prefixCompletions)
         } else if language == .khmer {
             results.append(contentsOf: interleave(prefixCompletions, corrections))
@@ -174,7 +180,7 @@ final class SuggestionProvider {
         if language != .khmer, let lead = languages.first, isValid(word, in: lead, isLead: true) {
             var latinKept = 0
             results = results.enumerated().filter { index, candidate in
-                if index < personal || KeyboardViewController.containsKhmer(candidate)
+                if index < personal || TypingEngine.containsKhmer(candidate)
                     || candidate.unicodeScalars.first?.properties.isEmojiPresentation == true { return true }
                 guard corrector.count(of: candidate, in: lead) > 0, latinKept < Self.validWordLatinLimit else { return false }
                 latinKept += 1
