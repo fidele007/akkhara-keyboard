@@ -57,11 +57,11 @@ object Dictation {
 
     /** The installed model's folder, if there is one. */
     fun installed(context: Context): File? =
-        root(context).listFiles()?.firstOrNull { File(it, "model.onnx").exists() && File(it, "vocab.json").exists() }
+        root(context).listFiles()?.firstOrNull { !it.name.startsWith(".") && File(it, "model.onnx").isFile && File(it, "vocab.json").isFile }
 
     fun installedSize(context: Context) = installed(context)?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
 
-    /** Fetch the newest model and unzip it as it arrives (no second copy), checking its SHA-256. */
+    /** Fetch the newest model, resuming if the connection drops, check its SHA-256 and unzip it. */
     fun download(context: Context) {
         if (progress != null) return
         progress = 0f
@@ -74,34 +74,71 @@ object Dictation {
                     val json = JSONObject(URL(MODELS + MANIFEST).readText())
                     Latest(json.getString("name"), json.getInt("version"), json.getLong("size"), json.optString("sha256"))
                 }.getOrDefault(fallback)
-                partial.deleteRecursively(); partial.mkdirs()
-                val connection = URL(MODELS + latest.name).openConnection() as HttpURLConnection
-                connection.connectTimeout = 20_000
-                val digest = MessageDigest.getInstance("SHA-256")
-                var read = 0L
-                val counting = object : java.io.FilterInputStream(connection.inputStream) {
-                    override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also {
-                        if (it > 0) { read += it; progress = (read.toFloat() / latest.size).coerceIn(0f, 1f) }
+                // Into a file that a dropped connection resumes (HTTP Range), then checked and unzipped,
+                // as iOS does: a phone on flaky Wi-Fi loses the connection somewhere in 380 MB.
+                dir.mkdirs()
+                val file = File(dir, ".${latest.name}")
+                var attempts = 0
+                // A part from another version of the file starts over.
+                if (file.length() > latest.size) file.delete()
+                while (file.length() < latest.size) {
+                    try {
+                        val connection = URL(MODELS + latest.name).openConnection() as HttpURLConnection
+                        connection.connectTimeout = 20_000
+                        connection.readTimeout = 30_000
+                        if (file.length() > 0) connection.setRequestProperty("Range", "bytes=${file.length()}-")
+                        // A server that ignores Range sends the whole file again.
+                        val append = connection.responseCode == HttpURLConnection.HTTP_PARTIAL
+                        try {
+                            connection.inputStream.use { input ->
+                                java.io.FileOutputStream(file, append).use { out ->
+                                    val buffer = ByteArray(256 * 1024)
+                                    var done = if (append) file.length() else 0L
+                                    while (true) {
+                                        val n = input.read(buffer)
+                                        if (n < 0) break
+                                        out.write(buffer, 0, n)
+                                        done += n
+                                        progress = (done.toFloat() / latest.size).coerceIn(0f, 1f)
+                                    }
+                                }
+                            }
+                            if (file.length() < latest.size) throw java.io.EOFException("The download ended early; try again.")
+                        } finally {
+                            connection.disconnect()
+                        }
+                    } catch (e: java.io.IOException) {
+                        if (++attempts > 8) throw e
+                        Thread.sleep(2_000L * attempts)
                     }
                 }
-                DigestInputStream(counting, digest).use { stream ->
-                    ZipInputStream(stream).use { zip ->
-                        generateSequence { zip.nextEntry }.filter { !it.isDirectory && !it.name.contains("..") }.forEach { entry ->
-                            File(partial, File(entry.name).name).outputStream().use { zip.copyTo(it) }
-                        }
-                        // The rest of the file (the zip's directory) belongs in the checksum too.
-                        val rest = ByteArray(64 * 1024)
-                        while (stream.read(rest) >= 0) Unit
-                    }
+                val digest = MessageDigest.getInstance("SHA-256")
+                DigestInputStream(file.inputStream(), digest).use { stream ->
+                    val rest = ByteArray(256 * 1024)
+                    while (stream.read(rest) >= 0) Unit
                 }
                 val sha = digest.digest().joinToString("") { "%02x".format(it) }
-                check(latest.sha256.isEmpty() || sha == latest.sha256) { t("The download was corrupted; try again.") }
+                if (latest.sha256.isNotEmpty() && sha != latest.sha256) {
+                    file.delete()
+                    error(t("The download was corrupted; try again."))
+                }
+                partial.deleteRecursively(); partial.mkdirs()
+                ZipInputStream(file.inputStream().buffered()).use { zip ->
+                    generateSequence { zip.nextEntry }.filter { !it.isDirectory && !it.name.contains("..") }.forEach { entry ->
+                        File(partial, File(entry.name).name).outputStream().use { zip.copyTo(it) }
+                    }
+                }
+                check(File(partial, "model.onnx").isFile && File(partial, "vocab.json").isFile) {
+                    "The voice model is incomplete; try again."
+                }
+                file.delete()
                 // Older models make way for the new one.
-                dir.listFiles()?.filter { it != partial }?.forEach { it.deleteRecursively() }
+                dir.listFiles()?.filter { it != partial && !it.name.startsWith(".") }?.forEach { it.deleteRecursively() }
                 check(partial.renameTo(File(dir, latest.name.removeSuffix(".bin").removeSuffix(".zip"))))
                 unload()
                 installs++
             } catch (e: Exception) {
+                // The downloaded part stays, so trying again picks up where this stopped.
                 partial.deleteRecursively()
                 error = e.message ?: e.toString()
             } finally {
