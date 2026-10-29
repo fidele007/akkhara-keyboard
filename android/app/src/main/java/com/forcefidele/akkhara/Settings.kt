@@ -35,11 +35,13 @@ object Settings {
     /** The user's own Khmer layouts, as the engine's KhmerLayout JSON. */
     const val CUSTOM_LAYOUTS = "customLayouts"
     const val HOLD_DOTS = "holdDots"
+    /** The mic on the keyboard. */
+    const val DICTATION = "dictation"
 
     val defaults = mapOf(
         AUTO_CORRECTION to true, WORD_LEARNING to true, ROMAN_CORRECTION to false, KHMER_REPEAT to true,
         AUTO_CAPS to true, SUBSCRIPT_FLICKS to true, PERIOD_SHORTCUT to true, KHAN_SHORTCUT to true,
-        SMART_PUNCTUATION to true, SWIPE to false, CLIPBOARD to false, HOLD_DOTS to true,
+        SMART_PUNCTUATION to true, SWIPE to false, CLIPBOARD to false, HOLD_DOTS to true, DICTATION to true,
     )
 
     /** The Latin languages the engine knows, by code, with their own names. */

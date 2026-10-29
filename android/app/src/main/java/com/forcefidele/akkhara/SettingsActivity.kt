@@ -101,12 +101,18 @@ class SettingsActivity : ComponentActivity() {
         HOME("Akkhara Keyboard"), KHMER("Khmer keyboard"), LATIN("Latin keyboard"), FONT("Font"), TYPING("Typing"),
         LEARNING("Learning & dictionary"), LEARNED("Learned words", "LEARNING"), CUSTOM("Custom dictionary", "LEARNING"),
         LAYOUT_EDIT("Edit layout", "KHMER"),
-        CLIPBOARD("Clipboard"), TIPS("Tips"),
+        CLIPBOARD("Clipboard"), DICTATION("Dictation"), TIPS("Tips"),
     }
 
     /** The learned words, loaded from the engine when their page opens. */
     val learned = mutableStateListOf<String>()
     var learnedQuery by mutableStateOf("")
+    /** Whether the app may use the microphone (for the keyboard's dictation). */
+    var micAllowed by mutableStateOf(false)
+    private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { micAllowed = it }
+
+    fun askForMic() = micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+
     /** The layout open in the editor. */
     var draft by mutableStateOf<LayoutDraft?>(null)
     private var exporting: String? = null
@@ -250,6 +256,7 @@ class SettingsActivity : ComponentActivity() {
     }
 
     private fun refreshSetup() {
+        micAllowed = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
         val enabled = imm.enabledInputMethodList.any { it.packageName == packageName }
         val current = Secure.getString(contentResolver, Secure.DEFAULT_INPUT_METHOD)?.startsWith("$packageName/") == true
@@ -292,7 +299,8 @@ class SettingsActivity : ComponentActivity() {
                 Settings.prefs(this).edit().putBoolean("onboardingSeen", true).apply()
             }
         }
-        var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
+        // The keyboard opens a page directly (dictation, when the mic needs the app first).
+        var screen by rememberSaveable { mutableStateOf(intent.getStringExtra(SCREEN)?.let(Screen::valueOf) ?: Screen.HOME) }
         BackHandler(screen != Screen.HOME) { screen = Screen.valueOf(screen.parent) }
         AnimatedContent(screen, transitionSpec = {
             val forward = targetState.parent == initialState.name
@@ -311,6 +319,7 @@ class SettingsActivity : ComponentActivity() {
                         Screen.LATIN -> latinKeyboardPage(this@SettingsActivity)
                         Screen.FONT -> fontPage(this@SettingsActivity)
                         Screen.CLIPBOARD -> clipboardPage(this@SettingsActivity)
+                        Screen.DICTATION -> dictationPage(this@SettingsActivity)
                         Screen.TYPING -> typingPage(this@SettingsActivity)
                         Screen.LEARNING -> learningPage(this@SettingsActivity) { screen = it }
                         Screen.LEARNED -> learnedWordsPage(this@SettingsActivity)
@@ -357,6 +366,7 @@ class SettingsActivity : ComponentActivity() {
                     { LinkRow(R.drawable.ic_text_fields, "Typing", it) { go(Screen.TYPING) } },
                     { LinkRow(R.drawable.ic_menu_book, "Learning & dictionary", it) { go(Screen.LEARNING) } },
                     { LinkRow(R.drawable.ic_content_paste, "Clipboard", it) { go(Screen.CLIPBOARD) } },
+                    { LinkRow(R.drawable.ic_mic, "Dictation", it) { go(Screen.DICTATION) } },
                     { LinkRow(R.drawable.ic_lightbulb, "Tips", it) { go(Screen.TIPS) } },
                 ))
                 section("About", footer = t("Akkhara Keyboard runs entirely on your device. Nothing you type is sent anywhere.") + " " +
@@ -416,6 +426,8 @@ class SettingsActivity : ComponentActivity() {
     }
 
     companion object {
+        /** An intent extra: the page to open on. */
+        const val SCREEN = "screen"
         const val PRIVACY_URL = "https://fidele007.github.io/akkhara-keyboard/privacy-policy.html"
     }
 }

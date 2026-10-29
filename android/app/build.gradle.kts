@@ -38,11 +38,11 @@ android {
         // Shrunk in debug too: Compose's unshrunk code is 30 MB, too much for a test device's space.
         debug {
             isMinifyEnabled = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         release {
             isMinifyEnabled = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
     }
@@ -59,4 +59,6 @@ dependencies {
     // Material 3 Expressive (MaterialExpressiveTheme, flexible app bars, shape-morphing buttons).
     implementation("androidx.compose.material3:material3:1.5.0-beta02")
     implementation("androidx.activity:activity-compose:1.13.0")
+    // Dictation's speech model (Dictation.kt).
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.31.1")
 }

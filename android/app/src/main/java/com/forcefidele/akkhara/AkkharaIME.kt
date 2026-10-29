@@ -37,6 +37,11 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private lateinit var searchStrip: EmojiSearchStrip
     private var emoji: EmojiPanel? = null
     private var clipboard: ClipboardPanel? = null
+    private var dictation: DictationPanel? = null
+    private var recorder: Dictation.Recorder? = null
+    private lateinit var mic: ImageView
+    /** A partial transcription is running: the next waits for it. */
+    private var transcribing = false
     /** What an emoji search has typed so far; null when not searching. */
     private var emojiQuery: String? = null
     /** The word the last swipe committed, until the next key: backspace or a pick replaces it whole. */
@@ -47,6 +52,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private val letterTaps = ArrayDeque<Pair<String, FloatArray>>()
     private var clipListener: ClipboardManager.OnPrimaryClipChangedListener? = null
     private var smartAllowed = true
+    /** A password field: no mic. */
+    private var isPrivate = false
 
     private var language = "khmer"
     private var page = "normal"
@@ -98,6 +105,15 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
                 setOnClickListener { it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); showQuick(true) }
             }, LinearLayout.LayoutParams((48 * density).toInt(), (48 * density).toInt()))
             addView(bar, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            // The mic, at the end of the bar as on iOS.
+            mic = ImageView(this@AkkharaIME).apply {
+                setImageResource(R.drawable.ic_mic)
+                setColorFilter(KeyColours(this@AkkharaIME).text)
+                scaleType = ImageView.ScaleType.CENTER
+                contentDescription = t("Dictation")
+                setOnClickListener { it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); startDictation() }
+            }
+            addView(mic, LinearLayout.LayoutParams((48 * density).toInt(), (48 * density).toInt()))
         }
         quick = QuickStrip(this, onClose = { showQuick(false) }, onClipboard = ::showClipboard, onSettings = ::openApp,
             onChanged = { if (Engine.isReady) Engine.configure(Settings.json(this)); updateSuggestions() }).apply { visibility = View.GONE }
@@ -120,7 +136,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val type = info.inputType
         val variation = type and InputType.TYPE_MASK_VARIATION
         val isText = type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT
-        val isPrivate = variation in setOf(
+        isPrivate = variation in setOf(
             InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
             InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
         )
@@ -147,7 +163,10 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         closeEmoji()
         closeClipboard()
         closeSearch()
+        closeDictation()
         showQuick(false)
+        mic.visibility = if (Settings.flag(this, Settings.DICTATION) && !isPrivate) View.VISIBLE else View.GONE
+        if (mic.visibility == View.VISIBLE && Dictation.installed(this) != null) Dictation.preload(this)
         bar.set(emptyList())
         Engine.start(this) {
             Engine.configure(Settings.json(this))
@@ -164,6 +183,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
+        closeDictation()
         if (Engine.isReady) Engine.call("save")
     }
 
@@ -765,9 +785,72 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         barRow.visibility = if (on || emojiQuery != null) View.GONE else View.VISIBLE
     }
 
-    private fun openApp() {
+    private fun openApp(screen: String? = null) {
         showQuick(false)
-        startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(SettingsActivity.SCREEN, screen))
+    }
+
+    // MARK: - Dictation
+
+    /** Listen in place of the keys; the app first, to allow the microphone or fetch the voice model. */
+    private fun startDictation() {
+        if (dictation != null) return
+        val allowed = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!allowed || Dictation.installed(this) == null) return openApp("DICTATION")
+        closeEmoji(); closeClipboard(); closeSearch(); showQuick(false)
+        val panel = DictationPanel(this, onCancel = ::closeDictation, onDone = ::finishDictation)
+        val listening = Dictation.Recorder(this) { level -> dictation?.level(level) }
+        if (!listening.start()) return openApp("DICTATION")
+        dictation = panel
+        recorder = listening
+        keysArea.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyboard.height))
+        keyboard.visibility = View.INVISIBLE
+        Engine.main.postDelayed(partial, 1500)
+    }
+
+    /** What's heard so far, every second and a half while listening. */
+    private val partial: Runnable = object : Runnable {
+        override fun run() {
+            val listening = recorder ?: return
+            if (!transcribing) {
+                transcribing = true
+                Dictation.transcribe(this@AkkharaIME, listening.snapshot()) { text ->
+                    transcribing = false
+                    if (recorder === listening) dictation?.show(text)
+                }
+            }
+            Engine.main.postDelayed(this, 1500)
+        }
+    }
+
+    /** Stop listening and type what was said. */
+    private fun finishDictation() {
+        val listening = recorder ?: return
+        recorder = null
+        Engine.main.removeCallbacks(partial)
+        dictation?.writing()
+        Dictation.transcribe(this, listening.stop()) { text ->
+            closeDictation()
+            if (text.isEmpty()) return@transcribe
+            val before = before()
+            startTyping(before)
+            // A space between it and a Latin word before it; Khmer runs on unspaced.
+            val spaced = before.isNotEmpty() && !before.last().isWhitespace() && before.last().code < 0x1780
+            insert(if (spaced) " $text" else text)
+            updateShift()
+            updateSuggestions()
+        }
+    }
+
+    private fun closeDictation() {
+        recorder?.stop()
+        recorder = null
+        Engine.main.removeCallbacks(partial)
+        val panel = dictation ?: return
+        dictation = null
+        keysArea.removeView(panel)
+        keyboard.visibility = View.VISIBLE
     }
 
     /** Keep what's copied while the keyboard is up (an input method may read the clipboard). */

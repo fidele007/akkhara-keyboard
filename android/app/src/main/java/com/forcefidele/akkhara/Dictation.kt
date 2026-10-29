@@ -1,0 +1,234 @@
+package com.forcefidele.akkhara
+
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtSession
+import android.annotation.SuppressLint
+import android.content.Context
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.nio.FloatBuffer
+import java.security.DigestInputStream
+import java.security.MessageDigest
+import java.util.concurrent.Executors
+import java.util.zip.ZipInputStream
+import kotlin.math.exp
+import kotlin.math.sqrt
+
+/**
+ * Khmer dictation on Android: the model iOS runs through Core ML
+ * (Darayut/Omnilingual-ASR-Khm, a 300M CTC model over Khmer letter clusters),
+ * here as 8-bit ONNX (akkhara-asr tools/khmer_asr/export_onnx.py) run by
+ * ONNX Runtime on the CPU. Downloaded once from the same Worker as iOS's, on
+ * its "onnx" track (latest-onnx.json): a zip of model.onnx and vocab.json.
+ */
+object Dictation {
+    private const val MODELS = "https://khmer-voice.forcefidele.workers.dev/models/"
+    private const val MANIFEST = "latest-onnx.json"
+    /** What to fetch when the manifest can't be read. */
+    private val fallback = Latest("omni-khm-onnx-int8-v1.zip", 1, 378_992_469,
+        "9380279922ebf7d5af56ac13e9bd8e950cb65f17483ac61bd7918ef5567ed827")
+    const val RATE = 16_000
+    private const val MAX_SAMPLES = 30 * RATE
+    private const val MIN_SAMPLES = RATE / 2
+
+    data class Latest(val name: String, val version: Int, val size: Long, val sha256: String)
+
+    /** Download progress, 0..1, while downloading; null otherwise. Compose redraws as it moves. */
+    var progress by mutableStateOf<Float?>(null)
+    var error by mutableStateOf<String?>(null)
+    /** Bumped when a model is installed or removed, so screens that show it look again. */
+    var installs by mutableStateOf(0)
+
+    private val worker = Executors.newSingleThreadExecutor { Thread(it, "akkhara-dictation") }
+    private var session: OrtSession? = null
+    private var clusters: List<String> = emptyList()
+    private var allowed: BooleanArray = BooleanArray(0)
+
+    private fun root(context: Context) = File(context.applicationContext.noBackupFilesDir, "dictation")
+
+    /** The installed model's folder, if there is one. */
+    fun installed(context: Context): File? =
+        root(context).listFiles()?.firstOrNull { File(it, "model.onnx").exists() && File(it, "vocab.json").exists() }
+
+    fun installedSize(context: Context) = installed(context)?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
+
+    /** Fetch the newest model and unzip it as it arrives (no second copy), checking its SHA-256. */
+    fun download(context: Context) {
+        if (progress != null) return
+        progress = 0f
+        error = null
+        worker.execute {
+            val dir = root(context)
+            val partial = File(dir, ".download")
+            try {
+                val latest = runCatching {
+                    val json = JSONObject(URL(MODELS + MANIFEST).readText())
+                    Latest(json.getString("name"), json.getInt("version"), json.getLong("size"), json.optString("sha256"))
+                }.getOrDefault(fallback)
+                partial.deleteRecursively(); partial.mkdirs()
+                val connection = URL(MODELS + latest.name).openConnection() as HttpURLConnection
+                connection.connectTimeout = 20_000
+                val digest = MessageDigest.getInstance("SHA-256")
+                var read = 0L
+                val counting = object : java.io.FilterInputStream(connection.inputStream) {
+                    override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also {
+                        if (it > 0) { read += it; progress = (read.toFloat() / latest.size).coerceIn(0f, 1f) }
+                    }
+                }
+                DigestInputStream(counting, digest).use { stream ->
+                    ZipInputStream(stream).use { zip ->
+                        generateSequence { zip.nextEntry }.filter { !it.isDirectory && !it.name.contains("..") }.forEach { entry ->
+                            File(partial, File(entry.name).name).outputStream().use { zip.copyTo(it) }
+                        }
+                        // The rest of the file (the zip's directory) belongs in the checksum too.
+                        val rest = ByteArray(64 * 1024)
+                        while (stream.read(rest) >= 0) Unit
+                    }
+                }
+                val sha = digest.digest().joinToString("") { "%02x".format(it) }
+                check(latest.sha256.isEmpty() || sha == latest.sha256) { t("The download was corrupted; try again.") }
+                // Older models make way for the new one.
+                dir.listFiles()?.filter { it != partial }?.forEach { it.deleteRecursively() }
+                check(partial.renameTo(File(dir, latest.name.removeSuffix(".zip"))))
+                unload()
+                installs++
+            } catch (e: Exception) {
+                partial.deleteRecursively()
+                error = e.message ?: e.toString()
+            } finally {
+                progress = null
+            }
+        }
+    }
+
+    fun delete(context: Context) = worker.execute {
+        unload()
+        root(context).deleteRecursively()
+        installs++
+    }
+
+    private fun unload() {
+        session?.close()
+        session = null
+    }
+
+    /** Load the model ahead of the first words, off the main thread. */
+    fun preload(context: Context) = worker.execute { load(context) }
+
+    private fun load(context: Context): OrtSession? {
+        session?.let { return it }
+        val dir = installed(context) ?: return null
+        val vocab = JSONObject(File(dir, "vocab.json").readText())
+        val list = MutableList(vocab.length()) { "" }
+        vocab.keys().forEach { key -> vocab.getInt(key).takeIf { it < list.size }?.let { list[it] = key } }
+        clusters = list
+        // Clusters with Latin letters are never written: dictation is Khmer (OmniContext).
+        allowed = BooleanArray(list.size) { i ->
+            i == 0 || (!list[i].startsWith("<") && list[i].none { it.code < 128 && it.isLetter() })
+        }
+        val options = OrtSession.SessionOptions().apply { setIntraOpNumThreads(4) }
+        // No usage telemetry: what's said stays on the device (the manifest also drops its starter).
+        OrtEnvironment.getEnvironment().setTelemetry(false)
+        return OrtEnvironment.getEnvironment().createSession(File(dir, "model.onnx").path, options).also { session = it }
+    }
+
+    /** The Khmer in `samples` (16 kHz mono), on the dictation thread; "" if there's no model. */
+    fun transcribe(context: Context, samples: FloatArray, then: (String) -> Unit) = worker.execute {
+        val text = runCatching { transcribeNow(context, samples) }.getOrDefault("")
+        Engine.main.post { then(text) }
+    }
+
+    private fun transcribeNow(context: Context, samples: FloatArray): String {
+        val session = load(context) ?: return ""
+        val out = StringBuilder()
+        // ponytail: audio past 30 s is cut into 30 s pieces, which can split a word, as on iOS.
+        for (start in samples.indices step MAX_SAMPLES) {
+            var piece = samples.copyOfRange(start, minOf(start + MAX_SAMPLES, samples.size))
+            if (piece.size < MIN_SAMPLES) piece = piece.copyOf(MIN_SAMPLES)
+            val env = OrtEnvironment.getEnvironment()
+            OnnxTensor.createTensor(env, FloatBuffer.wrap(piece), longArrayOf(1, piece.size.toLong())).use { input ->
+                session.run(mapOf("audio" to input)).use { result ->
+                    @Suppress("UNCHECKED_CAST")
+                    val logits = (result[0].value as Array<Array<FloatArray>>)[0]
+                    out.append(greedy(logits))
+                }
+            }
+        }
+        return out.toString().replace(Regex(" +"), " ").trim()
+    }
+
+    /** CTC best path over the allowed clusters: repeats merged, blanks (id 0) dropped. */
+    private fun greedy(logits: Array<FloatArray>): String {
+        val out = StringBuilder()
+        var previous = -1
+        for (frame in logits) {
+            var best = 0
+            var top = Float.NEGATIVE_INFINITY
+            for (i in frame.indices) if (allowed.getOrElse(i) { false } && frame[i] > top) { top = frame[i]; best = i }
+            if (best != 0 && best != previous && !clusters[best].startsWith("<")) out.append(clusters[best])
+            previous = best
+        }
+        return out.toString()
+    }
+
+    /** The microphone, 16 kHz mono, while dictating: samples so far and the voice's level for the meter. */
+    class Recorder(private val context: Context, private val onLevel: (Float) -> Unit) {
+        private val samples = ArrayList<Float>(RATE * 10)
+        @Volatile private var running = false
+        private var thread: Thread? = null
+
+        @SuppressLint("MissingPermission")
+        fun start(): Boolean {
+            // Debug builds dictate files/dictation-test.wav (16 kHz mono 16-bit) in place of the microphone, as
+            // iOS's -dictationFile does, so a test device without a microphone hears known speech.
+            val test = File(context.filesDir, "dictation-test.wav")
+            if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 && test.exists()) {
+                val bytes = test.readBytes()
+                val pcm = java.nio.ByteBuffer.wrap(bytes, 44, bytes.size - 44).order(java.nio.ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+                synchronized(samples) { while (pcm.hasRemaining()) samples += pcm.get() / 32768f }
+                onLevel(0.05f)
+                return true
+            }
+            val size = maxOf(AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT), RATE / 5 * 4)
+            val record = runCatching {
+                AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, size)
+            }.getOrNull()?.takeIf { it.state == AudioRecord.STATE_INITIALIZED } ?: return false
+            running = true
+            record.startRecording()
+            thread = Thread {
+                val buffer = FloatArray(RATE / 10)
+                while (running) {
+                    val n = record.read(buffer, 0, buffer.size, AudioRecord.READ_BLOCKING)
+                    if (n <= 0) continue
+                    var energy = 0f
+                    synchronized(samples) { for (i in 0 until n) { samples += buffer[i]; energy += buffer[i] * buffer[i] } }
+                    val level = sqrt(energy / n)
+                    Engine.main.post { onLevel(level) }
+                }
+                record.stop()
+                record.release()
+            }.apply { start() }
+            return true
+        }
+
+        fun snapshot(): FloatArray = synchronized(samples) { samples.toFloatArray() }
+
+        fun stop(): FloatArray {
+            running = false
+            thread?.join(500)
+            return snapshot()
+        }
+    }
+
+    /** Smooths the meter: a level in 0..1 from the recent RMS. */
+    fun meter(rms: Float) = (1 - exp(-rms * 25)).coerceIn(0f, 1f)
+}

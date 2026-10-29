@@ -311,3 +311,44 @@ fun LazyListScope.tipsPage() {
     section("Latin keyboard", rows = listOf<@Composable (Shape) -> Unit>({ TipRow(Tip.ROMAN, it) }))
     section("Suggestion bar", rows = listOf<@Composable (Shape) -> Unit>({ TipRow(Tip.LOGO, it) }, { TipRow(Tip.EMOJI_SEARCH, it) }))
 }
+
+/** Dictation: the mic on the keyboard, the microphone, and the voice model it needs (iOS: VoiceModelCard). */
+fun LazyListScope.dictationPage(app: SettingsActivity) {
+    section(
+        footer = "Shows the mic on the keyboard. Tap it, speak Khmer, then tap ✓ to type what you said. It runs on this device and works offline; nothing you say is sent anywhere.",
+        rows = listOf(toggle(app, Settings.DICTATION, "Dictation")),
+    )
+    section("Microphone", rows = listOf({ shape ->
+        if (app.micAllowed) LinkRow(R.drawable.ic_check, "Microphone allowed", shape)
+        else ActionRow("Allow microphone", shape) { app.askForMic() }
+    }))
+    section(
+        "Voice model",
+        footer = "Download the Khmer voice model once. Dictation works offline after that.",
+        rows = listOf({ shape ->
+            Cell(shape) {
+                @Suppress("UNUSED_EXPRESSION") Dictation.installs
+                val installed = Dictation.installed(app) != null
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(t("Khmer voice model"), style = MaterialTheme.typography.titleMedium)
+                    val progress = Dictation.progress
+                    when {
+                        progress != null -> {
+                            androidx.compose.material3.LinearWavyProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                            Text("${(progress * 100).toInt()}%", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        installed -> {
+                            Text(t("Ready") + " · " + "%.0f MB".format(Dictation.installedSize(app) / 1e6), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            TextButton({ Dictation.delete(app) }) { Text(t("Delete"), color = MaterialTheme.colorScheme.error) }
+                        }
+                        else -> {
+                            Text(t("About 380 MB. Use Wi-Fi."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Button({ Dictation.download(app) }) { Text(t("Download")) }
+                        }
+                    }
+                    Dictation.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            }
+        }),
+    )
+}

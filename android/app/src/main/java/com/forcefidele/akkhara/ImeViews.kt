@@ -214,3 +214,59 @@ class ClipboardPanel(
         }
     }
 }
+
+/**
+ * Dictation in place of the keys: what's heard so far, a meter that follows
+ * the voice, and cancel or done (iOS: the keyboard's dictation panel).
+ */
+@SuppressLint("ViewConstructor")
+class DictationPanel(context: Context, onCancel: () -> Unit, onDone: () -> Unit) : LinearLayout(context) {
+    private val colours = KeyColours(context)
+    private val status = TextView(context).apply {
+        textSize = 15f
+        gravity = Gravity.CENTER
+        setTextColor(colours.subText)
+    }
+    private val heard = TextView(context).apply {
+        textSize = 22f
+        gravity = Gravity.CENTER
+        setTextColor(colours.text)
+        maxLines = 3
+        ellipsize = TextUtils.TruncateAt.START
+        setPadding(dp(16), dp(8), dp(16), dp(8))
+    }
+    private val meter = View(context).apply { background = pill(colours.accent, dp(100).toFloat()) }
+
+    init {
+        orientation = VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        setBackgroundColor(colours.plate)
+        addView(status, LayoutParams(LayoutParams.MATCH_PARENT, dp(40)).apply { topMargin = dp(8) })
+        addView(heard, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        addView(meter, LayoutParams(dp(24), dp(8)).apply { bottomMargin = dp(16) })
+        addView(LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER
+            addView(iconButton(context, R.drawable.ic_close, colours.onSpecial, onCancel).apply {
+                background = pill(colours.special, dp(100).toFloat())
+                contentDescription = t("Cancel")
+            }, LayoutParams(dp(72), dp(52)).apply { marginEnd = dp(24) })
+            addView(iconButton(context, R.drawable.ic_check, colours.onAccent, onDone).apply {
+                background = pill(colours.accent, dp(100).toFloat())
+                contentDescription = t("Done")
+            }, LayoutParams(dp(72), dp(52)))
+        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(16) })
+        listening()
+    }
+
+    fun listening() { status.text = t("Listening…") }
+
+    fun writing() { status.text = t("Writing…") }
+
+    fun show(text: String) { heard.text = text }
+
+    /** The meter's width follows the voice. */
+    fun level(level: Float) {
+        meter.layoutParams = meter.layoutParams.apply { width = dp(24) + (Dictation.meter(level) * dp(200)).toInt() }
+    }
+}
