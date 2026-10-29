@@ -169,6 +169,8 @@ class SettingsActivity : ComponentActivity() {
     }
 
     var setup by mutableStateOf(Setup.OFF)
+    /** The walkthrough: on first launch, until Akkhara is set up or skipped. */
+    var onboarding by mutableStateOf(false)
     val flags = mutableStateMapOf<String, Boolean>()
     var layout by mutableStateOf("NiDA")
     lateinit var layouts: List<String>
@@ -185,6 +187,8 @@ class SettingsActivity : ComponentActivity() {
         }
         Settings.defaults.keys.forEach { flags[it] = Settings.flag(this, it) }
         layout = Settings.prefs(this).getString(Settings.LAYOUT, "NiDA")!!
+        refreshSetup()
+        onboarding = setup != Setup.CURRENT && !Settings.prefs(this).getBoolean("onboardingSeen", false)
         setContent { AkkharaTheme { App() } }
         // Switching keyboards from the picker doesn't pause the app.
         contentResolver.registerContentObserver(Secure.getUriFor(Secure.DEFAULT_INPUT_METHOD), false,
@@ -233,8 +237,19 @@ class SettingsActivity : ComponentActivity() {
 
     fun open(url: String) = startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
+    fun openKeyboardSettings() = startActivity(Intent(ACTION_INPUT_METHOD_SETTINGS))
+
+    fun showPicker() = (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+
     @Composable
     private fun App() {
+        if (onboarding) {
+            BackHandler { onboarding = false }
+            return Onboarding(this) {
+                onboarding = false
+                Settings.prefs(this).edit().putBoolean("onboardingSeen", true).apply()
+            }
+        }
         var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
         BackHandler(screen != Screen.HOME) { screen = Screen.valueOf(screen.parent) }
         AnimatedContent(screen, transitionSpec = {
@@ -301,18 +316,8 @@ class SettingsActivity : ComponentActivity() {
     /** The logo as a key pressed now and then, as on iOS (AnimatedLogo). */
     @Composable
     private fun Hero() {
-        val s = clock(3000) * 3
-        // Down for 0.15 s from 1.5 s, then a damped wobble back up.
-        val press = if (s < 1.5f) 0f else if (s < 1.65f) (s - 1.5f) / 0.15f else exp(-5 * (s - 1.65f)) * cos(14 * (s - 1.65f))
         Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(painterResource(R.drawable.logo), null, Modifier.size(112.dp).graphicsLayer {
-                scaleX = 1 + 0.04f * press
-                scaleY = 1 - 0.08f * press
-                rotationZ = -3 * press
-                transformOrigin = TransformOrigin(0.5f, 1f)
-                clip = true
-                shape = RoundedCornerShape(28.dp)
-            })
+            AnimatedLogo(112.dp)
             Text("Akkhara Keyboard", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineMedium)
             Text("ក្ដារចុចអក្ខរ · Khmer & English", style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
@@ -344,11 +349,10 @@ class SettingsActivity : ComponentActivity() {
                             Text(label)
                         }
                     }
-                    step("1. Turn on", setup == Setup.OFF) { startActivity(Intent(ACTION_INPUT_METHOD_SETTINGS)) }
-                    step("2. Switch to it", setup == Setup.ON) {
-                        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
-                    }
+                    step("1. Turn on", setup == Setup.OFF) { openKeyboardSettings() }
+                    step("2. Switch to it", setup == Setup.ON) { showPicker() }
                 }
+                androidx.compose.material3.TextButton({ onboarding = true }, Modifier.padding(top = 4.dp)) { Text("Show me how") }
             }
         }
     }
