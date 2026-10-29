@@ -76,6 +76,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private var endsInPickSpace = false
 
     override fun onCreateInputView(): View {
+        L10n.load(this)
         keyboard = KeyboardView(this, this)
         bar = SuggestionBar(this) { pick(it) }
         keysArea = FrameLayout(this).apply { addView(keyboard) }

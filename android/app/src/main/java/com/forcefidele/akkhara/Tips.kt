@@ -73,7 +73,7 @@ fun TipRow(tip: Tip, shape: Shape) = Cell(shape) {
     val turn by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
     Column {
         ListItem(
-            headlineContent = { Text(tip.text) },
+            headlineContent = { Text(t(tip.text)) },
             leadingContent = { Icon(painterResource(tip.icon), null, tint = MaterialTheme.colorScheme.primary) },
             trailingContent = { Icon(painterResource(R.drawable.ic_expand_more), null, Modifier.rotate(turn)) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),

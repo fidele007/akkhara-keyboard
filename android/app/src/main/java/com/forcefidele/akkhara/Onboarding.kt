@@ -93,7 +93,7 @@ fun Onboarding(app: SettingsActivity, onDone: () -> Unit) {
                             CircleShape))
                     }
                 }
-                if (pager.currentPage < pages - 1) TextButton(onDone, Modifier.align(Alignment.CenterEnd)) { Text("Skip") }
+                if (pager.currentPage < pages - 1) TextButton(onDone, Modifier.align(Alignment.CenterEnd)) { Text(t("Skip")) }
             }
             HorizontalPager(pager, Modifier.weight(1f)) { page ->
                 when (page) {
@@ -102,16 +102,16 @@ fun Onboarding(app: SettingsActivity, onDone: () -> Unit) {
                         AnimatedLogo(140.dp)
                     }
                     1 -> Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        Text("Typing, made easier", style = MaterialTheme.typography.headlineMedium)
+                        Text(t("Typing, made easier"), style = MaterialTheme.typography.headlineMedium)
                         for (tip in listOf(Tip.ROMAN, Tip.SWIPE, Tip.FLICK)) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(painterResource(tip.icon), null, tint = colors.primary)
                                 Spacer(Modifier.width(12.dp))
-                                Text(tip.text, style = MaterialTheme.typography.bodyLarge)
+                                Text(t(tip.text), style = MaterialTheme.typography.bodyLarge)
                             }
                             TipDemo(tip)
                         }
-                        Text("It learns your words and fixes mistakes from context. Nothing leaves your device.",
+                        Text(t("It learns your words and fixes mistakes from context. Nothing leaves your device."),
                             color = colors.onSurfaceVariant)
                     }
                     2 -> Hero("Turn on Akkhara", "In the list of keyboards that opens, turn on Akkhara. Android asks you to confirm: Akkhara keeps what you type on this device.") {
@@ -131,10 +131,10 @@ fun Onboarding(app: SettingsActivity, onDone: () -> Unit) {
                     else -> "Next" to { next(); Unit }
                 }
                 Button(onClick = action, modifier = Modifier.fillMaxWidth().height(56.dp), shapes = ButtonDefaults.shapes()) {
-                    Text(label, style = MaterialTheme.typography.titleMedium)
+                    Text(t(label), style = MaterialTheme.typography.titleMedium)
                 }
                 if (pager.currentPage == 3 && setup != SettingsActivity.Setup.CURRENT) {
-                    FilledTonalButton(onDone, Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp)) { Text("Later") }
+                    FilledTonalButton(onDone, Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp)) { Text(t("Later")) }
                 }
             }
         }
@@ -146,8 +146,8 @@ private fun Hero(title: String, subtitle: String, art: @Composable () -> Unit) =
     Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
         art()
-        Text(title, style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
-        Text(subtitle, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
+        Text(t(title), style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
+        Text(t(subtitle), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 

@@ -74,7 +74,7 @@ class EmojiSearchStrip(context: Context, private val onEmoji: (String) -> Unit, 
     }
 
     fun show(text: String, emoji: List<String>) {
-        query.text = text.ifEmpty { "Search emoji" }
+        query.text = text.ifEmpty { t("Search emoji") }
         query.setTextColor(if (text.isEmpty()) colours.subText else colours.text)
         results.removeAllViews()
         for (item in emoji) results.addView(TextView(context).apply {
@@ -167,7 +167,7 @@ class ClipboardPanel(
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(TextView(context).apply {
-                text = "Clipboard"
+                text = t("Clipboard")
                 textSize = 16f
                 setTextColor(colours.text)
                 setPadding(dp(16), 0, 0, 0)
@@ -188,7 +188,7 @@ class ClipboardPanel(
     fun show(items: List<Pair<String, Boolean>>) {
         list.removeAllViews()
         if (items.isEmpty()) list.addView(TextView(context).apply {
-            text = "Copy text to see it here. Pin what you want to keep."
+            text = t("Copy text to see it here. Pin what you want to keep.")
             setTextColor(colours.subText)
             gravity = Gravity.CENTER
             setPadding(dp(24), dp(32), dp(24), dp(32))

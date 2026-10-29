@@ -64,7 +64,7 @@ class EmojiPanel(
             background = GradientDrawable().apply { cornerRadius = 100 * density; setColor(colours.key) }
             addView(ImageView(context).apply { setImageResource(R.drawable.ic_search); setColorFilter(colours.subText) })
             addView(TextView(context).apply {
-                text = "Search emoji"
+                text = t("Search emoji")
                 textSize = 15f
                 setTextColor(colours.subText)
                 setPadding((10 * density).toInt(), 0, 0, 0)

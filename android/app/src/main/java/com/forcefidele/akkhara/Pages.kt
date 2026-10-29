@@ -56,8 +56,8 @@ fun LazyListScope.typingPage(app: SettingsActivity) {
     section(
         footer = "Auto-correction fixes obvious typos in English and Khmer when you press space or punctuation, but leaves " +
             "unknown Khmer words like names alone. Backspace right after a correction to undo it for good. “.” Shortcut: " +
-            "double tap space on the Latin keyboard for “. ”. “។” Shortcut: the same on the Khmer keyboard for “។ ”. " +
-            "Smart Punctuation types curly quotes and turns -- into —.",
+            "double tap space on the Latin keyboard for “. ”. Smart Punctuation types curly quotes and turns -- into —. " +
+            "“។” Shortcut: the same on the Khmer keyboard for “។ ”.",
         rows = listOf(
             toggle(app, Settings.AUTO_CORRECTION, "Auto-correction"),
             toggle(app, Settings.AUTO_CAPS, "Auto-capitalization"),
@@ -71,7 +71,7 @@ fun LazyListScope.typingPage(app: SettingsActivity) {
         "Khmer",
         footer = "“Roman → Khmer suggestions” suggests Khmer for words typed in Latin letters; with Auto-correction on, " +
             "space converts a word with one clear Khmer spelling. “Repeat sign ៗ” turns ក្រុម typed twice into ក្រុមៗ, " +
-            "or only suggests it with Auto-correction off.",
+            "or only suggests it with Auto-correction off. Changes apply the next time the keyboard opens.",
         rows = listOfNotNull(
             { SwitchRow("Roman → Khmer suggestions", roman, it) { on -> app.setFlag(Settings.ROMAN_CORRECTION, on) } },
             if (roman) { { TipRow(Tip.ROMAN, it) } } else null,
@@ -117,7 +117,7 @@ fun LazyListScope.fontPage(app: SettingsActivity) {
                 Cell(shape, id == chosen) {
                     ListItem(
                         headlineContent = { Text(name) },
-                        supportingContent = { Text("ជាតិ សាសនា ព្រះមហាក្សត្រ", fontFamily = family, fontSize = 20.sp) },
+                        supportingContent = { Text(t("ជាតិ សាសនា ព្រះមហាក្សត្រ"), fontFamily = family, fontSize = 20.sp) },
                         leadingContent = { RadioButton(id == chosen, null) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         modifier = Modifier.selectable(id == chosen, role = Role.RadioButton) { app.setString(Settings.FONT, id) },
@@ -146,7 +146,7 @@ fun LazyListScope.clipboardPage(app: SettingsActivity) {
     )
     section(
         "Snippets",
-        footer = "Snippets stay at the top of the list until you delete them. Pin a copied item on the keyboard to keep it here too.",
+        footer = "Snippets stay at the top of the list until you delete them. Pin a copied item in the keyboard to keep it here too.",
         rows = snippets.map<JSONObject, @Composable (Shape) -> Unit> { snippet ->
             { shape ->
                 Cell(shape) {
@@ -166,7 +166,7 @@ fun LazyListScope.clipboardPage(app: SettingsActivity) {
             Cell(shape) {
                 ListItem(
                     headlineContent = {
-                        OutlinedTextField(text, { text = it }, placeholder = { Text("New snippet") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(text, { text = it }, placeholder = { Text(t("New snippet")) }, modifier = Modifier.fillMaxWidth())
                     },
                     trailingContent = {
                         TextButton({
@@ -175,7 +175,7 @@ fun LazyListScope.clipboardPage(app: SettingsActivity) {
                             val now = System.currentTimeMillis() / 1000.0 - 978_307_200
                             save({ it.getString("text") != trimmed }, JSONObject().put("text", trimmed).put("date", now).put("pinned", true))
                             text = ""
-                        }, enabled = text.isNotBlank()) { Text("Add") }
+                        }, enabled = text.isNotBlank()) { Text(t("Add")) }
                     },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 )
@@ -189,7 +189,7 @@ fun LazyListScope.clipboardPage(app: SettingsActivity) {
 
 fun LazyListScope.learningPage(app: SettingsActivity, go: (SettingsActivity.Screen) -> Unit) {
     section(
-        footer = "Ranks the words you use, in Khmer and English, higher in suggestions, and remembers the corrections you " +
+        footer = "Ranks the words you use, in Khmer, English and French, higher in suggestions, and remembers the corrections you " +
             "undo or pick, and the Khmer words you pick for roman spellings. Everything stays on this device.",
         rows = listOf(
             { SwitchRow("Learn from my typing", app.flags[Settings.WORD_LEARNING] == true, it) { on -> app.setFlag(Settings.WORD_LEARNING, on) } },
@@ -198,12 +198,12 @@ fun LazyListScope.learningPage(app: SettingsActivity, go: (SettingsActivity.Scre
                 ActionRow("Forget learned words", shape, destructive = true) { confirm = true }
                 if (confirm) AlertDialog(
                     onDismissRequest = { confirm = false },
-                    title = { Text("Forget learned words?") },
-                    text = { Text("Everything the keyboard learned from your typing is cleared.") },
+                    title = { Text(t("Forget learned words?")) },
+                    text = { Text(t("Everything the keyboard learned from your typing is cleared.")) },
                     confirmButton = {
-                        TextButton({ confirm = false; Engine.start(app) { Engine.call("forget") } }) { Text("Forget") }
+                        TextButton({ confirm = false; Engine.start(app) { Engine.call("forget") } }) { Text(t("Forget")) }
                     },
-                    dismissButton = { TextButton({ confirm = false }) { Text("Cancel") } },
+                    dismissButton = { TextButton({ confirm = false }) { Text(t("Cancel")) } },
                 )
             },
         ),
@@ -222,10 +222,10 @@ fun LazyListScope.learningPage(app: SettingsActivity, go: (SettingsActivity.Scre
                 app.pendingRestore?.let { uri ->
                     AlertDialog(
                         onDismissRequest = { app.pendingRestore = null },
-                        title = { Text("Replace all data with this backup?") },
-                        text = { Text("Your settings and learned words are replaced by the backup's.") },
-                        confirmButton = { TextButton({ app.pendingRestore = null; app.restore(uri) }) { Text("Restore") } },
-                        dismissButton = { TextButton({ app.pendingRestore = null }) { Text("Cancel") } },
+                        title = { Text(t("Replace all data with this backup?")) },
+                        text = { Text(t("Your settings and learned words are replaced by the backup's.")) },
+                        confirmButton = { TextButton({ app.pendingRestore = null; app.restore(uri) }) { Text(t("Restore")) } },
+                        dismissButton = { TextButton({ app.pendingRestore = null }) { Text(t("Cancel")) } },
                     )
                 }
             },
@@ -243,7 +243,7 @@ fun LazyListScope.learnedWordsPage(app: SettingsActivity) {
             }
         }
         OutlinedTextField(app.learnedQuery, { app.learnedQuery = it }, Modifier.fillMaxWidth().padding(top = 8.dp),
-            placeholder = { Text("Search learned words") }, singleLine = true, shape = MaterialTheme.shapes.extraLarge,
+            placeholder = { Text(t("Search learned words")) }, singleLine = true, shape = MaterialTheme.shapes.extraLarge,
             leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) })
     }
     val shown = app.learned.filter { it.contains(app.learnedQuery, ignoreCase = true) }
@@ -281,13 +281,13 @@ fun LazyListScope.customDictionaryPage(app: SettingsActivity) {
             var roman by rememberSaveable { mutableStateOf("") }
             Cell(shape) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(khmer, { khmer = it }, Modifier.fillMaxWidth(), placeholder = { Text("ពាក្យខ្មែរ (Khmer word)") }, singleLine = true)
-                    OutlinedTextField(roman, { roman = it }, Modifier.fillMaxWidth(), placeholder = { Text("Romanization (e.g. songsa)") }, singleLine = true)
+                    OutlinedTextField(khmer, { khmer = it }, Modifier.fillMaxWidth(), placeholder = { Text(t("ពាក្យខ្មែរ (Khmer word)")) }, singleLine = true)
+                    OutlinedTextField(roman, { roman = it }, Modifier.fillMaxWidth(), placeholder = { Text(t("Romanization (e.g. songsa)")) }, singleLine = true)
                     Button({
                         val item = JSONObject().put("khmer", khmer.trim()).put("roman", roman.trim().lowercase())
                         save(list.filter { it.getString("khmer") != item.getString("khmer") || it.getString("roman") != item.getString("roman") } + item)
                         khmer = ""; roman = ""
-                    }, enabled = khmer.isNotBlank() && roman.isNotBlank() && roman.trim().all { it.isLetter() && it.code < 128 }) { Text("Add") }
+                    }, enabled = khmer.isNotBlank() && roman.isNotBlank() && roman.trim().all { it.isLetter() && it.code < 128 }) { Text(t("Add")) }
                 }
             }
         }),

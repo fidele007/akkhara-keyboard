@@ -24,6 +24,8 @@ object Settings {
     const val LATIN_LANGUAGES = "latinLanguages"
     const val FONT = "font"
     const val LANGUAGE = "language"
+    /** The app's own language: "km" or "en". */
+    const val APP_LANGUAGE = "appLanguage"
     /** The clipboard panel's items, as the engine's ClipboardHistory JSON. */
     const val CLIPBOARD_ITEMS = "clipboardItems"
     /** The user's roman spellings for Khmer words, [{"khmer", "roman"}] (CustomMapping). */

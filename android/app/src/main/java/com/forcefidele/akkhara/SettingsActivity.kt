@@ -62,6 +62,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -180,6 +183,7 @@ class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        L10n.load(this)
         Engine.start(this) {}
         layouts = Engine.call("layouts").getJSONArray("list").strings()
         latinLayouts = Engine.call("latinLayouts").getJSONArray("list").let { list ->
@@ -284,12 +288,23 @@ class SettingsActivity : ComponentActivity() {
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 item { Hero() }
+                section("Language") {
+                    item {
+                        // The app's own language, as on iOS; the keyboard's language is its ក/A key.
+                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                            listOf(false to "English", true to "ខ្មែរ").forEachIndexed { i, (khmer, name) ->
+                                SegmentedButton(L10n.khmer == khmer, { L10n.set(this@SettingsActivity, khmer) },
+                                    SegmentedButtonDefaults.itemShape(i, 2)) { Text(name) }
+                            }
+                        }
+                    }
+                }
                 if (setup != Setup.CURRENT) item { SetupCard() }
                 section("Try it out") {
                     item {
                         var text by rememberSaveable { mutableStateOf("") }
                         OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().heightIn(min = 96.dp),
-                            placeholder = { Text("Type here to test the keyboard…") }, shape = MaterialTheme.shapes.large)
+                            placeholder = { Text(t("Type here to test the keyboard…")) }, shape = MaterialTheme.shapes.large)
                     }
                 }
                 section("Settings", rows = listOf(
@@ -301,9 +316,9 @@ class SettingsActivity : ComponentActivity() {
                     { LinkRow(R.drawable.ic_content_paste, "Clipboard", it) { go(Screen.CLIPBOARD) } },
                     { LinkRow(R.drawable.ic_lightbulb, "Tips", it) { go(Screen.TIPS) } },
                 ))
-                section("About", footer = "Akkhara Keyboard runs entirely on your device. Nothing you type is sent anywhere. " +
-                    "Akkhara Keyboard is a fork of Khmerlang Keyboard, licensed under GPL-3.0. It builds on Khmerlang's Khmer " +
-                    "word data, but its ranking, learning, correction and emoji suggestions are Akkhara Keyboard's own.", rows = listOf(
+                section("About", footer = t("Akkhara Keyboard runs entirely on your device. Nothing you type is sent anywhere.") + " " +
+                    t("Akkhara Keyboard is a fork of Khmerlang Keyboard, licensed under GPL-3.0. It builds on Khmerlang's Khmer " +
+                    "word data, but its ranking, learning, correction and emoji suggestions are Akkhara Keyboard's own."), rows = listOf(
                     { LinkRow(R.drawable.ic_policy, "Privacy policy", it) { open(PRIVACY_URL) } },
                     { LinkRow(R.drawable.ic_info, "Version", it, value = versionName()) },
                 ))
@@ -318,8 +333,8 @@ class SettingsActivity : ComponentActivity() {
     private fun Hero() {
         Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             AnimatedLogo(112.dp)
-            Text("Akkhara Keyboard", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineMedium)
-            Text("ក្ដារចុចអក្ខរ · Khmer & English", style = MaterialTheme.typography.bodyLarge,
+            Text(t("Akkhara Keyboard"), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineMedium)
+            Text(t("ក្ដារចុចអក្ខរ · Khmer & English"), style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     }
@@ -336,7 +351,7 @@ class SettingsActivity : ComponentActivity() {
                     }
                     Spacer(Modifier.width(16.dp))
                     Column {
-                        Text("Getting started", style = MaterialTheme.typography.titleLarge)
+                        Text(t("Getting started"), style = MaterialTheme.typography.titleLarge)
                         Text(if (setup == Setup.ON) "Akkhara is on. Switch to it to start typing." else "Two steps and you're typing.",
                             style = MaterialTheme.typography.bodyMedium)
                     }
@@ -352,7 +367,7 @@ class SettingsActivity : ComponentActivity() {
                     step("1. Turn on", setup == Setup.OFF) { openKeyboardSettings() }
                     step("2. Switch to it", setup == Setup.ON) { showPicker() }
                 }
-                androidx.compose.material3.TextButton({ onboarding = true }, Modifier.padding(top = 4.dp)) { Text("Show me how") }
+                androidx.compose.material3.TextButton({ onboarding = true }, Modifier.padding(top = 4.dp)) { Text(t("Show me how")) }
             }
         }
     }
@@ -374,7 +389,7 @@ fun Page(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
             LargeFlexibleTopAppBar(
-                title = { Text(title) },
+                title = { Text(t(title)) },
                 navigationIcon = { IconButton(onBack) { Icon(painterResource(R.drawable.ic_arrow_back), "Back") } },
                 scrollBehavior = scroll,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surfaceContainer,
@@ -399,7 +414,7 @@ fun Page(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
 fun LazyListScope.section(header: String? = null, footer: String? = null,
                           rows: List<@Composable (Shape) -> Unit> = emptyList(), extra: (LazyListScope.() -> Unit)? = null) {
     item {
-        if (header != null) Text(header, Modifier.padding(start = 16.dp, top = 28.dp, bottom = 10.dp),
+        if (header != null) Text(t(header), Modifier.padding(start = 16.dp, top = 28.dp, bottom = 10.dp),
             style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         else Spacer(Modifier.padding(top = 20.dp))
     }
@@ -410,7 +425,7 @@ fun LazyListScope.section(header: String? = null, footer: String? = null,
     }
     extra?.invoke(this)
     if (footer != null) item {
-        Text(footer, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), style = MaterialTheme.typography.bodySmall,
+        Text(t(footer), Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -426,7 +441,7 @@ private val clear @Composable get() = ListItemDefaults.colors(containerColor = C
 @Composable
 fun SwitchRow(title: String, checked: Boolean, shape: Shape, detail: String? = null, onChange: (Boolean) -> Unit) = Cell(shape) {
     ListItem(
-        headlineContent = { Text(title) },
+        headlineContent = { Text(t(title)) },
         supportingContent = detail?.let { { Text(it) } },
         trailingContent = {
             Switch(checked, null, thumbContent = if (checked) {
@@ -441,7 +456,7 @@ fun SwitchRow(title: String, checked: Boolean, shape: Shape, detail: String? = n
 @Composable
 fun LinkRow(icon: Int, title: String, shape: Shape, value: String? = null, onClick: (() -> Unit)? = null) = Cell(shape) {
     ListItem(
-        headlineContent = { Text(title) },
+        headlineContent = { Text(t(title)) },
         leadingContent = { Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary) },
         trailingContent = when {
             value != null -> { { Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
@@ -466,7 +481,7 @@ fun RadioRow(title: String, selected: Boolean, shape: Shape, onClick: () -> Unit
 @Composable
 fun ActionRow(title: String, shape: Shape, destructive: Boolean = false, onClick: () -> Unit) = Cell(shape) {
     ListItem(
-        headlineContent = { Text(title, color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) },
+        headlineContent = { Text(t(title), color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) },
         colors = clear,
         modifier = Modifier.clickable(onClick = onClick),
     )
