@@ -25,6 +25,8 @@ class SuggestionBar(context: Context, private val onPick: (String) -> Unit) : Vi
     }
     private val pill = Paint(Paint.ANTI_ALIAS_FLAG)
 
+    /** The Khmer font chosen in the app; null for the system's. */
+    var khmerTypeface: Typeface? = null
     private var words: List<String> = emptyList()
     private var quote: String? = null
     private var highlight: String? = null
@@ -53,7 +55,8 @@ class SuggestionBar(context: Context, private val onPick: (String) -> Unit) : Vi
                     height - 5 * density, height / 2f, height / 2f, pill)
             }
             paint.color = if (i == pressed) colours.onPressed else if (chosen) colours.onSpecial else colours.text
-            paint.typeface = if (chosen) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            val face = if (khmerTypeface != null && word.any { it in '\u1780'..'\u17FF' }) khmerTypeface!! else Typeface.DEFAULT
+            paint.typeface = if (chosen) Typeface.create(face, Typeface.BOLD) else face
             val shown = if (word == quote) "“$word”" else word
             val text = TextUtils.ellipsize(shown, paint, slot - 20 * density, TextUtils.TruncateAt.MIDDLE).toString()
             canvas.drawText(text, (i + 0.5f) * slot, height / 2f - (paint.descent() + paint.ascent()) / 2, paint)

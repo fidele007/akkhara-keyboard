@@ -6,12 +6,16 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import org.json.JSONObject
 import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.ln
 import kotlin.math.max
+import kotlin.math.min
 
 /** One key of the engine's grid (Engine.swift's Key.json). */
 class KeyModel(json: JSONObject) {
@@ -53,6 +57,10 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         fun onText(text: String)
         fun onCursorDrag(steps: Int)
         fun onLongPress(key: KeyModel): Boolean
+        /** A finished swipe that started on `start`, in this view's pixels. */
+        fun onSwipe(path: List<FloatArray>, start: KeyModel) {}
+        /** A letter key tapped at (x, y), for the touch model. */
+        fun onLetterTap(letter: String, x: Float, y: Float) {}
     }
 
     private val density = resources.displayMetrics.density
@@ -63,6 +71,13 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
 
     /** The language the space bar names. */
     var spaceLabel = ""
+    var swipeEnabled = false
+    /** How often each letter comes next, for KeyTargeting; null types keys as drawn. */
+    var letterCounts: Map<String, Int>? = null
+    /** Where the user aims at each letter key, in key pitches from its centre (TouchModel). */
+    var touchShifts: Map<String, FloatArray> = emptyMap()
+    /** The Khmer font chosen in the app; null for the system's. */
+    var khmerTypeface: Typeface? = null
 
     private val colours = KeyColours(context)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -75,7 +90,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     private val icons = mutableMapOf<Int, android.graphics.drawable.Drawable>()
     private val rowHeight get() = (if (rows.size > 4) 50 else 56) * density
 
-    private enum class State { TAP, FLICK, POPUP, DRAG, REPEAT, DONE }
+    private enum class State { TAP, FLICK, POPUP, DRAG, REPEAT, SWIPE, DONE }
 
     private inner class Touch(val key: KeyModel, val x: Float, val y: Float) {
         var state = State.TAP
@@ -83,6 +98,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         var popup: List<String> = emptyList()
         var popupIndex = 0
         var dragged = 0
+        val path = mutableListOf(floatArrayOf(x, y))
         val hold = Runnable { held(this) }
         val repeat: Runnable = object : Runnable {
             override fun run() {
@@ -126,7 +142,72 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
 
     private fun keyAt(x: Float, y: Float): KeyModel? {
         val row = rows.getOrNull(((y - 4 * density) / rowHeight).toInt().coerceIn(0, rows.size - 1)) ?: return null
-        return row.minByOrNull { if (x < it.rect.left) it.rect.left - x else if (x > it.rect.right) x - it.rect.right else 0f }
+        val nearest = row.minByOrNull { if (x < it.rect.left) it.rect.left - x else if (x > it.rect.right) x - it.rect.right else 0f }
+        return if (nearest != null && letterOf(nearest) != null) targeted(x, y) ?: nearest else nearest
+    }
+
+    /** The lowercase letter `key` types, if it types a single letter. */
+    fun letterOf(key: KeyModel): String? {
+        if (key.action != "character") return null
+        val text = key.text?.lowercase() ?: return null
+        // Letters and marks, as CharacterSet.letters reads them: Khmer vowel signs count.
+        return text.takeIf { it.codePointCount(0, it.length) == 1 && Character.getType(it.codePointAt(0)).toByte() in LETTERS }
+    }
+
+    private var pitchCache = 0f to emptyList<List<KeyModel>>()
+
+    /** The median distance between neighbouring letter keys (SwipeDecoder.pitch). */
+    fun pitch(): Float {
+        if (pitchCache.second === rows && pitchCache.first > 0) return pitchCache.first
+        val centres = rows.flatten().filter { letterOf(it) != null }.map { floatArrayOf(it.rect.centerX(), it.rect.centerY()) }
+        val nearest = centres.map { a -> centres.filter { it !== a }.minOfOrNull { hypot(a[0] - it[0], a[1] - it[1]) } ?: 1f }.sorted()
+        pitchCache = (nearest.getOrNull(nearest.size / 2) ?: 1f) to rows
+        return pitchCache.first
+    }
+
+    /** Every key's centre, row by row, as the engine's grid lists them (for swipes). */
+    fun keyCentres(): List<FloatArray> = rows.flatten().map { floatArrayOf(it.rect.centerX(), it.rect.centerY()) }
+
+    /** Each letter key's centre: where the user aims at it, or as drawn. */
+    fun letterCentres(drawn: Boolean = false): Map<String, FloatArray> {
+        val pitch = pitch()
+        return rows.flatten().mapNotNull { key ->
+            letterOf(key)?.let { letter ->
+                val shift = if (drawn) null else touchShifts[letter]
+                letter to floatArrayOf(key.rect.centerX() + (shift?.get(0) ?: 0f) * pitch, key.rect.centerY() + (shift?.get(1) ?: 0f) * pitch)
+            }
+        }.toMap()
+    }
+
+    /**
+     * KeyTargeting: near the edge between letters, the one the word more
+     * likely continues with, among the letters within reach, each read where
+     * the user aims at it. Null without odds or a learned aim.
+     */
+    private fun targeted(x: Float, y: Float): KeyModel? {
+        val counts = letterCounts
+        val letters = rows.flatten().mapNotNull { key -> letterOf(key)?.let { it to key } }
+        if (counts.isNullOrEmpty() && letters.none { touchShifts.containsKey(it.first) }) return null
+        val pitch = pitch()
+        val sigma = TAP_SPREAD * pitch
+        val reach = REACH * pitch
+        val total = counts?.values?.sum() ?: 0
+        var best: KeyModel? = null
+        var bestScore = Double.NEGATIVE_INFINITY
+        for ((letter, key) in letters) {
+            val shift = touchShifts[letter]
+            val left = key.rect.left + (shift?.get(0) ?: 0f) * pitch
+            val top = key.rect.top + (shift?.get(1) ?: 0f) * pitch
+            if (x < left - reach || x > left + key.rect.width() + reach || y < top - reach || y > top + key.rect.height() + reach) continue
+            // A key is as likely as what it types tapped and flicked.
+            val n = (counts?.get(letter) ?: 0) + (key.sub?.let { counts?.get(it) } ?: 0)
+            val odds = if (total > 0) max(n.toDouble() / total, 0.005) else 1.0
+            val dx = (x - left - key.rect.width() / 2).toDouble()
+            val dy = (y - top - key.rect.height() / 2).toDouble()
+            val score = ln(odds) - (dx * dx + dy * dy) / (2.0 * sigma * sigma)
+            if (score > bestScore) { bestScore = score; best = key }
+        }
+        return best
     }
 
     private fun icon(key: KeyModel): Int? = when (key.icon) {
@@ -178,6 +259,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                 else -> key.label
             }
             labelPaint.color = if (space) colours.subText else foreground
+            labelPaint.typeface = if (khmerTypeface != null && text.any { it in '\u1780'..'\u17FF' }) khmerTypeface else Typeface.DEFAULT
             labelPaint.textSize = when {
                 space -> 14f
                 key.special -> 16f
@@ -190,8 +272,21 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                 canvas.drawText(it, r.right - 9 * density, r.top + 13 * density, subPaint)
             }
         }
-        for (touch in touches.values) drawBubble(canvas, touch)
+        for (touch in touches.values) {
+            if (touch.state == State.SWIPE) drawTrail(canvas, touch.path) else drawBubble(canvas, touch)
+        }
     }
+
+    /** The swipe's trail: full width at the fingertip, thinning toward where it began. */
+    private fun drawTrail(canvas: Canvas, path: List<FloatArray>) {
+        trail.color = colours.accent
+        for (i in 1 until path.size) {
+            trail.strokeWidth = 7 * density * (0.25f + 0.75f * i / path.size)
+            canvas.drawLine(path[i - 1][0], path[i - 1][1], path[i][0], path[i][1], trail)
+        }
+    }
+
+    private val trail = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; alpha = 200 }
 
     /** The preview above a pressed letter, or the hold popup. */
     private fun drawBubble(canvas: Canvas, touch: Touch) {
@@ -241,8 +336,11 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
-                // Rollover: a new finger lands the taps still held.
-                for (other in touches.values) if (other.state == State.TAP) finish(other)
+                // Rollover: a new finger lands the taps still held, and ends
+                // any swipe (a thumb sliding as the other types).
+                for (other in touches.values) {
+                    if (other.state == State.TAP) finish(other) else if (other.state == State.SWIPE) other.state = State.DONE
+                }
                 val i = event.actionIndex
                 val key = keyAt(event.getX(i), event.getY(i)) ?: return true
                 val touch = Touch(key, event.getX(i), event.getY(i))
@@ -281,8 +379,18 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                 val index = ((x - popupLeft(touch)) / key.rect.width()).toInt().coerceIn(0, touch.popup.size - 1)
                 if (index != touch.popupIndex) { touch.popupIndex = index; invalidate() }
             }
+            State.SWIPE -> {
+                touch.path += floatArrayOf(x, touch.y + dy)
+                invalidate()
+            }
             State.TAP, State.FLICK -> {
-                if (key.action == "space" && abs(dx) > 16 * density && abs(dx) > abs(dy)) {
+                touch.path += floatArrayOf(x, touch.y + dy)
+                if (swipeEnabled && key.action == "character" && promotesToSwipe(key, touch.x + dx, touch.y + dy, dx, dy)) {
+                    touch.state = State.SWIPE
+                    touch.flick = null
+                    removeCallbacks(touch.hold)
+                    invalidate()
+                } else if (key.action == "space" && abs(dx) > 16 * density && abs(dx) > abs(dy)) {
                     touch.state = State.DRAG
                     removeCallbacks(touch.hold)
                 } else if (key.action == "character" && abs(dy) > max(key.rect.height() * 0.35f, 14 * density) && abs(dy) > abs(dx)) {
@@ -303,15 +411,42 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         }
     }
 
+    /**
+     * KeyboardModels.shouldPromoteToSwipe: out of the key and two key widths
+     * away; a key with a flick stays a flick while the drag is mostly vertical
+     * and within three rows.
+     */
+    private fun promotesToSwipe(key: KeyModel, px: Float, py: Float, dx: Float, dy: Float): Boolean {
+        val r = key.rect
+        if (r.contains(px, py) || hypot(dx, dy) < min(r.width(), r.height()) * 2) return false
+        val flicks = key.flickText(downward = true, subscripts = subscriptFlicks) != null ||
+            key.flickText(downward = false, subscripts = subscriptFlicks) != null
+        return !flicks || abs(dx) >= abs(dy) || abs(dy) > r.height() * 3
+    }
+
     private fun finish(touch: Touch) {
         removeCallbacks(touch.hold)
         removeCallbacks(touch.repeat)
         when (touch.state) {
-            State.TAP -> listener.onKey(touch.key)
+            State.SWIPE -> listener.onSwipe(touch.path.toList(), touch.key)
+            State.TAP -> {
+                letterOf(touch.key)?.let { listener.onLetterTap(it, touch.x, touch.y) }
+                listener.onKey(touch.key)
+            }
             State.FLICK -> listener.onText(touch.flick!!)
             State.POPUP -> listener.onText(touch.popup[touch.popupIndex])
             else -> {}
         }
         touch.state = State.DONE
+    }
+
+    companion object {
+        /** LatinRanker.tapSpread: how far taps scatter around a key's centre, in pitches. */
+        const val TAP_SPREAD = 0.3f
+        /** KeyTargeting.reach: how far past its edge a letter can claim a tap, in pitches. */
+        const val REACH = 0.3f
+        private val LETTERS = setOf(Character.UPPERCASE_LETTER, Character.LOWERCASE_LETTER, Character.TITLECASE_LETTER,
+            Character.MODIFIER_LETTER, Character.OTHER_LETTER, Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK,
+            Character.ENCLOSING_MARK)
     }
 }

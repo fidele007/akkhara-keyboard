@@ -38,6 +38,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -58,6 +61,9 @@ enum class Tip(val text: String, val icon: Int) {
     KHNHOM("Type ញ then ំ to get ខ្ញុំ in one go.", R.drawable.ic_keyboard_double_arrow_right),
     DOUBLE_STOP("Type ។ twice to get ៕, the end-of-text mark.", R.drawable.ic_repeat),
     ROMAN("Type a Khmer word in Latin letters to get it in Khmer script.", R.drawable.ic_translate),
+    SWIPE("Swipe across the letters to type a whole word, then tap a suggestion to correct it.", R.drawable.ic_touch_app),
+    LOGO("Tap the Akkhara logo for quick settings: Roman → Khmer, the Latin languages and the clipboard.", R.drawable.ic_settings),
+    EMOJI_SEARCH("In the emoji panel, tap Search and type to find an emoji.", R.drawable.ic_search),
 }
 
 /** A tip, collapsed by default: a long list of looping demos is hard to scan. */
@@ -102,7 +108,7 @@ fun TipDemo(tip: Tip) {
     fun within(a: Float, b: Float) = p >= a && p < b
     val language = when (tip) {
         Tip.SWITCH_LANGUAGE -> if (p < 0.45f) "khmer" else "english"
-        Tip.SPACE_SLIDE, Tip.ROMAN -> "english"
+        Tip.SPACE_SLIDE, Tip.ROMAN, Tip.LOGO, Tip.EMOJI_SEARCH -> "english"
         else -> "khmer"
     }
     val page = if (tip == Tip.KHNHOM) "shift" else "normal"
@@ -124,6 +130,12 @@ fun TipDemo(tip: Tip) {
         Tip.DOUBLE_VOWEL -> { key -> (within(0.05f, 0.15f) && key.text == "ក") || ((within(0.3f, 0.4f) || within(0.5f, 0.6f)) && key.text == "ា") }
         Tip.KHNHOM -> { key -> (within(0.15f, 0.3f) && key.text == "ញ") || (within(0.45f, 0.6f) && key.text == "ំ") }
         Tip.DOUBLE_STOP -> { key -> (within(0.15f, 0.25f) || within(0.35f, 0.45f)) && key.text == "។" }
+        Tip.SWIPE, Tip.LOGO -> { _ -> false }
+        Tip.EMOJI_SEARCH -> {
+            val t = 3 * seg(0.1f, 0.5f)
+            val letter = "cat"[minOf(t.toInt(), 2)].toString();
+            { key -> within(0.1f, 0.5f) && t - t.toInt() < 0.7f && key.text == letter }
+        }
         Tip.ROMAN -> {
             val t = 5 * seg(0.05f, 0.45f)
             val letter = "sneha"[minOf(t.toInt(), 4)].toString();
@@ -165,9 +177,25 @@ fun TipDemo(tip: Tip) {
                 Tip.KHNHOM -> Line(if (p < 0.15f) "" else if (p < 0.45f) "ញ" else "ខ្ញុំ")
                 Tip.DOUBLE_STOP -> Line(if (p < 0.15f) "" else if (p < 0.35f) "។" else "៕")
                 Tip.ROMAN -> Line(if (p < 0.6f) "sneha".take(kotlin.math.ceil(5 * seg(0.05f, 0.45f)).toInt()) else "ស្នេហា")
+                Tip.SWIPE -> Line(if (p < 0.65f) "" else "ខ្មែរ")
+                Tip.LOGO -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(painterResource(R.drawable.logo_mark), null, Modifier.size(32.dp).graphicsLayer {
+                        val down = if (within(0.2f, 0.3f)) 0.85f else 1f
+                        scaleX = down; scaleY = down
+                    })
+                    if (p > 0.35f) listOf("a→ក", "EN", "FR", "📋", "⚙").forEach {
+                        Text(it, Modifier.padding(horizontal = 10.dp), style = MaterialTheme.typography.titleMedium)
+                    } else listOf("the", "to", "that").forEach {
+                        Text(it, Modifier.padding(horizontal = 18.dp), style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+                Tip.EMOJI_SEARCH -> {
+                    val query = "cat".take(kotlin.math.ceil(3 * seg(0.1f, 0.5f)).toInt())
+                    Line("🔍 $query  " + if (p > 0.5f) "🐈 🐱 😺 🐈‍⬛" else "")
+                }
             }
         }
-        GridPreview(grid, pressed, finger)
+        GridPreview(grid, pressed, finger, if (tip == Tip.SWIPE) listOf("ខ", "ម", "េ", "រ") to seg(0.1f, 0.6f) else null)
     }
 }
 
@@ -190,7 +218,8 @@ private fun Popup(items: List<String>, chosen: Int) {
 
 /** The keys, small, laid out as KeyboardView lays them out, with a fingertip on the pressed one. */
 @Composable
-private fun GridPreview(grid: List<List<KeyModel>>, pressed: (KeyModel) -> Boolean, finger: Offset) {
+private fun GridPreview(grid: List<List<KeyModel>>, pressed: (KeyModel) -> Boolean, finger: Offset,
+                        swipe: Pair<List<String>, Float>? = null) {
     val colors = MaterialTheme.colorScheme
     val rowHeight = 34.dp
     Canvas(Modifier.fillMaxWidth().height(rowHeight * grid.size)) {
@@ -199,6 +228,7 @@ private fun GridPreview(grid: List<List<KeyModel>>, pressed: (KeyModel) -> Boole
         val inset = 2.dp.toPx()
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
         var tip: Offset? = null
+        val centres = mutableMapOf<String, Offset>()
         grid.forEachIndexed { r, row ->
             val total = row.sumOf { (it.gapBefore + it.width + it.gapAfter).toDouble() }.toFloat()
             var x = max(0f, (100 - total) / 2) * unit
@@ -221,10 +251,25 @@ private fun GridPreview(grid: List<List<KeyModel>>, pressed: (KeyModel) -> Boole
                 drawContext.canvas.nativeCanvas.drawText(label(key), topLeft.x + box.width / 2,
                     topLeft.y + box.height / 2 - (paint.descent() + paint.ascent()) / 2, paint)
                 if (down && tip == null) tip = topLeft + Offset(box.width / 2, box.height / 2)
+                key.text?.let { centres.putIfAbsent(it, topLeft + Offset(box.width / 2, box.height / 2)) }
                 x += (key.width + key.gapAfter) * unit
             }
         }
         tip?.let { drawCircle(colors.onSurface.copy(alpha = 0.3f), 13.dp.toPx(), it + Offset(finger.x.dp.toPx(), finger.y.dp.toPx())) }
+        // A swipe's trail through its letters, drawn up to how far it has come.
+        swipe?.let { (letters, progress) ->
+            val points = letters.mapNotNull { centres[it] }
+            if (points.size < 2 || progress <= 0f) return@let
+            val reach = progress * (points.size - 1)
+            var end = points[0]
+            for (i in 1 until points.size) {
+                val t = (reach - (i - 1)).coerceIn(0f, 1f)
+                if (t <= 0f) break
+                end = points[i - 1] + (points[i] - points[i - 1]) * t
+                drawLine(colors.primary.copy(alpha = 0.8f), points[i - 1], end, 6.dp.toPx(), StrokeCap.Round)
+            }
+            if (progress < 1f) drawCircle(colors.onSurface.copy(alpha = 0.3f), 13.dp.toPx(), end)
+        }
     }
 }
 

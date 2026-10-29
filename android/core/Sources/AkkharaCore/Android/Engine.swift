@@ -52,6 +52,20 @@ enum Engine {
         var revertCorrection: String?
         var settledWord: String?
         var settledCorrection: String?
+        // Swipes and taps, in the keyboard view's pixels.
+        var points: [[Double]]?
+        var centres: [[Double]]?
+        var letterCentres: [String: [Double]]?
+        var letters: [String]?
+        var pitch: Double?
+        var capsLocked: Bool?
+        var query: String?
+        var items: String?
+        var index: Int?
+        var pinned: Bool?
+        var smart: Bool?
+        var deadKey: String?
+        var periodShortcut: Bool?
     }
 
     static func handle(_ data: Data) -> Data {
@@ -68,8 +82,14 @@ enum Engine {
         let language: KeyboardLanguage = request.language == "english" ? .english : .khmer
         switch request.op {
         case "configure":
+            let old = SharedStore.settings
             if let settings = request.settings { SharedStore.settings = settings }
             KeyboardLayouts.khmerLayout = SharedStore.selectedLayout
+            KeyboardLayouts.latinLayout = LatinLayout(rawValue: SharedStore.settings.latinLayout) ?? .qwerty
+            // Swipe lexicons index keys by position on the layout they were built for.
+            if old.layout != SharedStore.settings.layout || old.latinLayout != SharedStore.settings.latinLayout {
+                SwipeEngine.shared.invalidate()
+            }
             AkkharaCorrector.shared.refreshIfNeeded()
             return [:]
 
@@ -91,9 +111,15 @@ enum Engine {
             // What a key does to the text before it (handle(action:)): ា ា
             // → ាំ, ញ ំ → ខ្ញុំ, ។ ។ → ៕, and a second space → ". " or "។ ".
             let text = request.text ?? ""
+            // Then a French accent key merged into its letter (´ e → é), and Smart Punctuation.
             let shortcut: (replacing: Int, with: String)? = text == " "
-                ? TypingRules.isPeriodShortcut(before: before) ? (1, language == .english ? ". " : "។ ") : nil
-                : language == .khmer ? TypingRules.khmerShortcut(text, before: before) : nil
+                ? request.periodShortcut != false && TypingRules.isPeriodShortcut(before: before)
+                    ? (1, language == .english ? ". " : "។ ") : nil
+                : language == .khmer ? TypingRules.khmerShortcut(text, before: before)
+                    ?? (request.smart == true ? TypingRules.smartPunctuation(text, before: before, quotes: true, dashes: true) : nil)
+                : request.deadKey.flatMap(\.first).flatMap { accent in
+                    before.last == accent ? TypingRules.deadKeyComposition(accent: accent, letter: text).map { (1, $0) } : nil
+                } ?? (request.smart == true ? TypingRules.smartPunctuation(text, before: before, quotes: true, dashes: true) : nil)
             return shortcut.map { ["replacing": $0.replacing, "with": $0.with] } ?? [:]
 
         case "emoji":
@@ -102,12 +128,16 @@ enum Engine {
         case "suggest":
             // As KeyboardViewController.updateSuggestions decides it.
             let generation = request.generation ?? 0
+            let taps = request.points.flatMap { points in
+                request.letterCentres.map { LatinRanker.Taps(points: points.map(point), centres: scalarMap($0),
+                                                             pitch: CGFloat(request.pitch ?? 1)) }
+            }
             let allows = (request.correctable ?? true) && SharedStore.autoCorrectionEnabled && request.midWord != true
             let autocorrects = (english: allows && language == .english, khmer: allows,
                                 roman: allows && SharedStore.romanCorrectionEnabled)
             let (suggestions, areNextWords, autocorrection) = SearchCancellation.run({ !isCurrent(generation) }) {
                 typing.computeSuggestions(before: before, language: language, midWord: request.midWord ?? false,
-                                          autocorrects: autocorrects, isCancelled: { !isCurrent(generation) })
+                                          autocorrects: autocorrects, taps: taps, isCancelled: { !isCurrent(generation) })
             }
             var out: [String: Any] = ["nextWords": areNextWords, "current": isCurrent(generation)]
             // The bar as scheduleSuggestions lays it out: the typed Latin word
@@ -168,12 +198,13 @@ enum Engine {
             return [:]
 
         case "learnRun":
-            _ = typing.learnFinishedRun(before: before, picked: request.picked ?? [])
-            return [:]
+            // The letters it learned, for the touch model to check against the taps.
+            let letters = typing.learnFinishedRun(before: before, picked: request.picked ?? [])
+            return ["letters": letters.map { String(String.UnicodeScalarView($0)) } ?? ""]
 
         case "learnLatinWord":
-            _ = typing.learnFinishedLatinWord(before: before, applied: request.applied)
-            return [:]
+            let letters = typing.learnFinishedLatinWord(before: before, applied: request.applied)
+            return ["letters": letters.map { String(String.UnicodeScalarView($0)) } ?? ""]
 
         case "learnLatin":
             typing.learnLatin(request.words ?? [], after: Substring(before))
@@ -200,6 +231,66 @@ enum Engine {
             AkkharaCorrector.shared.savePersonal()
             return [:]
 
+        case "swipeBuild":
+            SwipeEngine.shared.buildIfNeeded()
+            return [:]
+
+        case "swipe":
+            return swipe(request, before: before, language: language)
+
+        case "letterCounts":
+            // KeyTargeting's odds: how often each letter comes next (prefetchLetterCounts).
+            guard let dictionary = AkkharaCorrector.shared.dictionary else { return [:] }
+            var counts: [Unicode.Scalar: Int] = [:]
+            let word = TypingEngine.trailingWord(in: before)
+            if language == .khmer {
+                if word.isEmpty || TypingEngine.containsKhmer(word) {
+                    counts = dictionary.nextCharacterCounts(unspaced: typing.composingContext(before: before).word,
+                                                            lang: AkkharaDictionary.langKhmer)
+                }
+            } else if case let prefix = word.lowercased(), LatinText.isLatinWord(prefix) {
+                counts = dictionary.nextCharacterCounts(prefix: prefix, langs: SharedStore.latinLanguages.map(\.dbLang))
+            }
+            return Dictionary(uniqueKeysWithValues: counts.map { (String($0.key), $0.value) })
+
+        case "touchShifts":
+            // Where the user aims at each letter key, in key pitches from its drawn centre.
+            let model = AkkharaCorrector.shared.touchModel
+            return Dictionary(uniqueKeysWithValues: model.offsets.keys.compactMap { letter -> (String, [Double])? in
+                guard let scalar = letter.unicodeScalars.first else { return nil }
+                let shift = model.shift(of: scalar, pitch: 1)
+                return (letter, [Double(shift.dx), Double(shift.dy)])
+            })
+
+        case "learnTouches":
+            let taps = zip(request.letters ?? [], request.points ?? []).compactMap { letter, point in
+                letter.unicodeScalars.first.map { (letter: $0, point: Self.point(point)) }
+            }
+            AkkharaCorrector.shared.learnTouches(taps, centres: scalarMap(request.letterCentres ?? [:]),
+                                                 pitch: CGFloat(request.pitch ?? 1))
+            return [:]
+
+        case "emojiSearch":
+            return EmojiCatalog.search(request.query ?? "").prefix(120).map(\.text)
+
+        case "clipboardAdd", "clipboardPin", "clipboardDelete", "clipboardPrune":
+            // The panel's list, kept as JSON by the Kotlin side.
+            let items = (request.items?.data(using: .utf8)).flatMap { try? JSONDecoder().decode([ClipboardItem].self, from: $0) } ?? []
+            let updated: [ClipboardItem]
+            switch request.op {
+            case "clipboardAdd": updated = ClipboardHistory.adding(request.text ?? "", to: items)
+            case "clipboardPin":
+                updated = items.indices.contains(request.index ?? -1)
+                    ? ClipboardHistory.settingPin(request.pinned ?? true, at: request.index!, in: items) : items
+            case "clipboardDelete": updated = items.enumerated().filter { $0.offset != request.index }.map(\.element)
+            default: updated = ClipboardHistory.pruned(items)
+            }
+            let json = (try? JSONEncoder().encode(updated)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+            return ["items": json, "list": updated.map { ["text": $0.text, "pinned": $0.pinned] }]
+
+        case "latinLayouts":
+            return LatinLayout.allCases.map { ["id": $0.rawValue, "name": $0.name] }
+
         case "forget":
             // "Forget learned words", as the iOS app asks for it.
             SharedStore.learnedWordsResetCount += 1
@@ -209,6 +300,46 @@ enum Engine {
         default:
             throw EngineError.unknownOp(request.op)
         }
+    }
+
+    private static func point(_ xy: [Double]) -> CGPoint { CGPoint(x: xy.first ?? 0, y: xy.count > 1 ? xy[1] : 0) }
+
+    private static func scalarMap(_ centres: [String: [Double]]) -> [Unicode.Scalar: CGPoint] {
+        Dictionary(uniqueKeysWithValues: centres.compactMap { key, xy in key.unicodeScalars.first.map { ($0, point(xy)) } })
+    }
+
+    /// A finished swipe's words, best first (KeyboardViewController.keyButton(_:didSwipe:)).
+    /// `centres` are every key's, row by row, of the grid on screen.
+    private static func swipe(_ request: Request, before: String, language: KeyboardLanguage) -> Any {
+        let keys = KeyboardLayouts.grid(language: language, page: .normal).joined()
+        guard let lexicon = SwipeEngine.shared.lexicon(for: language), let all = request.centres,
+              all.count == keys.count, let path = request.points?.map(point) else { return ["words": []] }
+        let centres = zip(keys, all).filter { SwipeLexicon.isCharacterKey($0.0) }.map { point($0.1) }
+        guard centres.count == lexicon.keyCount else { return ["words": []] }
+        let shifted = language == .english && request.page == "shift"
+        let context = typing.composingContext(before: before)
+        let previousWord = context.prevTwo
+        let isKhmer = language == .khmer
+        let dictionary = AkkharaCorrector.shared.dictionary
+        let langCode = isKhmer ? AkkharaDictionary.langKhmer
+            : typing.suggestionProvider.latinLanguages(prevOne: context.prevOne, prevTwo: context.prevTwo)
+                .first?.dbLang ?? AkkharaDictionary.langEnglish
+        let decoder = SwipeDecoder(lexicon: lexicon, keyCentres: centres)
+        let bigramCount: (String) -> Int = { candidate in
+            guard !previousWord.isEmpty, previousWord != "<s>" else { return 0 }
+            return dictionary?.counts(for: ["\(previousWord) \(candidate)"], lang: langCode).values.first ?? 0
+        }
+        // Letters tapped before the swipe start its word; spaceless Khmer
+        // lets the better-scoring decode decide.
+        let fresh = decoder.scored(path: path, bigramCount: bigramCount)
+        let prefixed = context.word.isEmpty || request.query != nil ? []
+            : decoder.scored(path: path, prefix: context.word, bigramCount: bigramCount)
+        let continues = prefixed.first.map { top in !isKhmer || fresh.first.map { top.score <= $0.score } ?? true } ?? false
+        let words = (continues ? prefixed : fresh).map(\.word).map { word in
+            guard shifted else { return word }
+            return request.capsLocked == true ? word.uppercased() : word.prefix(1).uppercased() + word.dropFirst()
+        }
+        return ["words": words, "continues": continues, "word": context.word]
     }
 
     /// The last as-you-type fix while it's still in the run before the

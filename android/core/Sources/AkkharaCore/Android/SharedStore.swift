@@ -26,6 +26,7 @@ enum SharedStore {
         var romanCorrection = false
         var khmerRepeat = true
         var layout = KhmerLayout.default.name
+        var latinLayout = LatinLayout.qwerty.rawValue
         var customMappings: [CustomMapping] = []
     }
 

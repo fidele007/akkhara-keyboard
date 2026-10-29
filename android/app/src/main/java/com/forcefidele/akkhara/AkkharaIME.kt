@@ -1,15 +1,20 @@
 package com.forcefidele.akkhara
 
+import android.content.ClipboardManager
+import android.content.Intent
 import android.inputmethodservice.InputMethodService
 import android.os.SystemClock
 import android.text.InputType
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
@@ -27,7 +32,21 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private lateinit var keyboard: KeyboardView
     private lateinit var bar: SuggestionBar
     private lateinit var keysArea: FrameLayout
+    private lateinit var barRow: LinearLayout
+    private lateinit var quick: QuickStrip
+    private lateinit var searchStrip: EmojiSearchStrip
     private var emoji: EmojiPanel? = null
+    private var clipboard: ClipboardPanel? = null
+    /** What an emoji search has typed so far; null when not searching. */
+    private var emojiQuery: String? = null
+    /** The word the last swipe committed, until the next key: backspace or a pick replaces it whole. */
+    private var swipedWord: String? = null
+    /** A French accent key just typed, to merge into the next letter (´ e → é). */
+    private var pendingDeadKey: String? = null
+    /** The latest letter taps, for the touch model and the ranker's tap channel. */
+    private val letterTaps = ArrayDeque<Pair<String, FloatArray>>()
+    private var clipListener: ClipboardManager.OnPrimaryClipChangedListener? = null
+    private var smartAllowed = true
 
     private var language = "khmer"
     private var page = "normal"
@@ -58,18 +77,39 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
 
     override fun onCreateInputView(): View {
         keyboard = KeyboardView(this, this)
-        bar = SuggestionBar(this, ::pick)
+        bar = SuggestionBar(this) { pick(it) }
         keysArea = FrameLayout(this).apply { addView(keyboard) }
         language = Settings.prefs(this).getString(Settings.LANGUAGE, "khmer")!!
         gridKey = ""
+        val plate = KeyColours(this).plate
         // The navigation bar under the keys takes their background.
         @Suppress("DEPRECATION")
-        window.window?.navigationBarColor = KeyColours(this).plate
+        window.window?.navigationBarColor = plate
+        val density = resources.displayMetrics.density
+        // The logo opens quick settings, as on iOS.
+        barRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(plate)
+            addView(ImageView(this@AkkharaIME).apply {
+                setImageResource(R.drawable.logo_mark)
+                val pad = (8 * density).toInt()
+                setPadding(pad, pad, pad, pad)
+                setOnClickListener { it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); showQuick(true) }
+            }, LinearLayout.LayoutParams((48 * density).toInt(), (48 * density).toInt()))
+            addView(bar, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        quick = QuickStrip(this, onClose = { showQuick(false) }, onClipboard = ::showClipboard, onSettings = ::openApp,
+            onChanged = { if (Engine.isReady) Engine.configure(Settings.json(this)); updateSuggestions() }).apply { visibility = View.GONE }
+        searchStrip = EmojiSearchStrip(this, onEmoji = { text -> startTyping(before()); insert(text) }, onClose = ::closeSearch)
+            .apply { visibility = View.GONE }
+        val row = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (48 * density).toInt())
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             // Key previews and hold popups rise over the bar.
             clipChildren = false
-            addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(barRow, row)
+            addView(quick, row)
+            addView(searchStrip, row)
             addView(keysArea)
         }
     }
@@ -92,14 +132,26 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         learns = correctable && Settings.flag(this, Settings.WORD_LEARNING) &&
             info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0
         keyboard.subscriptFlicks = Settings.flag(this, Settings.SUBSCRIPT_FLICKS)
+        keyboard.swipeEnabled = Settings.flag(this, Settings.SWIPE) && showsSuggestions
+        smartAllowed = showsSuggestions && !isAddress
+        KhmerFonts.current(this).let { keyboard.khmerTypeface = it; bar.khmerTypeface = it }
+        letterTaps.clear()
+        pendingDeadKey = null
+        swipedWord = null
         capsLocked = false
         typedOnSymbolPage = false
         page = if (isText || type == 0) "normal" else "number"
         resetCorrections()
         closeEmoji()
+        closeClipboard()
+        closeSearch()
+        showQuick(false)
         bar.set(emptyList())
         Engine.start(this) {
             Engine.configure(Settings.json(this))
+            if (keyboard.swipeEnabled) Engine.call("swipeBuild")
+            loadTouchShifts()
+            watchClipboard()
             reloadGrid()
             updateShift()
             updateSuggestions()
@@ -186,7 +238,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
                 updateShift()
                 updateSuggestions()
             }
-            "emoji" -> showEmoji()
+            "emoji" -> { closeSearch(); closeClipboard(); showEmoji() }
         }
     }
 
@@ -207,6 +259,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     /** What every typing key does first (handle(action:)'s preamble). */
     private fun startTyping(before: String) {
         endsInPickSpace = false
+        swipedWord = null
         revertOffer = null
         // Going on past a word put back over its correction keeps it.
         reverted?.let { (text, word) -> if (before == text && Engine.isReady) Engine.call("keep", "word" to word) }
@@ -214,18 +267,29 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun type(text: String) {
+        emojiQuery?.let { query ->
+            emojiQuery = query + text
+            refreshSearch()
+            if (page == "shift" && !capsLocked) { page = "normal"; reloadGrid() }
+            return
+        }
         if (emoji != null) closeEmoji()
+        if (clipboard != null) closeClipboard()
         val before = before()
         val pickSpace = endsInPickSpace
         startTyping(before)
+        val deadKey = pendingDeadKey
+        pendingDeadKey = null
         if (Engine.isReady) {
-            val shortcut = Engine.call("shortcut", "text" to text, "before" to before, "language" to language)
+            val shortcut = Engine.call("shortcut", "text" to text, "before" to before, "language" to language,
+                "deadKey" to deadKey, "smart" to (smartAllowed && Settings.flag(this, Settings.SMART_PUNCTUATION)))
             if (shortcut.has("with")) {
                 pending = null
                 replaceBeforeCursor(shortcut.getInt("replacing"), shortcut.getString("with"))
                 return typed(text)
             }
         }
+        if (language == "english" && (page == "normal" || page == "shift") && text in DEAD_KEYS) pendingDeadKey = text
         if (text in TRIGGERS) {
             // Punctuation goes against the word a picked word's space follows.
             if (pickSpace && before.endsWith(" ") && Settings.flag(this, Settings.AUTO_CORRECTION)) currentInputConnection?.deleteSurroundingText(1, 0)
@@ -252,12 +316,17 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun space() {
+        emojiQuery?.let { emojiQuery = "$it "; refreshSearch(); return }
         if (emoji != null) closeEmoji()
+        if (clipboard != null) closeClipboard()
         val before = before()
         startTyping(before)
+        pendingDeadKey = null
         settledRevert = null
         val finishing = lastIsWordLetter(before)
-        val shortcut = if (Engine.isReady) Engine.call("shortcut", "text" to " ", "before" to before, "language" to language) else JSONObject()
+        val periodShortcut = Settings.flag(this, if (language == "english") Settings.PERIOD_SHORTCUT else Settings.KHAN_SHORTCUT)
+        val shortcut = if (Engine.isReady) Engine.call("shortcut", "text" to " ", "before" to before, "language" to language,
+            "periodShortcut" to periodShortcut) else JSONObject()
         if (shortcut.has("with")) {
             pending = null
             replaceBeforeCursor(shortcut.getInt("replacing"), shortcut.getString("with"))
@@ -271,6 +340,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun enter() {
+        if (emojiQuery != null) return closeSearch()
+        pendingDeadKey = null
         val before = before()
         startTyping(before)
         settledRevert = null
@@ -291,10 +362,27 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun backspace() {
+        emojiQuery?.let { query ->
+            emojiQuery = if (query.isEmpty()) "" else query.substring(0, query.offsetByCodePoints(query.length, -1))
+            return refreshSearch()
+        }
         if (emoji != null) closeEmoji()
         endsInPickSpace = false
         reverted = null
+        pendingDeadKey = null
+        letterTaps.removeLastOrNull()
         val ic = currentInputConnection ?: return
+        // Backspace after a swipe takes the whole word, as it came.
+        swipedWord?.let { word ->
+            swipedWord = null
+            val before = before()
+            val length = if (before.endsWith("$word ")) word.length + 1 else if (before.endsWith(word)) word.length else 0
+            if (length > 0) {
+                ic.deleteSurroundingText(length, 0)
+                updateShift()
+                return updateSuggestions()
+            }
+        }
         if (!ic.getSelectedText(0).isNullOrEmpty()) {
             ic.commitText("", 1)
         } else {
@@ -381,11 +469,12 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         if (!finishing || !learns || !Engine.isReady) return
         val head = text.trimEnd { isBoundary(it.code) }
         if (head.isEmpty()) return
-        if (Character.UnicodeBlock.of(head.codePointBefore(head.length)) == Character.UnicodeBlock.KHMER) {
-            Engine.call(JSONObject().put("op", "learnRun").put("before", text).put("picked", org.json.JSONArray(picked)))
+        val learned = if (Character.UnicodeBlock.of(head.codePointBefore(head.length)) == Character.UnicodeBlock.KHMER) {
+            Engine.call(JSONObject().put("op", "learnRun").put("before", text).put("picked", JSONArray(picked)))
         } else {
             Engine.call("learnLatinWord", "before" to text, "applied" to lastApplied)
         }
+        learnTouches(learned.optString("letters"))
     }
 
     private fun isBoundary(cp: Int): Boolean = Character.isWhitespace(cp) || cp == 0x200B || when (Character.getType(cp)) {
@@ -411,8 +500,12 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val midWord = after().firstOrNull()?.let { !isBoundary(it.code) } == true && lastIsWordLetter(before)
         val gen = ++generation
         Engine.supersede(gen)
+        val correcting = correctable && Settings.flag(this, Settings.AUTO_CORRECTION)
+        prefetchLetterCounts(before, correcting)
         val request = suggestionFields(before).put("op", "suggest").put("generation", gen).put("midWord", midWord)
-            .put("correctable", correctable && Settings.flag(this, Settings.AUTO_CORRECTION))
+            .put("correctable", correcting)
+        // Where the letters of an English word were tapped, for the ranker's tap channel.
+        if (language == "english") putTaps(request, before.takeLastWhile { it.isLetter() })
         val result = Engine.background.submit<JSONObject> {
             Engine.call(request).also { result -> Engine.main.post { show(gen, before, result) } }
         }
@@ -446,9 +539,16 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         }
     }
 
-    private fun pick(word: String) {
+    private fun pick(word: String, follow: Boolean = true) {
         if (!Engine.isReady) return
         val ic = currentInputConnection ?: return
+        // A pick after a swipe replaces the swiped word.
+        swipedWord?.let { swiped ->
+            swipedWord = null
+            val text = before()
+            val length = if (text.endsWith("$swiped ")) swiped.length + 1 else if (text.endsWith(swiped)) swiped.length else 0
+            if (length > 0) { ic.deleteSurroundingText(length, 0); areNextWords = true; pending = null }
+        }
         val before = before()
         val request = suggestionFields(before).put("op", "pick").put("word", word).put("after", after())
             .put("areNextWords", areNextWords).put("learns", learns)
@@ -471,6 +571,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         endsInPickSpace = result.optBoolean("spaced")
         if (result.optBoolean("reverted")) reverted = before() to word
         updateShift()
+        if (!follow) return
         result.optJSONObject("next")?.let(::scheduleNextWords) ?: updateSuggestions()
     }
 
@@ -520,7 +621,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val panel = EmojiPanel(this, categories, onEmoji = { text ->
             startTyping(before())
             insert(text)
-        }, onBackspace = { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) }, onClose = { closeEmoji() })
+        }, onBackspace = { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) }, onClose = { closeEmoji() }, onSearch = ::startSearch)
         emoji = panel
         keysArea.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyboard.height))
         keyboard.visibility = View.INVISIBLE
@@ -536,7 +637,193 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         updateSuggestions()
     }
 
+    // MARK: - Swipes
+
+    override fun onSwipe(path: List<FloatArray>, start: KeyModel) {
+        val swipable = page == "normal" || (language == "english" && page == "shift")
+        if (!Engine.isReady || !swipable) return onKey(start)
+        if (emoji != null) closeEmoji()
+        val before = before()
+        val request = JSONObject().put("op", "swipe").put("before", before).put("language", language).put("page", page)
+            .put("capsLocked", capsLocked).put("points", points(path)).put("centres", points(keyboard.keyCentres()))
+        emojiQuery?.let { request.put("query", it) }
+        val gen = ++generation
+        Engine.supersede(gen)
+        Engine.background.execute {
+            val result = Engine.call(request)
+            Engine.main.post { swiped(result, start, before) }
+        }
+    }
+
+    /** Commit a swipe's best word, the runners-up in the bar so one tap corrects it. */
+    private fun swiped(result: JSONObject, start: KeyModel, before: String) {
+        val words = result.optJSONArray("words")?.strings().orEmpty()
+        val top = words.firstOrNull() ?: return onKey(start)
+        emojiQuery?.let { emojiQuery = it + top; return refreshSearch() }
+        if (before() != before) return
+        startTyping(before)
+        areNextWords = !result.optBoolean("continues")
+        pending = null
+        pick(top, follow = false)
+        swipedWord = top
+        generation++
+        // The field's own update for this edit mustn't replace them with predictions.
+        requested = before()
+        bar.set(words.drop(1))
+    }
+
+    private fun points(list: List<FloatArray>) = JSONArray(list.map { JSONArray(listOf(it[0].toDouble(), it[1].toDouble())) })
+
+    // MARK: - Touch model
+
+    override fun onLetterTap(letter: String, x: Float, y: Float) {
+        letterTaps.addLast(letter to floatArrayOf(x, y))
+        if (letterTaps.size > 64) repeat(32) { letterTaps.removeFirst() }
+    }
+
+    private fun codePoints(text: String) = text.lowercase().codePoints().toArray().map { String(Character.toChars(it)) }
+
+    private fun centres(map: Map<String, FloatArray>) = JSONObject().apply {
+        for ((letter, xy) in map) put(letter, JSONArray(listOf(xy[0].toDouble(), xy[1].toDouble())))
+    }
+
+    /** The taps behind `word` when the latest letter taps spell it (LatinRanker.Taps). */
+    private fun putTaps(request: JSONObject, word: String) {
+        val letters = codePoints(word)
+        if (letters.isEmpty() || letterTaps.size < letters.size) return
+        val recent = letterTaps.toList().takeLast(letters.size)
+        if (recent.map { it.first } != letters) return
+        request.put("points", points(recent.map { it.second })).put("letterCentres", centres(keyboard.letterCentres()))
+            .put("pitch", keyboard.pitch().toDouble())
+    }
+
+    /** Teach the touch model the taps behind `spelled`, just committed as tapped. */
+    private fun learnTouches(spelled: String) {
+        val letters = codePoints(spelled)
+        val count = minOf(letters.size, letterTaps.size)
+        if (count == 0) return
+        val recent = letterTaps.toList().takeLast(count)
+        if (recent.map { it.first } != letters.takeLast(count)) return
+        Engine.call(JSONObject().put("op", "learnTouches").put("letters", JSONArray(recent.map { it.first }))
+            .put("points", points(recent.map { it.second })).put("letterCentres", centres(keyboard.letterCentres(drawn = true)))
+            .put("pitch", keyboard.pitch().toDouble()))
+        loadTouchShifts()
+    }
+
+    private fun loadTouchShifts() {
+        val shifts = Engine.call("touchShifts")
+        keyboard.touchShifts = shifts.keys().asSequence().associateWith { letter ->
+            shifts.getJSONArray(letter).let { floatArrayOf(it.getDouble(0).toFloat(), it.getDouble(1).toFloat()) }
+        }
+    }
+
+    /** KeyTargeting's odds for the next letter, ready by the next tap; a tap that beats them types as drawn. */
+    private fun prefetchLetterCounts(before: String, correcting: Boolean) {
+        keyboard.letterCounts = null
+        if (!correcting || emojiQuery != null) return
+        val language = language
+        Engine.background.execute {
+            val counts = Engine.call("letterCounts", "before" to before, "language" to language)
+            val map = counts.keys().asSequence().associateWith { counts.getInt(it) }
+            Engine.main.post { if (before() == before) keyboard.letterCounts = map }
+        }
+    }
+
+    // MARK: - Emoji search
+
+    private fun startSearch() {
+        closeEmoji()
+        emojiQuery = ""
+        barRow.visibility = View.GONE
+        quick.visibility = View.GONE
+        searchStrip.visibility = View.VISIBLE
+        refreshSearch()
+    }
+
+    private fun refreshSearch() {
+        val query = emojiQuery ?: return
+        val found = if (Engine.isReady) Engine.call("emojiSearch", "query" to query).optJSONArray("list")?.strings().orEmpty() else emptyList()
+        searchStrip.show(query, found)
+    }
+
+    private fun closeSearch() {
+        if (emojiQuery == null) return
+        emojiQuery = null
+        searchStrip.visibility = View.GONE
+        barRow.visibility = View.VISIBLE
+        updateSuggestions()
+    }
+
+    // MARK: - Quick settings and the clipboard
+
+    private fun showQuick(on: Boolean) {
+        if (!::quick.isInitialized) return
+        if (on) quick.refresh()
+        quick.visibility = if (on) View.VISIBLE else View.GONE
+        barRow.visibility = if (on || emojiQuery != null) View.GONE else View.VISIBLE
+    }
+
+    private fun openApp() {
+        showQuick(false)
+        startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** Keep what's copied while the keyboard is up (an input method may read the clipboard). */
+    private fun watchClipboard() {
+        val manager = getSystemService(ClipboardManager::class.java) ?: return
+        if (!Settings.flag(this, Settings.CLIPBOARD)) {
+            clipListener?.let(manager::removePrimaryClipChangedListener)
+            clipListener = null
+            return
+        }
+        if (clipListener == null) {
+            clipListener = ClipboardManager.OnPrimaryClipChangedListener { recordClip() }.also(manager::addPrimaryClipChangedListener)
+        }
+        recordClip()
+    }
+
+    private fun recordClip() {
+        val clip = getSystemService(ClipboardManager::class.java)?.primaryClip ?: return
+        // Passwords and other sensitive copies stay out (ClipDescription.EXTRA_IS_SENSITIVE).
+        if (clip.description?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return
+        val text = clip.getItemAt(0)?.coerceToText(this)?.toString() ?: return
+        clipboardOp("clipboardAdd", "text" to text)
+        clipboard?.show(clipboardOp("clipboardPrune"))
+    }
+
+    private fun clipboardOp(op: String, vararg fields: Pair<String, Any?>): List<Pair<String, Boolean>> {
+        if (!Engine.isReady) return emptyList()
+        val prefs = Settings.prefs(this)
+        val reply = Engine.call(op, "items" to prefs.getString(Settings.CLIPBOARD_ITEMS, "[]"), *fields)
+        prefs.edit().putString(Settings.CLIPBOARD_ITEMS, reply.optString("items", "[]")).apply()
+        val list = reply.optJSONArray("list") ?: return emptyList()
+        return List(list.length()) { list.getJSONObject(it).let { item -> item.getString("text") to item.getBoolean("pinned") } }
+    }
+
+    private fun showClipboard() {
+        showQuick(false)
+        closeEmoji()
+        if (clipboard != null) return
+        val panel = ClipboardPanel(this, clipboardOp("clipboardPrune"),
+            onPaste = { text -> startTyping(before()); insert(text); updateSuggestions() },
+            onPin = { index, pinned -> clipboard?.show(clipboardOp("clipboardPin", "index" to index, "pinned" to pinned)) },
+            onDelete = { index -> clipboard?.show(clipboardOp("clipboardDelete", "index" to index)) },
+            onClose = ::closeClipboard)
+        clipboard = panel
+        keysArea.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyboard.height))
+        keyboard.visibility = View.INVISIBLE
+    }
+
+    private fun closeClipboard() {
+        val panel = clipboard ?: return
+        clipboard = null
+        keysArea.removeView(panel)
+        keyboard.visibility = View.VISIBLE
+    }
+
     companion object {
+        /** The French layouts' accent keys, merged into the next letter. */
+        val DEAD_KEYS = setOf("´", "¨", "^", "`")
         /** Punctuation that ends a word and so, like space, applies auto-correction. */
         val TRIGGERS = setOf(".", ",", "?", "!", ";", ":", "។", "៕")
     }

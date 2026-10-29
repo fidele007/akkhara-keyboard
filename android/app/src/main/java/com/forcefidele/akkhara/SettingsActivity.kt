@@ -86,20 +86,25 @@ import kotlin.math.exp
 class SettingsActivity : ComponentActivity() {
     enum class Setup { OFF, ON, CURRENT }
     enum class Screen(val title: String) {
-        HOME("Akkhara Keyboard"), KHMER("Khmer keyboard"), TYPING("Typing"),
-        LEARNING("Learning & dictionary"), TIPS("Tips"),
+        HOME("Akkhara Keyboard"), KHMER("Khmer keyboard"), LATIN("Latin keyboard"), FONT("Font"), TYPING("Typing"),
+        LEARNING("Learning & dictionary"), CLIPBOARD("Clipboard"), TIPS("Tips"),
     }
 
     var setup by mutableStateOf(Setup.OFF)
     val flags = mutableStateMapOf<String, Boolean>()
     var layout by mutableStateOf("NiDA")
     lateinit var layouts: List<String>
+    lateinit var latinLayouts: List<Pair<String, String>>
+    private val strings = mutableStateMapOf<String, String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         Engine.start(this) {}
         layouts = Engine.call("layouts").getJSONArray("list").strings()
+        latinLayouts = Engine.call("latinLayouts").getJSONArray("list").let { list ->
+            List(list.length()) { list.getJSONObject(it).let { item -> item.getString("id") to item.getString("name") } }
+        }
         Settings.defaults.keys.forEach { flags[it] = Settings.flag(this, it) }
         layout = Settings.prefs(this).getString(Settings.LAYOUT, "NiDA")!!
         setContent { AkkharaTheme { App() } }
@@ -133,6 +138,15 @@ class SettingsActivity : ComponentActivity() {
         if (Engine.isReady) Engine.configure(Settings.json(this))
     }
 
+    /** A string setting, read so the screen follows changes. */
+    fun string(key: String, default: String) = strings[key] ?: Settings.prefs(this).getString(key, default)!!
+
+    fun setString(key: String, value: String) {
+        strings[key] = value
+        Settings.prefs(this).edit().putString(key, value).apply()
+        if (Engine.isReady) Engine.configure(Settings.json(this))
+    }
+
     fun chooseLayout(name: String) {
         layout = name
         Settings.prefs(this).edit().putString(Settings.LAYOUT, name).apply()
@@ -154,6 +168,9 @@ class SettingsActivity : ComponentActivity() {
                 else -> Page(shown.title, onBack = { screen = Screen.HOME }) {
                     when (shown) {
                         Screen.KHMER -> khmerKeyboardPage(this@SettingsActivity)
+                        Screen.LATIN -> latinKeyboardPage(this@SettingsActivity)
+                        Screen.FONT -> fontPage(this@SettingsActivity)
+                        Screen.CLIPBOARD -> clipboardPage(this@SettingsActivity)
                         Screen.TYPING -> typingPage(this@SettingsActivity)
                         Screen.LEARNING -> learningPage(this@SettingsActivity)
                         else -> tipsPage()
@@ -182,8 +199,11 @@ class SettingsActivity : ComponentActivity() {
                 }
                 section("Settings", rows = listOf(
                     { LinkRow(R.drawable.ic_keyboard, "Khmer keyboard", it) { go(Screen.KHMER) } },
+                    { LinkRow(R.drawable.ic_language, "Latin keyboard", it) { go(Screen.LATIN) } },
+                    { LinkRow(R.drawable.ic_font_download, "Font", it) { go(Screen.FONT) } },
                     { LinkRow(R.drawable.ic_text_fields, "Typing", it) { go(Screen.TYPING) } },
                     { LinkRow(R.drawable.ic_menu_book, "Learning & dictionary", it) { go(Screen.LEARNING) } },
+                    { LinkRow(R.drawable.ic_content_paste, "Clipboard", it) { go(Screen.CLIPBOARD) } },
                     { LinkRow(R.drawable.ic_lightbulb, "Tips", it) { go(Screen.TIPS) } },
                 ))
                 section("About", footer = "Akkhara Keyboard runs entirely on your device. Nothing you type is sent anywhere. " +

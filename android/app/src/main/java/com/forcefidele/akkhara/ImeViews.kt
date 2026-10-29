@@ -1,0 +1,216 @@
+package com.forcefidele.akkhara
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.View
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+/** The Khmer typefaces the app offers (KeyboardFont), from the bundled files. */
+object KhmerFonts {
+    val choices = linkedMapOf("system" to "System", "googleSans" to "Google Sans", "battambang" to "Battambang")
+    private val files = mapOf("googleSans" to "fonts/GoogleSans-Regular.ttf", "battambang" to "fonts/Battambang-Regular.ttf")
+    private val cache = mutableMapOf<String, Typeface>()
+
+    fun typeface(context: Context, id: String): Typeface? =
+        files[id]?.let { cache.getOrPut(id) { Typeface.createFromAsset(context.assets, it) } }
+
+    fun current(context: Context) = typeface(context, Settings.prefs(context).getString(Settings.FONT, "system")!!)
+}
+
+private fun View.dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+private fun pill(colour: Int, radius: Float) = GradientDrawable().apply { cornerRadius = radius; setColor(colour) }
+
+private fun View.tapped(action: () -> Unit) = setOnClickListener {
+    it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+    action()
+}
+
+/** An icon button drawn in the keyboard's colours. */
+private fun iconButton(context: Context, icon: Int, tint: Int, action: () -> Unit) = ImageView(context).apply {
+    setImageResource(icon)
+    setColorFilter(tint)
+    scaleType = ImageView.ScaleType.CENTER
+    tapped(action)
+}
+
+/**
+ * In place of the suggestion bar while searching emoji: the query, typed on
+ * the keys below, and the emoji it finds (EmojiCatalog.search).
+ */
+@SuppressLint("ViewConstructor")
+class EmojiSearchStrip(context: Context, private val onEmoji: (String) -> Unit, onClose: () -> Unit) : LinearLayout(context) {
+    private val colours = KeyColours(context)
+    private val query = TextView(context).apply {
+        textSize = 15f
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(14), 0, dp(14), 0)
+        maxWidth = dp(150)
+        ellipsize = TextUtils.TruncateAt.START
+        isSingleLine = true
+        background = pill(colours.key, dp(100).toFloat())
+    }
+    private val results = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+
+    init {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setBackgroundColor(colours.plate)
+        addView(iconButton(context, R.drawable.ic_close, colours.text, onClose), LayoutParams(dp(44), dp(48)))
+        addView(query, LayoutParams(LayoutParams.WRAP_CONTENT, dp(36)))
+        addView(HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            addView(results)
+        }, LayoutParams(0, dp(48), 1f))
+    }
+
+    fun show(text: String, emoji: List<String>) {
+        query.text = text.ifEmpty { "Search emoji" }
+        query.setTextColor(if (text.isEmpty()) colours.subText else colours.text)
+        results.removeAllViews()
+        for (item in emoji) results.addView(TextView(context).apply {
+            this.text = item
+            textSize = 26f
+            gravity = Gravity.CENTER
+            tapped { onEmoji(item) }
+        }, LayoutParams(dp(48), dp(48)))
+        (results.parent as HorizontalScrollView).scrollTo(0, 0)
+    }
+}
+
+/**
+ * Quick settings, behind the logo at the start of the bar: Roman → Khmer and
+ * the Latin languages as toggles, the clipboard, and the app.
+ */
+@SuppressLint("ViewConstructor")
+class QuickStrip(
+    context: Context,
+    private val onClose: () -> Unit,
+    private val onClipboard: () -> Unit,
+    private val onSettings: () -> Unit,
+    private val onChanged: () -> Unit,
+) : LinearLayout(context) {
+    private val colours = KeyColours(context)
+
+    init {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setBackgroundColor(colours.plate)
+        refresh()
+    }
+
+    fun refresh() {
+        removeAllViews()
+        addView(ImageView(context).apply {
+            setImageResource(R.drawable.logo_mark)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            tapped(onClose)
+        }, LayoutParams(dp(48), dp(48)))
+        val prefs = Settings.prefs(context)
+        chip("a→ក", Settings.flag(context, Settings.ROMAN_CORRECTION)) {
+            prefs.edit().putBoolean(Settings.ROMAN_CORRECTION, !Settings.flag(context, Settings.ROMAN_CORRECTION)).apply()
+        }
+        val enabled = Settings.latinLanguages(context)
+        for (code in Settings.latinLanguageNames.keys) chip(code.uppercase(), code in enabled) {
+            val now = Settings.latinLanguages(context)
+            val next = if (code in now) now - code else now + code
+            prefs.edit().putString(Settings.LATIN_LANGUAGES, next.joinToString(",")).apply()
+        }
+        addView(View(context), LayoutParams(0, 1, 1f))
+        if (Settings.flag(context, Settings.CLIPBOARD)) {
+            addView(iconButton(context, R.drawable.ic_content_paste, colours.text, onClipboard), LayoutParams(dp(48), dp(48)))
+        }
+        addView(iconButton(context, R.drawable.ic_settings, colours.text, onSettings), LayoutParams(dp(48), dp(48)))
+    }
+
+    private fun chip(label: String, on: Boolean, toggle: () -> Unit) = addView(TextView(context).apply {
+        text = label
+        textSize = 15f
+        gravity = Gravity.CENTER
+        setPadding(dp(14), 0, dp(14), 0)
+        setTextColor(if (on) colours.onPressed else colours.text)
+        background = if (on) pill(colours.pressed, dp(100).toFloat()) else null
+        tapped { toggle(); onChanged(); refresh() }
+    }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(36)).apply { marginEnd = dp(4) })
+}
+
+/**
+ * The clipboard history in place of the keys: pinned snippets, then what was
+ * copied in the last day. A tap pastes; the pin keeps an item.
+ */
+@SuppressLint("ViewConstructor")
+class ClipboardPanel(
+    context: Context,
+    items: List<Pair<String, Boolean>>,
+    private val onPaste: (String) -> Unit,
+    private val onPin: (Int, Boolean) -> Unit,
+    private val onDelete: (Int) -> Unit,
+    onClose: () -> Unit,
+) : LinearLayout(context) {
+    private val colours = KeyColours(context)
+    private val list = LinearLayout(context).apply { orientation = VERTICAL; setPadding(dp(8), 0, dp(8), dp(8)) }
+
+    init {
+        orientation = VERTICAL
+        setBackgroundColor(colours.plate)
+        addView(LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(context).apply {
+                text = "Clipboard"
+                textSize = 16f
+                setTextColor(colours.text)
+                setPadding(dp(16), 0, 0, 0)
+            }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+            addView(TextView(context).apply {
+                text = "ABC"
+                textSize = 15f
+                gravity = Gravity.CENTER
+                setTextColor(colours.onSpecial)
+                background = pill(colours.special, dp(100).toFloat())
+                tapped(onClose)
+            }, LayoutParams(dp(72), dp(36)).apply { marginEnd = dp(8) })
+        }, LayoutParams(LayoutParams.MATCH_PARENT, dp(48)))
+        addView(ScrollView(context).apply { addView(list) }, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        show(items)
+    }
+
+    fun show(items: List<Pair<String, Boolean>>) {
+        list.removeAllViews()
+        if (items.isEmpty()) list.addView(TextView(context).apply {
+            text = "Copy text to see it here. Pin what you want to keep."
+            setTextColor(colours.subText)
+            gravity = Gravity.CENTER
+            setPadding(dp(24), dp(32), dp(24), dp(32))
+        })
+        items.forEachIndexed { i, (text, pinned) ->
+            list.addView(LinearLayout(context).apply {
+                orientation = HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = pill(colours.key, dp(16).toFloat())
+                addView(TextView(context).apply {
+                    this.text = text
+                    maxLines = 2
+                    ellipsize = TextUtils.TruncateAt.END
+                    setTextColor(colours.text)
+                    textSize = 15f
+                    setPadding(dp(14), dp(10), dp(4), dp(10))
+                }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+                addView(iconButton(context, if (pinned) R.drawable.ic_push_pin_filled else R.drawable.ic_push_pin,
+                    if (pinned) colours.accent else colours.subText) { onPin(i, !pinned) }, LayoutParams(dp(44), dp(44)))
+                addView(iconButton(context, R.drawable.ic_delete, colours.subText) { onDelete(i) }, LayoutParams(dp(44), dp(44)))
+                tapped { onPaste(text) }
+            }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
+        }
+    }
+}

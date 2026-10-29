@@ -21,6 +21,7 @@ class EmojiPanel(
     onEmoji: (String) -> Unit,
     onBackspace: () -> Unit,
     onClose: () -> Unit,
+    onSearch: () -> Unit,
 ) : LinearLayout(context) {
     private val density = resources.displayMetrics.density
     private val colours = KeyColours(context)
@@ -55,6 +56,24 @@ class EmojiPanel(
                 onEmoji(shown[position])
             }
         }
+        // Search: the keys come back, and what they type finds emoji.
+        addView(LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding((14 * density).toInt(), 0, (14 * density).toInt(), 0)
+            background = GradientDrawable().apply { cornerRadius = 100 * density; setColor(colours.key) }
+            addView(ImageView(context).apply { setImageResource(R.drawable.ic_search); setColorFilter(colours.subText) })
+            addView(TextView(context).apply {
+                text = "Search emoji"
+                textSize = 15f
+                setTextColor(colours.subText)
+                setPadding((10 * density).toInt(), 0, 0, 0)
+            })
+            setOnClickListener { it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); onSearch() }
+        }, LayoutParams(LayoutParams.MATCH_PARENT, (40 * density).toInt()).apply {
+            val m = (8 * density).toInt()
+            setMargins(m, m, m, 0)
+        })
         addView(grid, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
         val tabs = LinearLayout(context).apply {
             orientation = HORIZONTAL

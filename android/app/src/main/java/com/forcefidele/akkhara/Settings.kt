@@ -13,28 +13,47 @@ object Settings {
     const val KHMER_REPEAT = "khmerRepeat"
     const val AUTO_CAPS = "autoCapitalization"
     const val SUBSCRIPT_FLICKS = "subscriptFlicks"
+    const val PERIOD_SHORTCUT = "periodShortcut"
+    const val KHAN_SHORTCUT = "khanShortcut"
+    const val SMART_PUNCTUATION = "smartPunctuation"
+    const val SWIPE = "swipe"
+    const val CLIPBOARD = "clipboardHistory"
     const val LAYOUT = "layout"
+    const val LATIN_LAYOUT = "latinLayout"
+    /** The enabled Latin languages, in the user's order, comma-separated ("en,fr"). */
+    const val LATIN_LANGUAGES = "latinLanguages"
+    const val FONT = "font"
     const val LANGUAGE = "language"
+    /** The clipboard panel's items, as the engine's ClipboardHistory JSON. */
+    const val CLIPBOARD_ITEMS = "clipboardItems"
 
     val defaults = mapOf(
         AUTO_CORRECTION to true, WORD_LEARNING to true, ROMAN_CORRECTION to false, KHMER_REPEAT to true,
-        AUTO_CAPS to true, SUBSCRIPT_FLICKS to true,
+        AUTO_CAPS to true, SUBSCRIPT_FLICKS to true, PERIOD_SHORTCUT to true, KHAN_SHORTCUT to true,
+        SMART_PUNCTUATION to true, SWIPE to false, CLIPBOARD to false,
     )
+
+    /** The Latin languages the engine knows, by code, with their own names. */
+    val latinLanguageNames = linkedMapOf("en" to "English", "fr" to "Français")
 
     fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     fun flag(context: Context, key: String) = prefs(context).getBoolean(key, defaults[key] ?: false)
 
+    fun latinLanguages(context: Context): List<String> =
+        prefs(context).getString(LATIN_LANGUAGES, "en")!!.split(",").filter { it.isNotEmpty() }
+
     fun json(context: Context): JSONObject {
         val prefs = prefs(context)
         return JSONObject()
-            .put("latinLanguages", JSONArray(listOf("en")))
+            .put("latinLanguages", JSONArray(latinLanguages(context)))
             .put("autoCorrection", flag(context, AUTO_CORRECTION))
             .put("wordLearning", flag(context, WORD_LEARNING))
             .put("romanCorrection", flag(context, ROMAN_CORRECTION))
             .put("khmerRepeat", flag(context, KHMER_REPEAT))
             .put("layout", prefs.getString(LAYOUT, null) ?: "NiDA")
+            .put("latinLayout", prefs.getString(LATIN_LAYOUT, null) ?: "qwerty")
             .put("customMappings", JSONArray())
     }
 }
