@@ -69,6 +69,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -339,56 +342,90 @@ class SettingsActivity : ComponentActivity() {
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 48.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                item { Hero() }
-                section("Language") {
-                    item {
-                        // The app's own language, as on iOS; the keyboard's language is its ក/A key.
-                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                            listOf(false to "English", true to "ខ្មែរ").forEachIndexed { i, (khmer, name) ->
-                                SegmentedButton(L10n.khmer == khmer, { L10n.set(this@SettingsActivity, khmer) },
-                                    SegmentedButtonDefaults.itemShape(i, 2)) { Text(name) }
-                            }
-                        }
-                    }
-                }
+                item { Header() }
                 if (setup != Setup.CURRENT) item { SetupCard() }
-                section("Try it out") {
-                    item {
-                        var text by rememberSaveable { mutableStateOf("") }
-                        OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().heightIn(min = 96.dp),
-                            placeholder = { Text(t("Type here to test the keyboard…")) }, shape = MaterialTheme.shapes.large)
+                item { TryCard() }
+                val on = { key: String -> if (flags[key] == true) t("On") else t("Off") }
+                val latin = string(Settings.LATIN_LANGUAGES, "en").split(",").filter { it.isNotEmpty() }
+                    .joinToString(", ") { Settings.latinLanguageNames[it] ?: it }
+                val latinLayout = latinLayouts.firstOrNull { it.first == string(Settings.LATIN_LAYOUT, "qwerty") }?.second ?: "QWERTY"
+                @Suppress("UNUSED_EXPRESSION") Dictation.installs
+                section("Keyboard settings", rows = listOf(
+                    { LinkRow(R.drawable.ic_keyboard, "Khmer keyboard", it, subtitle = layout) { go(Screen.KHMER) } },
+                    { LinkRow(R.drawable.ic_language, "Latin keyboard", it, subtitle = "$latinLayout · $latin") { go(Screen.LATIN) } },
+                    { LinkRow(R.drawable.ic_font_download, "Font", it, subtitle = KhmerFonts.choices[string(Settings.FONT, "system")]) { go(Screen.FONT) } },
+                    { LinkRow(R.drawable.ic_text_fields, "Typing", it, subtitle = t("Suggestions & corrections")) { go(Screen.TYPING) } },
+                    { LinkRow(R.drawable.ic_menu_book, "Learning & dictionary", it, subtitle = t("Personal words & learning")) { go(Screen.LEARNING) } },
+                    { LinkRow(R.drawable.ic_content_paste, "Clipboard", it, subtitle = on(Settings.CLIPBOARD)) { go(Screen.CLIPBOARD) } },
+                    { LinkRow(R.drawable.ic_mic, "Dictation", it, subtitle = if (flags[Settings.DICTATION] != true) t("Off")
+                        else if (Dictation.installed(this@SettingsActivity) != null) t("Voice model ready") else t("Voice model not downloaded")) { go(Screen.DICTATION) } },
+                    { LinkRow(R.drawable.ic_lightbulb, "Tips", it, subtitle = t("Get more from Akkhara")) { go(Screen.TIPS) } },
+                ))
+                section("About", rows = listOf(
+                    { LinkRow(R.drawable.ic_policy, "Privacy policy", it) { open(PRIVACY_URL) } },
+                ))
+                item {
+                    Column(Modifier.fillMaxWidth().padding(top = 24.dp, start = 16.dp, end = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+                        Text(t("Version") + " " + versionName(), style = MaterialTheme.typography.bodyMedium, color = muted)
+                        Text(t("Your typing stays on your device."), style = MaterialTheme.typography.bodyMedium, color = muted)
+                        Text(t("Akkhara Keyboard is a fork of Khmerlang Keyboard, licensed under GPL-3.0. It builds on Khmerlang's Khmer " +
+                            "word data, but its ranking, learning, correction and emoji suggestions are Akkhara Keyboard's own."),
+                            style = MaterialTheme.typography.bodySmall, color = muted, textAlign = TextAlign.Center)
                     }
                 }
-                section("Settings", rows = listOf(
-                    { LinkRow(R.drawable.ic_keyboard, "Khmer keyboard", it) { go(Screen.KHMER) } },
-                    { LinkRow(R.drawable.ic_language, "Latin keyboard", it) { go(Screen.LATIN) } },
-                    { LinkRow(R.drawable.ic_font_download, "Font", it) { go(Screen.FONT) } },
-                    { LinkRow(R.drawable.ic_text_fields, "Typing", it) { go(Screen.TYPING) } },
-                    { LinkRow(R.drawable.ic_menu_book, "Learning & dictionary", it) { go(Screen.LEARNING) } },
-                    { LinkRow(R.drawable.ic_content_paste, "Clipboard", it) { go(Screen.CLIPBOARD) } },
-                    { LinkRow(R.drawable.ic_mic, "Dictation", it) { go(Screen.DICTATION) } },
-                    { LinkRow(R.drawable.ic_lightbulb, "Tips", it) { go(Screen.TIPS) } },
-                ))
-                section("About", footer = t("Akkhara Keyboard runs entirely on your device. Nothing you type is sent anywhere.") + " " +
-                    t("Akkhara Keyboard is a fork of Khmerlang Keyboard, licensed under GPL-3.0. It builds on Khmerlang's Khmer " +
-                    "word data, but its ranking, learning, correction and emoji suggestions are Akkhara Keyboard's own."), rows = listOf(
-                    { LinkRow(R.drawable.ic_policy, "Privacy policy", it) { open(PRIVACY_URL) } },
-                    { LinkRow(R.drawable.ic_info, "Version", it, value = versionName()) },
-                ))
             }
         }
     }
 
     private fun versionName() = packageManager.getPackageInfo(packageName, 0).let { "${it.versionName} (${it.longVersionCode})" }
 
-    /** The logo as a key pressed now and then, as on iOS (AnimatedLogo). */
+    /** The logo, the name, whether Akkhara is the keyboard, and the app's language. */
     @Composable
-    private fun Hero() {
-        Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            AnimatedLogo(112.dp)
-            Text(t("Akkhara Keyboard"), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineMedium)
-            Text(t("ក្ដារចុចអក្ខរ · Khmer & English"), style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    private fun Header() {
+        val colors = MaterialTheme.colorScheme
+        Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AnimatedLogo(84.dp)
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(t("Akkhara Keyboard"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                    Text("ក្ដារចុចអក្ខរ · Khmer & English", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val active = setup == Setup.CURRENT
+                        Surface(shape = CircleShape, color = if (active) colors.primary else colors.surfaceContainerHighest, modifier = Modifier.size(22.dp)) {
+                            Icon(painterResource(if (active) R.drawable.ic_check else R.drawable.ic_keyboard), null, Modifier.padding(3.dp),
+                                tint = if (active) colors.onPrimary else colors.onSurfaceVariant)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(t(if (active) "Akkhara is active" else "Akkhara isn’t your keyboard yet"),
+                            style = MaterialTheme.typography.labelLarge, color = if (active) colors.primary else colors.onSurfaceVariant)
+                    }
+                }
+            }
+            // The app's own language, as on iOS; the keyboard's language is its ក/A key.
+            SingleChoiceSegmentedButtonRow(Modifier.padding(top = 16.dp).fillMaxWidth()) {
+                listOf(false to "English", true to "ខ្មែរ").forEachIndexed { i, (khmer, name) ->
+                    SegmentedButton(L10n.khmer == khmer, { L10n.set(this@SettingsActivity, khmer) },
+                        SegmentedButtonDefaults.itemShape(i, 2)) { Text(name) }
+                }
+            }
+        }
+    }
+
+    /** A field to try the keyboard in, on its own card. */
+    @Composable
+    private fun TryCard() {
+        val colors = MaterialTheme.colorScheme
+        Surface(shape = RoundedCornerShape(28.dp), color = colors.secondaryContainer, modifier = Modifier.padding(top = 16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                Text(t("Try your keyboard"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(t("Type in Khmer or English"), style = MaterialTheme.typography.bodyMedium, color = colors.onSecondaryContainer)
+                var text by rememberSaveable { mutableStateOf("") }
+                TextField(text, { text = it }, Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 64.dp),
+                    placeholder = { Text(t("Tap to type")) }, shape = RoundedCornerShape(16.dp))
+            }
         }
     }
 
@@ -511,9 +548,11 @@ fun SwitchRow(title: String, checked: Boolean, shape: Shape, detail: String? = n
 }
 
 @Composable
-fun LinkRow(icon: Int, title: String, shape: Shape, value: String? = null, onClick: (() -> Unit)? = null) = Cell(shape) {
+fun LinkRow(icon: Int, title: String, shape: Shape, value: String? = null, subtitle: String? = null,
+            onClick: (() -> Unit)? = null) = Cell(shape) {
     ListItem(
         headlineContent = { Text(t(title)) },
+        supportingContent = subtitle?.let { { Text(it) } },
         leadingContent = { Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary) },
         trailingContent = when {
             value != null -> { { Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
