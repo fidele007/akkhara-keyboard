@@ -62,6 +62,9 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         keysArea = FrameLayout(this).apply { addView(keyboard) }
         language = Settings.prefs(this).getString(Settings.LANGUAGE, "khmer")!!
         gridKey = ""
+        // The navigation bar under the keys takes their background.
+        @Suppress("DEPRECATION")
+        window.window?.navigationBarColor = KeyColours(this).plate
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             // Key previews and hold popups rise over the bar.
@@ -479,6 +482,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val reply = Engine.call("grid", "language" to language, "page" to page, "before" to before)
         val json = reply.optJSONArray("list")?.toString() ?: return
         keyboard.capsLocked = capsLocked
+        keyboard.spaceLabel = if (language == "khmer") "ខ្មែរ" else "English"
         if (json == gridKey) return keyboard.invalidate()
         gridKey = json
         val rows = reply.getJSONArray("list")

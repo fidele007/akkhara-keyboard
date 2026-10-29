@@ -2,6 +2,7 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 // Release signing from keystore.properties (gitignored): storeFile,
@@ -12,7 +13,7 @@ val keystore = rootProject.file("keystore.properties").takeIf { it.exists() }?.l
 
 android {
     namespace = "com.forcefidele.akkhara"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.forcefidele.akkhara.keyboard"
@@ -42,5 +43,14 @@ android {
 
     // Libraries stay uncompressed in the APK and load from it, so they
     // aren't extracted a second time on install (the engine is 55 MB).
+    buildFeatures { compose = true }
+
     packaging { jniLibs { useLegacyPackaging = false } }
+}
+
+dependencies {
+    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    // Material 3 Expressive (MaterialExpressiveTheme, flexible app bars, shape-morphing buttons).
+    implementation("androidx.compose.material3:material3:1.5.0-beta02")
+    implementation("androidx.activity:activity-compose:1.13.0")
 }

@@ -2,7 +2,6 @@ package com.forcefidele.akkhara
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -62,20 +61,18 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     var capsLocked = false
     var subscriptFlicks = true
 
-    private val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-    // The iOS keyboard's measured colours (KeyboardTheme).
-    private val plate = if (dark) Color.rgb(0x1B, 0x1B, 0x1D) else Color.rgb(0xDF, 0xDF, 0xE5)
-    private val keyFill = if (dark) Color.rgb(0x40, 0x40, 0x41) else Color.WHITE
-    private val specialFill = if (dark) Color.rgb(0x2C, 0x2C, 0x2E) else Color.rgb(0xC9, 0xCB, 0xD2)
-    private val pressedFill = if (dark) Color.rgb(0x6A, 0x6A, 0x6C) else Color.rgb(0xB8, 0xB8, 0xBE)
-    private val textColour = if (dark) Color.WHITE else Color.BLACK
-    private val subColour = if (dark) Color.argb(150, 255, 255, 255) else Color.argb(150, 80, 80, 80)
+    /** The language the space bar names. */
+    var spaceLabel = ""
 
+    private val colours = KeyColours(context)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(if (dark) 0 else 60, 0, 0, 0) }
-    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; color = textColour }
-    private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; color = subColour }
-    private val radius = 6 * density
+    private val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        setShadowLayer(3 * density, 0f, density, Color.argb(50, 0, 0, 0))
+    }
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+    private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; color = colours.subText }
+    private val radius = 10 * density
+    private val icons = mutableMapOf<Int, android.graphics.drawable.Drawable>()
     private val rowHeight get() = (if (rows.size > 4) 50 else 56) * density
 
     private enum class State { TAP, FLICK, POPUP, DRAG, REPEAT, DONE }
@@ -132,31 +129,60 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         return row.minByOrNull { if (x < it.rect.left) it.rect.left - x else if (x > it.rect.right) x - it.rect.right else 0f }
     }
 
-    private fun glyph(key: KeyModel): String = when (key.icon) {
-        "delete.left" -> "⌫"
-        "shift" -> "⇧"
-        "shift.fill" -> if (capsLocked) "⇪" else "⬆"
-        "return" -> "↵"
-        "arrow.left.arrow.right" -> "ក/A"
-        "akkhara.grinning.face" -> "☺"
-        "space" -> "␣"
-        else -> key.label
+    private fun icon(key: KeyModel): Int? = when (key.icon) {
+        "delete.left" -> R.drawable.ic_backspace
+        "shift" -> R.drawable.ic_shift
+        "shift.fill" -> if (capsLocked) R.drawable.ic_shift_lock_filled else R.drawable.ic_shift_filled
+        "return" -> R.drawable.ic_keyboard_return
+        "akkhara.grinning.face" -> R.drawable.ic_mood
+        else -> null
     }
 
     override fun onDraw(canvas: Canvas) {
-        canvas.drawColor(plate)
+        canvas.drawColor(colours.plate)
         val pressed = touches.values.map { it.key }.toSet()
         val inset = 3 * density
-        val vInset = 5 * density
+        val vInset = 4 * density
         for (row in rows) for (key in row) {
             val r = RectF(key.rect.left + inset, key.rect.top + vInset, key.rect.right - inset, key.rect.bottom - vInset)
-            fill.color = if (key in pressed) pressedFill else if (key.special) specialFill else keyFill
-            canvas.drawRoundRect(RectF(r.left, r.top + density, r.right, r.bottom + density), radius, radius, shadow)
-            canvas.drawRoundRect(r, radius, radius, fill)
-            val text = glyph(key)
-            val iconish = key.icon != null && text != key.label
-            labelPaint.textSize = (if (iconish) 20f else if (key.action == "space") 16f else 22f) * scaled *
-                (if (iconish) 1f else key.fontScale.coerceAtLeast(0.6f))
+            val down = key in pressed
+            val enter = key.action == "enter"
+            val shifted = key.icon == "shift.fill"
+            val (background, foreground) = when {
+                down -> colours.pressed to colours.onPressed
+                enter -> colours.accent to colours.onAccent
+                shifted -> colours.pressed to colours.onPressed
+                key.special -> colours.special to colours.onSpecial
+                else -> colours.key to colours.text
+            }
+            // Pressed keys and the action key go round: Material 3 Expressive's shape morph.
+            val corner = if (down || enter) r.height() / 2 else radius
+            fill.color = background
+            if (!key.special && !down) canvas.drawRoundRect(r, corner, corner, shadow.apply { color = background })
+            canvas.drawRoundRect(r, corner, corner, fill)
+            val icon = icon(key)
+            if (icon != null) {
+                val drawable = icons.getOrPut(icon) { context.getDrawable(icon)!!.mutate() }
+                val size = (24 * density).toInt()
+                drawable.setBounds(r.centerX().toInt() - size / 2, r.centerY().toInt() - size / 2,
+                    r.centerX().toInt() + size / 2, r.centerY().toInt() + size / 2)
+                drawable.setTint(foreground)
+                drawable.draw(canvas)
+                continue
+            }
+            val space = key.action == "space"
+            val text = when {
+                space -> spaceLabel
+                key.icon == "arrow.left.arrow.right" -> "ក/A"
+                key.icon == "space" -> ""
+                else -> key.label
+            }
+            labelPaint.color = if (space) colours.subText else foreground
+            labelPaint.textSize = when {
+                space -> 14f
+                key.special -> 16f
+                else -> 22f * key.fontScale.coerceAtLeast(0.6f)
+            } * scaled
             val baseline = r.centerY() - (labelPaint.descent() + labelPaint.ascent()) / 2
             canvas.drawText(text, r.centerX(), baseline, labelPaint)
             key.sub?.let {
@@ -177,20 +203,21 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         val left = if (touch.state == State.POPUP) popupLeft(touch) else key.rect.left
         val bottom = key.rect.top + 4 * density
         val top = bottom - rowHeight * 1.1f
-        fill.color = keyFill
-        canvas.drawRoundRect(RectF(left, top, left + total, bottom), radius * 1.5f, radius * 1.5f, shadow)
-        canvas.drawRoundRect(RectF(left, top, left + total, bottom), radius * 1.5f, radius * 1.5f, fill)
+        fill.color = colours.popup
+        shadow.color = colours.popup
+        canvas.drawRoundRect(RectF(left, top, left + total, bottom), radius * 1.6f, radius * 1.6f, shadow)
+        canvas.drawRoundRect(RectF(left, top, left + total, bottom), radius * 1.6f, radius * 1.6f, fill)
         items.forEachIndexed { i, item ->
             val cell = RectF(left + i * w, top, left + (i + 1) * w, bottom)
+            labelPaint.color = colours.text
             if (touch.state == State.POPUP && i == touch.popupIndex) {
-                fill.color = Color.rgb(0x0A, 0x84, 0xFF)
-                canvas.drawRoundRect(cell, radius, radius, fill)
-                fill.color = keyFill
-                labelPaint.color = Color.WHITE
+                fill.color = colours.accent
+                cell.inset(4 * density, 4 * density)
+                canvas.drawRoundRect(cell, cell.width() / 2, cell.width() / 2, fill)
+                labelPaint.color = colours.onAccent
             }
             labelPaint.textSize = 26 * scaled
             canvas.drawText(item, cell.centerX(), cell.centerY() - (labelPaint.descent() + labelPaint.ascent()) / 2, labelPaint)
-            labelPaint.color = textColour
         }
     }
 

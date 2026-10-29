@@ -2,14 +2,14 @@ package com.forcefidele.akkhara
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.Configuration
-import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.GridView
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -23,8 +23,7 @@ class EmojiPanel(
     onClose: () -> Unit,
 ) : LinearLayout(context) {
     private val density = resources.displayMetrics.density
-    private val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-    private val textColour = if (dark) Color.WHITE else Color.BLACK
+    private val colours = KeyColours(context)
     private var shown: List<String> = categories.firstOrNull()?.second.orEmpty()
 
     private val adapter = object : BaseAdapter() {
@@ -35,6 +34,7 @@ class EmojiPanel(
             val view = convertView as? TextView ?: TextView(context).apply {
                 textSize = 28f
                 gravity = Gravity.CENTER
+                setTextColor(colours.text)
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (48 * density).toInt())
             }
             view.text = shown[position]
@@ -44,7 +44,7 @@ class EmojiPanel(
 
     init {
         orientation = VERTICAL
-        setBackgroundColor(if (dark) Color.rgb(0x1B, 0x1B, 0x1D) else Color.rgb(0xDF, 0xDF, 0xE5))
+        setBackgroundColor(colours.plate)
         val grid = GridView(context).apply {
             numColumns = GridView.AUTO_FIT
             columnWidth = (46 * density).toInt()
@@ -56,23 +56,37 @@ class EmojiPanel(
             }
         }
         addView(grid, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
-        val tabs = LinearLayout(context).apply { orientation = HORIZONTAL }
-        fun tab(label: String, size: Float, action: () -> Unit) = tabs.addView(TextView(context).apply {
-            text = label
-            textSize = size
-            gravity = Gravity.CENTER
-            setTextColor(textColour)
+        val tabs = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding((6 * density).toInt(), (4 * density).toInt(), (6 * density).toInt(), (6 * density).toInt())
+        }
+        fun pill(colour: Int) = GradientDrawable().apply { cornerRadius = 100 * density; setColor(colour) }
+        fun tab(view: View, weight: Float, action: () -> Unit) = tabs.addView(view.apply {
             setOnClickListener { it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); action() }
-        }, LayoutParams(0, (44 * density).toInt(), 1f))
-        tab("ABC", 15f, onClose)
-        categories.forEach { (_, emoji) ->
-            tab(emoji.first(), 20f) {
-                shown = emoji
+        }, LayoutParams(0, (40 * density).toInt(), weight).apply { marginStart = (2 * density).toInt(); marginEnd = marginStart })
+        // ABC and delete are keys; the selected category sits in a pill.
+        tab(TextView(context).apply {
+            text = "ABC"; textSize = 15f; gravity = Gravity.CENTER
+            setTextColor(colours.onSpecial); background = pill(colours.special)
+        }, 1.6f, onClose)
+        val categoryTabs = categories.map { (_, emoji) ->
+            TextView(context).apply { text = emoji.first(); textSize = 20f; gravity = Gravity.CENTER }
+        }
+        fun select(index: Int) = categoryTabs.forEachIndexed { i, view -> view.background = if (i == index) pill(colours.pressed) else null }
+        categoryTabs.forEachIndexed { i, view ->
+            tab(view, 1f) {
+                shown = categories[i].second
                 adapter.notifyDataSetChanged()
                 grid.setSelection(0)
+                select(i)
             }
         }
-        tab("⌫", 20f, onBackspace)
+        select(0)
+        tab(ImageView(context).apply {
+            setImageResource(R.drawable.ic_backspace); setColorFilter(colours.onSpecial)
+            scaleType = ImageView.ScaleType.CENTER; background = pill(colours.special)
+        }, 1.6f, onBackspace)
         addView(tabs)
     }
 }

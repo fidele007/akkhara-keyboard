@@ -2,9 +2,7 @@ package com.forcefidele.akkhara
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.TextPaint
@@ -20,17 +18,12 @@ import android.view.View
 @SuppressLint("ViewConstructor")
 class SuggestionBar(context: Context, private val onPick: (String) -> Unit) : View(context) {
     private val density = resources.displayMetrics.density
-    private val dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-    private val plate = if (dark) Color.rgb(0x1B, 0x1B, 0x1D) else Color.rgb(0xDF, 0xDF, 0xE5)
+    private val colours = KeyColours(context)
     private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = 17 * resources.displayMetrics.scaledDensity
-        color = if (dark) Color.WHITE else Color.BLACK
     }
-    private val divider = Paint().apply { color = if (dark) Color.argb(60, 255, 255, 255) else Color.argb(50, 0, 0, 0) }
-    private val pressedFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = if (dark) Color.argb(50, 255, 255, 255) else Color.argb(40, 0, 0, 0)
-    }
+    private val pill = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private var words: List<String> = emptyList()
     private var quote: String? = null
@@ -45,20 +38,25 @@ class SuggestionBar(context: Context, private val onPick: (String) -> Unit) : Vi
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), (44 * density).toInt())
+        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), (48 * density).toInt())
     }
 
     override fun onDraw(canvas: Canvas) {
-        canvas.drawColor(plate)
+        canvas.drawColor(colours.plate)
         val slot = width / SLOTS.toFloat()
         words.forEachIndexed { i, word ->
-            if (i == pressed) canvas.drawRoundRect(i * slot + 2 * density, 4 * density, (i + 1) * slot - 2 * density,
-                height - 4 * density, 8 * density, 8 * density, pressedFill)
-            paint.typeface = if (word == highlight) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            // The correction space applies sits in a pill; a pressed word gets one too.
+            val chosen = word == highlight
+            if (chosen || i == pressed) {
+                pill.color = if (i == pressed) colours.pressed else colours.special
+                canvas.drawRoundRect(i * slot + 4 * density, 5 * density, (i + 1) * slot - 4 * density,
+                    height - 5 * density, height / 2f, height / 2f, pill)
+            }
+            paint.color = if (i == pressed) colours.onPressed else if (chosen) colours.onSpecial else colours.text
+            paint.typeface = if (chosen) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             val shown = if (word == quote) "“$word”" else word
-            val text = TextUtils.ellipsize(shown, paint, slot - 12 * density, TextUtils.TruncateAt.MIDDLE).toString()
+            val text = TextUtils.ellipsize(shown, paint, slot - 20 * density, TextUtils.TruncateAt.MIDDLE).toString()
             canvas.drawText(text, (i + 0.5f) * slot, height / 2f - (paint.descent() + paint.ascent()) / 2, paint)
-            if (i > 0) canvas.drawRect(i * slot, height * 0.3f, i * slot + density, height * 0.7f, divider)
         }
     }
 
