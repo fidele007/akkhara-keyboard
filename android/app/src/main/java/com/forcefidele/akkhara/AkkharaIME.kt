@@ -134,6 +134,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0
         keyboard.subscriptFlicks = Settings.flag(this, Settings.SUBSCRIPT_FLICKS)
         keyboard.swipeEnabled = Settings.flag(this, Settings.SWIPE) && showsSuggestions
+        keyboard.holdDots = Settings.flag(this, Settings.HOLD_DOTS)
         smartAllowed = showsSuggestions && !isAddress
         KhmerFonts.current(this).let { keyboard.khmerTypeface = it; bar.khmerTypeface = it }
         letterTaps.clear()

@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.json.JSONArray
 import kotlin.math.max
 
 /** The tips, each with a looping demo on the real key layouts (iOS: TipDemo). */
@@ -94,10 +95,12 @@ fun clock(period: Int): Float {
     return p
 }
 
-private fun engineGrid(language: String, page: String, before: String = ""): List<List<KeyModel>> {
-    val rows = Engine.call("grid", "language" to language, "page" to page, "before" to before).optJSONArray("list") ?: return emptyList()
-    return List(rows.length()) { r -> rows.getJSONArray(r).let { row -> List(row.length()) { KeyModel(row.getJSONObject(it)) } } }
-}
+fun engineGrid(language: String, page: String, before: String = ""): List<List<KeyModel>> =
+    Engine.call("grid", "language" to language, "page" to page, "before" to before).optJSONArray("list")?.let(::gridOf).orEmpty()
+
+/** The engine's key grid JSON (rows of Key.json) as keys. */
+fun gridOf(rows: JSONArray): List<List<KeyModel>> =
+    List(rows.length()) { r -> rows.getJSONArray(r).let { row -> List(row.length()) { KeyModel(row.getJSONObject(it)) } } }
 
 private fun List<List<KeyModel>>.char(c: String) = flatten().firstOrNull { it.action == "character" && it.text == c }
 
@@ -218,7 +221,7 @@ private fun Popup(items: List<String>, chosen: Int) {
 
 /** The keys, small, laid out as KeyboardView lays them out, with a fingertip on the pressed one. */
 @Composable
-private fun GridPreview(grid: List<List<KeyModel>>, pressed: (KeyModel) -> Boolean, finger: Offset,
+fun GridPreview(grid: List<List<KeyModel>>, pressed: (KeyModel) -> Boolean, finger: Offset,
                         swipe: Pair<List<String>, Float>? = null) {
     val colors = MaterialTheme.colorScheme
     val rowHeight = 34.dp

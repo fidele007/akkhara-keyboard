@@ -32,11 +32,14 @@ object Settings {
     const val CLIPBOARD_ITEMS = "clipboardItems"
     /** The user's roman spellings for Khmer words, [{"khmer", "roman"}] (CustomMapping). */
     const val CUSTOM_MAPPINGS = "customMappings"
+    /** The user's own Khmer layouts, as the engine's KhmerLayout JSON. */
+    const val CUSTOM_LAYOUTS = "customLayouts"
+    const val HOLD_DOTS = "holdDots"
 
     val defaults = mapOf(
         AUTO_CORRECTION to true, WORD_LEARNING to true, ROMAN_CORRECTION to false, KHMER_REPEAT to true,
         AUTO_CAPS to true, SUBSCRIPT_FLICKS to true, PERIOD_SHORTCUT to true, KHAN_SHORTCUT to true,
-        SMART_PUNCTUATION to true, SWIPE to false, CLIPBOARD to false,
+        SMART_PUNCTUATION to true, SWIPE to false, CLIPBOARD to false, HOLD_DOTS to true,
     )
 
     /** The Latin languages the engine knows, by code, with their own names. */
@@ -62,5 +65,6 @@ object Settings {
             .put("latinLayout", prefs.getString(LATIN_LAYOUT, null) ?: "qwerty")
             .put("realWordModel", prefs.getString(REAL_WORD_MODEL, null) ?: "neural")
             .put("customMappings", JSONArray(prefs.getString(CUSTOM_MAPPINGS, null) ?: "[]"))
+            .put("customLayouts", JSONArray(prefs.getString(CUSTOM_LAYOUTS, null) ?: "[]"))
     }
 }

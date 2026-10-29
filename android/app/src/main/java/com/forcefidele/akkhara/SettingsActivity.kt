@@ -100,12 +100,43 @@ class SettingsActivity : ComponentActivity() {
     enum class Screen(val title: String, val parent: String = "HOME") {
         HOME("Akkhara Keyboard"), KHMER("Khmer keyboard"), LATIN("Latin keyboard"), FONT("Font"), TYPING("Typing"),
         LEARNING("Learning & dictionary"), LEARNED("Learned words", "LEARNING"), CUSTOM("Custom dictionary", "LEARNING"),
+        LAYOUT_EDIT("Edit layout", "KHMER"),
         CLIPBOARD("Clipboard"), TIPS("Tips"),
     }
 
     /** The learned words, loaded from the engine when their page opens. */
     val learned = mutableStateListOf<String>()
     var learnedQuery by mutableStateOf("")
+    /** The layout open in the editor. */
+    var draft by mutableStateOf<LayoutDraft?>(null)
+    private var exporting: String? = null
+    private val layoutExporter = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val name = exporting ?: return@registerForActivityResult
+        if (uri != null) runCatching {
+            contentResolver.openOutputStream(uri)!!.use { it.write(Engine.call("exportLayout", "word" to name).getString("text").toByteArray()) }
+        }.onFailure { Toast.makeText(this, t("Couldn’t export layout") + ": ${it.message}", Toast.LENGTH_LONG).show() }
+    }
+    private val layoutImporter = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val text = runCatching { contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() } }.getOrDefault("")
+        val check = Engine.call("checkLayout", "text" to text)
+        if (check.has("error")) {
+            Toast.makeText(this, t("Couldn’t import layout") + ": " + t(check.getString("error")), Toast.LENGTH_LONG).show()
+        } else {
+            val layout = check.getJSONObject("layout")
+            layout.put("name", uniqueLayoutName(layout.getString("name")))
+            saveCustomLayouts(customLayouts() + layout)
+        }
+    }
+
+    /** Writes `name`'s layout as `<name>.json` where the user picks. */
+    fun exportLayout(name: String) {
+        exporting = name
+        layoutExporter.launch(name.replace("/", "-") + ".json")
+    }
+
+    fun importLayout() = layoutImporter.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+
     /** A backup picked to restore, waiting for the user's go-ahead. */
     var pendingRestore by mutableStateOf<Uri?>(null)
 
@@ -269,9 +300,14 @@ class SettingsActivity : ComponentActivity() {
         }, label = "screen") { shown ->
             when (shown) {
                 Screen.HOME -> Home { screen = it }
-                else -> Page(shown.title, onBack = { screen = Screen.valueOf(shown.parent) }) {
+                else -> Page(shown.title, onBack = { screen = Screen.valueOf(shown.parent) }, actions = {
+                    if (shown == Screen.LAYOUT_EDIT) androidx.compose.material3.TextButton({
+                        if (saveDraft()) screen = Screen.KHMER
+                    }) { Text(t("Save")) }
+                }) {
                     when (shown) {
-                        Screen.KHMER -> khmerKeyboardPage(this@SettingsActivity)
+                        Screen.KHMER -> khmerKeyboardPage(this@SettingsActivity) { screen = it }
+                        Screen.LAYOUT_EDIT -> layoutEditorPage(this@SettingsActivity)
                         Screen.LATIN -> latinKeyboardPage(this@SettingsActivity)
                         Screen.FONT -> fontPage(this@SettingsActivity)
                         Screen.CLIPBOARD -> clipboardPage(this@SettingsActivity)
@@ -389,7 +425,8 @@ class SettingsActivity : ComponentActivity() {
 /** A settings page: a large title that collapses as the list scrolls, and a back button. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun Page(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
+fun Page(title: String, onBack: () -> Unit, actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
+         content: LazyListScope.() -> Unit) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val colors = MaterialTheme.colorScheme
     Scaffold(
@@ -398,6 +435,7 @@ fun Page(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
             LargeFlexibleTopAppBar(
                 title = { Text(t(title)) },
                 navigationIcon = { IconButton(onBack) { Icon(painterResource(R.drawable.ic_arrow_back), "Back") } },
+                actions = actions,
                 scrollBehavior = scroll,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surfaceContainer,
                     scrolledContainerColor = colors.surfaceContainer),

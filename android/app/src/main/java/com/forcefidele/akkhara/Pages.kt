@@ -37,18 +37,6 @@ import androidx.compose.runtime.setValue
 
 /** The settings pages the home screen opens, as on iOS (SettingsPages.swift). */
 
-fun LazyListScope.khmerKeyboardPage(app: SettingsActivity) {
-    section("Layout", rows = app.layouts.map { name -> { RadioRow(name, name == app.layout, it) { app.chooseLayout(name) } } })
-    section(
-        footer = "Flick a consonant up for its subscript, or down for the character above it on the key. Changes apply the next time the keyboard opens.",
-        rows = listOf(
-            { SwitchRow("Flick up for a subscript", app.flags[Settings.SUBSCRIPT_FLICKS] == true, it) { on -> app.setFlag(Settings.SUBSCRIPT_FLICKS, on) } },
-            { TipRow(Tip.FLICK, it) },
-            { TipRow(Tip.FLICK_DOWN, it) },
-        ),
-    )
-}
-
 private fun toggle(app: SettingsActivity, key: String, title: String): @Composable (Shape) -> Unit =
     { SwitchRow(title, app.flags[key] == true, it) { on -> app.setFlag(key, on) } }
 

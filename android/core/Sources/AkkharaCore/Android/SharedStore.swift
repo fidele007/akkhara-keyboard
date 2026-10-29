@@ -29,6 +29,8 @@ enum SharedStore {
         var latinLayout = LatinLayout.qwerty.rawValue
         var realWordModel = RealWordModel.neural.rawValue
         var customMappings: [CustomMapping] = []
+        /// The user's own Khmer layouts, chosen by name like the built-in ones.
+        var customLayouts: [KhmerLayout] = []
     }
 
     // ponytail: read off the engine thread by the tree builds unlocked; a
@@ -47,7 +49,7 @@ enum SharedStore {
     static var romanCorrectionEnabled: Bool { settings.romanCorrection }
     static var khmerRepeatEnabled: Bool { settings.khmerRepeat }
     static var selectedLayout: KhmerLayout {
-        KhmerLayout.builtIns.first { $0.name == settings.layout } ?? .default
+        (KhmerLayout.builtIns + settings.customLayouts).first { $0.name == settings.layout } ?? .default
     }
     static var customMappings: [CustomMapping] {
         get { settings.customMappings }

@@ -27,6 +27,8 @@ class KeyModel(json: JSONObject) {
     val gapBefore = json.optDouble("gapBefore", 0.0).toFloat()
     val gapAfter = json.optDouble("gapAfter", 0.0).toFloat()
     val sub: String? = json.optString("sub").ifEmpty { null }
+    /** It holds more characters than the one in its corner (Key.holdsMoreCharacters). */
+    val holdsMore = json.optBoolean("holdsMore")
     val alternates: List<String> = json.optJSONArray("alternates")?.strings() ?: emptyList()
     val icon: String? = json.optString("icon").ifEmpty { null }
     val action: String = json.optString("action")
@@ -72,6 +74,8 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     /** The language the space bar names. */
     var spaceLabel = ""
     var swipeEnabled = false
+    /** Dots on keys that hold more characters (Settings.HOLD_DOTS). */
+    var holdDots = true
     /** How often each letter comes next, for KeyTargeting; null types keys as drawn. */
     var letterCounts: Map<String, Int>? = null
     /** Where the user aims at each letter key, in key pitches from its centre (TouchModel). */
@@ -270,6 +274,10 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
             key.sub?.let {
                 subPaint.textSize = 11 * scaled
                 canvas.drawText(it, r.right - 9 * density, r.top + 13 * density, subPaint)
+            }
+            if (holdDots && key.holdsMore) {
+                fill.color = colours.subText
+                canvas.drawCircle(r.left + 7 * density, r.bottom - 7 * density, 2 * density, fill)
             }
         }
         for (touch in touches.values) {

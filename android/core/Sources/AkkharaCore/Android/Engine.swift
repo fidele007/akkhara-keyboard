@@ -87,7 +87,8 @@ enum Engine {
             KeyboardLayouts.khmerLayout = SharedStore.selectedLayout
             KeyboardLayouts.latinLayout = LatinLayout(rawValue: SharedStore.settings.latinLayout) ?? .qwerty
             // Swipe lexicons index keys by position on the layout they were built for.
-            if old.layout != SharedStore.settings.layout || old.latinLayout != SharedStore.settings.latinLayout {
+            if old.layout != SharedStore.settings.layout || old.customLayouts != SharedStore.settings.customLayouts
+                || old.latinLayout != SharedStore.settings.latinLayout {
                 SwipeEngine.shared.invalidate()
             }
             AkkharaCorrector.shared.refreshIfNeeded()
@@ -223,6 +224,32 @@ enum Engine {
         case "layouts":
             return KhmerLayout.builtIns.map(\.name)
 
+        case "layoutDraft":
+            // What the layout editor starts from (LayoutEditorView.init): the layout, the
+            // digit row its switch puts back, and the keys beside the space bar.
+            let layout = (KhmerLayout.builtIns + SharedStore.settings.customLayouts).first { $0.name == request.word }
+                ?? .default
+            let digits = layout.hasDigitRow ? layout.rows[0] : layout.withDigitRow.rows[0]
+            return ["layout": try json(layout), "digitRow": try json(digits),
+                    "spaceBarKeys": try json(layout.spaceBarKeys), "defaultBottomKeys": try json(KhmerLayout.defaultBottomKeys)]
+
+        case "checkLayout":
+            // A layout being edited or imported: why it can't be used, and its keys as drawn.
+            guard let data = request.text?.data(using: .utf8) else { return ["error": "No layout"] }
+            do {
+                let layout = try JSONDecoder().decode(KhmerLayout.self, from: data)
+                var out: [String: Any] = ["grid": KeyboardLayouts.khmerAlphabet(layout, shifted: false).map { $0.map(\.json) },
+                                          "layout": try json(layout)]
+                do { try layout.validate() } catch { out["error"] = error.localizedDescription }
+                return out
+            } catch {
+                return ["error": String(localized: "This file isn’t a keyboard layout.")]
+            }
+
+        case "exportLayout":
+            let layout = (KhmerLayout.builtIns + SharedStore.settings.customLayouts).first { $0.name == request.word } ?? .default
+            return ["text": String(decoding: try layout.encoded(), as: UTF8.self)]
+
         case "keep":
             AkkharaCorrector.shared.keep(request.word ?? "")
             return [:]
@@ -318,6 +345,11 @@ enum Engine {
         default:
             throw EngineError.unknownOp(request.op)
         }
+    }
+
+    /// `value` as JSONSerialization objects, as its Codable form.
+    private static func json<T: Encodable>(_ value: T) throws -> Any {
+        try JSONSerialization.jsonObject(with: JSONEncoder().encode(value))
     }
 
     private static func point(_ xy: [Double]) -> CGPoint { CGPoint(x: xy.first ?? 0, y: xy.count > 1 ? xy[1] : 0) }
@@ -482,6 +514,7 @@ extension Key {
                                   "repeats": isRepeatable, "fontScale": Double(fontScale),
                                   "gapBefore": Double(gapBefore), "gapAfter": Double(gapAfter)]
         if let subLabel { out["sub"] = subLabel }
+        if holdsMoreCharacters { out["holdsMore"] = true }
         if !alternates.isEmpty { out["alternates"] = alternates }
         if let icon { out["icon"] = icon }
         switch action {
