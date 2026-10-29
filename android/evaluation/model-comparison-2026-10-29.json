@@ -1,0 +1,303 @@
+{
+  "selection": {
+    "seed": "20261029",
+    "eligible_unique_sentences": 335,
+    "local_train_test_text_overlaps": 0,
+    "heldout_files": [
+      "13450012637423024866.wav",
+      "18205732797902147333.wav",
+      "7285683995778242358.wav",
+      "9880631654186934526.wav",
+      "10295509089508365521.wav",
+      "7612150813572520865.wav",
+      "2310367966833434391.wav",
+      "2552439912681146496.wav",
+      "16246151953363484472.wav",
+      "4202691459631537154.wav",
+      "5552263541032105821.wav",
+      "9145863711800211547.wav",
+      "5329167444455495352.wav",
+      "9945746421004366050.wav",
+      "1110992074089195420.wav",
+      "2659925783727593315.wav",
+      "2825847324291328822.wav",
+      "15264248130975157959.wav",
+      "9438767090745904441.wav",
+      "7915305114940009857.wav",
+      "3235962424792335839.wav",
+      "12825689247313124329.wav",
+      "13749788622386249936.wav",
+      "6642015295051349167.wav",
+      "10486483086359696200.wav",
+      "575146020353805219.wav",
+      "1046777963067041595.wav",
+      "4447822679738418259.wav",
+      "5080699635885041750.wav",
+      "2968797671381688699.wav",
+      "11536274089633113433.wav",
+      "15535804501002949524.wav",
+      "14642303649988396843.wav",
+      "1216399748408156567.wav",
+      "15012936616393546706.wav",
+      "4808254158176930748.wav",
+      "17258432054367772281.wav",
+      "5094750631140420128.wav",
+      "4500079509794673839.wav",
+      "14744000485876281683.wav",
+      "5000211337454850643.wav",
+      "3201898562245788560.wav",
+      "16617133756551160416.wav",
+      "13238864296401226239.wav",
+      "4591479835443990419.wav",
+      "10646981147317682180.wav",
+      "8096266689168026178.wav",
+      "14856811615224767530.wav",
+      "17100372087428278483.wav",
+      "9025226565666638210.wav",
+      "4127975146431219148.wav",
+      "9388264687295078500.wav",
+      "6262354597096038994.wav",
+      "11094776910369002964.wav",
+      "5925145829442232553.wav",
+      "770306851221386779.wav",
+      "3302090442920561197.wav",
+      "8434244756854641159.wav",
+      "11947191252691563382.wav",
+      "952078764555312352.wav",
+      "685230151455749605.wav",
+      "12724974827716082599.wav",
+      "2195234517700240599.wav",
+      "3082340074711366235.wav",
+      "2808772635730124481.wav",
+      "6474177442523111846.wav",
+      "11884352325371904138.wav",
+      "9403818836411901747.wav",
+      "7457161800146090595.wav",
+      "10213106589252774895.wav",
+      "10802459675506153416.wav",
+      "4555135160496574970.wav",
+      "10327022735676589326.wav",
+      "17005106443976327440.wav",
+      "6548624950748026662.wav",
+      "9909330427371806976.wav",
+      "425336266127838458.wav",
+      "12623905733448710781.wav",
+      "18214054137592455905.wav",
+      "3826778017106442922.wav",
+      "11238434247729744735.wav",
+      "14356745933765521667.wav",
+      "852064209227471834.wav",
+      "9352751833479871442.wav",
+      "2439907688582094368.wav",
+      "8681261766514472378.wav",
+      "18024922355983590905.wav",
+      "10679806471679505914.wav",
+      "3161257097266433285.wav",
+      "10277944022337408936.wav",
+      "6542687215183062201.wav",
+      "13762861046136089995.wav",
+      "14493887670758015361.wav",
+      "13176457107779476952.wav",
+      "13319382744557923314.wav",
+      "17047005555283514645.wav",
+      "14705793029714086292.wav",
+      "6569223301925324452.wav",
+      "6332070044651400363.wav",
+      "15103374861445511711.wav"
+    ],
+    "own_train_text_overlaps": 0,
+    "own_donation_text_overlaps": 0
+  },
+  "fresh": {
+    "current_onnx_int8": {
+      "own_voice3": {
+        "clips": 50,
+        "characters": 1744,
+        "edits": 125,
+        "cer_percent": 7.16743119266055,
+        "inference_seconds": 11.129729795851745,
+        "audio_seconds": 173.04000000000008
+      },
+      "fleurs_unique": {
+        "clips": 100,
+        "characters": 13428,
+        "edits": 1540,
+        "cer_percent": 11.468573130771523,
+        "inference_seconds": 107.46830091963056,
+        "audio_seconds": 1490.4599999999998
+      }
+    },
+    "omni1_float32": {
+      "own_voice3": {
+        "clips": 50,
+        "characters": 1744,
+        "edits": 139,
+        "cer_percent": 7.970183486238532,
+        "inference_seconds": 13.241478749085218,
+        "audio_seconds": 173.04000000000008
+      },
+      "fleurs_unique": {
+        "clips": 100,
+        "characters": 13428,
+        "edits": 1550,
+        "cer_percent": 11.543044384867441,
+        "inference_seconds": 93.04805233504158,
+        "audio_seconds": 1490.4599999999998
+      }
+    }
+  },
+  "cached": {
+    "omnilingual-asr-khm-km": {
+      "own_voice3": {
+        "clips": 50,
+        "characters": 1744,
+        "edits": 127,
+        "cer_percent": 7.282110091743119,
+        "source": "own_voice3/omnilingual-asr-khm-km.tsv",
+        "sha256": "dcb7452f9e4f559eda2d4a858b85156b531f520c8c911e55ee80b253a2de4ed8"
+      },
+      "fleurs_all": {
+        "clips": 771,
+        "characters": 102346,
+        "edits": 11826,
+        "cer_percent": 11.554921540656206,
+        "source": "akkhara-asr/tools/khmer_asr/runs/eval/omnilingual-asr-khm-km_test.tsv",
+        "sha256": "3aea0aa6cbf785fe1b8948a4f0e466910388d8db0e4435fae31fb434888710d4"
+      },
+      "fleurs_unique": {
+        "clips": 100,
+        "characters": 13428,
+        "edits": 1518,
+        "cer_percent": 11.3047363717605
+      }
+    },
+    "omni1-km": {
+      "own_voice3": {
+        "clips": 50,
+        "characters": 1744,
+        "edits": 139,
+        "cer_percent": 7.970183486238532,
+        "source": "own_voice3/omni1-km.tsv",
+        "sha256": "5a3724018984532cb683406e59d3269b1df6a2b128215a595bd208d2feef12ec"
+      },
+      "fleurs_all": {
+        "clips": 771,
+        "characters": 102346,
+        "edits": 12102,
+        "cer_percent": 11.8245950012702,
+        "source": "akkhara-asr/tools/khmer_asr/runs/eval/omni1-km_test.tsv",
+        "sha256": "165748f1da6e7859bcf3838b7c9a3bc1a85aba805ac6740a5e7c6825437fec69"
+      },
+      "fleurs_unique": {
+        "clips": 100,
+        "characters": 13428,
+        "edits": 1550,
+        "cer_percent": 11.543044384867441
+      }
+    },
+    "omniasr-ctc-1b-km-en-km": {
+      "own_voice3": {
+        "clips": 50,
+        "characters": 1744,
+        "edits": 141,
+        "cer_percent": 8.0848623853211,
+        "source": "own_voice3/omniasr-ctc-1b-km-en-km.tsv",
+        "sha256": "8f94881bcde0ec43b9f54416987f49d1b063ec8efcf0526e1237d0bd1d6b1eb8"
+      },
+      "fleurs_all": {
+        "clips": 771,
+        "characters": 102346,
+        "edits": 10585,
+        "cer_percent": 10.342368045649073,
+        "source": "akkhara-asr/tools/khmer_asr/runs/eval/omniasr-ctc-1b-km-en-km_test.tsv",
+        "sha256": "aefd2fbca2a2e1d990065d722b69e8eb7ea5b1fe779e1f6b5fea1e63b5b40e7b"
+      },
+      "fleurs_unique": {
+        "clips": 100,
+        "characters": 13428,
+        "edits": 1361,
+        "cer_percent": 10.135537682454572
+      }
+    },
+    "turbo1": {
+      "own_voice3": {
+        "clips": 50,
+        "characters": 1744,
+        "edits": 150,
+        "cer_percent": 8.600917431192661,
+        "source": "own_voice3/turbo1.tsv",
+        "sha256": "2b49e94e075d010fc45dec996ecd0ee7615cc742d086fe36ca6b5bf41d2aad77"
+      },
+      "fleurs_all": {
+        "clips": 771,
+        "characters": 102346,
+        "edits": 14344,
+        "cer_percent": 14.015203329880991,
+        "source": "akkhara-asr/tools/khmer_asr/runs/eval/turbo1_test.tsv",
+        "sha256": "242c76ba892e2945ff8735667ef1995dedaee830c45b138af20288a8bcf8ded6"
+      },
+      "fleurs_unique": {
+        "clips": 100,
+        "characters": 13428,
+        "edits": 1849,
+        "cer_percent": 13.769734882335419
+      }
+    },
+    "qwen3-asr-0.6b-khmer": {
+      "own_voice3": {
+        "clips": 50,
+        "characters": 1744,
+        "edits": 258,
+        "cer_percent": 14.793577981651376,
+        "source": "own_voice3/qwen3-asr-0.6b-khmer.tsv",
+        "sha256": "8021c5b7d8b92f593d5bdfdf545b9bcdfa6ba9946c5acdb033bf4740af133aa7"
+      },
+      "fleurs_all": {
+        "clips": 771,
+        "characters": 102346,
+        "edits": 17298,
+        "cer_percent": 16.901491020655424,
+        "source": "akkhara-asr/tools/khmer_asr/runs/eval/qwen3-asr-0.6b-khmer_test.tsv",
+        "sha256": "c39f263c569f5f3263466876683a0983e2fe6c96e790f2e6b75b0afb608ae196"
+      },
+      "fleurs_unique": {
+        "clips": 100,
+        "characters": 13428,
+        "edits": 2158,
+        "cer_percent": 16.070896633899316
+      }
+    }
+  },
+  "fresh_examples": {
+    "current_onnx_int8": [
+      {
+        "file": "11.wav",
+        "reference": "កុំភ្លេចយកឆ័ត្រ ព្រោះមេឃហាក់ដូចជាចង់ភ្លៀង។",
+        "hypothesis": "កុំភ្លេចយកឆាត ព្រោះមែឃហាក់ដូចជាចង់ភ្លៀង។"
+      },
+      {
+        "file": "14.wav",
+        "reference": "តើបងនៅទំនេរទេ ខ្ញុំចង់សួរបងរឿងមួយ។",
+        "hypothesis": "តើបងនៅទំនេរទេ ខ្ញុំចង់សួរបងរឿងមួយ។"
+      }
+    ],
+    "omni1_float32": [
+      {
+        "file": "11.wav",
+        "reference": "កុំភ្លេចយកឆ័ត្រ ព្រោះមេឃហាក់ដូចជាចង់ភ្លៀង។",
+        "hypothesis": "កុំភ្លេចយកឆាត្រ ព្រោះមេឃហាក់ដូចជាចង់ភ្លៀង។"
+      },
+      {
+        "file": "14.wav",
+        "reference": "តើបងនៅទំនេរទេ ខ្ញុំចង់សួរបងរឿងមួយ។",
+        "hypothesis": "តើបងនៅទំនេរទេ ខ្ញុំចង់សួរបងរឿងមួយ។"
+      }
+    ]
+  },
+  "notes": [
+    "Fresh CPU runs use four threads and the Android Khmer-only decoder.",
+    "Cached results are earlier evaluations; all file identities and references were checked before scoring.",
+    "Train/donation overlap checks use normalized reference text; upstream pretraining exposure is unknown.",
+    "No model was exported, uploaded, published, or installed by this comparison."
+  ]
+}

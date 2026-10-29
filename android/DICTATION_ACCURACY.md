@@ -75,3 +75,9 @@ model. A hardcoded vowel/word replacement would hide this example without
 establishing a general accuracy improvement. Use full recordings for device
 accuracy checks; the original truncated fixture remains useful only for testing
 panel/insertion mechanics.
+
+## Replacement comparison completed
+
+See [MODEL_COMPARISON.md](MODEL_COMPARISON.md): fresh `omni1` evaluation regresses
+on the 50 complete recordings and offers no gain on 100 separate FLEURS
+sentences. Broader cached candidates also show tradeoffs. Keep the current model.
