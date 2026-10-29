@@ -172,7 +172,9 @@ object Dictation {
         allowed = BooleanArray(list.size) { i ->
             i == 0 || (!list[i].startsWith("<") && list[i].none { it.code < 128 && it.isLetter() })
         }
-        val options = OrtSession.SessionOptions().apply { setIntraOpNumThreads(4) }
+        // Half the cores at most: on all of them the keyboard's own thread starved and Android called it frozen.
+        val threads = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
+        val options = OrtSession.SessionOptions().apply { setIntraOpNumThreads(threads); setInterOpNumThreads(1) }
         // No usage telemetry: what's said stays on the device (the manifest also drops its starter).
         OrtEnvironment.getEnvironment().setTelemetry(false)
         return OrtEnvironment.getEnvironment().createSession(File(dir, "model.onnx").path, options).also { session = it }

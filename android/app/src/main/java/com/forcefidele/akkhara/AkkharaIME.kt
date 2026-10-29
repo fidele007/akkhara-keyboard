@@ -42,6 +42,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private lateinit var mic: ImageView
     /** A partial transcription is running: the next waits for it. */
     private var transcribing = false
+    /** When the last partial transcription finished: the next leaves the processor a breather. */
+    private var lastPartial = 0L
     /** What an emoji search has typed so far; null when not searching. */
     private var emojiQuery: String? = null
     /** The word the last swipe committed, until the next key: backspace or a pick replaces it whole. */
@@ -813,14 +815,15 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private val partial: Runnable = object : Runnable {
         override fun run() {
             val listening = recorder ?: return
-            if (!transcribing) {
+            if (!transcribing && SystemClock.uptimeMillis() - lastPartial >= 1500) {
                 transcribing = true
                 Dictation.transcribe(this@AkkharaIME, listening.snapshot()) { text ->
                     transcribing = false
+                    lastPartial = SystemClock.uptimeMillis()
                     if (recorder === listening) dictation?.show(text)
                 }
             }
-            Engine.main.postDelayed(this, 1500)
+            Engine.main.postDelayed(this, 500)
         }
     }
 
