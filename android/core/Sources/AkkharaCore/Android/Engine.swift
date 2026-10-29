@@ -200,6 +200,12 @@ enum Engine {
             AkkharaCorrector.shared.savePersonal()
             return [:]
 
+        case "forget":
+            // "Forget learned words", as the iOS app asks for it.
+            SharedStore.learnedWordsResetCount += 1
+            AkkharaCorrector.shared.syncPersonalWithApp()
+            return [:]
+
         default:
             throw EngineError.unknownOp(request.op)
         }

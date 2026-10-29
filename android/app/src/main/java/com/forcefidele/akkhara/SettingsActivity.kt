@@ -2,6 +2,7 @@ package com.forcefidele.akkhara
 
 import android.content.Intent
 import android.database.ContentObserver
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -9,23 +10,33 @@ import android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS
 import android.provider.Settings.Secure
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -33,6 +44,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -55,27 +67,42 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlin.math.cos
+import kotlin.math.exp
 
-/** The app: turning the keyboard on, a field to try it, and its settings. */
+/**
+ * The app, laid out like the iOS one: a home screen of sections (getting
+ * started, try it out, settings, about) whose rows open a page per group.
+ */
 class SettingsActivity : ComponentActivity() {
-    private enum class Setup { OFF, ON, CURRENT }
-    private var setup by mutableStateOf(Setup.OFF)
-    private val flags = mutableStateMapOf<String, Boolean>()
-    private var layout by mutableStateOf("NiDA")
+    enum class Setup { OFF, ON, CURRENT }
+    enum class Screen(val title: String) {
+        HOME("Akkhara Keyboard"), KHMER("Khmer keyboard"), TYPING("Typing"),
+        LEARNING("Learning & dictionary"), TIPS("Tips"),
+    }
+
+    var setup by mutableStateOf(Setup.OFF)
+    val flags = mutableStateMapOf<String, Boolean>()
+    var layout by mutableStateOf("NiDA")
+    lateinit var layouts: List<String>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         Engine.start(this) {}
-        val layouts = Engine.call("layouts").getJSONArray("list").strings()
+        layouts = Engine.call("layouts").getJSONArray("list").strings()
         Settings.defaults.keys.forEach { flags[it] = Settings.flag(this, it) }
         layout = Settings.prefs(this).getString(Settings.LAYOUT, "NiDA")!!
-        setContent { AkkharaTheme { Screen(layouts) } }
+        setContent { AkkharaTheme { App() } }
         // Switching keyboards from the picker doesn't pause the app.
         contentResolver.registerContentObserver(Secure.getUriFor(Secure.DEFAULT_INPUT_METHOD), false,
             object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -100,108 +127,95 @@ class SettingsActivity : ComponentActivity() {
         setup = if (current) Setup.CURRENT else if (enabled) Setup.ON else Setup.OFF
     }
 
-    private fun setFlag(key: String, on: Boolean) {
+    fun setFlag(key: String, on: Boolean) {
         flags[key] = on
         Settings.prefs(this).edit().putBoolean(key, on).apply()
         if (Engine.isReady) Engine.configure(Settings.json(this))
     }
 
-    private fun chooseLayout(name: String) {
+    fun chooseLayout(name: String) {
         layout = name
         Settings.prefs(this).edit().putString(Settings.LAYOUT, name).apply()
         if (Engine.isReady) Engine.configure(Settings.json(this))
     }
 
-    @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+    fun open(url: String) = startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+
     @Composable
-    private fun Screen(layouts: List<String>) {
-        val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-        Scaffold(
-            modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
-            topBar = {
-                LargeFlexibleTopAppBar(
-                    title = { Text("Akkhara") },
-                    subtitle = { Text("អក្ខរ · Khmer & English keyboard") },
-                    scrollBehavior = scroll,
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
-                )
-            },
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ) { padding ->
-            LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(),
-                    bottom = padding.calculateBottomPadding() + 24.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                item { SetupCard() }
-                item {
-                    var text by rememberSaveable { mutableStateOf("") }
-                    OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 96.dp),
-                        placeholder = { Text("Try it here · សាកល្បងនៅទីនេះ") }, shape = MaterialTheme.shapes.large)
-                }
-                section("Typing")
-                group(listOf(
-                    Triple(Settings.AUTO_CORRECTION, "Auto-correction", "Fix typos when you press space"),
-                    Triple(Settings.WORD_LEARNING, "Learn new words", "Remember the words you type"),
-                    Triple(Settings.ROMAN_CORRECTION, "Roman → Khmer", "Type “somleng” for សំឡេង"),
-                    Triple(Settings.KHMER_REPEAT, "Suggest ៗ", "Offer ៗ after a repeated word"),
-                    Triple(Settings.AUTO_CAPS, "Auto-capitalization", "Start English sentences with a capital"),
-                    Triple(Settings.SUBSCRIPT_FLICKS, "Flick up for a subscript", "ក → ្ក"),
-                )) { (key, title, detail), shape -> SwitchRow(key, title, detail, shape) }
-                section("Khmer layout")
-                group(layouts) { name, shape -> LayoutRow(name, shape) }
-                item {
-                    Text("Hold ក/A or the emoji key on the keyboard to switch to another keyboard.",
-                        Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    private fun App() {
+        var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
+        BackHandler(screen != Screen.HOME) { screen = Screen.HOME }
+        AnimatedContent(screen, transitionSpec = {
+            val forward = targetState != Screen.HOME
+            slideInHorizontally { if (forward) it else -it / 3 } togetherWith slideOutHorizontally { if (forward) -it / 3 else it }
+        }, label = "screen") { shown ->
+            when (shown) {
+                Screen.HOME -> Home { screen = it }
+                else -> Page(shown.title, onBack = { screen = Screen.HOME }) {
+                    when (shown) {
+                        Screen.KHMER -> khmerKeyboardPage(this@SettingsActivity)
+                        Screen.TYPING -> typingPage(this@SettingsActivity)
+                        Screen.LEARNING -> learningPage(this@SettingsActivity)
+                        else -> tipsPage()
+                    }
                 }
             }
         }
     }
 
-    private fun LazyListScope.section(title: String) = item {
-        Text(title, Modifier.padding(start = 16.dp, top = 28.dp, bottom = 10.dp),
-            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-    }
-
-    /** Rows of one group: large corners at its ends, small ones between. */
-    private fun <T> LazyListScope.group(items: List<T>, row: @Composable (T, Shape) -> Unit) {
-        items(items.size) { i ->
-            val top = if (i == 0) 24.dp else 6.dp
-            val bottom = if (i == items.lastIndex) 24.dp else 6.dp
-            row(items[i], RoundedCornerShape(top, top, bottom, bottom))
+    @Composable
+    private fun Home(go: (Screen) -> Unit) {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                Modifier.windowInsetsPadding(WindowInsets.statusBars),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 48.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                item { Hero() }
+                if (setup != Setup.CURRENT) item { SetupCard() }
+                section("Try it out") {
+                    item {
+                        var text by rememberSaveable { mutableStateOf("") }
+                        OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().heightIn(min = 96.dp),
+                            placeholder = { Text("Type here to test the keyboard…") }, shape = MaterialTheme.shapes.large)
+                    }
+                }
+                section("Settings", rows = listOf(
+                    { LinkRow(R.drawable.ic_keyboard, "Khmer keyboard", it) { go(Screen.KHMER) } },
+                    { LinkRow(R.drawable.ic_text_fields, "Typing", it) { go(Screen.TYPING) } },
+                    { LinkRow(R.drawable.ic_menu_book, "Learning & dictionary", it) { go(Screen.LEARNING) } },
+                    { LinkRow(R.drawable.ic_lightbulb, "Tips", it) { go(Screen.TIPS) } },
+                ))
+                section("About", footer = "Akkhara Keyboard runs entirely on your device. Nothing you type is sent anywhere. " +
+                    "Akkhara Keyboard is a fork of Khmerlang Keyboard, licensed under GPL-3.0. It builds on Khmerlang's Khmer " +
+                    "word data, but its ranking, learning, correction and emoji suggestions are Akkhara Keyboard's own.", rows = listOf(
+                    { LinkRow(R.drawable.ic_policy, "Privacy policy", it) { open(PRIVACY_URL) } },
+                    { LinkRow(R.drawable.ic_info, "Version", it, value = versionName()) },
+                ))
+            }
         }
     }
 
-    @Composable
-    private fun SwitchRow(key: String, title: String, detail: String, shape: Shape) {
-        val on = flags[key] == true
-        Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceBright) {
-            ListItem(
-                headlineContent = { Text(title) },
-                supportingContent = { Text(detail) },
-                trailingContent = {
-                    Switch(on, null, thumbContent = if (on) {
-                        { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(SwitchDefaults.IconSize)) }
-                    } else null)
-                },
-                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-                modifier = Modifier.toggleable(on, role = Role.Switch) { setFlag(key, it) },
-            )
-        }
-    }
+    private fun versionName() = packageManager.getPackageInfo(packageName, 0).let { "${it.versionName} (${it.longVersionCode})" }
 
+    /** The logo as a key pressed now and then, as on iOS (AnimatedLogo). */
     @Composable
-    private fun LayoutRow(name: String, shape: Shape) {
-        val chosen = name == layout
-        Surface(shape = shape, color = if (chosen) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceBright) {
-            ListItem(
-                headlineContent = { Text(name) },
-                leadingContent = { RadioButton(chosen, null) },
-                colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                modifier = Modifier.selectable(chosen, role = Role.RadioButton) { chooseLayout(name) },
-            )
+    private fun Hero() {
+        val s = clock(3000) * 3
+        // Down for 0.15 s from 1.5 s, then a damped wobble back up.
+        val press = if (s < 1.5f) 0f else if (s < 1.65f) (s - 1.5f) / 0.15f else exp(-5 * (s - 1.65f)) * cos(14 * (s - 1.65f))
+        Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(painterResource(R.drawable.logo), null, Modifier.size(112.dp).graphicsLayer {
+                scaleX = 1 + 0.04f * press
+                scaleY = 1 - 0.08f * press
+                rotationZ = -3 * press
+                transformOrigin = TransformOrigin(0.5f, 1f)
+                clip = true
+                shape = RoundedCornerShape(28.dp)
+            })
+            Text("Akkhara Keyboard", Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineMedium)
+            Text("ក្ដារចុចអក្ខរ · Khmer & English", style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     }
 
@@ -209,28 +223,20 @@ class SettingsActivity : ComponentActivity() {
     @Composable
     private fun SetupCard() {
         val colors = MaterialTheme.colorScheme
-        val done = setup == Setup.CURRENT
-        Surface(shape = RoundedCornerShape(28.dp), color = if (done) colors.tertiaryContainer else colors.primaryContainer,
-            modifier = Modifier.padding(top = 8.dp)) {
+        Surface(shape = RoundedCornerShape(28.dp), color = colors.primaryContainer, modifier = Modifier.padding(top = 16.dp)) {
             Column(Modifier.fillMaxWidth().padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // An expressive shape behind the icon.
-                    Surface(shape = (if (done) MaterialShapes.Cookie9Sided else MaterialShapes.SoftBurst).toShape(),
-                        color = if (done) colors.tertiary else colors.primary, modifier = Modifier.size(48.dp)) {
-                        Icon(painterResource(if (done) R.drawable.ic_check else R.drawable.ic_keyboard), null,
-                            Modifier.padding(12.dp), tint = if (done) colors.onTertiary else colors.onPrimary)
+                    Surface(shape = MaterialShapes.SoftBurst.toShape(), color = colors.primary, modifier = Modifier.size(48.dp)) {
+                        Icon(painterResource(R.drawable.ic_keyboard), null, Modifier.padding(12.dp), tint = colors.onPrimary)
                     }
                     Spacer(Modifier.width(16.dp))
                     Column {
-                        Text(if (done) "You're all set" else "Set up Akkhara", style = MaterialTheme.typography.titleLarge)
-                        Text(when (setup) {
-                            Setup.CURRENT -> "Akkhara is your keyboard."
-                            Setup.ON -> "Akkhara is on. Switch to it to start typing."
-                            Setup.OFF -> "Two steps and you're typing."
-                        }, style = MaterialTheme.typography.bodyMedium)
+                        Text("Getting started", style = MaterialTheme.typography.titleLarge)
+                        Text(if (setup == Setup.ON) "Akkhara is on. Switch to it to start typing." else "Two steps and you're typing.",
+                            style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-                if (!done) Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val step: @Composable (String, Boolean, () -> Unit) -> Unit = { label, now, action ->
                         if (now) Button(onClick = action, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) { Text(label) }
                         else FilledTonalButton(onClick = action, modifier = Modifier.weight(1f), enabled = false, shapes = ButtonDefaults.shapes()) {
@@ -246,4 +252,118 @@ class SettingsActivity : ComponentActivity() {
             }
         }
     }
+
+    companion object {
+        const val PRIVACY_URL = "https://fidele007.github.io/akkhara-keyboard/privacy-policy.html"
+    }
+}
+
+// MARK: - Building blocks shared by the pages
+
+/** A settings page: a large title that collapses as the list scrolls, and a back button. */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun Page(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val colors = MaterialTheme.colorScheme
+    Scaffold(
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        topBar = {
+            LargeFlexibleTopAppBar(
+                title = { Text(title) },
+                navigationIcon = { IconButton(onBack) { Icon(painterResource(R.drawable.ic_arrow_back), "Back") } },
+                scrollBehavior = scroll,
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surfaceContainer,
+                    scrolledContainerColor = colors.surfaceContainer),
+            )
+        },
+        containerColor = colors.surfaceContainer,
+    ) { padding ->
+        LazyColumn(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(),
+                bottom = padding.calculateBottomPadding() + 24.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            content = content,
+        )
+    }
+}
+
+/**
+ * A section as on iOS: a header, rows grouped into one rounded block (large
+ * corners at its ends, small ones between), and a footer explaining them.
+ */
+fun LazyListScope.section(header: String? = null, footer: String? = null,
+                          rows: List<@Composable (Shape) -> Unit> = emptyList(), extra: (LazyListScope.() -> Unit)? = null) {
+    item {
+        if (header != null) Text(header, Modifier.padding(start = 16.dp, top = 28.dp, bottom = 10.dp),
+            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        else Spacer(Modifier.padding(top = 20.dp))
+    }
+    items(rows.size) { i ->
+        val top = if (i == 0) 24.dp else 6.dp
+        val bottom = if (i == rows.lastIndex) 24.dp else 6.dp
+        rows[i](RoundedCornerShape(top, top, bottom, bottom))
+    }
+    extra?.invoke(this)
+    if (footer != null) item {
+        Text(footer, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun Cell(shape: Shape, selected: Boolean = false, content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(shape = shape, color = if (selected) colors.secondaryContainer else colors.surfaceBright) { content() }
+}
+
+private val clear @Composable get() = ListItemDefaults.colors(containerColor = Color.Transparent)
+
+@Composable
+fun SwitchRow(title: String, checked: Boolean, shape: Shape, detail: String? = null, onChange: (Boolean) -> Unit) = Cell(shape) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = detail?.let { { Text(it) } },
+        trailingContent = {
+            Switch(checked, null, thumbContent = if (checked) {
+                { Icon(painterResource(R.drawable.ic_check), null, Modifier.size(SwitchDefaults.IconSize)) }
+            } else null)
+        },
+        colors = clear,
+        modifier = Modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange),
+    )
+}
+
+@Composable
+fun LinkRow(icon: Int, title: String, shape: Shape, value: String? = null, onClick: (() -> Unit)? = null) = Cell(shape) {
+    ListItem(
+        headlineContent = { Text(title) },
+        leadingContent = { Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary) },
+        trailingContent = when {
+            value != null -> { { Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+            onClick != null -> { { Icon(painterResource(R.drawable.ic_chevron_right), null) } }
+            else -> null
+        },
+        colors = clear,
+        modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
+    )
+}
+
+@Composable
+fun RadioRow(title: String, selected: Boolean, shape: Shape, onClick: () -> Unit) = Cell(shape, selected) {
+    ListItem(
+        headlineContent = { Text(title) },
+        leadingContent = { RadioButton(selected, null) },
+        colors = clear,
+        modifier = Modifier.selectable(selected, role = Role.RadioButton, onClick = onClick),
+    )
+}
+
+@Composable
+fun ActionRow(title: String, shape: Shape, destructive: Boolean = false, onClick: () -> Unit) = Cell(shape) {
+    ListItem(
+        headlineContent = { Text(title, color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) },
+        colors = clear,
+        modifier = Modifier.clickable(onClick = onClick),
+    )
 }

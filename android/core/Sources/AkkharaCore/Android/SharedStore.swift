@@ -59,7 +59,11 @@ enum SharedStore {
     static let appGroupID: String? = nil
     static let keyboardDataURL: URL? = nil
     static let keyboardRestoreCount = 0
-    static let learnedWordsResetCount = 0
+    /// "Forget learned words" bumps it; the corrector forgets when it differs from the count it last applied.
+    static var learnedWordsResetCount: Int {
+        get { UserDefaults.standard.integer(forKey: "learnedWordsResetRequested") }
+        set { UserDefaults.standard.set(newValue, forKey: "learnedWordsResetRequested") }
+    }
     static var learnedWords: [String: Int] = [:]
     static var learnedWordRemovals: [String] = []
 }
