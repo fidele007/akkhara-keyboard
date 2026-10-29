@@ -269,6 +269,10 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                 key.special -> 16f
                 else -> 22f * key.fontScale.coerceAtLeast(0.6f)
             } * scaled
+            // Long labels (១២៣ in the Khmer font) shrink to fit their key.
+            val room = r.width() - 8 * density
+            val wide = labelPaint.measureText(text)
+            if (wide > room) labelPaint.textSize *= room / wide
             val baseline = r.centerY() - (labelPaint.descent() + labelPaint.ascent()) / 2
             canvas.drawText(text, r.centerX(), baseline, labelPaint)
             key.sub?.let {
