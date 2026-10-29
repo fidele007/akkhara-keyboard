@@ -218,6 +218,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         "delete.left" -> R.drawable.ic_backspace
         "shift" -> R.drawable.ic_shift
         "shift.fill" -> if (capsLocked) R.drawable.ic_shift_lock_filled else R.drawable.ic_shift_filled
+        "arrow.left.arrow.right" -> R.drawable.ic_language_switch
         "return" -> R.drawable.ic_keyboard_return
         "akkhara.grinning.face" -> R.drawable.ic_mood
         else -> null
@@ -258,7 +259,6 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
             val space = key.action == "space"
             val text = when {
                 space -> spaceLabel
-                key.icon == "arrow.left.arrow.right" -> "ក/A"
                 key.icon == "space" -> ""
                 else -> key.label
             }
