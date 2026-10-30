@@ -25,11 +25,15 @@ final class FakeDictationSession {
 
     private func start() {
         // A prior UI test may have stopped while the keyboard was still listening.
+        DictationLink.clearLog()
         SharedStore.defaults?.removeObject(forKey: "dictation_result")
         DictationLink.partial = ""
         DictationLink.heartbeat = nil
         DictationLink.state = .off
         observers = [
+            DarwinObserver("com.forcefidele.akkhara-keyboard.test.deliver") {
+                DictationLink.deliver(Self.text, unsure: Self.unsure)
+            },
             DarwinObserver("com.forcefidele.akkhara-keyboard.test.listening") { [self] in
                 DictationLink.heartbeat = Date()
                 DictationLink.partial = Self.text

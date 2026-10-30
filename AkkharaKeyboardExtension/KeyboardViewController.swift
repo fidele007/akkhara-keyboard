@@ -55,6 +55,7 @@ class KeyboardViewController: UIInputViewController {
     /// The dictated text while a word of it is being fixed, the app's field otherwise.
     override var textDocumentProxy: UITextDocumentProxy { dictationEdit?.proxy ?? super.textDocumentProxy }
     private var dictationObserver: DarwinObserver?
+    private var dictationVisible = false
     private var dictationWatch: Timer?
     private var levelWatch: Timer?
     /// The app takes a moment to answer a command: until then its old state isn't news.
@@ -212,7 +213,6 @@ class KeyboardViewController: UIInputViewController {
                 _ = Unmanaged<KeyboardViewController>.fromOpaque(observer).takeUnretainedValue().refreshSelectedFont()
             },
             SharedStore.keyboardFontChanged, nil, .deliverImmediately)
-        dictationObserver = DarwinObserver(DictationLink.stateNotification) { [weak self] in self?.dictationChanged() }
         if #available(iOS 17.0, *) {
             registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in
                 self.rebuildIfAppearanceChanged()
@@ -260,6 +260,8 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        dictationVisible = true
+        dictationObserver = DarwinObserver(DictationLink.stateNotification) { [weak self] in self?.dictationChanged() }
         // Our own mic replaces the system dictation button.
         hasDictationKey = SharedStore.dictationEnabled
         // The extension process survives across presentations; pick up custom
@@ -346,6 +348,10 @@ class KeyboardViewController: UIInputViewController {
 
     /// The app's dictation changed: show or update the listening panel, or take the finished text.
     private func dictationChanged() {
+        // iOS keeps keyboards from other fields/hosts alive while hidden. They must
+        // not consume the one-shot result intended for the keyboard on screen.
+        // Also covers callbacks queued before the observer was unregistered.
+        guard dictationVisible else { return }
         if let (id, text, unsure, phraseEnds) = DictationLink.takeResult() {
             sendDonation()   // the last dictation's edits are done once the next one comes
             DictationLink.log("K", "result taken: \(text.count) chars, \(unsure.count) unsure, panel \(dictationPanel != nil ? "up" : "gone")")
@@ -421,11 +427,11 @@ class KeyboardViewController: UIInputViewController {
     private func finishDictation() {
         guard !dictationFinishing else { return }
         DictationLink.log("K", "finish tapped, state \(DictationLink.state.rawValue)")
-        DictationLink.send(.finish)
         dictationGraceUntil = Date().addingTimeInterval(30)   // the last words are still being read
         dictationFinishing = true
         dictationPanel?.update(state: .processing, partial: DictationLink.partial)
         suggestionBar.setDictationMic(.on)
+        DictationLink.send(.finish)
     }
 
     /// The words of dictated text: Khmer runs split by the segmenter, anything else at its spaces.
@@ -546,9 +552,12 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        dictationVisible = false
+        dictationObserver = nil
         copyWatch?.invalidate()
         copyWatch = nil
         dictationWatch?.invalidate()
+        levelWatch?.invalidate()
         sendDonation()
         closeClipboard()
         leaveTeaching()

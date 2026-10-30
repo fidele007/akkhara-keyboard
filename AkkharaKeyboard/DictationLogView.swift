@@ -8,6 +8,7 @@ struct DictationLogView: View {
     var body: some View {
         ScrollView {
             Text(verbatim: log.isEmpty ? "Nothing yet. Dictate once, then come back." : log)
+                .accessibilityIdentifier("dictationLog")
                 .font(.system(size: 11, design: .monospaced))
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -175,6 +175,47 @@ final class DictationKeyboardUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Finish dictation"].exists)
     }
 
+    /// A retained, hidden keyboard must leave the result for the next visible keyboard.
+    func testHiddenKeyboardLeavesResultForNextAppearance() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-onboardingSeen", "YES",
+                               "-fakeDictation", "-fakeDictationText", "ខ្ញុំចង់ទៅផ្សារថ្ងៃនែះ"]
+        app.launch()
+        app.buttons["English"].tap()
+        let field = app.textViews["tryOut"]
+        field.tap()
+        let action = app.buttons["suggestionBarAction"]
+        for _ in 0..<4 where !action.waitForExistence(timeout: 2) {
+            let globe = app.buttons["Next keyboard"]
+            if globe.exists { globe.tap() }
+        }
+        XCTAssertTrue(action.waitForExistence(timeout: 5))
+        app.navigationBars["Akkhara Keyboard"].tap()
+        XCTAssertFalse(action.waitForExistence(timeout: 2))
+
+        post("com.forcefidele.akkhara-keyboard.test.deliver")
+        app.swipeUp()
+        app.buttons["Developer"].tap()
+        app.buttons["Dictation log"].tap()
+        let log = app.staticTexts["dictationLog"]
+        XCTAssertTrue(log.waitForExistence(timeout: 5))
+        XCTAssertTrue(log.label.contains("delivered "))
+        XCTAssertFalse(log.label.contains("result taken:"), "a hidden keyboard stole the result")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.swipeDown()
+        field.tap()
+        let doubt = app.buttons["doubtfulWord"]
+        XCTAssertTrue(doubt.waitForExistence(timeout: 10))
+        doubt.tap()
+        app.buttons["នេះ"].tap()
+        app.buttons["Insert"].tap()
+        expectation(for: NSPredicate(format: "value CONTAINS %@", "ថ្ងៃនេះ"), evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+    }
+
     func testSeparateRecordingsCanInsertTheSameText() throws {
         let field = dictate("សួស្តី")
         expectation(for: NSPredicate(format: "value CONTAINS %@", "សួស្តី"), evaluatedWith: field)
