@@ -19,6 +19,103 @@ class DictationReviewTest {
     private fun descendants(view: View): List<View> = listOf(view) +
         if (view is ViewGroup) (0 until view.childCount).flatMap { descendants(view.getChildAt(it)) } else emptyList()
 
+    @Test fun reviewKeepsKeyboardHeightAndReturnsFromCorrections() {
+        L10n.khmer = false
+        val service = Robolectric.buildService(AkkharaIME::class.java).create().get()
+        Settings.prefs(service).edit().putString(Settings.LANGUAGE, "english")
+            .putString(Settings.APP_LANGUAGE, "en").apply()
+        val root = service.onCreateInputView() as ViewGroup
+        val content = root.getChildAt(0) as ViewGroup
+        val bar = content.getChildAt(0)
+        val keys = content.getChildAt(content.childCount - 1)
+        ((keys as ViewGroup).getChildAt(0) as KeyboardView).setGrid(List(4) {
+            listOf(KeyModel(JSONObject().put("label", "a").put("text", "a").put("action", "character").put("width", 100)))
+        })
+        val density = service.resources.displayMetrics.density
+        fun measure() {
+            root.measure(View.MeasureSpec.makeMeasureSpec((360 * density).toInt(), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+        }
+        measure()
+        val normalHeight = root.height
+        val show = AkkharaIME::class.java.getDeclaredMethod("showDictationReview", String::class.java)
+            .apply { isAccessible = true }
+        show.invoke(service, "សួស្តី")
+        val review = root.getChildAt(1) as DictationReview
+        measure()
+        assertEquals(normalHeight, root.height)
+        assertEquals(normalHeight, review.height)
+        assertEquals(View.INVISIBLE, content.visibility)
+        assertFalse(review.editor.isFocusable)
+        descendants(review).single { it.contentDescription == "Edit" }.performClick()
+        assertEquals(View.VISIBLE, bar.visibility)
+        assertEquals(View.VISIBLE, keys.visibility)
+        assertTrue(review.editor.isFocusableInTouchMode)
+        assertTrue(review.editor.isCursorVisible)
+        measure()
+        assertEquals(normalHeight + (64 * density).toInt(), root.height)
+        review.editor.setSelection(0, review.editor.length())
+        review.connection.commitText("ថ្ងៃនេះ", 1)
+        descendants(review).single { it.contentDescription == "Done" }.performClick()
+        measure()
+        assertEquals(normalHeight, root.height)
+        assertEquals(normalHeight, review.height)
+        assertEquals("ថ្ងៃនេះ", review.editor.text.toString())
+        assertFalse(review.editor.isFocusable)
+        assertEquals(View.INVISIBLE, content.visibility)
+        descendants(review).single { it.contentDescription == "Cancel" }.performClick()
+        assertNull(review.parent)
+        assertEquals(View.VISIBLE, content.visibility)
+        measure()
+        assertEquals(normalHeight, root.height)
+        assertEquals(View.VISIBLE, bar.visibility)
+        assertEquals(View.VISIBLE, keys.visibility)
+
+        // Cancelling directly from review must restore the keyboard too.
+        show.invoke(service, "សួស្តី")
+        descendants(root.getChildAt(1)).single { it.contentDescription == "Cancel" }.performClick()
+        assertEquals(View.VISIBLE, content.visibility)
+        assertEquals(View.VISIBLE, bar.visibility)
+        assertEquals(View.VISIBLE, keys.visibility)
+    }
+
+    @Test fun tappingTranscriptEnablesCorrectionsWithoutInserting() {
+        var edits = 0
+        var inserted = false
+        val review = DictationReview(RuntimeEnvironment.getApplication(), "សួស្តី", {},
+            { inserted = true }, {}, { edits++ })
+        review.editor.performClick()
+        review.editor.performClick()
+        assertEquals(1, edits)
+        assertTrue(review.editor.isCursorVisible)
+        assertFalse(inserted)
+    }
+
+    @Test fun reviewFitsNarrowScreensAndUsesAvailableTranscriptHeight() {
+        L10n.khmer = false
+        val context = RuntimeEnvironment.getApplication()
+        val density = context.resources.displayMetrics.density
+        for (widthDp in listOf(320, 640)) {
+            fun measured(text: String): DictationReview {
+                val review = DictationReview(context, text, {}, {}, {})
+                review.measure(View.MeasureSpec.makeMeasureSpec((widthDp * density).toInt(), View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec((280 * density).toInt(), View.MeasureSpec.EXACTLY))
+                review.layout(0, 0, review.measuredWidth, review.measuredHeight)
+                val insert = descendants(review).filterIsInstance<TextView>().single { it.text.toString() == "Insert" }
+                assertTrue(insert.width >= 48 * density)
+                assertTrue(insert.height >= 48 * density)
+                assertTrue(insert.right <= (insert.parent as View).width)
+                return review
+            }
+            val short = measured("សួស្តី")
+            val long = measured("សួស្តី\nថ្ងៃនេះ\nសួស្តី")
+            assertEquals(short.height, long.height)
+            assertEquals((280 * density).toInt(), long.height)
+            assertTrue(long.editor.height > 160 * density)
+        }
+    }
+
     @Test fun selectedKhmerWordCanBeReplacedBeforeExplicitInsertion() {
         L10n.khmer = false
         var inserted: String? = null

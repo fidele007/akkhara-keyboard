@@ -317,8 +317,44 @@ class DictationPanel(context: Context, onCancel: () -> Unit, onDone: () -> Unit)
 /** Local transcript editor: Akkhara's keys edit this connection until Insert is tapped. */
 @SuppressLint("ViewConstructor")
 class DictationReview(context: Context, text: String, onCancel: () -> Unit, onInsert: (String) -> Unit,
-                      onSelection: () -> Unit) : LinearLayout(context) {
+                      onSelection: () -> Unit, private val onEdit: (Boolean) -> Unit = {}) : LinearLayout(context) {
+    private var editing = false
+    private lateinit var header: LinearLayout
+    private lateinit var done: ImageView
+
+    private fun beginEditing() {
+        if (editing) return
+        editing = true
+        header.visibility = View.GONE
+        done.visibility = View.VISIBLE
+        editor.maxLines = 2
+        editor.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        editor.isFocusableInTouchMode = true
+        editor.isCursorVisible = true
+        onEdit(true)
+        editor.requestFocus()
+    }
+
+    private fun finishEditing() {
+        editing = false
+        editor.clearFocus()
+        editor.isFocusable = false
+        editor.isCursorVisible = false
+        editor.maxLines = Int.MAX_VALUE
+        header.visibility = View.VISIBLE
+        done.visibility = View.GONE
+        onEdit(false)
+    }
+
     val editor = object : android.widget.EditText(context) {
+        override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+            super.onLayout(changed, left, top, right, bottom)
+            // Use the rendered line count so wrapping, font size and screen width are respected.
+            val horizontal = if (!editing && layout?.lineCount == 1) Gravity.CENTER_HORIZONTAL else Gravity.START
+            val alignment = Gravity.CENTER_VERTICAL or horizontal
+            if (gravity != alignment) gravity = alignment
+        }
+
         override fun onSelectionChanged(start: Int, end: Int) {
             super.onSelectionChanged(start, end)
             // Selection changes can occur in the EditText constructor, before the IME owns this view.
@@ -330,9 +366,14 @@ class DictationReview(context: Context, text: String, onCancel: () -> Unit, onIn
         textSize = 20f
         typeface = KhmerFonts.current(context)
         setTextColor(KeyColours(context).text)
-        minLines = 2
-        maxLines = 3
-        gravity = Gravity.TOP or Gravity.START
+        minLines = 1
+        maxLines = Int.MAX_VALUE
+        gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        background = null
+        setPadding(dp(8), dp(8), dp(8), dp(8))
+        isFocusable = false
+        isCursorVisible = false
+        tapped { beginEditing() }
         contentDescription = t("Dictation transcript")
         setText(text)
         setSelection(length())
@@ -345,7 +386,7 @@ class DictationReview(context: Context, text: String, onCancel: () -> Unit, onIn
         orientation = VERTICAL
         setPadding(dp(8), dp(4), dp(8), dp(4))
         setBackgroundColor(colours.plate)
-        addView(LinearLayout(context).apply {
+        header = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(TextView(context).apply {
                 this.text = t("Your transcript")
@@ -354,6 +395,9 @@ class DictationReview(context: Context, text: String, onCancel: () -> Unit, onIn
             }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             addView(iconButton(context, R.drawable.ic_close, colours.text, onCancel).apply {
                 contentDescription = t("Cancel")
+            }, LayoutParams(dp(48), dp(48)))
+            addView(iconButton(context, R.drawable.ic_edit, colours.text, ::beginEditing).apply {
+                contentDescription = t("Edit")
             }, LayoutParams(dp(48), dp(48)))
             addView(android.widget.Button(context).apply {
                 this.text = t("Insert")
@@ -366,7 +410,17 @@ class DictationReview(context: Context, text: String, onCancel: () -> Unit, onIn
                 setPadding(dp(12), 0, dp(12), 0)
                 tapped { onInsert(editor.text.toString()) }
             }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(48)).apply { marginStart = dp(8) })
-        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        addView(editor, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        }
+        addView(header, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        done = iconButton(context, R.drawable.ic_check, colours.onAccent, ::finishEditing).apply {
+            contentDescription = t("Done")
+            background = pill(colours.accent, dp(24).toFloat())
+            visibility = View.GONE
+        }
+        addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(editor, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+            addView(done, LayoutParams(dp(48), dp(48)))
+        }, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
     }
 }

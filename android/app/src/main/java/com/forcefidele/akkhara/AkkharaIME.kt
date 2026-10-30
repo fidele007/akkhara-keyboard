@@ -34,6 +34,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private lateinit var keyboard: KeyboardView
     private lateinit var bar: SuggestionBar
     private lateinit var keysArea: FrameLayout
+    private lateinit var inputArea: FrameLayout
     private lateinit var barRow: LinearLayout
     private lateinit var quick: QuickStrip
     private lateinit var searchStrip: EmojiSearchStrip
@@ -133,8 +134,16 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         searchStrip = EmojiSearchStrip(this, onEmoji = { text -> startTyping(before()); insert(text) }, onClose = ::closeSearch)
             .apply { visibility = View.GONE }
         val row = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (48 * density).toInt())
-        return LinearLayout(this).apply {
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setBackgroundColor(plate)
+            clipChildren = false
+            addView(barRow, row)
+            addView(quick, row)
+            addView(searchStrip, row)
+            addView(keysArea)
+        }
+        inputArea = FrameLayout(this).apply {
             setBackgroundColor(plate)
             // Android 16 can report the IME's dismiss/picker row as a caption bar,
             // separately from the navigation bar. Query both; their insets overlap
@@ -148,11 +157,9 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             }
             // Key previews and hold popups rise over the bar.
             clipChildren = false
-            addView(barRow, row)
-            addView(quick, row)
-            addView(searchStrip, row)
-            addView(keysArea)
+            addView(content, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
+        return inputArea
     }
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
@@ -873,36 +880,53 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             if (dictation !== panel) return@transcribe
             closeDictation()
             if (text.isEmpty()) return@transcribe
-            resetCorrections()
-            val review = DictationReview(this, text, onCancel = {
-                closeDictation()
-                updateShift()
-                updateSuggestions()
-            }, onInsert = { edited ->
-                closeDictation()
-                if (edited.isNotBlank()) {
-                    val before = before()
-                    startTyping(before)
-                    val spaced = before.isNotEmpty() && !before.last().isWhitespace() && before.last().code < 0x1780
-                    insert(if (spaced) " $edited" else edited)
-                }
-                updateShift()
-                updateSuggestions()
-            }, onSelection = {
-                if (dictationReview != null && Engine.isReady) {
-                    updateShift()
-                    updateSuggestions()
-                }
-            })
-            dictationReview = review
-            inflight = null
-            generation++
-            (barRow.parent as LinearLayout).addView(review, 0)
-            mic.visibility = View.GONE
-            review.editor.requestFocus()
+            showDictationReview(text)
+        }
+    }
+
+    /** Review first; reveal correction keys only when requested. */
+    private fun showDictationReview(text: String) {
+        resetCorrections()
+        val review = DictationReview(this, text, onCancel = {
+            closeDictation()
             updateShift()
             updateSuggestions()
-        }
+        }, onInsert = { edited ->
+            closeDictation()
+            if (edited.isNotBlank()) {
+                val before = before()
+                startTyping(before)
+                val spaced = before.isNotEmpty() && !before.last().isWhitespace() && before.last().code < 0x1780
+                insert(if (spaced) " $edited" else edited)
+            }
+            updateShift()
+            updateSuggestions()
+        }, onSelection = {
+            if (dictationReview != null && Engine.isReady) {
+                updateShift()
+                updateSuggestions()
+            }
+        }, onEdit = { editing ->
+            val review = dictationReview ?: return@DictationReview
+            val content = barRow.parent as LinearLayout
+            (review.parent as? ViewGroup)?.removeView(review)
+            if (editing) {
+                content.visibility = View.VISIBLE
+                content.addView(review, 0, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    (64 * resources.displayMetrics.density).toInt()))
+            } else {
+                content.visibility = View.INVISIBLE
+                inputArea.addView(review, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            }
+        })
+        dictationReview = review
+        inflight = null
+        generation++
+        (barRow.parent as View).visibility = View.INVISIBLE
+        inputArea.addView(review, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        mic.visibility = View.GONE
+        updateShift()
+        updateSuggestions()
     }
 
     private fun closeDictation() {
@@ -911,6 +935,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             inflight = null
             generation++
             (review.parent as? ViewGroup)?.removeView(review)
+            (barRow.parent as View).visibility = View.VISIBLE
             resetCorrections()
             mic.visibility = if (Settings.flag(this, Settings.DICTATION) && !isPrivate) View.VISIBLE else View.GONE
         }

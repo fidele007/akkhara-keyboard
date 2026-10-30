@@ -335,6 +335,17 @@
         }
       }
     },
+    "Edit": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "កែ"
+          }
+        }
+      }
+    },
     "Finish dictation": {
       "extractionState": "manual",
       "localizations": {
