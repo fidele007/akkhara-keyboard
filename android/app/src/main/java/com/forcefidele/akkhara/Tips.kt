@@ -56,18 +56,18 @@ import kotlin.math.max
 /** The tips, each with a looping demo on the real key layouts (iOS: TipDemo). */
 enum class Tip(val text: String, val icon: Int) {
     SWITCH_LANGUAGE("Tap ⇄ to switch between Khmer and English.", R.drawable.ic_swap_horiz),
-    LONG_PRESS("Touch and hold a key for more characters, such as ៀ on ផ.", R.drawable.ic_touch_app),
+    LONG_PRESS("Hold a key for more characters.", R.drawable.ic_touch_app),
     SPACE_SLIDE("Slide along the space bar to move the cursor.", R.drawable.ic_space_bar),
-    FLICK("Flick a consonant up to type its subscript, such as ្រ.", R.drawable.ic_arrow_upward),
-    FLICK_DOWN("Flick a consonant down to type its shifted character, such as គ on ក.", R.drawable.ic_arrow_downward),
-    DIACRITIC("Hold ់ to get the mark that suits the letter before it, such as ៏ after ក.", R.drawable.ic_touch_app),
-    DOUBLE_VOWEL("Type a vowel twice to add its final sign: ា ា gives ាំ, and ុ ុ gives ុះ.", R.drawable.ic_repeat),
-    KHNHOM("Type ញ then ំ to get ខ្ញុំ in one go.", R.drawable.ic_keyboard_double_arrow_right),
-    DOUBLE_STOP("Type ។ twice to get ៕, the end-of-text mark.", R.drawable.ic_repeat),
-    ROMAN("Type a Khmer word in Latin letters to get it in Khmer script.", R.drawable.ic_translate),
-    SWIPE("Swipe across the letters to type a whole word, then tap a suggestion to correct it.", R.drawable.ic_touch_app),
-    LOGO("Tap the Akkhara logo for quick settings: Roman → Khmer, the Latin languages and the clipboard.", R.drawable.ic_settings),
-    EMOJI_SEARCH("In the emoji panel, tap Search and type to find an emoji.", R.drawable.ic_search),
+    FLICK("Flick up for a subscript.", R.drawable.ic_arrow_upward),
+    FLICK_DOWN("Flick down for the shifted character.", R.drawable.ic_arrow_downward),
+    DIACRITIC("Hold ់ for a matching mark, such as ៏ after ក.", R.drawable.ic_touch_app),
+    DOUBLE_VOWEL("Type a vowel twice: ា ា → ាំ, ុ ុ → ុះ.", R.drawable.ic_repeat),
+    KHNHOM("Type ញ then ំ for ខ្ញុំ.", R.drawable.ic_keyboard_double_arrow_right),
+    DOUBLE_STOP("Type ។ twice for ៕.", R.drawable.ic_repeat),
+    ROMAN("Type Latin letters for Khmer suggestions.", R.drawable.ic_translate),
+    SWIPE("Swipe to type a word. Tap a suggestion to correct it.", R.drawable.ic_touch_app),
+    LOGO("Tap the Akkhara logo for quick settings.", R.drawable.ic_settings),
+    EMOJI_SEARCH("Tap Search in the emoji panel to find an emoji.", R.drawable.ic_search),
 }
 
 /** A tip, collapsed by default: a long list of looping demos is hard to scan. */

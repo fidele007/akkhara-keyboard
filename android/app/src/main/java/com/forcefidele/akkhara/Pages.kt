@@ -42,10 +42,6 @@ private fun toggle(app: SettingsActivity, key: String, title: String): @Composab
 
 fun LazyListScope.typingPage(app: SettingsActivity) {
     section(
-        footer = "Auto-correction fixes obvious typos in English and Khmer when you press space or punctuation, but leaves " +
-            "unknown Khmer words like names alone. Backspace right after a correction to undo it for good. “.” Shortcut: " +
-            "double tap space on the Latin keyboard for “. ”. Smart Punctuation types curly quotes and turns -- into —. " +
-            "“។” Shortcut: the same on the Khmer keyboard for “។ ”.",
         rows = listOf(
             toggle(app, Settings.AUTO_CORRECTION, "Auto-correction"),
             toggle(app, Settings.AUTO_CAPS, "Auto-capitalization"),
@@ -57,9 +53,7 @@ fun LazyListScope.typingPage(app: SettingsActivity) {
     val model = app.string(Settings.REAL_WORD_MODEL, "neural")
     section(
         "Real-word correction",
-        footer = "Fixes a typo that makes another English word, like “I came form the office” → “from”. Word statistics " +
-            "fixes it when you press space. The neural model, the default, reads the whole sentence and fixes it after " +
-            "the next word, with fewer false fixes.",
+        footer = "Corrects words used by mistake, such as “form” for “from”. Word statistics corrects on space; the neural model waits for the next word.",
         rows = listOf("ngram" to "Word statistics", "neural" to "Neural model").map { (id, name) ->
             { shape -> RadioRow(t(name), id == model, shape) { app.setString(Settings.REAL_WORD_MODEL, id) } }
         },
@@ -67,9 +61,7 @@ fun LazyListScope.typingPage(app: SettingsActivity) {
     val roman = app.flags[Settings.ROMAN_CORRECTION] == true
     section(
         "Khmer",
-        footer = "“Roman → Khmer suggestions” suggests Khmer for words typed in Latin letters; with Auto-correction on, " +
-            "space converts a word with one clear Khmer spelling. “Repeat sign ៗ” turns ក្រុម typed twice into ក្រុមៗ, " +
-            "or only suggests it with Auto-correction off. Changes apply the next time the keyboard opens.",
+        footer = "With auto-correction on, space converts Latin spellings to Khmer and repeated words to ៗ. Reopen the keyboard to apply changes.",
         rows = listOfNotNull(
             { SwitchRow("Roman → Khmer suggestions", roman, it) { on -> app.setFlag(Settings.ROMAN_CORRECTION, on) } },
             if (roman) { { TipRow(Tip.ROMAN, it) } } else null,
@@ -77,7 +69,6 @@ fun LazyListScope.typingPage(app: SettingsActivity) {
         ),
     )
     section(
-        footer = "Works on both the Khmer and Latin layouts: drag across the keys to type a whole word, and tap a suggestion to correct it.",
         rows = listOfNotNull(
             toggle(app, Settings.SWIPE, "Swipe typing"),
             if (app.flags[Settings.SWIPE] == true) { { TipRow(Tip.SWIPE, it) } } else null,
@@ -92,9 +83,7 @@ fun LazyListScope.latinKeyboardPage(app: SettingsActivity) {
     val enabled = app.string(Settings.LATIN_LANGUAGES, "en").split(",").filter { it.isNotEmpty() }
     section(
         "Languages",
-        footer = "Suggestions, corrections and swipe typing use every language on, favoring the one you’re typing in; the " +
-            "first one turned on leads at first. With none on, the Latin layout suggests only Khmer. Tap EN or FR beside " +
-            "the logo on the keyboard to switch them there too.",
+        footer = "Suggestions use the languages you enable. With none enabled, only Khmer is suggested.",
         rows = (enabled + Settings.latinLanguageNames.keys.filter { it !in enabled }).map { code ->
             { shape ->
                 SwitchRow(Settings.latinLanguageNames[code] ?: code, code in enabled, shape) { on ->
@@ -108,7 +97,7 @@ fun LazyListScope.latinKeyboardPage(app: SettingsActivity) {
 fun LazyListScope.fontPage(app: SettingsActivity) {
     val chosen = app.string(Settings.FONT, "system")
     section(
-        footer = "Applies to Khmer letters on the keys and in suggestions; text you type keeps each app's font. Changes apply the next time the keyboard opens.",
+        footer = "Used for Khmer keys and suggestions. Reopen the keyboard to apply.",
         rows = KhmerFonts.choices.map { (id, name) ->
             { shape ->
                 val family = remember(id) { KhmerFonts.typeface(app, id)?.let { FontFamily(it) } ?: FontFamily.Default }
@@ -138,13 +127,12 @@ fun LazyListScope.clipboardPage(app: SettingsActivity) {
         app.setString(Settings.CLIPBOARD_ITEMS, next.toString())
     }
     section(
-        footer = "Adds a clipboard button to quick settings (tap the Akkhara logo on the keyboard) listing your snippets and " +
-            "what you copied in the last day, up to 20 items. Skips one-time codes and passwords. Everything stays on this device.",
+        footer = "Keeps up to 20 copied items for 24 hours on this device. Open from the Akkhara logo.",
         rows = listOf(toggle(app, Settings.CLIPBOARD, "Clipboard history")),
     )
     section(
         "Snippets",
-        footer = "Snippets stay at the top of the list until you delete them. Pin a copied item in the keyboard to keep it here too.",
+        footer = "Pin copied text to keep it as a snippet.",
         rows = snippets.map<JSONObject, @Composable (Shape) -> Unit> { snippet ->
             { shape ->
                 Cell(shape) {
@@ -187,8 +175,7 @@ fun LazyListScope.clipboardPage(app: SettingsActivity) {
 
 fun LazyListScope.learningPage(app: SettingsActivity, go: (SettingsActivity.Screen) -> Unit) {
     section(
-        footer = "Ranks the words you use, in Khmer, English and French, higher in suggestions, and remembers the corrections you " +
-            "undo or pick, and the Khmer words you pick for roman spellings. Everything stays on this device.",
+        footer = "Remembers your words and corrections on this device.",
         rows = listOf(
             { SwitchRow("Learn from my typing", app.flags[Settings.WORD_LEARNING] == true, it) { on -> app.setFlag(Settings.WORD_LEARNING, on) } },
             { shape ->
@@ -197,7 +184,7 @@ fun LazyListScope.learningPage(app: SettingsActivity, go: (SettingsActivity.Scre
                 if (confirm) AlertDialog(
                     onDismissRequest = { confirm = false },
                     title = { Text(t("Forget learned words?")) },
-                    text = { Text(t("Everything the keyboard learned from your typing is cleared.")) },
+                    text = { Text(t("This clears all learned words and corrections.")) },
                     confirmButton = {
                         TextButton({ confirm = false; Engine.start(app) { Engine.call("forget") } }) { Text(t("Forget")) }
                     },
@@ -211,8 +198,7 @@ fun LazyListScope.learningPage(app: SettingsActivity, go: (SettingsActivity.Scre
         { LinkRow(R.drawable.ic_translate, "Custom dictionary", it) { go(SettingsActivity.Screen.CUSTOM) } },
     ))
     section(
-        footer = "Saves your settings, custom dictionary, clipboard snippets and everything the keyboard learned to one " +
-            "file, to keep or to move to another phone. Restoring replaces what’s here, and Akkhara starts over.",
+        footer = "Backs up settings, dictionaries, snippets and learned words.",
         rows = listOf(
             { ActionRow("Back up all data", it) { app.backUp() } },
             { shape ->
@@ -221,7 +207,7 @@ fun LazyListScope.learningPage(app: SettingsActivity, go: (SettingsActivity.Scre
                     AlertDialog(
                         onDismissRequest = { app.pendingRestore = null },
                         title = { Text(t("Replace all data with this backup?")) },
-                        text = { Text(t("Your settings and learned words are replaced by the backup's.")) },
+                        text = { Text(t("This replaces your settings, dictionaries, snippets and learned words.")) },
                         confirmButton = { TextButton({ app.pendingRestore = null; app.restore(uri) }) { Text(t("Restore")) } },
                         dismissButton = { TextButton({ app.pendingRestore = null }) { Text(t("Cancel")) } },
                     )
@@ -246,8 +232,8 @@ fun LazyListScope.learnedWordsPage(app: SettingsActivity) {
     }
     val shown = app.learned.filter { it.contains(app.learnedQuery, ignoreCase = true) }
     section(
-        footer = if (app.learned.isEmpty()) "Nothing learned yet. As you type Khmer, the words you use appear here."
-            else "Tap ✕ to remove a word; the keyboard forgets it. Saved roman spellings live in the custom dictionary.",
+        footer = if (app.learned.isEmpty()) "No learned words yet."
+            else "Latin spellings are in Custom dictionary.",
         rows = shown.map<String, @Composable (Shape) -> Unit> { word ->
             { shape ->
                 Cell(shape) {
@@ -273,7 +259,7 @@ fun LazyListScope.customDictionaryPage(app: SettingsActivity) {
     val list = (0 until mappings.length()).map { mappings.getJSONObject(it) }
     fun save(items: List<JSONObject>) = app.setString(Settings.CUSTOM_MAPPINGS, JSONArray(items).toString())
     section(
-        footer = "Type the romanization on the Latin keyboard to get the Khmer word as a suggestion. Changes apply the next time the keyboard opens.",
+        footer = "Add a Latin spelling for a Khmer suggestion. Reopen the keyboard to apply.",
         rows = listOf({ shape ->
             var khmer by rememberSaveable { mutableStateOf("") }
             var roman by rememberSaveable { mutableStateOf("") }
@@ -315,7 +301,7 @@ fun LazyListScope.tipsPage() {
 /** Dictation: the mic on the keyboard, the microphone, and the voice model it needs (iOS: VoiceModelCard). */
 fun LazyListScope.dictationPage(app: SettingsActivity) {
     section(
-        footer = "Shows the mic on the keyboard. Tap it, speak Khmer, then tap ✓ to type what you said. It runs on this device and works offline; nothing you say is sent anywhere.",
+        footer = "Speak Khmer to type. Audio stays on your device.",
         rows = listOf(toggle(app, Settings.DICTATION, "Dictation")),
     )
     section("Microphone", rows = listOf({ shape ->
@@ -324,11 +310,12 @@ fun LazyListScope.dictationPage(app: SettingsActivity) {
     }))
     section(
         "Voice model",
-        footer = "Download the Khmer voice model once. Dictation works offline after that.",
+        footer = "Download once to dictate offline.",
         rows = listOf({ shape ->
             Cell(shape) {
                 @Suppress("UNUSED_EXPRESSION") Dictation.installs
                 val installed = Dictation.installed(app) != null
+                LaunchedEffect(installed) { if (!installed) Dictation.refreshModelInfo() }
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(t("Khmer voice model"), style = MaterialTheme.typography.titleMedium)
                     val progress = Dictation.progress
@@ -342,7 +329,8 @@ fun LazyListScope.dictationPage(app: SettingsActivity) {
                             TextButton({ Dictation.delete(app) }) { Text(t("Delete"), color = MaterialTheme.colorScheme.error) }
                         }
                         else -> {
-                            Text(t("About 380 MB. Use Wi-Fi."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val size = android.text.format.Formatter.formatShortFileSize(app, Dictation.availableModel.size)
+                            Text(t("%s. Use Wi-Fi.").format(size), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Button({ Dictation.download(app) }) { Text(t("Download")) }
                         }
                     }

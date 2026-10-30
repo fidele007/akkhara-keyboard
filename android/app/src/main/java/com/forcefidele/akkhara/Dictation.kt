@@ -42,6 +42,10 @@ object Dictation {
 
     data class Latest(val name: String, val version: Int, val size: Long, val sha256: String)
 
+    /** Model metadata shown before downloading; use the bundled model if offline. */
+    var availableModel by mutableStateOf(fallback)
+        private set
+
     /** Download progress, 0..1, while downloading; null otherwise. Compose redraws as it moves. */
     var progress by mutableStateOf<Float?>(null)
     var error by mutableStateOf<String?>(null)
@@ -61,6 +65,21 @@ object Dictation {
 
     fun installedSize(context: Context) = installed(context)?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
 
+    fun refreshModelInfo() = worker.execute { availableModel = fetchLatest() }
+
+    private fun fetchLatest(): Latest = runCatching {
+        val connection = URL(MODELS + MANIFEST).openConnection() as HttpURLConnection
+        connection.connectTimeout = 20_000
+        connection.readTimeout = 30_000
+        try {
+            val json = connection.inputStream.bufferedReader().use { JSONObject(it.readText()) }
+            Latest(json.getString("name"), json.getInt("version"), json.getLong("size"), json.optString("sha256"))
+                .also { require(it.size > 0) }
+        } finally {
+            connection.disconnect()
+        }
+    }.getOrDefault(availableModel)
+
     /** Fetch the newest model, resuming if the connection drops, check its SHA-256 and unzip it. */
     fun download(context: Context) {
         if (progress != null) return
@@ -70,12 +89,9 @@ object Dictation {
             val dir = root(context)
             val partial = File(dir, ".download")
             try {
-                val latest = runCatching {
-                    val json = JSONObject(URL(MODELS + MANIFEST).readText())
-                    Latest(json.getString("name"), json.getInt("version"), json.getLong("size"), json.optString("sha256"))
-                }.getOrDefault(fallback)
+                val latest = fetchLatest().also { availableModel = it }
                 // Into a file that a dropped connection resumes (HTTP Range), then checked and unzipped,
-                // as iOS does: a phone on flaky Wi-Fi loses the connection somewhere in 380 MB.
+                // as iOS does, so a flaky connection doesn't restart a large download.
                 dir.mkdirs()
                 val file = File(dir, ".${latest.name}")
                 var attempts = 0

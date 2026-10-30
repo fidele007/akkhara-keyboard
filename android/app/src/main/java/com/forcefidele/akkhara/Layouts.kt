@@ -116,9 +116,9 @@ fun LazyListScope.khmerKeyboardPage(app: SettingsActivity, go: (SettingsActivity
         }
     }
     section(
-        footer = "A dot marks a key that holds more characters than the one in its corner, such as ៀ on ផ. Touch and hold the key to see them.",
+        footer = "Dots mark keys with extra characters.",
         rows = listOf(
-            { SwitchRow("Show dots on keys with more characters", app.flags[Settings.HOLD_DOTS] == true, it) { on -> app.setFlag(Settings.HOLD_DOTS, on) } },
+            { SwitchRow("Show key dots", app.flags[Settings.HOLD_DOTS] == true, it) { on -> app.setFlag(Settings.HOLD_DOTS, on) } },
             { TipRow(Tip.LONG_PRESS, it) },
         ),
     )
@@ -127,7 +127,7 @@ fun LazyListScope.khmerKeyboardPage(app: SettingsActivity, go: (SettingsActivity
     })
     section(
         "My layouts",
-        footer = "A new layout starts as a copy of the selected one. Touch and hold a layout to edit, duplicate or export it. Changes apply the next time the keyboard opens.",
+        footer = "New layouts copy the selected layout. Reopen the keyboard to apply changes.",
         rows = custom.map { layout ->
             val name = layout.getString("name")
             val row: @Composable (Shape) -> Unit = { shape ->
@@ -142,7 +142,6 @@ fun LazyListScope.khmerKeyboardPage(app: SettingsActivity, go: (SettingsActivity
         ),
     )
     section(
-        footer = "Flick a consonant up for its subscript, or down for the character above it on the key. Changes apply the next time the keyboard opens.",
         rows = listOf(
             { SwitchRow("Flick up for a subscript", app.flags[Settings.SUBSCRIPT_FLICKS] == true, it) { on -> app.setFlag(Settings.SUBSCRIPT_FLICKS, on) } },
             { TipRow(Tip.FLICK, it) },
@@ -218,7 +217,7 @@ fun LazyListScope.layoutEditorPage(app: SettingsActivity) {
         rows = draft.bottom.mapIndexed<DraftKey, @Composable (Shape) -> Unit> { i, key -> { shape -> KeyFields(key, shape, { draft.bottom.removeAt(i) }, null) } } +
             listOf<@Composable (Shape) -> Unit> { shape -> if (draft.bottom.size < 2) LinkRow(R.drawable.ic_add, "Add key", shape) { draft.bottom.add(DraftKey()) } },
     )
-    section(footer = "“Key” is typed on tap. “Shift” appears on the shift page and is typed by flicking or holding the key. “Hold” adds more characters, separated by spaces, to the hold popup.")
+    section(footer = "Key: tap. Shift: flick or hold. Hold: extra characters, separated by spaces.")
 }
 
 /** Whether the draft can be saved, and saving it: replacing the layout it was, or added and chosen. */

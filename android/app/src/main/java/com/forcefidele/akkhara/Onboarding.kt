@@ -98,7 +98,7 @@ fun Onboarding(app: SettingsActivity, onDone: () -> Unit) {
             HorizontalPager(pager, Modifier.weight(1f)) { page ->
                 when (page) {
                     0 -> Hero("Welcome to Akkhara Keyboard",
-                        "A Khmer and Latin keyboard that suggests, corrects and learns as you type, entirely on your device.") {
+                        "Type in Khmer and Latin. Your typing stays on your device.") {
                         AnimatedLogo(140.dp)
                     }
                     1 -> Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -111,13 +111,11 @@ fun Onboarding(app: SettingsActivity, onDone: () -> Unit) {
                             }
                             TipDemo(tip)
                         }
-                        Text(t("It learns your words and fixes mistakes from context. Nothing leaves your device."),
-                            color = colors.onSurfaceVariant)
                     }
-                    2 -> Hero("Turn on Akkhara", "In the list of keyboards that opens, turn on Akkhara. Android asks you to confirm: Akkhara keeps what you type on this device.") {
+                    2 -> Hero("Turn on Akkhara", "Enable Akkhara in Android settings and confirm when asked.") {
                         StepBadge("1")
                     }
-                    else -> Hero("Switch to Akkhara", "Pick Akkhara in the list of keyboards. Later, hold ក/A or the emoji key to switch keyboards.") {
+                    else -> Hero("Switch to Akkhara", "Choose Akkhara. Hold ⇄ or the emoji key to switch keyboards later.") {
                         StepBadge("2")
                     }
                 }

@@ -370,12 +370,12 @@ class SettingsActivity : ComponentActivity() {
                     { LinkRow(R.drawable.ic_keyboard, "Khmer keyboard", it, subtitle = layout) { go(Screen.KHMER) } },
                     { LinkRow(R.drawable.ic_language, "Latin keyboard", it, subtitle = "$latinLayout · $latin") { go(Screen.LATIN) } },
                     { LinkRow(R.drawable.ic_font_download, "Font", it, subtitle = KhmerFonts.choices[string(Settings.FONT, "system")]) { go(Screen.FONT) } },
-                    { LinkRow(R.drawable.ic_text_fields, "Typing", it, subtitle = t("Suggestions & corrections")) { go(Screen.TYPING) } },
-                    { LinkRow(R.drawable.ic_menu_book, "Learning & dictionary", it, subtitle = t("Personal words & learning")) { go(Screen.LEARNING) } },
+                    { LinkRow(R.drawable.ic_text_fields, "Typing", it) { go(Screen.TYPING) } },
+                    { LinkRow(R.drawable.ic_menu_book, "Learning & dictionary", it) { go(Screen.LEARNING) } },
                     { LinkRow(R.drawable.ic_content_paste, "Clipboard", it, subtitle = on(Settings.CLIPBOARD)) { go(Screen.CLIPBOARD) } },
                     { LinkRow(R.drawable.ic_mic, "Dictation", it, subtitle = if (flags[Settings.DICTATION] != true) t("Off")
                         else if (Dictation.installed(this@SettingsActivity) != null) t("Voice model ready") else t("Voice model not downloaded")) { go(Screen.DICTATION) } },
-                    { LinkRow(R.drawable.ic_lightbulb, "Tips", it, subtitle = t("Get more from Akkhara")) { go(Screen.TIPS) } },
+                    { LinkRow(R.drawable.ic_lightbulb, "Tips", it) { go(Screen.TIPS) } },
                 ))
                 section("About", rows = listOf(
                     { LinkRow(R.drawable.ic_policy, "Privacy policy", it) { open(PRIVACY_URL) } },
@@ -443,7 +443,6 @@ class SettingsActivity : ComponentActivity() {
         Surface(shape = RoundedCornerShape(28.dp), color = colors.secondaryContainer, modifier = Modifier.padding(top = 16.dp)) {
             Column(Modifier.fillMaxWidth().padding(20.dp)) {
                 Text(t("Try your keyboard"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Text(t("Type in Khmer or English"), style = MaterialTheme.typography.bodyMedium, color = colors.onSecondaryContainer)
                 var text by rememberSaveable { mutableStateOf("") }
                 TextField(text, { text = it }, Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 64.dp),
                     placeholder = { Text(t("Tap to type")) }, shape = RoundedCornerShape(16.dp))
@@ -464,20 +463,20 @@ class SettingsActivity : ComponentActivity() {
                     Spacer(Modifier.width(16.dp))
                     Column {
                         Text(t("Getting started"), style = MaterialTheme.typography.titleLarge)
-                        Text(if (setup == Setup.ON) "Akkhara is on. Switch to it to start typing." else "Two steps and you're typing.",
+                        Text(t(if (setup == Setup.ON) "Switch to Akkhara to start typing." else "Enable Akkhara, then select it."),
                             style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val step: @Composable (String, Boolean, () -> Unit) -> Unit = { label, now, action ->
-                        if (now) Button(onClick = action, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) { Text(label) }
+                        if (now) Button(onClick = action, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) { Text(t(label)) }
                         else FilledTonalButton(onClick = action, modifier = Modifier.weight(1f), enabled = false, shapes = ButtonDefaults.shapes()) {
                             if (setup != Setup.OFF && label.startsWith("1")) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(18.dp))
-                            Text(label)
+                            Text(t(label))
                         }
                     }
                     step("1. Turn on", setup == Setup.OFF) { openKeyboardSettings() }
-                    step("2. Switch to it", setup == Setup.ON) { showPicker() }
+                    step("2. Select", setup == Setup.ON) { showPicker() }
                 }
                 androidx.compose.material3.TextButton({ onboarding = true }, Modifier.padding(top = 4.dp)) { Text(t("Show me how")) }
             }
