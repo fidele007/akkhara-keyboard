@@ -11,6 +11,8 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateListOf
 import java.io.File
+import java.text.DateFormat
+import java.util.Date
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -93,6 +95,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.concurrent.thread
 
 /**
  * The app, laid out like the iOS one: a home screen of sections (getting
@@ -115,6 +118,18 @@ class SettingsActivity : ComponentActivity() {
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { micAllowed = it }
 
     fun askForMic() = micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+
+    private val crashExporter = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) thread(name = "crash-report-export") {
+            val result = runCatching {
+                contentResolver.openOutputStream(uri)!!.use { CrashReports.write(this, it) }
+            }
+            runOnUiThread {
+                Toast.makeText(this, if (result.isSuccess) t("Crash report saved") else t("Couldn’t export crash report"),
+                    Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     /** The layout open in the editor. */
     var draft by mutableStateOf<LayoutDraft?>(null)
@@ -363,12 +378,14 @@ class SettingsActivity : ComponentActivity() {
                 ))
                 section("About", rows = listOf(
                     { LinkRow(R.drawable.ic_policy, "Privacy policy", it) { open(PRIVACY_URL) } },
+                    { LinkRow(R.drawable.ic_download, "Export crash report", it) { crashExporter.launch("Akkhara-crash-report.zip") } },
                 ))
                 item {
                     Column(Modifier.fillMaxWidth().padding(top = 24.dp, start = 16.dp, end = 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         val muted = MaterialTheme.colorScheme.onSurfaceVariant
-                        Text(t("Version") + " " + versionName(), style = MaterialTheme.typography.bodyMedium, color = muted)
+                        Text(t("Version") + " " + versionName() + " · " + buildTime(),
+                            style = MaterialTheme.typography.bodyMedium, color = muted, textAlign = TextAlign.Center)
                         Text(t("Your typing stays on your device."), style = MaterialTheme.typography.bodyMedium, color = muted)
                         Text(t("Akkhara Keyboard is a fork of Khmerlang Keyboard, licensed under GPL-3.0. It builds on Khmerlang's Khmer " +
                             "word data, but its ranking, learning, correction and emoji suggestions are Akkhara Keyboard's own."),
@@ -380,6 +397,10 @@ class SettingsActivity : ComponentActivity() {
     }
 
     private fun versionName() = packageManager.getPackageInfo(packageName, 0).let { "${it.versionName} (${it.longVersionCode})" }
+
+    /** The APK's build date and time, displayed in the phone's locale and time zone as on iOS. */
+    private fun buildTime() = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM)
+        .format(Date(BuildConfig.BUILD_TIMESTAMP))
 
     /** The logo, the name, whether Akkhara is the keyboard, and the app's language. */
     @Composable

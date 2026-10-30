@@ -92,7 +92,11 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; color = colours.subText }
     private val radius = 10 * density
     private val icons = mutableMapOf<Int, android.graphics.drawable.Drawable>()
-    private val rowHeight get() = (if (rows.size > 4) 50 else 56) * density
+    private val preferredRowHeight get() = (if (rows.size > 4) 50 else 56) * density
+    // System controls can reduce the height offered by the IME window. Keep
+    // every row (and its hit targets) inside that space instead of clipping it.
+    private val rowHeight get() = if (rows.isEmpty()) 0f else
+        min(preferredRowHeight, max(0f, height - 8 * density) / rows.size)
 
     private enum class State { TAP, FLICK, POPUP, DRAG, REPEAT, SWIPE, DONE }
 
@@ -124,7 +128,8 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), (rows.size * rowHeight + 8 * density).toInt())
+        val desiredHeight = (rows.size * preferredRowHeight + 8 * density).toInt()
+        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), resolveSize(desiredHeight, heightMeasureSpec))
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = layoutKeys()
@@ -132,6 +137,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     /** Widths are percentages of the row, as on iOS; short rows are centred. */
     private fun layoutKeys() {
         if (width == 0) return
+        pitchCache = 0f to emptyList()
         val unit = width / 100f
         rows.forEachIndexed { r, row ->
             val total = row.sumOf { (it.gapBefore + it.width + it.gapAfter).toDouble() }.toFloat()
@@ -146,6 +152,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     }
 
     private fun keyAt(x: Float, y: Float): KeyModel? {
+        if (rows.isEmpty() || rowHeight <= 0) return null
         val row = rows.getOrNull(((y - 4 * density) / rowHeight).toInt().coerceIn(0, rows.size - 1)) ?: return null
         val nearest = row.minByOrNull { if (x < it.rect.left) it.rect.left - x else if (x > it.rect.right) x - it.rect.right else 0f }
         return if (nearest != null && letterOf(nearest) != null) targeted(x, y) ?: nearest else nearest
@@ -227,6 +234,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
 
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(colours.plate)
+        if (rowHeight <= 0) return
         val pressed = touches.values.map { it.key }.toSet()
         val inset = 3 * density
         val vInset = 4 * density

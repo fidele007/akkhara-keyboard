@@ -14,6 +14,8 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Future
@@ -121,6 +123,17 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val row = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (48 * density).toInt())
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            setBackgroundColor(plate)
+            // Android 16 can report the IME's dismiss/picker row as a caption bar,
+            // separately from the navigation bar. Query both; their insets overlap
+            // and must be combined by maximum (getInsets), rather than added.
+            ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
+                val controls = insets.getInsets(
+                    WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.captionBar()
+                )
+                view.setPadding(controls.left, 0, controls.right, controls.bottom)
+                insets
+            }
             // Key previews and hold popups rise over the bar.
             clipChildren = false
             addView(barRow, row)
@@ -131,6 +144,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
+        CrashReports.mark(this, "Keyboard: starting input view")
         super.onStartInputView(info, restarting)
         val type = info.inputType
         val variation = type and InputType.TYPE_MASK_VARIATION
@@ -181,9 +195,13 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        CrashReports.mark(this, "Keyboard: finishing input view (framework)")
         super.onFinishInputView(finishingInput)
+        CrashReports.mark(this, "Keyboard: stopping dictation")
         closeDictation()
+        CrashReports.mark(this, "Keyboard: saving learned words")
         if (Engine.isReady) Engine.call("save")
+        CrashReports.mark(this, "Keyboard: input view finished")
     }
 
     private fun resetCorrections() {

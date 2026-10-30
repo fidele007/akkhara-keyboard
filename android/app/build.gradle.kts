@@ -21,6 +21,8 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1"
+        // Stamp the APK at build time, independently of when it is installed.
+        buildConfigField("long", "BUILD_TIMESTAMP", "${System.currentTimeMillis()}L")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The Swift engine (../build-core.sh) is built for arm64 only.
         ndk { abiFilters += "arm64-v8a" }
@@ -50,7 +52,7 @@ android {
 
     // Libraries stay uncompressed in the APK and load from it, so they
     // aren't extracted a second time on install (the engine is 55 MB).
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     testOptions {
         unitTests.isIncludeAndroidResources = true
         // Robolectric's Android 16 shared-memory emulation needs this JDK access.
