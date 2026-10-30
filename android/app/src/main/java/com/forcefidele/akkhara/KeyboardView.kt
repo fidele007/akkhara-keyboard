@@ -66,7 +66,6 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     }
 
     private val density = resources.displayMetrics.density
-    private val scaled = resources.displayMetrics.scaledDensity
     private var rows: List<List<KeyModel>> = emptyList()
     var capsLocked = false
     var subscriptFlicks = true
@@ -276,8 +275,10 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
             labelPaint.textSize = when {
                 space -> 14f
                 key.special -> 16f
-                else -> 22f * key.fontScale.coerceAtLeast(0.6f)
-            } * scaled
+                // Shared layouts enlarge Latin letters for iOS. Android uses
+                // a smaller base while retaining reductions for compact labels.
+                else -> 20f * key.fontScale.coerceIn(0.6f, 1f)
+            } * density // Keep labels proportional to the fixed-size key geometry.
             // Long labels (១២៣ in the Khmer font) shrink to fit their key.
             val room = r.width() - 8 * density
             val wide = labelPaint.measureText(text)
@@ -285,7 +286,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
             val baseline = r.centerY() - (labelPaint.descent() + labelPaint.ascent()) / 2
             canvas.drawText(text, r.centerX(), baseline, labelPaint)
             key.sub?.let {
-                subPaint.textSize = 11 * scaled
+                subPaint.textSize = 11 * density
                 canvas.drawText(it, r.right - 9 * density, r.top + 13 * density, subPaint)
             }
             if (holdDots && key.holdsMore) {
@@ -332,7 +333,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                 canvas.drawRoundRect(cell, cell.width() / 2, cell.width() / 2, fill)
                 labelPaint.color = colours.onAccent
             }
-            labelPaint.textSize = 26 * scaled
+            labelPaint.textSize = 26 * density
             canvas.drawText(item, cell.centerX(), cell.centerY() - (labelPaint.descent() + labelPaint.ascent()) / 2, labelPaint)
         }
     }
