@@ -100,12 +100,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         barRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setBackgroundColor(plate)
-            addView(ImageView(this@AkkharaIME).apply {
-                setImageResource(R.drawable.logo_mark)
-                val pad = (8 * density).toInt()
-                setPadding(pad, pad, pad, pad)
-                setOnClickListener { it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); showQuick(true) }
-            }, LinearLayout.LayoutParams((48 * density).toInt(), (48 * density).toInt()))
+            addView(keyboardLogo(this@AkkharaIME, onTap = { showQuick(true) }, onDismiss = { requestHideSelf(0) }),
+                LinearLayout.LayoutParams((48 * density).toInt(), (48 * density).toInt()))
             addView(bar, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             // The mic, at the end of the bar as on iOS.
             mic = ImageView(this@AkkharaIME).apply {
@@ -117,7 +113,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             }
             addView(mic, LinearLayout.LayoutParams((48 * density).toInt(), (48 * density).toInt()))
         }
-        quick = QuickStrip(this, onClose = { showQuick(false) }, onClipboard = ::showClipboard, onSettings = ::openApp,
+        quick = QuickStrip(this, onClose = { showQuick(false) }, onDismiss = { requestHideSelf(0) },
+            onClipboard = ::showClipboard, onSettings = ::openApp,
             onChanged = { if (Engine.isReady) Engine.configure(Settings.json(this)); updateSuggestions() }).apply { visibility = View.GONE }
         searchStrip = EmojiSearchStrip(this, onEmoji = { text -> startTyping(before()); insert(text) }, onClose = ::closeSearch)
             .apply { visibility = View.GONE }

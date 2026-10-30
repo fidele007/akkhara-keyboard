@@ -7,12 +7,15 @@ import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import kotlin.math.abs
 
 /** The Khmer typefaces the app offers (KeyboardFont), from the bundled files. */
 object KhmerFonts {
@@ -33,6 +36,50 @@ private fun pill(colour: Int, radius: Float) = GradientDrawable().apply { corner
 private fun View.tapped(action: () -> Unit) = setOnClickListener {
     it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
     action()
+}
+
+/** Tap for quick settings; drag down to dismiss from either smartbar strip. */
+@SuppressLint("ClickableViewAccessibility")
+internal fun keyboardLogo(context: Context, onTap: () -> Unit, onDismiss: () -> Unit) = ImageView(context).apply {
+    setImageResource(R.drawable.logo_mark)
+    scaleType = ImageView.ScaleType.FIT_CENTER
+    setPadding(dp(8), dp(8), dp(8), dp(8))
+    contentDescription = t("Quick settings")
+    tapped(onTap)
+    val slop = ViewConfiguration.get(context).scaledTouchSlop
+    var startX = 0f
+    var startY = 0f
+    var moved = false
+    setOnTouchListener { view, event ->
+        // Raw coordinates stay stable while the logo follows the finger.
+        val dx = event.rawX - startX
+        val dy = event.rawY - startY
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                startX = event.rawX
+                startY = event.rawY
+                moved = false
+                view.isPressed = true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                moved = moved || abs(dx) > slop || abs(dy) > slop
+                view.isPressed = !moved
+                val drop = if (dy > abs(dx)) dy.coerceAtMost(dp(60).toFloat()) else 0f
+                view.translationY = drop
+                view.alpha = (1 - drop / dp(60)).coerceAtLeast(0.3f)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                view.translationY = 0f
+                view.alpha = 1f
+                view.isPressed = false
+                if (event.actionMasked == MotionEvent.ACTION_UP) {
+                    if (dy > dp(24) && dy > abs(dx)) onDismiss()
+                    else if (!moved && abs(dx) <= slop && abs(dy) <= slop) view.performClick()
+                }
+            }
+        }
+        true
+    }
 }
 
 /** An icon button drawn in the keyboard's colours. */
@@ -95,6 +142,7 @@ class EmojiSearchStrip(context: Context, private val onEmoji: (String) -> Unit, 
 class QuickStrip(
     context: Context,
     private val onClose: () -> Unit,
+    private val onDismiss: () -> Unit,
     private val onClipboard: () -> Unit,
     private val onSettings: () -> Unit,
     private val onChanged: () -> Unit,
@@ -110,12 +158,7 @@ class QuickStrip(
 
     fun refresh() {
         removeAllViews()
-        addView(ImageView(context).apply {
-            setImageResource(R.drawable.logo_mark)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            tapped(onClose)
-        }, LayoutParams(dp(48), dp(48)))
+        addView(keyboardLogo(context, onClose, onDismiss), LayoutParams(dp(48), dp(48)))
         val prefs = Settings.prefs(context)
         chip("a→ក", Settings.flag(context, Settings.ROMAN_CORRECTION)) {
             prefs.edit().putBoolean(Settings.ROMAN_CORRECTION, !Settings.flag(context, Settings.ROMAN_CORRECTION)).apply()
