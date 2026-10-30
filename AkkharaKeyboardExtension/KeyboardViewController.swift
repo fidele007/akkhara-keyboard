@@ -260,6 +260,8 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        // Our own mic replaces the system dictation button.
+        hasDictationKey = SharedStore.dictationEnabled
         // The extension process survives across presentations; pick up custom
         // dictionary edits and Latin language changes made in the container
         // app since the trees and swipe lexicons were built.
