@@ -413,7 +413,6 @@ class SettingsActivity : ComponentActivity() {
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(t("Akkhara Keyboard"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                    Text("ក្ដារចុចអក្ខរ · Khmer & English", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         val active = setup == Setup.CURRENT
                         Surface(shape = CircleShape, color = if (active) colors.primary else colors.surfaceContainerHighest, modifier = Modifier.size(22.dp)) {
