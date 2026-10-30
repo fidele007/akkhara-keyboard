@@ -63,3 +63,6 @@ __pycache__/
 
 # Key for dictation donations (the khmer-voice Worker's DICTATION_KEY)
 AkkharaKeyboard/DonationKey.txt
+
+# Agent handoff notes: local only, never committed
+HANDOFF.md
