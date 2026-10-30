@@ -51,11 +51,18 @@ android {
     // Libraries stay uncompressed in the APK and load from it, so they
     // aren't extracted a second time on install (the engine is 55 MB).
     buildFeatures { compose = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // Robolectric's Android 16 shared-memory emulation needs this JDK access.
+        unitTests.all { it.jvmArgs("--add-opens=java.base/jdk.internal.access=ALL-UNNAMED") }
+    }
 
     packaging { jniLibs { useLegacyPackaging = false } }
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.17")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))

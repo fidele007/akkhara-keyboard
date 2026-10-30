@@ -67,6 +67,7 @@ final class KeyButton: UIView {
     /// Where the current touch began, in the key's coordinates.
     private(set) var touchStart: CGPoint = .zero
     private var swipePath: [CGPoint] = []
+    private var swipeVerticalPeak: CGFloat = 0
     private var isSwiping = false
     /// Cached at touch-down; see `KeyButtonDelegate.isSwipeEnabled`.
     private var swipeEnabled = false
@@ -262,11 +263,13 @@ final class KeyButton: UIView {
         swipeEnabled = key.action != .space && delegate?.isSwipeEnabled == true
             && trailView?.hasTouch(besides: self) != true
         swipePath = []
+        swipeVerticalPeak = 0
         maxTravel = 0
         sawSecondFinger = false
         retracted = false
         isTracking = true
         touchStart = touch.location(in: self)
+        swipePath = [touch.location(in: superview)]
         setHighlighted(true)
 
         if key.isRepeatable {
@@ -367,9 +370,18 @@ final class KeyButton: UIView {
             swipeEnabled = false
             sawSecondFinger = true
         }
+        if swipeEnabled {
+            // Keep the initial leg too: promotion may happen only after a turn.
+            for sample in event?.coalescedTouches(for: touch) ?? [touch] {
+                swipePath.append(sample.location(in: container))
+                let dy = sample.location(in: self).y - touchStart.y
+                if abs(dy) > abs(swipeVerticalPeak) { swipeVerticalPeak = dy }
+            }
+        }
         if swipeEnabled,
            Key.shouldPromoteToSwipe(point: point, start: touchStart,
-                                    bounds: bounds, hasSubLabel: hasFlick) {
+                                    bounds: bounds, hasSubLabel: hasFlick,
+                                    verticalPeak: swipeVerticalPeak) {
             beginSwipe(at: touch, in: container)
             return
         }
@@ -484,7 +496,6 @@ final class KeyButton: UIView {
             delegate?.keyButton(self, didRetract: inserted)
             retracted = true
         }
-        swipePath = [convert(touchStart, to: container), touch.location(in: container)]
         trailView?.extendSwipeTrail(with: swipePath)
     }
 

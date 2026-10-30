@@ -99,6 +99,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     private inner class Touch(val key: KeyModel, val x: Float, val y: Float) {
         var state = State.TAP
         var flick: String? = null
+        var verticalPeak = 0f
         var popup: List<String> = emptyList()
         var popupIndex = 0
         var dragged = 0
@@ -369,6 +370,10 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
             }
             MotionEvent.ACTION_MOVE -> for (i in 0 until event.pointerCount) {
                 val touch = touches[event.getPointerId(i)] ?: continue
+                for (h in 0 until event.historySize) {
+                    moved(touch, event.getHistoricalX(i, h) - touch.x,
+                        event.getHistoricalY(i, h) - touch.y, event.getHistoricalX(i, h))
+                }
                 moved(touch, event.getX(i) - touch.x, event.getY(i) - touch.y, event.getX(i))
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
@@ -397,7 +402,8 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
             }
             State.TAP, State.FLICK -> {
                 touch.path += floatArrayOf(x, touch.y + dy)
-                if (swipeEnabled && key.action == "character" && promotesToSwipe(key, touch.x + dx, touch.y + dy, dx, dy)) {
+                if (abs(dy) > abs(touch.verticalPeak)) touch.verticalPeak = dy
+                if (swipeEnabled && key.action == "character" && promotesToSwipe(key, touch.x + dx, touch.y + dy, dx, dy, touch.verticalPeak)) {
                     touch.state = State.SWIPE
                     touch.flick = null
                     removeCallbacks(touch.hold)
@@ -426,14 +432,17 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     /**
      * KeyboardModels.shouldPromoteToSwipe: out of the key and two key widths
      * away; a key with a flick stays a flick while the drag is mostly vertical
-     * and within three rows.
+     * and within three rows, unless it turns back by half a row.
      */
-    private fun promotesToSwipe(key: KeyModel, px: Float, py: Float, dx: Float, dy: Float): Boolean {
+    private fun promotesToSwipe(key: KeyModel, px: Float, py: Float, dx: Float, dy: Float, verticalPeak: Float): Boolean {
         val r = key.rect
-        if (r.contains(px, py) || hypot(dx, dy) < min(r.width(), r.height()) * 2) return false
+        if (r.contains(px, py) || max(hypot(dx, dy), abs(verticalPeak)) < min(r.width(), r.height()) * 2) return false
         val flicks = key.flickText(downward = true, subscripts = subscriptFlicks) != null ||
             key.flickText(downward = false, subscripts = subscriptFlicks) != null
-        return !flicks || abs(dx) >= abs(dy) || abs(dy) > r.height() * 3
+        // មិន goes up to ិ then back down to ន, staying within three rows.
+        val turned = abs(verticalPeak) >= min(r.width(), r.height()) * 2 &&
+            (if (verticalPeak > 0) verticalPeak - dy else dy - verticalPeak) >= r.height() * 0.5f
+        return turned || !flicks || abs(dx) >= abs(dy) || abs(dy) > r.height() * 3
     }
 
     private fun finish(touch: Touch) {

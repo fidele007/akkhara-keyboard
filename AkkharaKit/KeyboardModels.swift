@@ -134,8 +134,8 @@ extension Key {
     /// Two gestures start identically — the vertical flick that inserts a
     /// key's sub-label, and the first moments of swiping a word — so the order
     /// here is the whole arbitration: a dominantly vertical drag stays a flick
-    /// until it has crossed three rows, and anything else that leaves the key's
-    /// bounds becomes a swipe. A fast flick easily overshoots one key height
+    /// until it turns back by half a row or crosses three rows. Other directions
+    /// that leave the key's bounds become a swipe. A fast flick easily overshoots one key height
     /// (and often reports its first move already past it), so one row was too
     /// little. A key with no sub-label has no flick to protect, so any exit
     /// swipes.
@@ -145,13 +145,18 @@ extension Key {
     /// and promoting it retracted the letter mid-typing. So the finger must
     /// also have travelled `swipeTravelFactor` key widths.
     static func shouldPromoteToSwipe(point: CGPoint, start: CGPoint,
-                                     bounds: CGRect, hasSubLabel: Bool) -> Bool {
+                                     bounds: CGRect, hasSubLabel: Bool,
+                                     verticalPeak: CGFloat = 0) -> Bool {
         let dx = point.x - start.x, dy = point.y - start.y
         guard !bounds.contains(point),
-              hypot(dx, dy) >= min(bounds.width, bounds.height) * swipeTravelFactor
+              max(hypot(dx, dy), abs(verticalPeak)) >= min(bounds.width, bounds.height) * swipeTravelFactor
         else { return false }
         guard hasSubLabel else { return true }
-        return abs(dx) >= abs(dy) || abs(dy) > bounds.height * 3
+        // A word such as មិន goes up to ិ and back down to ន. Its net
+        // displacement still looks like a flick, but the turn distinguishes it.
+        let turned = abs(verticalPeak) >= min(bounds.width, bounds.height) * swipeTravelFactor
+            && (verticalPeak > 0 ? verticalPeak - dy : dy - verticalPeak) >= bounds.height * 0.5
+        return turned || abs(dx) >= abs(dy) || abs(dy) > bounds.height * 3
     }
 }
 

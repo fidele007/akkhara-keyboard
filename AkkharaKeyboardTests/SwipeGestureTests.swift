@@ -79,4 +79,32 @@ final class SwipeGestureTests: XCTestCase {
         XCTAssertTrue(promote(dx: 2, dy: -150))
         XCTAssertTrue(promote(dx: 0, dy: 150))
     }
+
+    func testMinTurnsFromPendingFlickIntoSwipe() {
+        // NiDA: ម and ិ share a column two rows apart; ន is beside ម.
+        let peak: CGFloat = -96
+        XCTAssertFalse(promote(dx: 0, dy: peak))
+        XCTAssertTrue(Key.shouldPromoteToSwipe(
+            point: CGPoint(x: start.x, y: start.y - 72), start: start,
+            bounds: bounds, hasSubLabel: true, verticalPeak: peak))
+        // Remains recognizable even once net travel drops below two widths.
+        XCTAssertTrue(Key.shouldPromoteToSwipe(
+            point: CGPoint(x: start.x - 36, y: start.y), start: start,
+            bounds: bounds, hasSubLabel: true, verticalPeak: peak))
+    }
+
+    func testSmallReboundAtEndOfLongFlickStaysFlick() {
+        XCTAssertFalse(Key.shouldPromoteToSwipe(
+            point: CGPoint(x: start.x + 2, y: start.y - 90), start: start,
+            bounds: bounds, hasSubLabel: true, verticalPeak: -96))
+        XCTAssertFalse(Key.shouldPromoteToSwipe(
+            point: CGPoint(x: start.x + 2, y: start.y + 110), start: start,
+            bounds: bounds, hasSubLabel: true, verticalPeak: 120))
+    }
+
+    func testDownThenUpCanAlsoBecomeASwipe() {
+        XCTAssertTrue(Key.shouldPromoteToSwipe(
+            point: CGPoint(x: start.x, y: start.y + 72), start: start,
+            bounds: bounds, hasSubLabel: true, verticalPeak: 96))
+    }
 }
