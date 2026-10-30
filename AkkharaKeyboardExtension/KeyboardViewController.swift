@@ -61,7 +61,7 @@ class KeyboardViewController: UIInputViewController {
     private var dictationGraceUntil = Date.distantPast
     /// When a key was last tapped: a mic tap just after one is a finger overshooting the top row.
     private var lastKeyTapAt = Date.distantPast
-    /// Finish was tapped: the panel closes as soon as the app is done, whatever the outcome.
+    /// Finish was tapped: keep processing visible until the result arrives or the watchdog expires.
     private var dictationFinishing = false
     /// Checks for a copy while the keyboard is on screen (iOS sends no notice).
     private var copyWatch: Timer?
@@ -295,8 +295,6 @@ class KeyboardViewController: UIInputViewController {
         watchForCopies()
     }
 
-    private var lastDictation: (text: String, at: Date)?
-
     /// The doubt with the bar's own suggestions for the word, in the context of the words before it,
     /// after the dictionary's nearest words (at most 8 in all).
     private func moreSuggestions(for doubt: AkkharaCorrector.DoubtfulWord, in text: String) -> AkkharaCorrector.DoubtfulWord {
@@ -371,9 +369,12 @@ class KeyboardViewController: UIInputViewController {
         switch state {
         case .listening, .processing:
             if dictationPanel == nil { showDictationPanel() }
-            dictationPanel?.update(state: state, partial: DictationLink.partial)
+            dictationPanel?.update(state: dictationFinishing ? .processing : state, partial: DictationLink.partial)
         case .ready, .off:
-            if dictationPanel != nil, dictationFinishing || Date() > dictationGraceUntil { closeDictationPanel() }
+            // Ready can still be the old state before the app consumes Finish.
+            // The result above, or the watchdog's deadline, completes that request.
+            if dictationFinishing { return }
+            if dictationPanel != nil, Date() > dictationGraceUntil { closeDictationPanel() }
         }
     }
 
@@ -416,6 +417,7 @@ class KeyboardViewController: UIInputViewController {
 
     /// The red pill, or the mic tapped again.
     private func finishDictation() {
+        guard !dictationFinishing else { return }
         DictationLink.log("K", "finish tapped, state \(DictationLink.state.rawValue)")
         DictationLink.send(.finish)
         dictationGraceUntil = Date().addingTimeInterval(30)   // the last words are still being read
@@ -511,7 +513,10 @@ class KeyboardViewController: UIInputViewController {
         }
         dictationWatch?.invalidate()
         dictationWatch = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            guard let self, let panel = self.dictationPanel, !panel.isReviewing, Date() > self.dictationGraceUntil else { return }
+            guard let self, self.dictationPanel?.isReviewing == false else { return }
+            // Recover results even if their Darwin notification was lost.
+            self.dictationChanged()
+            guard let panel = self.dictationPanel, !panel.isReviewing, Date() > self.dictationGraceUntil else { return }
             if !DictationLink.isAlive || self.dictationFinishing {
                 DictationLink.log("K", "watch closes the panel: alive \(DictationLink.isAlive), finishing \(self.dictationFinishing), state \(DictationLink.state.rawValue)")
                 self.closeDictationPanel()
@@ -521,14 +526,9 @@ class KeyboardViewController: UIInputViewController {
         }
     }
 
-    /// Text dictated in the app, inserted once: the same text isn't taken twice if the
-    /// keyboard appears again, and the copy left on the pasteboard isn't offered as a paste chip.
+    /// Results are consumed by ID in DictationLink. Separate recordings may contain the same text.
     private func insertDictated(_ text: String) {
         guard !text.isEmpty else { return DictationLink.log("K", "result is empty, nothing to insert") }
-        if let last = lastDictation, last.text == text, Date().timeIntervalSince(last.at) < 10 {
-            return DictationLink.log("K", "same text inserted \(Int(Date().timeIntervalSince(last.at))) s ago, skipped")
-        }
-        lastDictation = (text, Date())
         // The host can drop text typed the moment it becomes active, and its proxy
         // echoes it anyway: the same retrying insert as a paste.
         insertPasted(text)

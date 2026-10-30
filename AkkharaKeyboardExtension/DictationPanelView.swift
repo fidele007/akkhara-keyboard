@@ -222,6 +222,7 @@ final class DictationPanelView: UIView {
             finish.accessibilityLabel = SharedStore.localized("Finish dictation")
         }
         finish.configuration = config
+        finish.isEnabled = !processing
     }
 
     private func render() {

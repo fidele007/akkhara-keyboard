@@ -24,6 +24,11 @@ final class FakeDictationSession {
     }
 
     private func start() {
+        // A prior UI test may have stopped while the keyboard was still listening.
+        SharedStore.defaults?.removeObject(forKey: "dictation_result")
+        DictationLink.partial = ""
+        DictationLink.heartbeat = nil
+        DictationLink.state = .off
         observers = [
             DarwinObserver("com.forcefidele.akkhara-keyboard.test.listening") { [self] in
                 DictationLink.heartbeat = Date()
@@ -39,8 +44,15 @@ final class FakeDictationSession {
                 tick?.invalidate()
                 DictationLink.state = .processing
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                    DictationLink.state = .ready   // as finishRecording does, just before the text is delivered
-                    DictationLink.deliver(Self.text, unsure: Self.unsure)
+                    if ProcessInfo.processInfo.arguments.contains("-fakeDictationSilentResult") {
+                        // Simulate the App Group result arriving with its Darwin notification lost.
+                        SharedStore.defaults?.set(["id": UUID().uuidString, "text": Self.text,
+                                                  "at": Date().timeIntervalSince1970], forKey: "dictation_result")
+                        SharedStore.defaults?.set(DictationLink.State.ready.rawValue, forKey: "dictation_state")
+                        SharedStore.defaults?.synchronize()
+                    } else {
+                        DictationLink.deliver(Self.text, unsure: Self.unsure)
+                    }
                 }
             },
         ]

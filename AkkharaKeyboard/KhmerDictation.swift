@@ -429,7 +429,12 @@ final class KhmerDictation: ObservableObject {
     private func startHeartbeat() {
         heartbeat?.invalidate()
         DictationLink.heartbeat = Date()
-        heartbeat = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in DictationLink.heartbeat = Date() }
+        heartbeat = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            DictationLink.heartbeat = Date()
+            // Darwin notifications can be missed while the app is in the background.
+            // The command stays in the App Group until it is consumed.
+            Task { @MainActor in self?.handleCommand() }
+        }
     }
 
     private func closeSession() {
@@ -472,9 +477,7 @@ final class KhmerDictation: ObservableObject {
 
     private func handleCommand() {
         DictationDonation.collect()
-        guard keepSessionAlive, let command = DictationLink.takeCommand() else {
-            return DictationLink.log("A", "command ignored: session alive \(keepSessionAlive)")
-        }
+        guard keepSessionAlive, let command = DictationLink.takeCommand() else { return }
         DictationLink.log("A", "command \(command.rawValue): recording \(isRecording), text \(text.count) chars")
         switch command {
         case .start:
@@ -542,7 +545,13 @@ final class KhmerDictation: ObservableObject {
     }
 
     private func finishForKeyboard() {
-        guard isRecording else { return deliver() }
+        // A second finish must not publish a partial result while the first awaits decoding.
+        guard !isBusy, DictationLink.state != .processing else { return }
+        guard isRecording else {
+            cancelRecording() // also cancel a start still waiting for microphone permission
+            return deliver()
+        }
+        isBusy = true
         DictationLink.state = .processing
         // The final decode gets a few seconds; past that (the CPU is slow in the
         // background) or if it fails, the live text so far is what's delivered, so the
@@ -578,7 +587,6 @@ final class KhmerDictation: ObservableObject {
         isBusy = false
         isTranscribing = false
         liveSession = nil
-        if keepSessionAlive, DictationLink.state == .processing { DictationLink.state = .ready }
         if !session.recognizedSpeech, error == nil {
             error = SharedStore.localized("No speech was recognized. Try speaking again in a quieter place.")
         }

@@ -313,3 +313,60 @@ class DictationPanel(context: Context, onCancel: () -> Unit, onDone: () -> Unit)
         meter.layoutParams = meter.layoutParams.apply { width = dp(24) + (Dictation.meter(level) * dp(200)).toInt() }
     }
 }
+
+/** Local transcript editor: Akkhara's keys edit this connection until Insert is tapped. */
+@SuppressLint("ViewConstructor")
+class DictationReview(context: Context, text: String, onCancel: () -> Unit, onInsert: (String) -> Unit,
+                      onSelection: () -> Unit) : LinearLayout(context) {
+    val editor = object : android.widget.EditText(context) {
+        override fun onSelectionChanged(start: Int, end: Int) {
+            super.onSelectionChanged(start, end)
+            // Selection changes can occur in the EditText constructor, before the IME owns this view.
+            post { onSelection() }
+        }
+    }.apply {
+        inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        showSoftInputOnFocus = false
+        textSize = 20f
+        typeface = KhmerFonts.current(context)
+        setTextColor(KeyColours(context).text)
+        minLines = 2
+        maxLines = 3
+        gravity = Gravity.TOP or Gravity.START
+        contentDescription = t("Dictation transcript")
+        setText(text)
+        setSelection(length())
+    }
+    val connection: android.view.inputmethod.InputConnection =
+        editor.onCreateInputConnection(android.view.inputmethod.EditorInfo())!!
+
+    init {
+        val colours = KeyColours(context)
+        orientation = VERTICAL
+        setPadding(dp(8), dp(4), dp(8), dp(4))
+        setBackgroundColor(colours.plate)
+        addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(context).apply {
+                this.text = t("Your transcript")
+                textSize = 15f
+                setTextColor(colours.subText)
+            }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+            addView(iconButton(context, R.drawable.ic_close, colours.text, onCancel).apply {
+                contentDescription = t("Cancel")
+            }, LayoutParams(dp(48), dp(48)))
+            addView(android.widget.Button(context).apply {
+                this.text = t("Insert")
+                textSize = 17f
+                gravity = Gravity.CENTER
+                setTextColor(colours.onAccent)
+                background = pill(colours.accent, dp(24).toFloat())
+                isFocusable = true
+                minWidth = dp(72)
+                setPadding(dp(12), 0, dp(12), 0)
+                tapped { onInsert(editor.text.toString()) }
+            }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(48)).apply { marginStart = dp(8) })
+        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        addView(editor, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+    }
+}

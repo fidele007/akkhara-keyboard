@@ -168,13 +168,31 @@ final class DictationKeyboardUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1500)
     }
 
-    /// Dictates `text` through the fake app (with an `unsure` character, "location,length,instead"),
-    /// finishing it from the keyboard; returns the field it goes into.
-    private func dictate(_ text: String, unsure: String? = nil) -> XCUIElement {
+    func testFinishRecoversResultWithoutNotification() throws {
+        let field = dictate("សួស្តី", extraArguments: ["-fakeDictationSilentResult"])
+        expectation(for: NSPredicate(format: "value CONTAINS %@", "សួស្តី"), evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+        XCTAssertFalse(app.buttons["Finish dictation"].exists)
+    }
+
+    func testSeparateRecordingsCanInsertTheSameText() throws {
+        let field = dictate("សួស្តី")
+        expectation(for: NSPredicate(format: "value CONTAINS %@", "សួស្តី"), evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+        post("com.forcefidele.akkhara-keyboard.test.listening")
+        let finish = app.buttons["Finish dictation"]
+        XCTAssertTrue(finish.waitForExistence(timeout: 5))
+        finish.tap()
+        expectation(for: NSPredicate(format: "value CONTAINS %@", "សួស្តីសួស្តី"), evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+    }
+
+    /// Dictates through the fake app, finishes from the keyboard, and returns the host field.
+    private func dictate(_ text: String, unsure: String? = nil, extraArguments: [String] = []) -> XCUIElement {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-onboardingSeen", "YES", "-fakeDictation",
-                               "-fakeDictationText", text] + (unsure.map { ["-fakeDictationUnsure", $0] } ?? [])
+                               "-fakeDictationText", text] + (unsure.map { ["-fakeDictationUnsure", $0] } ?? []) + extraArguments
         app.launch()
         app.buttons["English"].tap()
         let field = app.textViews["tryOut"]
