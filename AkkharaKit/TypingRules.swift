@@ -16,6 +16,26 @@ import Foundation
 
 enum TypingRules {
 
+    /// Khmer selections include a roman prefix that French elision handling
+    /// left outside the composing word (s’art → ស្អាត).
+    static func replacementWord(before: String, word: String, suggestion: String) -> String {
+        let containsKhmer = { (text: String) in
+            text.unicodeScalars.contains { (0x1780...0x17FF).contains($0.value) }
+        }
+        let isLatinLetter = { (c: Character) in c.isLetter && !containsKhmer(String(c)) }
+        guard containsKhmer(suggestion), !containsKhmer(word), before.hasSuffix(word),
+              let first = word.first, isLatinLetter(first) else { return word }
+        var result = word
+        var head = before.dropLast(word.count)
+        while head.last == "'" || head.last == "’" {
+            let prefix = head.dropLast().reversed().prefix(while: isLatinLetter).reversed()
+            guard !prefix.isEmpty else { break }
+            result = String(prefix) + String(head.suffix(1)) + result
+            head = head.dropLast(prefix.count + 1)
+        }
+        return result
+    }
+
     /// Whether shift should be on for the next character, honouring the host
     /// field's capitalisation type like the system keyboard.
     static func autoCapitalizes(before: String, type: UITextAutocapitalizationType) -> Bool {

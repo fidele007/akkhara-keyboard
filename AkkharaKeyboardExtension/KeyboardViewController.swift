@@ -1852,7 +1852,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         } else if !suggestionsAreNextWords {
             // A word picked for the one typed, not a completion of it.
             let before = textDocumentProxy.documentContextBeforeInput ?? ""
-            let typed = engine.composingContext(before: before).word
+            let typed = engine.replacementWord(before: before, suggestion: suggestion)
             // A roman word's Khmer counts even as the one space would commit:
             // the ranker's first pick was right.
             let romanPick = !TypingEngine.containsKhmer(typed) && TypingEngine.containsKhmer(suggestion)
@@ -1880,7 +1880,8 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         }
         // Picking Khmer for a roman word teaches the keyboard that spelling.
         if !suggestionsAreNextWords, SharedStore.romanCorrectionEnabled, TypingEngine.containsKhmer(suggestion) {
-            let word = composingContextAtCursor().word
+            let word = engine.replacementWord(
+                before: (textDocumentProxy.documentContextBeforeInput ?? "") + cursorWordTail(), suggestion: suggestion)
             if !TypingEngine.containsKhmer(word) {
                 AkkharaCorrector.shared.learn(roman: word, khmer: suggestion)
             }
@@ -2093,7 +2094,8 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // Next-word predictions replace nothing; other picks replace the
         // composing word.
         let word = suggestionsAreNextWords ? nil
-            : replacing ?? engine.composingContext(before: proxy.documentContextBeforeInput ?? "").word
+            : engine.replacementWord(before: proxy.documentContextBeforeInput ?? "",
+                                     suggestion: suggestion, replacing: replacing)
         // Khmer words are joined with nothing between them. Upstream put a
         // zero-width space before predicted words, but it cost an invisible
         // backspace and broke search; text engines segment Khmer themselves.

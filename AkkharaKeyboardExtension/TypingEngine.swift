@@ -111,6 +111,13 @@ final class TypingEngine {
         return (suggestions, false, found.map { ($0.word, $0.correction, before) })
     }
 
+    /// A Khmer pick replaces the complete roman spelling, including a prefix
+    /// that Latin suggestions treat as a French elision (s’art → ស្អាត).
+    func replacementWord(before: String, suggestion: String, replacing: String? = nil) -> String {
+        let word = replacing ?? composingContext(before: before).word
+        return TypingRules.replacementWord(before: before, word: word, suggestion: suggestion)
+    }
+
     /// The auto-correction of the word before `word` that `word` settles,
     /// as the two words (typed span, correction) — "Dont know" → "Don't know",
     /// and with the neural model, "form the" → "from the".
