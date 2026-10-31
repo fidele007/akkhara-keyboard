@@ -461,14 +461,16 @@ class KeyboardViewController: UIInputViewController {
             proxy?.select(NSRange(location: offset, length: 0))
             self?.textDidChange(nil)
         }
-        proxy.onChange = { [weak edit, weak proxy] in if let proxy { edit?.show(proxy) } }
+        proxy.onChange = { [weak self, weak edit, weak proxy] in
+            if let proxy { edit?.show(proxy) }
+            self?.view.setNeedsUpdateConstraints()
+        }
         edit.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(edit)
         NSLayoutConstraint.activate([
             edit.topAnchor.constraint(equalTo: view.topAnchor),
             edit.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             edit.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            edit.heightAnchor.constraint(equalToConstant: DictationEditView.height),
         ])
         edit.show(proxy)
         dictationEdit = (proxy, edit)
@@ -493,7 +495,8 @@ class KeyboardViewController: UIInputViewController {
 
     /// The bar moves down for the text above it, or back up; the keys then follow the field they type in.
     private func layOutDictationEdit() {
-        barTopConstraint.constant = dictationEdit != nil ? DictationEditView.height : 0
+        dictationEdit?.view.heightConstraint.constant = dictationEditorHeight
+        barTopConstraint.constant = dictationEditorHeight
         heightConstraint?.constant = preferredKeyboardHeight
         updateCoveredViews()
         textDidChange(nil)
@@ -634,6 +637,8 @@ class KeyboardViewController: UIInputViewController {
 
     override func updateViewConstraints() {
         super.updateViewConstraints()
+        dictationEdit?.view.heightConstraint.constant = dictationEditorHeight
+        barTopConstraint?.constant = dictationEditorHeight
         heightConstraint?.constant = preferredKeyboardHeight
     }
 
@@ -710,9 +715,13 @@ class KeyboardViewController: UIInputViewController {
         SuggestionBarView.preferredHeight + (isSearchingEmoji ? EmojiView.searchRowHeight : 0)
     }
 
-    /// Total input-view height (suggestion bar + keys).
+    private var dictationEditorHeight: CGFloat {
+        dictationEdit?.view.preferredHeight(for: view.bounds.width) ?? 0
+    }
+
+    /// Total input-view height (suggestion bar + keys + dictated text being edited).
     private var preferredKeyboardHeight: CGFloat {
-        let height = barHeight + preferredKeysHeight + (dictationEdit != nil ? DictationEditView.height : 0)
+        let height = barHeight + preferredKeysHeight + dictationEditorHeight
         // In portrait the emoji panel is one height, four rows, whatever page it covers.
         let portrait = UIScreen.main.bounds.height > UIScreen.main.bounds.width
         return emojiView != nil && !isSearchingEmoji && portrait ? EmojiView.browsingHeight : height
@@ -744,7 +753,7 @@ class KeyboardViewController: UIInputViewController {
         self.keyboardView = view
 
         barHeightConstraint = bar.heightAnchor.constraint(equalToConstant: barHeight)
-        barTopConstraint = bar.topAnchor.constraint(equalTo: self.view.topAnchor, constant: dictationEdit != nil ? DictationEditView.height : 0)
+        barTopConstraint = bar.topAnchor.constraint(equalTo: self.view.topAnchor, constant: dictationEditorHeight)
         NSLayoutConstraint.activate([
             barHeightConstraint,
             bar.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),

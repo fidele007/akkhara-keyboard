@@ -454,20 +454,26 @@ final class DictationTextProxy: NSObject, UITextDocumentProxy {
 /// Above the keys while a dictated word is fixed: the text with its cursor or selection, and ✓
 /// to go back to the review. Tapping the text moves the cursor there.
 final class DictationEditView: UIView {
-    static let height: CGFloat = 64
+    private static let maximumHeight: CGFloat = 112
     var onDone: (() -> Void)?
     var onTap: ((Int) -> Void)?
-    private let words = UITextView()
+    private(set) var heightConstraint: NSLayoutConstraint!
+    // Scrolling uses fully laid-out text, including words beyond the initial viewport.
+    private let words = UITextView(usingTextLayoutManager: false)
     private let caret = CALayer()
     private let theme: KeyboardTheme
 
     init(theme: KeyboardTheme) {
         self.theme = theme
         super.init(frame: .zero)
+        heightConstraint = heightAnchor.constraint(equalToConstant: 44)
+        heightConstraint.isActive = true
         backgroundColor = theme.plate
         words.isEditable = false
         words.isSelectable = false
         words.backgroundColor = .clear
+        // This field is inside the keyboard; its viewport is already above the keys.
+        words.contentInsetAdjustmentBehavior = .never
         words.textContainerInset = UIEdgeInsets(top: 8, left: 0, bottom: 8, right: 0)
         words.textContainer.lineFragmentPadding = 0
         words.showsVerticalScrollIndicator = false
@@ -484,7 +490,10 @@ final class DictationEditView: UIView {
         done.accessibilityLabel = SharedStore.localized("Done")
         done.accessibilityIdentifier = "dictationEditDone"
         done.addAction(UIAction { [weak self] _ in self?.onDone?() }, for: .touchUpInside)
-        for view in [words, done] as [UIView] {
+        let separator = UIView()
+        separator.backgroundColor = theme.keyText.withAlphaComponent(0.15)
+        separator.isUserInteractionEnabled = false
+        for view in [words, done, separator] as [UIView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -493,16 +502,29 @@ final class DictationEditView: UIView {
             words.bottomAnchor.constraint(equalTo: bottomAnchor),
             words.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
             words.trailingAnchor.constraint(equalTo: done.leadingAnchor, constant: -12),
-            done.centerYAnchor.constraint(equalTo: centerYAnchor),
+            // Keep Validate beside the first line, independent of the editor's height.
+            done.topAnchor.constraint(equalTo: topAnchor),
             done.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
             done.widthAnchor.constraint(equalToConstant: 52),
             done.heightAnchor.constraint(equalToConstant: 40),
+            separator.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+            separator.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+            separator.bottomAnchor.constraint(equalTo: bottomAnchor),
+            separator.heightAnchor.constraint(equalToConstant: 1 / UIScreen.main.scale),
         ])
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
     private var selection = NSRange(location: 0, length: 0)
+
+    /// Fit the phrase beside Validate, with scrolling once three or so lines fill the row.
+    func preferredHeight(for width: CGFloat) -> CGFloat {
+        // Text margins (16 + 12), Validate (52), and its trailing margin (12).
+        let textWidth = max(1, width - 92)
+        let fit = words.sizeThatFits(CGSize(width: textWidth, height: .greatestFiniteMagnitude)).height
+        return min(Self.maximumHeight, max(44, ceil(fit)))
+    }
 
     func show(_ proxy: DictationTextProxy) {
         let text = proxy.text as String
@@ -518,6 +540,8 @@ final class DictationEditView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         words.layoutIfNeeded()
+        // Resolve wrapped lines at the field's current width before locating the selection.
+        words.layoutManager.ensureLayout(for: words.textContainer)
         guard let position = words.position(from: words.beginningOfDocument, offset: NSMaxRange(selection)) else { return }
         let rect = words.caretRect(for: position)
         CATransaction.begin()
@@ -525,7 +549,19 @@ final class DictationEditView: UIView {
         caret.frame = CGRect(x: rect.minX, y: rect.minY, width: 2, height: rect.height)
         caret.isHidden = selection.length > 0
         CATransaction.commit()
-        // The cursor stays in view.
+        // At a line boundary the trailing caret can be on the next line. Keep the
+        // selected word itself visible while replacing it, then follow the cursor.
+        if selection.length > 0,
+           let start = words.position(from: words.beginningOfDocument, offset: selection.location),
+           let range = words.textRange(from: start, to: position) {
+            let selected = words.selectionRects(for: range)
+                .map(\.rect).filter { $0.width > 0 }
+                .reduce(CGRect.null) { $0.union($1) }
+            if !selected.isNull {
+                words.scrollRectToVisible(selected.insetBy(dx: 0, dy: -8), animated: false)
+                return
+            }
+        }
         words.scrollRectToVisible(rect.insetBy(dx: 0, dy: -8), animated: false)
     }
 

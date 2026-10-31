@@ -83,6 +83,11 @@ final class DictationKeyboardUITests: XCTestCase {
         app.buttons["editDictatedWord"].tap()
         let next = app.keys["Next Layout"]
         XCTAssertTrue(next.waitForExistence(timeout: 3), "the keys come back")
+        let editor = app.textViews["dictationEditText"]
+        XCTAssertTrue(editor.isHittable, "the dictated phrase remains visible while editing")
+        XCTAssertEqual(editor.value as? String, "ខ្ញុំចង់ទៅផ្សារថ្ងៃនែះ")
+        XCTAssertLessThanOrEqual(editor.frame.maxY, app.buttons["suggestionBarAction"].frame.minY,
+                                 "the phrase stays above the suggestion bar and keys")
         for _ in 0..<3 where !app.keys["ក"].exists { next.tap() }
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "Editing"; shot.lifetime = .keepAlways; add(shot)
         // Typing replaces the selected word.
