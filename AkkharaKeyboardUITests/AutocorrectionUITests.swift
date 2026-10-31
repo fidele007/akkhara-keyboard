@@ -202,6 +202,20 @@ final class AutocorrectionUITests: XCTestCase {
         assertTyping([("kom chhlaeuy tha te", "កុំឆ្លើយថាទេ"), ("aun kert chnam ey", "អូនកើតឆ្នាំអី")])
     }
 
+    func testPickingRomanSuggestionPreservesLeadingNumber() {
+        openKeyboard()
+        clear()
+        app.keys["123"].tap()
+        type("12")
+        app.keys["ABC"].tap()
+        type("barn")
+        XCTAssertEqual(text, "12barn")
+        let candidate = app.buttons["បាន"]
+        XCTAssertTrue(candidate.waitForExistence(timeout: 5), "bar: \(barLabels())")
+        candidate.tap()
+        XCTAssertEqual(text, "12បាន")
+    }
+
     /// A name the dictionary lacks, kept by tapping it as typed in the bar,
     /// is learned: a typo of it is then corrected to it.
     func testAKeptWordIsLearnedAndTyposOfItAreCorrectedToIt() {

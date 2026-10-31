@@ -187,10 +187,12 @@ final class TypingEngine {
     /// given document context. Khmer is written without spaces, so a trailing
     /// Khmer run is split with the dictionary segmenter (when built): the
     /// run's last segment is the composing word and earlier segments provide
-    /// the n-gram context. Latin input keeps the whitespace-based behaviour.
+    /// the n-gram context. Leading numbers are kept outside the composing word.
     /// Doesn't touch the proxy, so it can run on `suggestionQueue`.
     func composingContext(before: String) -> (word: String, prevOne: String, prevTwo: String) {
-        let run = Self.trailingWord(in: before)
+        // A number before a word is already typed text: picking បាន for
+        // 12barn must replace only barn. Keep digits inside roman spellings.
+        let run = String(Self.trailingWord(in: before).drop(while: { $0.isNumber }))
         let contextBefore = String(before.dropLast(run.count))
         // N-gram context never crosses a sentence boundary.
         var (one, two) = Self.previousTwoWords(in: Self.currentSentence(in: contextBefore))
