@@ -155,6 +155,28 @@ enum TypingRules {
                         isRomanSpelling: isRomanSpelling) != nil
     }
 
+    /// A rare Latin word can also be a Khmer spelling (ban → បាន). Keep it
+    /// when the preceding words read as an enabled Latin language and that
+    /// language has seen the phrase ending in this word (the ban). Context
+    /// alone must not block a switch to an unambiguous roman spelling.
+    static func preservesLatinWord(_ word: String, previous: [String], enabled: [LatinLanguage],
+                                   count: (String, Int32, LatinLanguage) -> Int,
+                                   isRomanSpelling: (String) -> Bool) -> Bool {
+        guard !previous.contains(where: { $0.first.map(CorrectionRanker.isKhmer) ?? false }) else { return false }
+        let word = latinWordKey(word)
+        if enabled.contains(where: { count(word, 1, $0) >= commonEnglishCount }) { return true }
+        guard let language = contextLanguage(previous: previous, enabled: enabled,
+                                             count: { count($0, 1, $1) },
+                                             isRomanSpelling: isRomanSpelling),
+              count(word, 1, language) > 0, let last = previous.last else { return false }
+        return count("\(latinWordKey(last)) \(word)", 2, language) > 0
+    }
+
+    static func latinWordKey(_ word: String) -> String {
+        word.lowercased().replacingOccurrences(of: "’", with: "'")
+            .trimmingCharacters(in: CharacterSet.letters.union(CharacterSet(charactersIn: "'")).inverted)
+    }
+
     /// The enabled Latin language the words before the cursor (up to two,
     /// within the sentence) are written in, or nil when they don't read as
     /// any of them — the same test as `isEnglishContext`, per language. When
@@ -168,8 +190,7 @@ enum TypingRules {
                                 preferring: LatinLanguage? = nil) -> LatinLanguage? {
         // "<s>" marks the sentence start, not a word ("<s> i" is just "i").
         let words = words.filter { $0 != sentenceStart }
-            .map { $0.lowercased().replacingOccurrences(of: "’", with: "'")
-                .trimmingCharacters(in: CharacterSet.letters.union(CharacterSet(charactersIn: "'")).inverted) }
+            .map(latinWordKey)
             .filter { !$0.isEmpty }
         guard !words.isEmpty, words.allSatisfy({ LatinText.isLatinWord($0) }) else { return nil }
         var best: (language: LatinLanguage, total: Int)?

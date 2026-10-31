@@ -38,6 +38,7 @@ FUZZY_WEIGHT_PER_EDIT = 0.05
 PREFIX_WEIGHT = 0.1
 # A generated spelling (spelling/g2p.py) scores GENERATED_WEIGHT * P(roman | word).
 GENERATED_WEIGHT = 0.3
+ALIAS_WEIGHT = 0.5  # suggestion-only literal aliases, never auto-committed
 # Stupid-backoff discount per dropped context word.
 BACKOFF = 0.4
 # How many of the most frequent prefix completions are scored per keystroke
@@ -96,6 +97,12 @@ class Dictionary:
             "SELECT keyword, count FROM ngram WHERE gram = 1 AND lang = 0"))
         self.bigram = dict(conn.execute("SELECT keyword, count FROM ngram WHERE gram = 2 AND lang = 0"))
         self.trigram = dict(conn.execute("SELECT keyword, count FROM ngram WHERE gram = 3 AND lang = 0"))
+        self.literal_only = set()
+        self.suggest_only = set()
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE name='roman_literal_alias'").fetchone():
+            self.literal_only = set(conn.execute("SELECT roman,word FROM roman_literal_alias"))
+            if "suggest_only" in {r[1] for r in conn.execute("PRAGMA table_info(roman_literal_alias)")}:
+                self.suggest_only = set(conn.execute("SELECT roman,word FROM roman_literal_alias WHERE suggest_only=1"))
         conn.close()
         self.total = sum(self.unigram.values())
         self.romans = sorted(self.roman_to_words)
@@ -137,6 +144,18 @@ class Dictionary:
         return BACKOFF * BACKOFF * self.unigram.get(word, 0) / self.total
 
 
+def prefix_completions(d, typed):
+    """The most frequent literal completions, matching RomanRanker.swift."""
+    lo = bisect.bisect_left(d.romans, typed)
+    hi = bisect.bisect_left(d.romans, typed + "\x7f")
+    completions = set()
+    for roman in d.romans[lo:hi]:
+        if roman != typed:
+            completions.update(w for w in d.roman_to_words[roman]
+                               if (roman, w) not in d.literal_only)
+    return sorted(completions, key=lambda w: (-d.unigram.get(w, 0), w))[:PREFIX_CANDIDATES]
+
+
 def candidates(d, typed, fuzzy_matches, generated_matches=()):
     """{word: channel weight} for `typed`. `fuzzy_matches` is
     [(roman, distance)] within tolerance (distance 0 = exact), over the
@@ -150,19 +169,17 @@ def candidates(d, typed, fuzzy_matches, generated_matches=()):
     for roman, dist in fuzzy_matches:
         weight = 1.0 if dist == 0 else FUZZY_WEIGHT_PER_EDIT ** dist
         for word in d.roman_to_words.get(roman, ()):
-            offer(word, weight)
+            if dist and (roman, word) in d.literal_only:
+                continue
+            offer(word, ALIAS_WEIGHT if dist == 0 and (roman, word) in d.suggest_only else weight)
     for roman, dist in generated_matches:
         for word, p in d.generated[roman].items():
+            if dist and (roman, word) in d.literal_only:
+                continue
             offer(word, GENERATED_WEIGHT * p * FUZZY_WEIGHT_PER_EDIT ** dist)
 
     # Prefix completions, most frequent first.
-    lo = bisect.bisect_left(d.romans, typed)
-    hi = bisect.bisect_left(d.romans, typed + "\x7f")
-    completions = set()
-    for roman in d.romans[lo:hi]:
-        if roman != typed:
-            completions.update(d.roman_to_words[roman])
-    for word in sorted(completions, key=lambda w: (-d.unigram.get(w, 0), w))[:PREFIX_CANDIDATES]:
+    for word in prefix_completions(d, typed):
         offer(word, PREFIX_WEIGHT)
     return out
 
@@ -177,11 +194,11 @@ def rank(d, typed, prev_one, prev_two, fuzzy_matches, limit=6, generated_matches
 
 
 def safe_auto_commit(ranked):
-    """The top candidate is an exact spelling match and beats the best
-    other exact candidate by AUTO_COMMIT_MARGIN. Fuzzy and prefix candidates
+    """The top candidate is an established exact match and beats the best
+    other literal candidate (including aliases) by AUTO_COMMIT_MARGIN. Fuzzy and prefix candidates
     don't compete: the user typed a real spelling and pressed space. `ranked`
     must be the full ranking (rank(..., limit=None))."""
     if not ranked or ranked[0][2] != 1.0:
         return False
-    rivals = [score for _, score, channel in ranked[1:] if channel == 1.0]
+    rivals = [score for _, score, channel in ranked[1:] if channel in (1.0, ALIAS_WEIGHT)]
     return not rivals or ranked[0][1] >= AUTO_COMMIT_MARGIN * rivals[0]

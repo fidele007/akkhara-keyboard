@@ -93,6 +93,54 @@ final class RomanRankerTests: XCTestCase {
         XCTAssertEqual(ranked.map(\.word), ["ក៏", "ការ"])
     }
 
+    func testLiteralAliasMatchesExactlyButDoesNotCreatePrefixGuesses() {
+        let ranker = RomanRanker(entries: [("teas", "ផ្ទះ"), ("te", "ទេ")],
+                                 literalOnly: ["teas": ["ផ្ទះ"]],
+                                 counts: ["ផ្ទះ": 10000, "ទេ": 100])
+        let full = ranker.rank("teas", fuzzy: [("teas", 0)],
+                               prevOne: "<s>", prevTwo: "<s>", counts: noCounts)
+        XCTAssertEqual(full.first?.word, "ផ្ទះ")
+        XCTAssertEqual(full.first?.match, .exact)
+        let prefix = ranker.rank("te", fuzzy: [("te", 0)],
+                                 prevOne: "<s>", prevTwo: "<s>", counts: noCounts)
+        XCTAssertEqual(prefix.map(\.word), ["ទេ"])
+    }
+
+    func testLiteralAliasDoesNotCreateFuzzyGuessesWithNeuralFit() {
+        let ranker = RomanRanker(entries: [("yu", "យូរ"), ("yub", "យប់"), ("yy", "និយាយ"), ("yy", "យាយ")],
+                                 generated: [("yy", "និយាយ", 0.9)],
+                                 literalOnly: ["yy": ["និយាយ"]],
+                                counts: ["យូរ": 100, "យប់": 10, "និយាយ": 10000, "យាយ": 100])
+        for fit: (([String]) -> [String: Double])? in [nil, { _ in
+            ["យូរ": 0.01, "យប់": 0.01, "និយាយ": 0.98]
+        }] {
+            let ranked = ranker.rank("yu", fuzzy: [("yu", 0), ("yy", 1)],
+                                     prevOne: "<s>", prevTwo: "<s>", counts: noCounts, fit: fit)
+            XCTAssertEqual(Set(ranked.map(\.word)), ["យូរ", "យប់", "យាយ"])
+        }
+    }
+
+    func testLongerInputStillLetsContextSelectACorrection() {
+        let ranker = makeRanker([("rak", "រ៉ាក"), ("neak", "អ្នក")],
+                                counts: ["រ៉ាក": 1, "អ្នក": 10000])
+        let ranked = ranker.rank("rak", fuzzy: [("rak", 0), ("neak", 2)],
+                                 prevOne: "<s>", prevTwo: "<s>", counts: noCounts)
+        XCTAssertEqual(ranked.first?.word, "អ្នក")
+        XCTAssertFalse(RomanRanker.isSafeAutoCommit(ranked))
+    }
+
+    func testImportedAliasIsSelectableButNeverAutoCommitted() {
+        let ranker = RomanRanker(entries: [("new", "ពាក្យ"), ("new", "ផ្សេង")],
+                                 literalOnly: ["new": ["ពាក្យ"]],
+                                 suggestionOnly: ["new": ["ពាក្យ"]],
+                                 counts: ["ពាក្យ": 10000, "ផ្សេង": 1])
+        let ranked = ranker.rank("new", fuzzy: [("new", 0)],
+                                 prevOne: "<s>", prevTwo: "<s>", counts: noCounts)
+        XCTAssertEqual(ranked.first?.word, "ពាក្យ")
+        XCTAssertEqual(ranked.first?.match, .alias)
+        XCTAssertFalse(RomanRanker.isSafeAutoCommit(ranked))
+    }
+
     func testGeneratedSpellingReachesItsWordButNeverAutoCommits() {
         let ranker = RomanRanker(entries: [(roman: "chea", word: "ជា")],
                                  generated: [(roman: "jea", word: "ជា", probability: 0.05)],
@@ -152,7 +200,10 @@ final class RomanRankerTests: XCTestCase {
                 if !roman.isEmpty { entries.append((roman, word)) }
             }
         }
-        let ranker = RomanRanker(entries: entries, counts: unigrams)
+        let dictionary = try XCTUnwrap(AkkharaDictionary(path: path.path))
+        let ranker = RomanRanker(entries: entries, literalOnly: dictionary.literalRomanSpellings(),
+                                 suggestionOnly: dictionary.suggestionOnlyRomanSpellings(),
+                                 counts: unigrams)
         let counts: ([String], Int32) -> [String: Int] = { keys, gram in
             var out: [String: Int] = [:]
             for key in keys {
@@ -168,11 +219,45 @@ final class RomanRankerTests: XCTestCase {
         // កា open sentences too often (ក៏ only 3:1 over កា).
         for (roman, expected, commits) in [("tov", "ទៅ", true), ("nov", "នៅ", true), ("ban", "បាន", true),
                                            ("mean", "មាន", true), ("pi", "ពី", false), ("kar", "ការ", true),
-                                           ("min", "មិន", true), ("ka", "ក៏", false)] {
+                                           ("min", "មិន", true), ("ka", "ការ", false),
+                                           ("knhom", "ខ្ញុំ", true), ("nh", "ខ្ញុំ", true),
+                                           ("koat", "គាត់", true), ("yg", "យើង", false),
+                                           ("teas", "ផ្ទះ", true), ("yy", "និយាយ", false)] {
             let ranked = ranker.rank(roman, fuzzy: [(roman, 0)], prevOne: "<s>", prevTwo: "<s>",
                                      counts: counts, limit: nil)
             XCTAssertEqual(ranked.first?.word, expected, "\(roman) ranked \(ranked.map(\.word))")
             XCTAssertEqual(RomanRanker.isSafeAutoCommit(ranked), commits, "\(roman) auto-commit")
+        }
+
+        // A chat spelling extending "te" must not push the existing ទេ pick
+        // out of the two Khmer slots ("teas" → ផ្ទះ did so in the first batch).
+        let te = ranker.rank("te", fuzzy: [("te", 0)], prevOne: "ចង់", prevTwo: "នៅ",
+                             counts: counts, limit: nil)
+        XCTAssertTrue(te.prefix(2).contains { $0.word == "ទេ" })
+        let yu = ranker.rank("yu", fuzzy: [("yu", 0), ("yy", 1)],
+                             prevOne: "ម៉ោង", prevTwo: "<num>", counts: counts, limit: nil)
+        XCTAssertEqual(yu.prefix(2).map(\.word), ["យូរ", "យប់"])
+        XCTAssertTrue(dictionary.romanCompletions(prefix: "teas", limit: 100).contains("ផ្ទះ"))
+        XCTAssertFalse(dictionary.romanCompletions(prefix: "te", limit: 100).contains("ផ្ទះ"))
+        XCTAssertEqual(dictionary.romanCompletions(prefix: "te", limit: 2).count, 2)
+        let ban = ranker.rank("ban", fuzzy: [("ban", 0)], prevOne: "ខ្ញុំ", prevTwo: "ចង់",
+                              counts: counts, limit: nil)
+        XCTAssertEqual(ban.first?.word, "បាន")
+        XCTAssertTrue(RomanRanker.isSafeAutoCommit(ban))
+
+        // User-supplied spellings stay selectable even when frequent fuzzy
+        // neighbours outrank them (es → អេះ has a low corpus count).
+        let tree = BKTree()
+        for roman in Set(entries.map(\.roman)).sorted() { tree.add(roman, other: "") }
+        for (roman, expected) in [("jeur", "ជឿ"), ("es", "អេះ"), ("marn", "ប៉ុន្មាន"),
+                                  ("tor", "ត"), ("roak", "រ៉ោក"), ("rak", "រ៉ាក"),
+                                  ("kyei", "ខ្ញី"), ("boak", "បោក"), ("lin", "លីន"),
+                                  ("pkhom", "បង្ខំ")] {
+            let fuzzy = tree.search(Array(roman.unicodeScalars), tolerance: roman.count <= 2 ? 1 : 2)
+                .map { (roman: $0.word, distance: $0.distance) }
+            let ranked = ranker.rank(roman, fuzzy: fuzzy, prevOne: "<s>", prevTwo: "<s>",
+                                     counts: counts, limit: 2)
+            XCTAssertTrue(ranked.contains { $0.word == expected && $0.match == .exact }, roman)
         }
     }
 

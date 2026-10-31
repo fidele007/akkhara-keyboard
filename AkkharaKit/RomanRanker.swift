@@ -25,6 +25,8 @@ struct RomanRanker {
     /// How the input matched a candidate's romanisation.
     enum Match: Equatable {
         case exact
+        /// Verified alias offered for selection, without silent conversion.
+        case alias
         /// Within edit tolerance of a stored romanisation, or matching a
         /// generated one.
         case fuzzy
@@ -44,6 +46,7 @@ struct RomanRanker {
     static let prefixWeight = 0.1
     /// A generated spelling scores generatedWeight × P(spelling | word).
     static let generatedWeight = 0.3
+    static let aliasWeight = 0.5
     /// Stupid-backoff discount per dropped context word.
     static let backoff = 0.4
     /// Most frequent prefix completions scored per keystroke; a one- or
@@ -65,6 +68,8 @@ struct RomanRanker {
     static let sentenceStart = "<s>"
 
     private let romanToWords: [String: [String]]
+    private let literalOnly: [String: Set<String>]
+    private let suggestionOnly: [String: Set<String>]
     private let generatedToWords: [String: [(word: String, probability: Double)]]
     private let sortedRomans: [String]
     private let counts: [String: Int]
@@ -82,9 +87,15 @@ struct RomanRanker {
     /// romanisation may spell several words); `counts` holds the unigram
     /// counts used to rank them. `generated` holds the model's spellings with
     /// P(spelling | word); the caller's fuzzy search must cover them too.
+    /// `literalOnly` marks individual aliases accepted exactly, without
+    /// deriving prefix or typo candidates from those word–spelling pairs.
     init(entries: [(roman: String, word: String)],
          generated: [(roman: String, word: String, probability: Double)] = [],
+         literalOnly: [String: Set<String>] = [:],
+         suggestionOnly: [String: Set<String>] = [:],
          counts: [String: Int]) {
+        self.literalOnly = literalOnly
+        self.suggestionOnly = suggestionOnly
         var romanToWords: [String: [String]] = [:]
         for (roman, word) in entries where !roman.isEmpty {
             if romanToWords[roman]?.contains(word) != true {
@@ -134,9 +145,15 @@ struct RomanRanker {
             let isExact = result.distance == 0
             let weight = isExact ? 1.0 : pow(Self.fuzzyWeightPerEdit, Double(result.distance))
             for word in words(spelledBy: result.roman) {
-                offer(word, weight, isExact ? .exact : .fuzzy)
+                if !isExact && literalOnly[result.roman]?.contains(word) == true { continue }
+                if isExact && suggestionOnly[result.roman]?.contains(word) == true {
+                    offer(word, Self.aliasWeight, .alias)
+                } else {
+                    offer(word, weight, isExact ? .exact : .fuzzy)
+                }
             }
             for spelling in generatedToWords[result.roman] ?? [] {
+                if !isExact && literalOnly[result.roman]?.contains(spelling.word) == true { continue }
                 offer(spelling.word,
                       Self.generatedWeight * spelling.probability
                           * pow(Self.fuzzyWeightPerEdit, Double(result.distance)),
@@ -191,11 +208,12 @@ struct RomanRanker {
     /// frequent near-misses and be unreachable.
     static func limited(_ ranked: [Candidate], to limit: Int?) -> [Candidate] {
         guard let limit else { return ranked }
-        return Array(ranked.prefix(limit)) + ranked.dropFirst(limit).filter { $0.match == .exact }
+        return Array(ranked.prefix(limit)) + ranked.dropFirst(limit).filter { $0.match == .exact || $0.match == .alias }
     }
 
     /// Whether Space may silently commit `ranked`'s top candidate: it must be
-    /// an exact spelling match that clearly beats every other exact candidate,
+    /// an established exact match that clearly beats every other literal
+    /// candidate (including suggestion-only aliases),
     /// so "tov" commits ទៅ (58,083 uses vs ទៅឯ's 3) but an evenly split
     /// spelling like "neak" (អ្នក / នាក់) waits for the user to pick. Fuzzy and
     /// prefix candidates don't compete: the user typed a real spelling and
@@ -203,7 +221,7 @@ struct RomanRanker {
     /// reason to hold back. `ranked` must be the full ranking (`limit: nil`).
     static func isSafeAutoCommit(_ ranked: [Candidate]) -> Bool {
         guard let top = ranked.first, top.match == .exact else { return false }
-        guard let rival = ranked.dropFirst().first(where: { $0.match == .exact }) else { return true }
+        guard let rival = ranked.dropFirst().first(where: { $0.match == .exact || $0.match == .alias }) else { return true }
         return top.score >= autoCommitMargin * rival.score
     }
 
@@ -232,7 +250,11 @@ struct RomanRanker {
         var index = low
         while index < sortedRomans.count, sortedRomans[index].hasPrefix(typed) {
             let roman = sortedRomans[index]
-            if roman != typed { completions.formUnion(romanToWords[roman] ?? []) }
+            if roman != typed {
+                completions.formUnion((romanToWords[roman] ?? []).filter {
+                    literalOnly[roman]?.contains($0) != true
+                })
+            }
             index += 1
         }
         // Most frequent first; ties alphabetical so the cut is deterministic.

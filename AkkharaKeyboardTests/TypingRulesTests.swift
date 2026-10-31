@@ -80,6 +80,48 @@ final class TypingRulesTests: XCTestCase {
         XCTAssertFalse(english(["you", "ខ្ញុំ"]))
     }
 
+    func testRareLatinWordNeedsKnownPhraseAndMatchingEnabledContext() {
+        let counts: [LatinLanguage: [Int32: [String: Int]]] = [
+            .english: [1: ["lift": 194, "the": 249309, "ban": 64, "tov": 5, "mean": 3144],
+                       2: ["the ban": 9]],
+            .french: [1: ["le": 105579, "test": 297], 2: ["le test": 20]],
+        ]
+        let roman: Set = ["ban", "tov", "mean", "knhom"]
+        func keeps(_ word: String, after previous: [String],
+                   enabled: [LatinLanguage] = [.english, .french]) -> Bool {
+            TypingRules.preservesLatinWord(word, previous: previous, enabled: enabled,
+                                           count: { counts[$2]?[$1]?[$0] ?? 0 },
+                                           isRomanSpelling: roman.contains)
+        }
+        XCTAssertTrue(keeps("ban", after: ["lift", "the"]))
+        XCTAssertTrue(keeps("Ban", after: ["Lift,", "THE"]))
+        XCTAssertTrue(keeps("test", after: ["<s>", "le"]))
+        XCTAssertTrue(keeps("mean", after: ["<s>", "<s>"]))
+        XCTAssertFalse(keeps("ban", after: ["<s>", "<s>"]))
+        XCTAssertFalse(keeps("ban", after: ["knhom", "tov"]))
+        XCTAssertFalse(keeps("ban", after: ["ខ្ញុំ", "ចង់"]))
+        XCTAssertFalse(keeps("mean", after: ["ខ្ញុំ", "អាច"]))
+        XCTAssertFalse(keeps("tov", after: ["lift", "the"]))
+        XCTAssertFalse(keeps("knhom", after: ["lift", "the"]))
+        XCTAssertFalse(keeps("ban", after: ["lift", "the"], enabled: [.french]))
+        XCTAssertFalse(keeps("test", after: ["<s>", "le"], enabled: [.english]))
+        XCTAssertFalse(keeps("ban", after: ["lift", "the"], enabled: []))
+    }
+
+    func testShippedCountsPreserveEnglishBanButAllowKhmerContext() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let dictionary = try XCTUnwrap(AkkharaDictionary(path: root.appendingPathComponent(
+            "AkkharaKeyboardExtension/akkhara.sqlite").path))
+        func keeps(_ word: String, after previous: [String]) -> Bool {
+            TypingRules.preservesLatinWord(word, previous: previous, enabled: [.english, .french],
+                                           count: { dictionary.counts(for: [$0], gram: $1, lang: $2.dbLang)[$0] ?? 0 },
+                                           isRomanSpelling: dictionary.hasRomanSpelling)
+        }
+        XCTAssertTrue(keeps("ban", after: ["lift", "the"]))
+        XCTAssertFalse(keeps("ban", after: ["ខ្ញុំ", "ចង់"]))
+        XCTAssertFalse(keeps("tov", after: ["lift", "the"]))
+    }
+
     func testLatinContextNeedsLatinWordsOnly() {
         XCTAssertTrue(TypingRules.isLatinContext(previous: ["knhom", "tov"]))
         XCTAssertTrue(TypingRules.isLatinContext(previous: ["", "Hi,"]))

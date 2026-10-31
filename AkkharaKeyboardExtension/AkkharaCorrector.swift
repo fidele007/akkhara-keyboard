@@ -765,6 +765,8 @@ final class AkkharaCorrector {
                 }
             }
             let romanRanker = RomanRanker(entries: romanEntries, generated: generated,
+                                          literalOnly: dictionary.literalRomanSpellings(),
+                                          suggestionOnly: dictionary.suggestionOnlyRomanSpellings(),
                                           counts: khmerCounts)
             // Words auto-correction leaves alone though the dictionary lacks
             // them: Khmer Dictionary 2022 headwords, names, variant spellings
@@ -1176,7 +1178,8 @@ final class AkkharaCorrector {
     /// spelling match that clearly beats every alternative
     /// (RomanRanker.isSafeAutoCommit). Fuzzy, prefix and model suggestions
     /// are never committed silently, and neither is a very common word of an
-    /// enabled Latin language (ban, mean) unless the words before it are Khmer.
+    /// enabled Latin language (mean), or a word supported by a known Latin
+    /// phrase (the ban), unless the words before it are Khmer.
     /// The bar's lead Khmer candidate (correct), from the same ranking, but
     /// without waiting for the bar's Latin corrections: Space waits on this.
     func romanAutoCommit(word: String, prevOne: String, prevTwo: String,
@@ -1188,10 +1191,22 @@ final class AkkharaCorrector {
         guard let trees, let dictionary else { return nil }
         if let custom = trees.customRoman[roman] { return custom }
         let khmerContext = [prevOne, prevTwo].contains { $0.first.map(CorrectionRanker.isKhmer) ?? false }
-        if !khmerContext, SharedStore.latinLanguages.contains(where: {
-            (dictionary.counts(for: [lower], gram: 1, lang: $0.dbLang)[lower] ?? 0) >= TypingRules.commonEnglishCount
-        }) {
-            return nil
+        if !khmerContext {
+            let enabled = SharedStore.latinLanguages
+            let words = [word, prevOne, prevTwo].map(TypingRules.latinWordKey)
+            let phrase = "\(words[2]) \(words[0])"
+            var latinCounts: [LatinLanguage: [Int32: [String: Int]]] = [:]
+            for language in enabled {
+                latinCounts[language] = [
+                    1: dictionary.counts(for: words, gram: 1, lang: language.dbLang),
+                    2: dictionary.counts(for: [phrase], gram: 2, lang: language.dbLang),
+                ]
+            }
+            if TypingRules.preservesLatinWord(word, previous: [prevOne, prevTwo], enabled: enabled,
+                                             count: { latinCounts[$2]?[$1]?[$0] ?? 0 },
+                                             isRomanSpelling: mayBeRoman) {
+                return nil
+            }
         }
         let ranked = rankRoman(roman, trees: trees, dictionary: dictionary,
                                prevOne: prevOne, prevTwo: prevTwo,

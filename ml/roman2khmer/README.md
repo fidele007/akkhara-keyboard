@@ -10,6 +10,13 @@
 > The CoreML classifier below is retired: behind the dictionary it changed
 > nothing measurable.
 
+Supplemental spellings and their import/evaluation workflow are documented in
+[`data/expanded_spellings.md`](data/expanded_spellings.md). The larger source
+batch is selectable without gaining automatic conversion. The observed chat
+fixture is documented in [`comparison/CHAT_BENCHMARK.md`](comparison/CHAT_BENCHMARK.md).
+The phonetic prototype is an offline experiment; see
+[`comparison/PHONETIC_EXPERIMENT.md`](comparison/PHONETIC_EXPERIMENT.md).
+
 Trains a small on-device model that predicts a Khmer word from romanized
 (English-letter) input, as a machine-learned alternative/complement to the
 BK-tree fuzzy matcher in `AkkharaKeyboardExtension/AkkharaCorrector.swift`.

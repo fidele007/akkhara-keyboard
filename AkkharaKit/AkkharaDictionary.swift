@@ -60,6 +60,28 @@ final class AkkharaDictionary {
 
     // MARK: - Queries
 
+    /// Ambiguous aliases accepted literally, without deriving prefix or typo
+    /// guesses from them. Older databases without this table have none.
+    func literalRomanSpellings() -> [String: Set<String>] {
+        var result: [String: Set<String>] = [:]
+        query("SELECT roman, word FROM roman_literal_alias", bind: { _ in }) { stmt in
+            if let roman = column(stmt, 0), let word = column(stmt, 1) {
+                result[roman, default: []].insert(word)
+            }
+        }
+        return result
+    }
+
+    func suggestionOnlyRomanSpellings() -> [String: Set<String>] {
+        var result: [String: Set<String>] = [:]
+        query("SELECT roman, word FROM roman_literal_alias WHERE suggest_only=1", bind: { _ in }) { stmt in
+            if let roman = column(stmt, 0), let word = column(stmt, 1) {
+                result[roman, default: []].insert(word)
+            }
+        }
+        return result
+    }
+
     /// Words that begin with `prefix` for the given language: those seen after
     /// the context words `prevOne prevTwo` first (tri-gram, then bi-gram),
     /// then the rest by frequency, each blended with the user's own use.
@@ -202,8 +224,12 @@ final class AkkharaDictionary {
     /// while the fuzzy-correction BK-trees are still building.
     func romanCompletions(prefix: String, limit: Int32) -> [String] {
         guard !prefix.isEmpty else { return [] }
+        let literalOnly = literalRomanSpellings()
+        let excludedWords = Set(literalOnly.filter {
+            $0.key != prefix && $0.key.hasPrefix(prefix)
+        }.values.flatMap { $0 })
         let sql = """
-            SELECT keyword FROM ngram
+            SELECT keyword, other FROM ngram
             WHERE gram = 1 AND lang = 0 AND (other LIKE ? OR other LIKE ?)
             ORDER BY count DESC LIMIT ?
             """
@@ -211,10 +237,16 @@ final class AkkharaDictionary {
         query(sql) { stmt in
             sqlite3_bind_text(stmt, 1, "\(prefix)%", -1, SQLITE_TRANSIENT)
             sqlite3_bind_text(stmt, 2, "%,\(prefix)%", -1, SQLITE_TRANSIENT)
-            sqlite3_bind_int(stmt, 3, limit)
+            // Filtering aliases may discard rows; fetch enough to fill the list.
+            sqlite3_bind_int64(stmt, 3, Int64(limit) + Int64(excludedWords.count))
         } row: { stmt in
             if let word = column(stmt, 0) {
-                results.append(word)
+                let variants = (column(stmt, 1) ?? "").split(separator: ",").map(String.init)
+                if results.count < Int(limit), variants.contains(where: {
+                    $0 == prefix || ($0.hasPrefix(prefix) && literalOnly[$0]?.contains(word) != true)
+                }) {
+                    results.append(word)
+                }
             }
         }
         return results
