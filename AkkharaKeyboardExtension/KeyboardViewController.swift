@@ -1248,12 +1248,10 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     /// Straight to the proxy: neither the deleting nor the restoring is
     /// typing, so no correction, learning or shortcut runs on it.
-    func keyButton(_ button: KeyButton, didDragDeleteWords count: Int) {
+    func keyButton(_ button: KeyButton, didDragDeleteCharacters count: Int) {
         guard var deleted = dragDeleted, deleted.count != count else { return }
         while deleted.count < count {
-            let chunk = TypingRules.dragDeleteChunk(before: textDocumentProxy.documentContextBeforeInput ?? "") {
-                AkkharaCorrector.shared.segmenter?.dictionarySegments(of: $0).last?.text
-            }
+            let chunk = TypingRules.dragDeleteChunk(before: textDocumentProxy.documentContextBeforeInput ?? "")
             guard !chunk.isEmpty else { break }
             replaceBeforeCursor(scalarCount: chunk.unicodeScalars.count, with: "")
             deleted.append(chunk)

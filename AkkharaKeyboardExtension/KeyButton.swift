@@ -32,10 +32,10 @@ protocol KeyButtonDelegate: AnyObject {
     func keyButtonDidBeginCursorMove(_ button: KeyButton)
     func keyButton(_ button: KeyButton, didMoveCursorBy steps: Int)
     func keyButtonDidEndCursorMove(_ button: KeyButton)
-    /// Backspace drag: dragging left deletes word by word, dragging back
-    /// restores. Reports how many words the finger is past (zero or more).
+    /// Backspace drag: dragging left deletes character by character, dragging back
+    /// restores. Reports how many characters the finger is past (zero or more).
     func keyButtonDidBeginDragDelete(_ button: KeyButton)
-    func keyButton(_ button: KeyButton, didDragDeleteWords count: Int)
+    func keyButton(_ button: KeyButton, didDragDeleteCharacters count: Int)
     func keyButtonDidEndDragDelete(_ button: KeyButton)
     /// Read once per touch rather than per move; the setting lives in the App
     /// Group and must not be hit on every touch event.
@@ -88,8 +88,8 @@ final class KeyButton: UIView {
     private static let cursorDragThreshold: CGFloat = 12
     /// Backspace only: the touch is deleting by dragging, and no longer repeats.
     private var isDragDeleting = false
-    /// Finger travel per word of a backspace drag.
-    private static let deleteStepWidth: CGFloat = 22
+    /// Finger travel per character of a backspace drag.
+    private static let deleteStepWidth: CGFloat = 12
 
     /// True while a touch is in progress on this key. KeyboardView keeps
     /// tracking buttons alive across page switches so the touch isn't cancelled.
@@ -273,10 +273,13 @@ final class KeyButton: UIView {
         setHighlighted(true)
 
         if key.isRepeatable {
-            // Fire once immediately, then begin repeating after a short delay.
-            delegate?.keyButton(self, didTap: key)
+            // Wait to distinguish a tap from a reversible drag.
+            // Holding still starts normal backspace repeats.
+
             repeatDelayTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
                 guard let self else { return }
+                self.didCommitOnDown = true
+                self.delegate?.keyButton(self, didTap: self.key)
                 self.repeatTimer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in
                     guard let self else { return }
                     self.delegate?.keyButton(self, didTap: self.key)
@@ -348,7 +351,7 @@ final class KeyButton: UIView {
                 delegate?.keyButtonDidBeginDragDelete(self)
             }
             if isDragDeleting {
-                delegate?.keyButton(self, didDragDeleteWords: max(0, Int(travel / Self.deleteStepWidth)))
+                delegate?.keyButton(self, didDragDeleteCharacters: max(0, Int(travel / Self.deleteStepWidth)))
             }
             return
         }
@@ -595,7 +598,7 @@ final class KeyButton: UIView {
             return
         }
         if isFlickPending { fireSubLabel() }
-        finishTouch(deliverTap: !didFireLongPress && !didCommitOnDown && !key.isRepeatable && !abandonedSwipe)
+        finishTouch(deliverTap: !didFireLongPress && !didCommitOnDown && !isDragDeleting && !abandonedSwipe)
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {

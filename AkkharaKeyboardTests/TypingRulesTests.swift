@@ -45,17 +45,12 @@ final class TypingRulesTests: XCTestCase {
         XCTAssertNil(TypingRules.smartPunctuation("'", before: "", quotes: false, dashes: true))
     }
 
-    func testDragDeleteTakesAWordAtATime() {
-        func chunk(_ before: String) -> String {
-            TypingRules.dragDeleteChunk(before: before, lastKhmerWord: { $0.hasSuffix("បាយ") ? "បាយ" : nil })
+    func testDragDeleteTakesVisibleCharactersWithoutSplittingSequences() {
+        for (before, expected) in [("hello", "o"), ("hi. ", " "), ("hi\n", "\n"),
+                                   ("កុំ", "កុំ"), ("aé", "é"), ("ae\u{301}", "e\u{301}"),
+                                   ("hi👨‍👩‍👧‍👦", "👨‍👩‍👧‍👦"), ("🇰🇭", "🇰🇭"), ("", "")] {
+            XCTAssertEqual(TypingRules.dragDeleteChunk(before: before), expected)
         }
-        XCTAssertEqual(chunk("I don't know. "), "know. ")
-        XCTAssertEqual(chunk("I don't"), "don't")
-        XCTAssertEqual(chunk("hi\n"), "\n")
-        XCTAssertEqual(chunk("hi\n  "), "  ")
-        XCTAssertEqual(chunk("ខ្ញុំញ៉ាំបាយ។ "), "បាយ។ ")
-        XCTAssertEqual(chunk("ខ្ញុំ"), "ខ្ញុំ")  // no split known: the whole run
-        XCTAssertEqual(chunk(""), "")
     }
 
     func testCursorMoveStepsByWholeCharactersAndClamps() {
