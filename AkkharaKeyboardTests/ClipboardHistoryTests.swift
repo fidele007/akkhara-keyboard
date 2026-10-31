@@ -2,6 +2,18 @@ import XCTest
 
 final class ClipboardHistoryTests: XCTestCase {
 
+    func testPasteReturnsAtLineStartsAndWhenCandidatesAreEmpty() {
+        for before in ["", "first line\n", "first line\r\n", "first line\r"] {
+            XCTAssertTrue(ClipboardHistory.shouldOfferPaste(before: before, hasSuggestions: true), before)
+        }
+        XCTAssertTrue(ClipboardHistory.shouldOfferPaste(before: "unknown", hasSuggestions: false))
+        XCTAssertFalse(ClipboardHistory.shouldOfferPaste(before: "hello", hasSuggestions: true))
+        XCTAssertFalse(ClipboardHistory.shouldOfferPaste(before: "hello ", hasSuggestions: true))
+        // The copy remains available after pasting; it returns on the next line.
+        XCTAssertFalse(ClipboardHistory.shouldOfferPaste(before: "pasted", hasSuggestions: true))
+        XCTAssertTrue(ClipboardHistory.shouldOfferPaste(before: "pasted\n", hasSuggestions: true))
+    }
+
     private let now = Date(timeIntervalSince1970: 1_000_000)
 
     func testNewestCopyGoesBelowPinnedAndDuplicatesMoveUp() {

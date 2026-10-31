@@ -1,15 +1,20 @@
 package com.forcefidele.akkhara
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Color
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.TextPaint
 import android.text.TextUtils
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.animation.OvershootInterpolator
 
 /**
  * Three candidates, as on iOS: the typed word in quotes when the next space
@@ -24,6 +29,30 @@ class SuggestionBar(context: Context, private val onPick: (String) -> Unit) : Vi
         textSize = 17 * resources.displayMetrics.scaledDensity
     }
     private val pill = Paint(Paint.ANTI_ALIAS_FLAG)
+    enum class PasteKind(val title: String, val icon: Int) {
+        TEXT("Text", R.drawable.ic_clipboard_text_badge),
+        LINK("Link", R.drawable.ic_clipboard_link_badge),
+        IMAGE("Image", R.drawable.ic_clipboard_image_badge),
+    }
+    private var pasteKind = PasteKind.TEXT
+    private val chipBounds = RectF()
+    private val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = 15 * resources.displayMetrics.scaledDensity
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
+    private val subtitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = 11 * resources.displayMetrics.scaledDensity
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
+    private val pasteIcons = PasteKind.entries.associateWith { kind ->
+        context.getDrawable(kind.icon)!!.mutate()
+    }
+    private var wasShowingPaste = false
+    private var reveal = 1f
+    private var revealAnimator: ValueAnimator? = null
+    private var pressScale = 1f
+    private var pressAnimator: ValueAnimator? = null
+
 
     /** The Khmer font chosen in the app; null for the system's. */
     var khmerTypeface: Typeface? = null
@@ -31,11 +60,62 @@ class SuggestionBar(context: Context, private val onPick: (String) -> Unit) : Vi
     private var quote: String? = null
     private var highlight: String? = null
     private var pressed = -1
+    private var pasteLabel: String? = null
+    internal var pastePreview: String? = null
+        private set
+    private var atLineStart = false
+    private var onPaste: (() -> Unit)? = null
+    internal val showsPaste: Boolean get() = pasteLabel != null && (atLineStart || words.isEmpty())
+
+    fun setPasteOffer(label: String?, before: String, kind: PasteKind = PasteKind.TEXT,
+                     preview: String? = null, onPaste: () -> Unit) {
+        pasteLabel = label
+        pastePreview = if (label == null) null else preview?.take(512)?.replace(PREVIEW_SPACES, " ")?.trim()?.takeIf { it.isNotEmpty() }
+        pasteKind = kind
+        atLineStart = before.isEmpty() || before.lastOrNull() in listOf('\n', '\r')
+        this.onPaste = onPaste
+        updatePasteAccessibility()
+        invalidate()
+    }
+
+    private fun updatePasteAccessibility() {
+        if (showsPaste != wasShowingPaste) {
+            revealAnimator?.cancel()
+            if (showsPaste && ValueAnimator.areAnimatorsEnabled()) {
+                revealAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+                    duration = 450
+                    interpolator = OvershootInterpolator(1.5f)
+                    addUpdateListener { reveal = it.animatedValue as Float; invalidate() }
+                    start()
+                }
+            } else reveal = 1f
+            wasShowingPaste = showsPaste
+        }
+        isClickable = showsPaste
+        contentDescription = if (showsPaste) pasteLabel else null
+        importantForAccessibility = if (showsPaste) IMPORTANT_FOR_ACCESSIBILITY_YES else IMPORTANT_FOR_ACCESSIBILITY_AUTO
+    }
+
+    override fun getAccessibilityClassName(): CharSequence =
+        if (showsPaste) android.widget.Button::class.java.name else super.getAccessibilityClassName()
+
+    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        if (showsPaste) info.text = pastePreview
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        if (!showsPaste) return false
+        onPaste?.invoke()
+        return true
+    }
 
     fun set(words: List<String>, quote: String? = null, highlight: String? = null) {
         this.words = words.take(SLOTS)
         this.quote = quote
         this.highlight = highlight
+        updatePasteAccessibility()
         invalidate()
     }
 
@@ -45,6 +125,10 @@ class SuggestionBar(context: Context, private val onPick: (String) -> Unit) : Vi
 
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(colours.plate)
+        if (showsPaste) {
+            drawPasteChip(canvas)
+            return
+        }
         val slot = width / SLOTS.toFloat()
         words.forEachIndexed { i, word ->
             // The correction space applies sits in a pill; a pressed word gets one too.
@@ -63,8 +147,93 @@ class SuggestionBar(context: Context, private val onPick: (String) -> Unit) : Vi
         }
     }
 
+    /** Akkhara watercolor-style badges in a compact chip with a copied-content preview. */
+    private fun drawPasteChip(canvas: Canvas) {
+        val title = t(pasteKind.title)
+        val subtitle = pastePreview ?: t("Paste from clipboard")
+        val textWidth = maxOf(titlePaint.measureText(title), subtitlePaint.measureText(subtitle))
+        val chipWidth = minOf(width - 16 * density, 260 * density, textWidth + 58 * density).coerceAtLeast(0f)
+        chipBounds.set((width - chipWidth) / 2, height / 2f - 18 * density,
+            (width + chipWidth) / 2, height / 2f + 18 * density)
+        val save = canvas.save()
+        val scale = (0.8f + 0.2f * reveal) * pressScale
+        canvas.scale(scale, scale, chipBounds.centerX(), chipBounds.centerY())
+        val alpha = (reveal.coerceIn(0f, 1f) * 255).toInt()
+        // A subtle light-mode shadow; Android's keyboard theme supplies the surface colours.
+        if (!isDark(context)) {
+            pill.color = Color.argb((alpha * 0.08f).toInt(), 0, 0, 0)
+            canvas.drawRoundRect(chipBounds.left - density, chipBounds.top + density,
+                chipBounds.right + density, chipBounds.bottom + 2 * density, 13 * density, 13 * density, pill)
+        }
+        pill.color = colours.key
+        pill.alpha = alpha
+        canvas.drawRoundRect(chipBounds, 12 * density, 12 * density, pill)
+        val tile = RectF(chipBounds.left + 4 * density, chipBounds.top + 4 * density,
+            chipBounds.left + 32 * density, chipBounds.top + 32 * density)
+        pill.alpha = 255
+        val icon = pasteIcons.getValue(pasteKind)
+        icon.setBounds(tile.left.toInt(), tile.top.toInt(), tile.right.toInt(), tile.bottom.toInt())
+        icon.alpha = alpha
+        icon.draw(canvas)
+        val textLeft = tile.right + 10 * density
+        val available = (chipBounds.right - 16 * density - textLeft).coerceAtLeast(0f)
+        titlePaint.color = colours.text
+        subtitlePaint.color = colours.subText
+        titlePaint.alpha = alpha
+        subtitlePaint.alpha = alpha
+        val titleMetrics = titlePaint.fontMetrics
+        val subtitleMetrics = subtitlePaint.fontMetrics
+        val totalHeight = titleMetrics.descent - titleMetrics.ascent + subtitleMetrics.descent - subtitleMetrics.ascent
+        val titleBaseline = chipBounds.centerY() - totalHeight / 2 - titleMetrics.ascent
+        canvas.drawText(TextUtils.ellipsize(title, titlePaint, available, TextUtils.TruncateAt.END).toString(),
+            textLeft, titleBaseline, titlePaint)
+        canvas.drawText(TextUtils.ellipsize(subtitle, subtitlePaint, available, TextUtils.TruncateAt.END).toString(),
+            textLeft, titleBaseline + titleMetrics.descent - subtitleMetrics.ascent, subtitlePaint)
+        canvas.restoreToCount(save)
+    }
+
+    private fun animatePress(scale: Float) {
+        pressAnimator?.cancel()
+        if (!ValueAnimator.areAnimatorsEnabled()) { pressScale = scale; return }
+        pressAnimator = ValueAnimator.ofFloat(pressScale, scale).apply {
+            duration = 120
+            addUpdateListener { pressScale = it.animatedValue as Float; invalidate() }
+            start()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        revealAnimator?.cancel()
+        pressAnimator?.cancel()
+        super.onDetachedFromWindow()
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (showsPaste) {
+            when (event.actionMasked) {
+                // The visible capsule is 36dp tall; its touch target uses the full 48dp row.
+                MotionEvent.ACTION_DOWN -> {
+                    pressed = if (event.x in chipBounds.left..chipBounds.right) 0 else -1
+                    if (pressed == 0) animatePress(0.95f)
+                }
+                MotionEvent.ACTION_MOVE -> if (event.x !in chipBounds.left..chipBounds.right || event.y !in 0f..height.toFloat()) {
+                    pressed = -1
+                    animatePress(1f)
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (pressed == 0) {
+                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                        performClick()
+                    }
+                    pressed = -1
+                    animatePress(1f)
+                }
+                MotionEvent.ACTION_CANCEL -> { pressed = -1; animatePress(1f) }
+            }
+            invalidate()
+            return true
+        }
         val index = (event.x / (width / SLOTS.toFloat())).toInt()
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> pressed = if (index < words.size) index else -1
@@ -84,5 +253,6 @@ class SuggestionBar(context: Context, private val onPick: (String) -> Unit) : Vi
 
     companion object {
         const val SLOTS = 3
+        private val PREVIEW_SPACES = Regex("\\s+")
     }
 }

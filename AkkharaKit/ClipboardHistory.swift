@@ -15,6 +15,11 @@ struct ClipboardItem: Codable, Equatable {
 }
 
 enum ClipboardHistory {
+    /// Reoffer the current copy at a line start or when there are no candidates.
+    static func shouldOfferPaste(before: String, hasSuggestions: Bool) -> Bool {
+        before.isEmpty || before.last?.isNewline == true || !hasSuggestions
+    }
+
     static let limit = 20
     static let maxAge: TimeInterval = 24 * 60 * 60
     /// The history lives in the App Group's UserDefaults, so very long copies

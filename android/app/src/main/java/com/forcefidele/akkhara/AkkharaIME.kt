@@ -13,6 +13,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.Toast
 import android.widget.LinearLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -68,6 +69,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     /** The latest letter taps, for the touch model and the ranker's tap channel. */
     private val letterTaps = ArrayDeque<Pair<String, FloatArray>>()
     private var clipListener: ClipboardManager.OnPrimaryClipChangedListener? = null
+    private var clipboardActive = false
+    private var latestClips: List<ClipboardContent> = emptyList()
     private var smartAllowed = true
     /** A password field: no mic. */
     private var isPrivate = false
@@ -165,6 +168,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         CrashReports.mark(this, "Keyboard: starting input view")
         super.onStartInputView(info, restarting)
+        clipboardActive = true
         val type = info.inputType
         val variation = type and InputType.TYPE_MASK_VARIATION
         val isText = type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT
@@ -218,6 +222,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         super.onFinishInputView(finishingInput)
         CrashReports.mark(this, "Keyboard: stopping dictation")
         closeDictation()
+        stopWatchingClipboard()
         CrashReports.mark(this, "Keyboard: saving learned words")
         if (Engine.isReady) Engine.call("save")
         CrashReports.mark(this, "Keyboard: input view finished")
@@ -559,6 +564,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private fun updateSuggestions() {
         val before = before()
         requested = before
+        refreshPasteOffer(before)
         if (!Engine.isReady || !showsSuggestions || emoji != null) return
         // The cursor inside a word: suggest, but correct nothing.
         val midWord = after().firstOrNull()?.let { !isBoundary(it.code) } == true && lastIsWordLetter(before)
@@ -589,6 +595,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val gen = ++generation
         Engine.supersede(gen)
         requested = before()
+        refreshPasteOffer(requested)
         val request = JSONObject().put("op", "nextWords").put("prevOne", next.getString("prevOne"))
             .put("prevTwo", next.getString("prevTwo")).put("before", next.getString("sentence"))
         inflight = null
@@ -635,6 +642,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         endsInPickSpace = result.optBoolean("spaced")
         if (result.optBoolean("reverted")) reverted = before() to word
         updateShift()
+        refreshPasteOffer(before())
         if (!follow) return
         result.optJSONObject("next")?.let(::scheduleNextWords) ?: updateSuggestions()
     }
@@ -690,6 +698,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         keysArea.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyboard.height))
         keyboard.visibility = View.INVISIBLE
         bar.set(emptyList())
+        refreshPasteOffer(before())
     }
 
     private fun closeEmoji() {
@@ -948,27 +957,78 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         keyboard.visibility = View.VISIBLE
     }
 
-    /** Keep what's copied while the keyboard is up (an input method may read the clipboard). */
+    /** Observe while visible; saving copies remains an explicit history preference. */
     private fun watchClipboard() {
+        if (!clipboardActive) return
         val manager = getSystemService(ClipboardManager::class.java) ?: return
-        if (!Settings.flag(this, Settings.CLIPBOARD)) {
-            clipListener?.let(manager::removePrimaryClipChangedListener)
-            clipListener = null
-            return
-        }
         if (clipListener == null) {
             clipListener = ClipboardManager.OnPrimaryClipChangedListener { recordClip() }.also(manager::addPrimaryClipChangedListener)
         }
         recordClip()
     }
 
+    private fun stopWatchingClipboard() {
+        clipboardActive = false
+        val manager = getSystemService(ClipboardManager::class.java)
+        clipListener?.let { manager?.removePrimaryClipChangedListener(it) }
+        clipListener = null
+    }
+
+    override fun onDestroy() {
+        stopWatchingClipboard()
+        super.onDestroy()
+    }
+
+    private fun currentClips(): List<ClipboardContent> = runCatching {
+        ClipboardContent.read(this, getSystemService(ClipboardManager::class.java)?.primaryClip)
+    }.getOrDefault(emptyList())
+
     private fun recordClip() {
-        val clip = getSystemService(ClipboardManager::class.java)?.primaryClip ?: return
-        // Passwords and other sensitive copies stay out (ClipDescription.EXTRA_IS_SENSITIVE).
-        if (clip.description?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true) return
-        val text = clip.getItemAt(0)?.coerceToText(this)?.toString() ?: return
-        clipboardOp("clipboardAdd", "text" to text)
-        clipboard?.show(clipboardOp("clipboardPrune"))
+        if (!clipboardActive) return
+        val current = currentClips()
+        latestClips = current
+        refreshPasteOffer(before())
+        if (Settings.flag(this, Settings.CLIPBOARD)) {
+            current.filterIsInstance<ClipboardContent.Text>().asReversed().forEach {
+                clipboardOp("clipboardAdd", "text" to it.value)
+            }
+        }
+        clipboard?.show(clipboardOp("clipboardPrune"), current)
+    }
+
+    private fun refreshPasteOffer(before: String) {
+        if (!::bar.isInitialized) return
+        val item = latestClips.firstOrNull { it is ClipboardContent.Text ||
+            (it is ClipboardContent.Image && dictationReview == null &&
+                currentInputEditorInfo?.contentMimeTypes?.any { type -> android.content.ClipDescription.compareMimeTypes(it.mimeType, type) } == true)
+        }
+        val label = when (item) {
+            is ClipboardContent.Image -> t("Paste image")
+            is ClipboardContent.Text -> t("Paste")
+            null -> null
+        }
+        val kind = when (item) {
+            is ClipboardContent.Image -> SuggestionBar.PasteKind.IMAGE
+            is ClipboardContent.Text -> if (android.util.Patterns.WEB_URL.matcher(item.value.trim()).matches())
+                SuggestionBar.PasteKind.LINK else SuggestionBar.PasteKind.TEXT
+            null -> SuggestionBar.PasteKind.TEXT
+        }
+        bar.setPasteOffer(if (isPrivate || emoji != null || emojiQuery != null) null else label, before, kind,
+            preview = (item as? ClipboardContent.Text)?.value) {
+            // Fetch on tap so a changed/cleared clipboard can never paste a stale offer.
+            if (item != null && item in currentClips()) pasteClipboard(item)
+            else recordClip()
+        }
+    }
+
+    private fun pasteClipboard(item: ClipboardContent) {
+        when (item) {
+            is ClipboardContent.Text -> { startTyping(before()); insert(item.value); updateSuggestions() }
+            is ClipboardContent.Image -> {
+                val accepted = dictationReview == null && ClipboardContent.pasteImage(item, currentInputConnection, currentInputEditorInfo)
+                if (!accepted) Toast.makeText(this, t("This app cannot paste this image."), Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun clipboardOp(op: String, vararg fields: Pair<String, Any?>): List<Pair<String, Boolean>> {
@@ -984,11 +1044,14 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         showQuick(false)
         closeEmoji()
         if (clipboard != null) return
+        recordClip()
         val panel = ClipboardPanel(this, clipboardOp("clipboardPrune"),
             onPaste = { text -> startTyping(before()); insert(text); updateSuggestions() },
-            onPin = { index, pinned -> clipboard?.show(clipboardOp("clipboardPin", "index" to index, "pinned" to pinned)) },
-            onDelete = { index -> clipboard?.show(clipboardOp("clipboardDelete", "index" to index)) },
-            onClose = ::closeClipboard)
+            onPin = { index, pinned -> clipboard?.show(clipboardOp("clipboardPin", "index" to index, "pinned" to pinned), currentClips()) },
+            onDelete = { index -> clipboard?.show(clipboardOp("clipboardDelete", "index" to index), currentClips()) },
+            onClose = ::closeClipboard,
+            current = currentClips(),
+            onCurrentPaste = ::pasteClipboard)
         clipboard = panel
         keysArea.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyboard.height))
         keyboard.visibility = View.INVISIBLE

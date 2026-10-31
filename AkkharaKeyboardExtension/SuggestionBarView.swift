@@ -698,13 +698,13 @@ final class SuggestionBarView: UIView {
         return button
     }
 
-    /// A capsule centred in the bar: gradient icon tile, bold "Text"/"Link"
+    /// A capsule centred in the bar: Akkhara keycap badge, bold "Text"/"Link"
     /// title and a "Paste from clipboard" subtitle. Pops in with a spring.
     private func makePasteChip(_ offer: PasteOffer) -> UIView {
         let isLink = offer == .link
         var config = UIButton.Configuration.filled()
-        config.image = Self.iconTile(symbol: isLink ? "link" : "doc.on.clipboard.fill",
-                                     colors: isLink ? [.systemTeal, .systemBlue] : [.systemOrange, .systemPink])
+        config.image = UIImage(named: isLink ? "ClipboardLinkBadge" : "ClipboardTextBadge")?
+            .withRenderingMode(.alwaysOriginal)
         config.imagePadding = 10
         config.titleAlignment = .leading
         config.titlePadding = 0
@@ -713,8 +713,7 @@ final class SuggestionBarView: UIView {
         config.attributedSubtitle = AttributedString("Paste from clipboard", attributes: AttributeContainer([
             .font: UIFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: theme.subLabelText]))
         config.baseBackgroundColor = theme.keyBackground
-        // Concentric corners: the tile sits `tileInset` inside the pill, so
-        // its radius is the pill's minus that inset.
+        // Keep the badge and chip spacing consistent with the Android paste chip.
         config.cornerStyle = .fixed
         config.background.cornerRadius = Self.tileRadius + Self.tileInset
         config.contentInsets = NSDirectionalEdgeInsets(top: Self.tileInset, leading: Self.tileInset,
@@ -756,21 +755,6 @@ final class SuggestionBarView: UIView {
     private static let tileSize: CGFloat = 28
     private static let tileInset: CGFloat = 4
     private static let tileRadius: CGFloat = 8
-
-    /// A white SF Symbol on a rounded gradient square, like an app icon.
-    private static func iconTile(symbol: String, colors: [UIColor]) -> UIImage {
-        let size = CGSize(width: tileSize, height: tileSize)
-        return UIGraphicsImageRenderer(size: size).image { context in
-            let rect = CGRect(origin: .zero, size: size)
-            UIBezierPath(roundedRect: rect, cornerRadius: tileRadius).addClip()
-            let gradient = CGGradient(colorsSpace: nil, colors: colors.map(\.cgColor) as CFArray, locations: nil)!
-            context.cgContext.drawLinearGradient(gradient, start: .zero,
-                                                 end: CGPoint(x: size.width, y: size.height), options: [])
-            let glyph = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .bold))!
-                .withTintColor(.white, renderingMode: .alwaysOriginal)
-            glyph.draw(at: CGPoint(x: (size.width - glyph.size.width) / 2, y: (size.height - glyph.size.height) / 2))
-        }.withRenderingMode(.alwaysOriginal)
-    }
 
     private func makeSeparator() -> UIView {
         let line = UIView()

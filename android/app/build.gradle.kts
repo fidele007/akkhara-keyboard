@@ -66,6 +66,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.17")
     androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("com.google.errorprone:error_prone_annotations:2.47.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     // Material 3 Expressive (MaterialExpressiveTheme, flexible app bars, shape-morphing buttons).

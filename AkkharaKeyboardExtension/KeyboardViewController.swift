@@ -565,20 +565,26 @@ class KeyboardViewController: UIInputViewController {
         AkkharaCorrector.shared.backUpToAppGroup()
     }
 
-    /// Pasteboard change already offered, so one copy is offered only once.
+    /// Tracks the initial offer; line starts and empty bars can offer it again.
     /// Static: the extension process outlives each presentation.
     private static var offeredClipboardChange = -1
 
-    /// Offer a paste chip when new text was copied. Needs Full Access; without
+    /// Offer a paste chip for a new copy or an idle suggestion bar. Needs Full Access; without
     /// it the keyboard can't see the pasteboard at all. `has…` and
     /// `changeCount` don't trigger iOS's paste prompt — reading the value does,
     /// so that waits for the user's tap.
-    private func offerClipboardIfNew() {
+    private func offerClipboardIfNew(allowRepeat: Bool = false) {
         guard hasFullAccess else { return hintFullAccessOnce() }
         let pasteboard = UIPasteboard.general
-        guard pasteboard.changeCount != Self.offeredClipboardChange,
-              pasteboard.hasStrings || pasteboard.hasURLs else { return }
-        Self.offeredClipboardChange = pasteboard.changeCount
+        guard pasteboard.hasStrings || pasteboard.hasURLs,
+              !pasteboard.contains(pasteboardTypes: Self.privatePasteboardTypes) else {
+            suggestionBar.pasteOffer = nil
+            return
+        }
+        guard allowRepeat || pasteboard.changeCount != Self.offeredClipboardChange else { return }
+        if pasteboard.changeCount == Self.offeredClipboardChange, suggestionBar.pasteOffer != nil { return }
+        let change = pasteboard.changeCount
+        Self.offeredClipboardChange = change
         suggestionBar.pasteOffer = pasteboard.hasURLs ? .link : .text
         // A link copied as plain text: detectPatterns (unlike detectValues,
         // which prompts) only says what the content looks like.
@@ -586,8 +592,20 @@ class KeyboardViewController: UIInputViewController {
         pasteboard.detectPatterns(for: [\UIPasteboard.DetectedValues.probableWebURL]) { [weak self] result in
             guard case .success(let patterns) = result, !patterns.isEmpty else { return }
             DispatchQueue.main.async {
-                if self?.suggestionBar.pasteOffer == .text { self?.suggestionBar.pasteOffer = .link }
+                if UIPasteboard.general.changeCount == change,
+                   self?.suggestionBar.pasteOffer == .text { self?.suggestionBar.pasteOffer = .link }
             }
+        }
+    }
+
+    private func refreshClipboardOffer() {
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        if ClipboardHistory.shouldOfferPaste(before: before,
+                                             hasSuggestions: !(suggestionBar.displayedSuggestions ?? []).isEmpty),
+           emojiView == nil, !isSearchingEmoji, teaching == nil {
+            offerClipboardIfNew(allowRepeat: true)
+        } else {
+            suggestionBar.pasteOffer = nil
         }
     }
 
@@ -989,6 +1007,7 @@ class KeyboardViewController: UIInputViewController {
                     self.suggestionBar.setSuggestions(self.addingEmoji(for: typed, to: candidates),
                                                       quoting: restore?.typed, canTeach: canTeach)
                 }
+                self.refreshClipboardOffer()
                 if self.fullAccessHintPending {
                     self.fullAccessHintPending = false
                     self.fullAccessHintShownAt = Date()
@@ -1348,6 +1367,7 @@ extension KeyboardViewController: KeyButtonDelegate {
                 }
                 self.swipedWord = top
                 self.suggestionBar.setSuggestions(Array(words.dropFirst()), highlighting: nil)
+                self.refreshClipboardOffer()
             }
         }
     }
@@ -2225,13 +2245,15 @@ extension KeyboardViewController: ClipboardViewDelegate {
     private func watchForCopies() {
         copyWatch?.invalidate()
         copyWatch = nil
-        guard keepsClipboardHistory else { return }
+        guard hasFullAccess else { return }
         var lastSeen = UIPasteboard.general.changeCount
         copyWatch = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             let change = UIPasteboard.general.changeCount
             guard change != lastSeen, let self else { return }
             lastSeen = change
-            if let selected = self.textDocumentProxy.selectedText, !selected.isEmpty {
+            self.offerClipboardIfNew()
+            if self.keepsClipboardHistory,
+               let selected = self.textDocumentProxy.selectedText, !selected.isEmpty {
                 self.saveToClipboardHistory(selected, change: change)
             }
         }

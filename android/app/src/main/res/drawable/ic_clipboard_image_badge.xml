@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="28dp" android:height="28dp" android:viewportWidth="40" android:viewportHeight="40">
+    <!-- Layered, irregular washes echo the blue keycap in Akkhara's watercolor mark. -->
+    <path android:fillColor="#2D74BCE8" android:pathData="M5,10L13,5L24,3L31,8L35,20L33,31L24,36L9,35L3,27L5,18L3,14Z" />
+    <path android:fillColor="#5268C8DF" android:pathData="M4,17L8,7L18,4L31,6L36,16L33,28L28,35L15,37L5,31L2,25Z" />
+    <path android:fillColor="#784A9ED8" android:pathData="M7,8L15,5L26,6L33,12L34,28L29,34L13,35L6,30L4,17Z" />
+    <group android:rotation="-6" android:pivotX="20" android:pivotY="20">
+        <path android:fillColor="#163F82" android:pathData="M8,11Q8,8 11,8L28,8Q31,8 31,11L32,29Q32,32 29,32L11,33Q8,33 8,30Z" />
+        <path android:fillColor="#2263AD" android:pathData="M8,10L11,7L28,7L31,10L30,28L28,30L10,31L7,28L7,14Z" />
+        <path android:fillColor="#3F84CB" android:pathData="M9,10L12,8L27,8L29,10L28,13L10,14Z" />
+        <path android:fillColor="#4D72C5E1" android:pathData="M8,15L11,13L12,28L9,30L7,27Z" />
+        <path android:fillColor="#443458A6" android:pathData="M25,12L30,10L30,26L27,30L25,27Z" />
+        <path android:fillColor="#F6FAFF" android:pathData="M12,12L28,12L28,27L12,27Z" />
+        <path android:fillColor="#A6D0E4" android:pathData="M14,14L26,14L26,25L14,25Z" />
+        <path android:fillColor="#245EA3" android:pathData="M14,25L18,19L21,22L23,19L26,25Z" />
+        <path android:fillColor="#E5B94C" android:pathData="M25,17A1.8,1.8 0,1 1,21.4,17A1.8,1.8 0,1 1,25,17Z" />
+    </group>
+    <!-- Small paint flecks repeat the warm and teal accents of the app mark. -->
+    <path android:fillColor="#E5B94C" android:pathData="M29,4Q29,1 31,1Q33,2 31,5L29,7Z" />
+    <path android:fillColor="#E37E62" android:pathData="M33,7Q36,4 37,5Q38,7 34,9L32,9Z" />
+    <path android:fillColor="#51B8B6" android:pathData="M34,12Q37,10 38,12L34,15L32,14Z" />
+    <path android:fillColor="#662263AD" android:pathData="M4,29L6,30L5,32L3,31ZM12,36L14,35L15,37L12,38Z" />
+</vector>

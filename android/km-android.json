@@ -89,5 +89,12 @@
  "your typing stays on your device.": "អ្វីដែលអ្នកវាយ នៅតែលើឧបករណ៍របស់អ្នក។",
  "ក្ដារចុចអក្ខរ · khmer & english": "ក្ដារចុចខ្មែរ និងឡាតាំង",
  "“key” is typed on tap. “shift” appears on the shift page and is typed by flicking or holding the key. “hold” adds more characters, separated by spaces, to the hold popup.": "«គ្រាប់ចុច» វាយនៅពេលចុច។ «Shift» បង្ហាញនៅទំព័រ shift ហើយវាយដោយអូស ឬសង្កត់គ្រាប់ចុច។ «សង្កត់» បន្ថែមតួអក្សរផ្សេងទៀត (ញែកដោយដកឃ្លា) ទៅក្នុងផ្ទាំងលេចឡើងពេលសង្កត់។",
- "“។” shortcut": "ផ្លូវកាត់ “។”"
+ "“។” shortcut": "ផ្លូវកាត់ “។”",
+"paste image": "បិទភ្ជាប់រូបភាព",
+"this app cannot paste this image.": "កម្មវិធីនេះមិនអាចបិទភ្ជាប់រូបភាពនេះបានទេ។",
+"copy text, a link or an image to paste it here.": "ចម្លងអត្ថបទ តំណ ឬរូបភាព ដើម្បីបិទភ្ជាប់នៅទីនេះ។",
+"text": "អត្ថបទ",
+"link": "តំណ",
+"image": "រូបភាព",
+"paste from clipboard": "បិទភ្ជាប់ពីក្ដារតម្បៀតខ្ទាស់"
 }

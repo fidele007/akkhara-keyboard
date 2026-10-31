@@ -170,9 +170,9 @@ class QuickStrip(
             prefs.edit().putString(Settings.LATIN_LANGUAGES, next.joinToString(",")).apply()
         }
         addView(View(context), LayoutParams(0, 1, 1f))
-        if (Settings.flag(context, Settings.CLIPBOARD)) {
-            addView(iconButton(context, R.drawable.ic_content_paste, colours.text, onClipboard), LayoutParams(dp(48), dp(48)))
-        }
+        addView(iconButton(context, R.drawable.ic_content_paste, colours.text, onClipboard).apply {
+            contentDescription = t("Clipboard")
+        }, LayoutParams(dp(48), dp(48)))
         addView(iconButton(context, R.drawable.ic_settings, colours.text, onSettings), LayoutParams(dp(48), dp(48)))
     }
 
@@ -199,6 +199,8 @@ class ClipboardPanel(
     private val onPin: (Int, Boolean) -> Unit,
     private val onDelete: (Int) -> Unit,
     onClose: () -> Unit,
+    current: List<ClipboardContent> = emptyList(),
+    private val onCurrentPaste: (ClipboardContent) -> Unit = {},
 ) : LinearLayout(context) {
     private val colours = KeyColours(context)
     private val list = LinearLayout(context).apply { orientation = VERTICAL; setPadding(dp(8), 0, dp(8), dp(8)) }
@@ -225,13 +227,28 @@ class ClipboardPanel(
             }, LayoutParams(dp(72), dp(36)).apply { marginEnd = dp(8) })
         }, LayoutParams(LayoutParams.MATCH_PARENT, dp(48)))
         addView(ScrollView(context).apply { addView(list) }, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
-        show(items)
+        show(items, current)
     }
 
-    fun show(items: List<Pair<String, Boolean>>) {
+    fun show(items: List<Pair<String, Boolean>>, current: List<ClipboardContent> = emptyList()) {
         list.removeAllViews()
-        if (items.isEmpty()) list.addView(TextView(context).apply {
-            text = t("Copy text to see it here. Pin what you want to keep.")
+        current.filter { it !is ClipboardContent.Text || items.none { saved -> saved.first == it.value } }.forEach { item ->
+            list.addView(TextView(context).apply {
+                text = when (item) {
+                    is ClipboardContent.Text -> item.value
+                    is ClipboardContent.Image -> t("Paste image")
+                }
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
+                textSize = 15f
+                setTextColor(colours.text)
+                setPadding(dp(14), dp(14), dp(14), dp(14))
+                background = pill(colours.key, dp(16).toFloat())
+                tapped { onCurrentPaste(item) }
+            }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
+        }
+        if (items.isEmpty() && current.isEmpty()) list.addView(TextView(context).apply {
+            text = t("Copy text, a link or an image to paste it here.")
             setTextColor(colours.subText)
             gravity = Gravity.CENTER
             setPadding(dp(24), dp(32), dp(24), dp(32))
