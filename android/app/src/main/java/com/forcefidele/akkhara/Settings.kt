@@ -37,11 +37,20 @@ object Settings {
     const val HOLD_DOTS = "holdDots"
     /** The mic on the keyboard. */
     const val DICTATION = "dictation"
+    /** Offer names from the contacts; off until the user allows it. */
+    const val CONTACT_NAMES = "contactNames"
+    /** Send the phrases you correct after dictating to train the voice model; off until the user allows it. */
+    const val DONATE_DICTATIONS = "donateDictations"
+    /** Developer: record what you do with corrections (TypingLog) and the typing path's timing (TimingLog); off. */
+    const val RECORD_CORRECTIONS = "recordCorrections"
+    const val RECORD_TIMING = "recordTiming"
 
     val defaults = mapOf(
         AUTO_CORRECTION to true, WORD_LEARNING to true, ROMAN_CORRECTION to false, KHMER_REPEAT to true,
         AUTO_CAPS to true, SUBSCRIPT_FLICKS to true, PERIOD_SHORTCUT to true, KHAN_SHORTCUT to true,
         SMART_PUNCTUATION to true, SWIPE to false, CLIPBOARD to false, HOLD_DOTS to true, DICTATION to true,
+        CONTACT_NAMES to false, DONATE_DICTATIONS to false,
+        RECORD_CORRECTIONS to false, RECORD_TIMING to false,
     )
 
     /** The Latin languages the engine knows, by code, with their own names. */

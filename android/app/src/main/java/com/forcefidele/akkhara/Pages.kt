@@ -74,6 +74,10 @@ fun LazyListScope.typingPage(app: SettingsActivity) {
             if (app.flags[Settings.SWIPE] == true) { { TipRow(Tip.SWIPE, it) } } else null,
         ),
     )
+    section(
+        footer = "Suggests the names in your contacts. They stay on this device. Reopen the keyboard to apply changes.",
+        rows = listOf({ SwitchRow("Contact names", app.flags[Settings.CONTACT_NAMES] == true, it) { on -> app.setContactNames(on) } }),
+    )
 }
 
 /** The Latin layout, and the languages it suggests and corrects in. */
@@ -301,8 +305,17 @@ fun LazyListScope.tipsPage() {
 /** Dictation: the mic on the keyboard, the microphone, and the voice model it needs (iOS: VoiceModelCard). */
 fun LazyListScope.dictationPage(app: SettingsActivity) {
     section(
-        footer = "Speak Khmer to type. Audio stays on your device.",
+        footer = if (app.flags[Settings.DONATE_DICTATIONS] == true && DictationDonation.isAvailable(app)) "Phrases you correct are sent to help train the voice model."
+            else "Speak Khmer to type. Audio stays on your device.",
         rows = listOf(toggle(app, Settings.DICTATION, "Dictation")),
+    )
+    if (Dictation.installed(app) != null) section(rows = listOf({ shape ->
+        Cell(shape) { StandaloneDictation(app) }
+    }))
+    if (DictationDonation.isAvailable(app)) section(
+        footer = L10n.t("Help improve dictation sends the recording of each phrase you correct after dictating from the keyboard, with your corrected text, to train the Khmer voice model. Recordings are checked by hand before use and may be shared without your name. Don't turn this on if your dictations are private. To have yours deleted, give the code %s.")
+            .format(DictationDonation.speaker(app).take(8)),
+        rows = listOf(toggle(app, Settings.DONATE_DICTATIONS, "Help improve dictation")),
     )
     section("Microphone", rows = listOf({ shape ->
         if (app.micAllowed) LinkRow(R.drawable.ic_check, "Microphone allowed", shape)
@@ -315,7 +328,7 @@ fun LazyListScope.dictationPage(app: SettingsActivity) {
             Cell(shape) {
                 @Suppress("UNUSED_EXPRESSION") Dictation.installs
                 val installed = Dictation.installed(app) != null
-                LaunchedEffect(installed) { if (!installed) Dictation.refreshModelInfo() }
+                LaunchedEffect(Dictation.installs) { Dictation.refreshModelInfo() }
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(t("Khmer voice model"), style = MaterialTheme.typography.titleMedium)
                     val progress = Dictation.progress
@@ -326,6 +339,15 @@ fun LazyListScope.dictationPage(app: SettingsActivity) {
                         }
                         installed -> {
                             Text(t("Ready") + " · " + "%.0f MB".format(Dictation.installedSize(app) / 1e6), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (Dictation.updateAvailable(app)) {
+                                Button({ Dictation.download(app) }) { Text(t("Update model")) }
+                            }
+                            TextButton({ Dictation.refreshModelInfo() }, enabled = !Dictation.checking) {
+                                Text(t(if (Dictation.checking) "Checking for updates…" else "Check for updates"))
+                            }
+                            if (Dictation.checked && !Dictation.checking && !Dictation.updateAvailable(app)) {
+                                Text(t("Voice model is up to date"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                             TextButton({ Dictation.delete(app) }) { Text(t("Delete"), color = MaterialTheme.colorScheme.error) }
                         }
                         else -> {
@@ -339,4 +361,53 @@ fun LazyListScope.dictationPage(app: SettingsActivity) {
             }
         }),
     )
+}
+
+/** Everything for finding problems, as iOS's Developer page: dictation trace, timing, recorded corrections, swipe log. */
+fun LazyListScope.developerPage(app: SettingsActivity) {
+    @Suppress("UNUSED_EXPRESSION") app.diagnosticsVersion
+    fun has(name: String) = Diagnostics.exists(app, name)
+    fun clear(name: String) { Diagnostics.clear(app, name); app.diagnosticsVersion++ }
+    fun log(title: String, name: String, file: String, footer: String) = section(
+        title, footer = footer,
+        rows = listOfNotNull(
+            { shape ->
+                val lines = Diagnostics.lines(app, name).take(40)
+                Cell(shape) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (lines.isEmpty()) Text(t("Nothing logged yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        lines.forEach { Text(it.substringAfter('T').take(8) + " " + it.substringAfter(' ', it), fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
+                    }
+                }
+            },
+            if (has(name)) { shape -> ActionRow("Export $title", shape) { app.exportLog(name, file) } } else null,
+            if (has(name)) { shape -> ActionRow("Clear $title", shape, destructive = true) { clear(name) } } else null,
+        ),
+    )
+    log("Dictation log", Diagnostics.DICTATION, "Akkhara-dictation-log.txt",
+        "What the keyboard and the app did during dictation, to send when dictated text doesn’t land. Times and counts only, never what was said.")
+    log("Swipe log", Diagnostics.SWIPE, "Akkhara-swipe-log.txt",
+        "The last swipes: how many points, how long the decode took, how many candidates. Never the words.")
+    section(
+        footer = "How long each lookup and neural-model step takes while you type, to find what makes suggestions slow. Type for a while, then export it.",
+        rows = listOfNotNull(
+            { shape -> SwitchRow("Record timing", app.flags[Settings.RECORD_TIMING] == true, shape) { on ->
+                app.setFlag(Settings.RECORD_TIMING, on); Diagnostics.applyTiming(app) } },
+            if (has(Diagnostics.TIMING)) { shape -> ActionRow("Export timing log", shape) { app.exportLog(Diagnostics.TIMING, "Akkhara-timing-log.txt") } } else null,
+            if (has(Diagnostics.TIMING)) { shape -> ActionRow("Delete timing log", shape, destructive = true) { clear(Diagnostics.TIMING) } } else null,
+        ),
+    )
+    val recorded = Diagnostics.recordedCorrections(app)
+    section(
+        footer = "Records the corrections the keyboard makes, the ones you undo, and the words you pick, each with only the few words around it. They stay on this device until you export them to help improve the keyboard.",
+        rows = listOfNotNull(
+            toggle(app, Settings.RECORD_CORRECTIONS, "Record corrections"),
+            if (recorded > 0) { shape -> ActionRow(t("Export %d recorded corrections").format(recorded), shape) { app.exportLog(Diagnostics.TYPING, "Akkhara-corrections.jsonl") } } else null,
+            if (recorded > 0) { shape -> ActionRow("Delete recorded corrections", shape, destructive = true) { app.confirmDeleteRecorded = true } } else null,
+        ),
+    )
+    item { if (app.confirmDeleteRecorded) AlertDialog(onDismissRequest = { app.confirmDeleteRecorded = false },
+            title = { Text(t("Delete recorded corrections?")) },
+            confirmButton = { TextButton({ app.confirmDeleteRecorded = false; clear(Diagnostics.TYPING) }) { Text(t("Delete")) } },
+            dismissButton = { TextButton({ app.confirmDeleteRecorded = false }) { Text(t("Cancel")) } }) }
 }

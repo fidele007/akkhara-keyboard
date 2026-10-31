@@ -4,8 +4,8 @@
 //
 //  What the shared engine calls on iOS that Android has no counterpart for
 //  yet, standing in with "nothing there": no system spell checker, no
-//  signposts, and no Core ML word segmenter (MLWordSegmenter). The language
-//  models run without Core ML (LSTMStep).
+//  signposts. The language models and the word segmenter run without Core ML
+//  (LSTMStep, WordSegNet).
 //
 
 import Foundation
@@ -36,13 +36,15 @@ final class UITextChecker {
     }
 }
 
-/// The host's shortcuts and contact names: Android doesn't hand them to keyboards.
+/// The user's shortcuts and names. Android hands them to a keyboard through its user dictionary
+/// (and, if the user allows it, contacts), which the app sends to the engine ("lexicon" op).
 final class UILexicon {
     struct Entry {
         let userInput: String
         let documentText: String
     }
-    let entries: [Entry] = []
+    let entries: [Entry]
+    init(entries: [Entry] = []) { self.entries = entries }
 }
 
 /// os.OSSignposter, for Instruments only.
@@ -56,12 +58,6 @@ struct Signposter {
     }
     func beginInterval(_ name: StaticString, _ message: String = "") -> Interval { Interval() }
     func endInterval(_ name: StaticString, _ interval: Interval) {}
-}
-
-/// The Core ML word segmenter: the dictionary segmenter alone on Android.
-final class MLWordSegmenter {
-    init?() { return nil }
-    func segment(_ run: String) -> [String]? { nil }
 }
 
 enum DictationLink {

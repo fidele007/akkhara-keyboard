@@ -58,6 +58,9 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         fun onKey(key: KeyModel)
         fun onText(text: String)
         fun onCursorDrag(steps: Int)
+        fun onBeginDragDelete(): Boolean = false
+        fun onDragDelete(characters: Int) {}
+        fun onEndDragDelete() {}
         fun onLongPress(key: KeyModel): Boolean
         /** A finished swipe that started on `start`, in this view's pixels. */
         fun onSwipe(path: List<FloatArray>, start: KeyModel) {}
@@ -97,7 +100,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     private val rowHeight get() = if (rows.isEmpty()) 0f else
         min(preferredRowHeight, max(0f, height - 8 * density) / rows.size)
 
-    private enum class State { TAP, FLICK, POPUP, DRAG, REPEAT, SWIPE, DONE }
+    private enum class State { TAP, FLICK, POPUP, DRAG, DELETE_DRAG, REPEAT, SWIPE, DONE }
 
     private inner class Touch(val key: KeyModel, val x: Float, val y: Float) {
         var state = State.TAP
@@ -110,6 +113,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         val hold = Runnable { held(this) }
         val repeat: Runnable = object : Runnable {
             override fun run() {
+                state = State.REPEAT
                 listener.onKey(key)
                 postDelayed(this, 50)
             }
@@ -369,8 +373,6 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                 touches[event.getPointerId(i)] = touch
                 performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 if (key.repeats) {
-                    touch.state = State.REPEAT
-                    listener.onKey(key)
                     postDelayed(touch.repeat, 400)
                 } else {
                     postDelayed(touch.hold, 350)
@@ -390,7 +392,10 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                 invalidate()
             }
             MotionEvent.ACTION_CANCEL -> {
-                touches.values.forEach { removeCallbacks(it.hold); removeCallbacks(it.repeat) }
+                touches.values.forEach {
+                    removeCallbacks(it.hold); removeCallbacks(it.repeat)
+                    if (it.state == State.DELETE_DRAG) listener.onEndDragDelete()
+                }
                 touches.clear()
                 invalidate()
             }
@@ -400,6 +405,20 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
 
     private fun moved(touch: Touch, dx: Float, dy: Float, x: Float) {
         val key = touch.key
+        if (key.action == "backspace" && touch.state in listOf(State.TAP, State.REPEAT, State.DELETE_DRAG)) {
+            val count = max(0, (-dx / (12 * density)).toInt())
+            if (touch.state != State.DELETE_DRAG && count > 0 && listener.onBeginDragDelete()) {
+                touch.state = State.DELETE_DRAG
+                removeCallbacks(touch.hold)
+                removeCallbacks(touch.repeat)
+            }
+            if (touch.state == State.DELETE_DRAG && count != touch.dragged) {
+                listener.onDragDelete(count)
+                touch.dragged = count
+                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            }
+            return
+        }
         when (touch.state) {
             State.POPUP -> {
                 val index = ((x - popupLeft(touch)) / key.rect.width()).toInt().coerceIn(0, touch.popup.size - 1)
@@ -458,6 +477,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         removeCallbacks(touch.hold)
         removeCallbacks(touch.repeat)
         when (touch.state) {
+            State.DELETE_DRAG -> listener.onEndDragDelete()
             State.SWIPE -> listener.onSwipe(touch.path.toList(), touch.key)
             State.TAP -> {
                 letterOf(touch.key)?.let { listener.onLetterTap(it, touch.x, touch.y) }

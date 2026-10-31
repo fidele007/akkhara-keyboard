@@ -333,9 +333,61 @@ class DictationPanel(context: Context, onCancel: () -> Unit, onDone: () -> Unit)
 
 /** Local transcript editor: Akkhara's keys edit this connection until Insert is tapped. */
 @SuppressLint("ViewConstructor")
+/** A word of dictated text worth a second look, as [start, end) in the transcript, and what it may have been. */
+class Doubt(val start: Int, val end: Int, val alternatives: List<String>)
+
+/** Marks a doubted word in the editor: underlined, and tapping it offers [alternatives]. */
+private class DoubtSpan(val alternatives: List<String>) : android.text.style.UnderlineSpan()
+
 class DictationReview(context: Context, text: String, onCancel: () -> Unit, onInsert: (String) -> Unit,
-                      onSelection: () -> Unit, private val onEdit: (Boolean) -> Unit = {}) : LinearLayout(context) {
+                      onSelection: () -> Unit, private val onEdit: (Boolean) -> Unit = {},
+                      doubts: List<Doubt> = emptyList()) : LinearLayout(context) {
     private var editing = false
+    private lateinit var choices: android.widget.HorizontalScrollView
+    private val choiceRow = LinearLayout(context)
+    private var touchX = 0f
+    private var touchY = 0f
+
+    /** The doubtful word under a tap, or null. */
+    private fun doubtAt(offset: Int): DoubtSpan? {
+        val spannable = editor.text
+        return spannable.getSpans(maxOf(offset - 1, 0), minOf(offset + 1, spannable.length), DoubtSpan::class.java)
+            .firstOrNull { spannable.getSpanStart(it) <= offset && offset <= spannable.getSpanEnd(it) }
+    }
+
+    /** A tap on the transcript at character [offset]: a doubted word offers its alternatives, anything else starts editing. */
+    internal fun tapAt(offset: Int) {
+        val doubt = if (editing) null else doubtAt(offset)
+        if (doubt != null) offerChoices(doubt) else beginEditing()
+    }
+
+    private fun offerChoices(doubt: DoubtSpan) {
+        val colours = KeyColours(context)
+        choiceRow.removeAllViews()
+        for (word in doubt.alternatives) {
+            choiceRow.addView(TextView(context).apply {
+                this.text = word
+                textSize = 17f
+                typeface = KhmerFonts.current(context)
+                setTextColor(colours.onSpecial)
+                background = pill(colours.special, dp(18).toFloat())
+                gravity = Gravity.CENTER
+                minHeight = dp(40)
+                setPadding(dp(14), 0, dp(14), 0)
+                tapped {
+                    val spannable = editor.text
+                    val start = spannable.getSpanStart(doubt)
+                    val end = spannable.getSpanEnd(doubt)
+                    if (start >= 0) {
+                        spannable.removeSpan(doubt)
+                        spannable.replace(start, end, word)
+                    }
+                    choices.visibility = View.GONE
+                }
+            }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(40)).apply { marginEnd = dp(8) })
+        }
+        choices.visibility = View.VISIBLE
+    }
     private lateinit var header: LinearLayout
     private lateinit var done: ImageView
 
@@ -343,6 +395,7 @@ class DictationReview(context: Context, text: String, onCancel: () -> Unit, onIn
         if (editing) return
         editing = true
         header.visibility = View.GONE
+        choices.visibility = View.GONE
         done.visibility = View.VISIBLE
         editor.maxLines = 2
         editor.gravity = Gravity.CENTER_VERTICAL or Gravity.START
@@ -390,9 +443,15 @@ class DictationReview(context: Context, text: String, onCancel: () -> Unit, onIn
         setPadding(dp(8), dp(8), dp(8), dp(8))
         isFocusable = false
         isCursorVisible = false
-        tapped { beginEditing() }
+        setOnTouchListener { _, event -> touchX = event.x; touchY = event.y; false }
+        tapped { tapAt(getOffsetForPosition(touchX, touchY)) }
         contentDescription = t("Dictation transcript")
         setText(text)
+        for (doubt in doubts) if (doubt.start in 0 until doubt.end && doubt.end <= text.length) {
+            val warning = 0xFFE59A1A.toInt()
+            this.text.setSpan(DoubtSpan(doubt.alternatives), doubt.start, doubt.end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            this.text.setSpan(android.text.style.ForegroundColorSpan(warning), doubt.start, doubt.end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
         setSelection(length())
     }
     val connection: android.view.inputmethod.InputConnection =
@@ -429,6 +488,13 @@ class DictationReview(context: Context, text: String, onCancel: () -> Unit, onIn
             }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(48)).apply { marginStart = dp(8) })
         }
         addView(header, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        choices = android.widget.HorizontalScrollView(context).apply {
+            visibility = View.GONE
+            isHorizontalScrollBarEnabled = false
+            contentDescription = t("Other words it may have been")
+            addView(choiceRow)
+        }
+        addView(choices, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         done = iconButton(context, R.drawable.ic_check, colours.onAccent, ::finishEditing).apply {
             contentDescription = t("Done")
             background = pill(colours.accent, dp(24).toFloat())

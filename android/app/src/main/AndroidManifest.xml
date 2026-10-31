@@ -5,7 +5,9 @@
     <!-- Dictation: the microphone, and the one-time download of the voice model. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- ONNX Runtime's usage telemetry stays off: nothing typed or said leaves the device, and
+    <!-- Contact names as suggestions: asked for only when the user turns "Contact names" on. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- ONNX Runtime's usage telemetry stays off: nothing typed or said leaves the device (bar the phrases you choose to donate, DictationDonation.kt), and
          its starter, and what it needs, are removed (Dictation.kt turns it off in the runtime too). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 

@@ -67,7 +67,7 @@ object Engine {
         if (stamp.exists() && stamp.readText() == version) return
         dir.mkdirs()
         for (name in context.assets.list("").orEmpty()) {
-            if (!name.contains('.')) continue
+            if (!name.contains('.') || name == "DonationKey.txt") continue   // the donation key stays in the APK
             val target = File(dir, name)
             val partial = File(dir, "$name.part")
             context.assets.open(name).use { input -> partial.outputStream().use { input.copyTo(it) } }

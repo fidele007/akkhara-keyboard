@@ -40,7 +40,31 @@ object Dictation {
     private const val MAX_SAMPLES = 30 * RATE
     private const val MIN_SAMPLES = RATE / 2
 
-    data class Latest(val name: String, val version: Int, val size: Long, val sha256: String)
+    data class Latest(val name: String, val version: Int, val size: Long, val sha256: String) {
+        fun newerThan(installed: Latest) = version > installed.version ||
+            (version == installed.version && name != installed.name)
+        fun json() = JSONObject().put("name", name).put("version", version).put("size", size).put("sha256", sha256)
+        companion object {
+            fun parse(json: JSONObject) = Latest(json.getString("name"), json.getInt("version"),
+                json.getLong("size"), json.optString("sha256")).also { require(it.size > 0) }
+        }
+    }
+
+    var checking by mutableStateOf(false)
+        private set
+    var checked by mutableStateOf(false)
+        private set
+
+    fun installedInfo(context: Context): Latest? {
+        val dir = installed(context) ?: return null
+        return runCatching { Latest.parse(JSONObject(File(dir, "model-info.json").readText())) }.getOrNull()
+            // The first Android release predates metadata and shipped this exact model.
+            ?: fallback.takeIf { dir.name == modelFolder(it) }
+    }
+
+    fun updateAvailable(context: Context): Boolean = installedInfo(context)?.let { availableModel.newerThan(it) } ?: false
+    private fun modelFolder(model: Latest) = model.name.removeSuffix(".bin").removeSuffix(".zip")
+
 
     /** Model metadata shown before downloading; use the bundled model if offline. */
     var availableModel by mutableStateOf(fallback)
@@ -65,20 +89,27 @@ object Dictation {
 
     fun installedSize(context: Context) = installed(context)?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
 
-    fun refreshModelInfo() = worker.execute { availableModel = fetchLatest() }
+    fun refreshModelInfo() {
+        if (checking) return
+        checking = true
+        worker.execute {
+            try { availableModel = fetchLatest(); checked = true; error = null }
+            catch (e: Exception) { checked = false; error = t("Couldn’t check for updates. Try again.") }
+            finally { checking = false }
+        }
+    }
 
-    private fun fetchLatest(): Latest = runCatching {
+    private fun fetchLatest(): Latest {
         val connection = URL(MODELS + MANIFEST).openConnection() as HttpURLConnection
         connection.connectTimeout = 20_000
         connection.readTimeout = 30_000
         try {
             val json = connection.inputStream.bufferedReader().use { JSONObject(it.readText()) }
-            Latest(json.getString("name"), json.getInt("version"), json.getLong("size"), json.optString("sha256"))
-                .also { require(it.size > 0) }
+            return Latest.parse(json)
         } finally {
             connection.disconnect()
         }
-    }.getOrDefault(availableModel)
+    }
 
     /** Fetch the newest model, resuming if the connection drops, check its SHA-256 and unzip it. */
     fun download(context: Context) {
@@ -89,7 +120,7 @@ object Dictation {
             val dir = root(context)
             val partial = File(dir, ".download")
             try {
-                val latest = fetchLatest().also { availableModel = it }
+                val latest = runCatching { fetchLatest() }.getOrDefault(availableModel).also { availableModel = it }
                 // Into a file that a dropped connection resumes (HTTP Range), then checked and unzipped,
                 // as iOS does, so a flaky connection doesn't restart a large download.
                 dir.mkdirs()
@@ -147,10 +178,11 @@ object Dictation {
                 check(File(partial, "model.onnx").isFile && File(partial, "vocab.json").isFile) {
                     "The voice model is incomplete; try again."
                 }
+                File(partial, "model-info.json").writeText(latest.json().toString())
                 file.delete()
                 // Older models make way for the new one.
                 dir.listFiles()?.filter { it != partial && !it.name.startsWith(".") }?.forEach { it.deleteRecursively() }
-                check(partial.renameTo(File(dir, latest.name.removeSuffix(".bin").removeSuffix(".zip"))))
+                check(partial.renameTo(File(dir, modelFolder(latest))))
                 unload()
                 installs++
             } catch (e: Exception) {
@@ -197,14 +229,35 @@ object Dictation {
     }
 
     /** The Khmer in `samples` (16 kHz mono), on the dictation thread; "" if there's no model. */
-    fun transcribe(context: Context, samples: FloatArray, then: (String) -> Unit) = worker.execute {
-        val text = runCatching { transcribeNow(context, samples) }.getOrDefault("")
-        Engine.main.post { then(text) }
+    fun transcribe(context: Context, samples: FloatArray, onError: (String) -> Unit = {}, then: (Transcript) -> Unit) = worker.execute {
+        val heard = runCatching { transcribeNow(context, samples) }.onFailure { e ->
+            Engine.main.post { onError(e.message ?: t("Couldn’t transcribe. Try again.")) }
+        }.getOrDefault(Transcript())
+        Engine.main.post { then(heard) }
     }
 
-    private fun transcribeNow(context: Context, samples: FloatArray): String {
-        val session = load(context) ?: return ""
-        val out = StringBuilder()
+    /** Characters the model gave less than this probability are marked unsure, as on iOS. */
+    private const val UNSURE_BELOW = 0.5f
+
+    /** The clusters' text with spaces collapsed, and the clusters under [UNSURE_BELOW] marked unsure. */
+    fun transcript(tokens: List<Pair<String, Float>>): Transcript {
+        val text = StringBuilder()
+        val unsure = ArrayList<Transcript.Spot>()
+        for ((cluster, p) in tokens) {
+            if (cluster == " ") {
+                if (text.isNotEmpty() && text.last() != ' ') text.append(' ')
+                continue
+            }
+            if (p < UNSURE_BELOW) unsure += Transcript.Spot(text.length, cluster.length)
+            text.append(cluster)
+        }
+        if (text.endsWith(" ")) text.setLength(text.length - 1)
+        return Transcript(text.toString(), unsure)
+    }
+
+    private fun transcribeNow(context: Context, samples: FloatArray): Transcript {
+        val session = load(context) ?: return Transcript()
+        val out = ArrayList<Pair<String, Float>>()
         // ponytail: audio past 30 s is cut into 30 s pieces, which can split a word, as on iOS.
         for (start in samples.indices step MAX_SAMPLES) {
             var piece = samples.copyOfRange(start, minOf(start + MAX_SAMPLES, samples.size))
@@ -214,25 +267,36 @@ object Dictation {
                 session.run(mapOf("audio" to input)).use { result ->
                     @Suppress("UNCHECKED_CAST")
                     val logits = (result[0].value as Array<Array<FloatArray>>)[0]
-                    out.append(greedy(logits))
+                    out += greedy(logits)
                 }
             }
         }
-        return out.toString().replace(Regex(" +"), " ").trim()
+        return transcript(out)
     }
 
-    /** CTC best path over the allowed clusters: repeats merged, blanks (id 0) dropped. */
-    private fun greedy(logits: Array<FloatArray>): String {
-        val out = StringBuilder()
+    /** CTC best path over the allowed clusters: repeats merged, blanks (id 0) dropped, each cluster with
+     * its highest probability over the frames that wrote it. */
+    private fun greedy(logits: Array<FloatArray>): List<Pair<String, Float>> {
+        val out = ArrayList<Pair<String, Float>>()
         var previous = -1
         for (frame in logits) {
             var best = 0
             var top = Float.NEGATIVE_INFINITY
-            for (i in frame.indices) if (allowed.getOrElse(i) { false } && frame[i] > top) { top = frame[i]; best = i }
-            if (best != 0 && best != previous && !clusters[best].startsWith("<")) out.append(clusters[best])
+            var peak = Float.NEGATIVE_INFINITY
+            for (i in frame.indices) {
+                if (frame[i] > peak) peak = frame[i]
+                if (allowed.getOrElse(i) { false } && frame[i] > top) { top = frame[i]; best = i }
+            }
+            if (best != 0 && !clusters[best].startsWith("<")) {
+                var sum = 0f
+                for (v in frame) sum += exp(v - peak)
+                val p = exp(top - peak) / sum
+                if (best == previous && out.isNotEmpty()) out[out.lastIndex] = out.last().first to maxOf(out.last().second, p)
+                else out += clusters[best] to p
+            }
             previous = best
         }
-        return out.toString()
+        return out
     }
 
     /** The microphone, 16 kHz mono, while dictating: samples so far and the voice's level for the meter. */
@@ -275,7 +339,8 @@ object Dictation {
             return true
         }
 
-        fun snapshot(): FloatArray = synchronized(samples) { samples.toFloatArray() }
+        /** The samples from `from` on. */
+        fun snapshot(from: Int = 0): FloatArray = synchronized(samples) { FloatArray(maxOf(samples.size - from, 0)) { samples[from + it] } }
 
         fun stop(): FloatArray {
             running = false
@@ -286,4 +351,16 @@ object Dictation {
 
     /** Smooths the meter: a level in 0..1 from the recent RMS. */
     fun meter(rms: Float) = (1 - exp(-rms * 25)).coerceIn(0f, 1f)
+}
+
+/** Decoded text, and the characters in it (UTF-16 offsets) the model was unsure of. */
+data class Transcript(val text: String = "", val unsure: List<Spot> = emptyList()) {
+    data class Spot(val location: Int, val length: Int)
+
+    /** This text, then [next] after a space. */
+    operator fun plus(next: Transcript): Transcript = when {
+        next.text.isEmpty() -> this
+        text.isEmpty() -> next
+        else -> Transcript("$text ${next.text}", unsure + next.unsure.map { Spot(it.location + text.length + 1, it.length) })
+    }
 }

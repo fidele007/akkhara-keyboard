@@ -39,9 +39,9 @@ class DictationReviewTest {
         }
         measure()
         val normalHeight = root.height
-        val show = AkkharaIME::class.java.getDeclaredMethod("showDictationReview", String::class.java)
+        val show = AkkharaIME::class.java.getDeclaredMethod("showDictationReview", Transcript::class.java)
             .apply { isAccessible = true }
-        show.invoke(service, "សួស្តី")
+        show.invoke(service, Transcript("សួស្តី"))
         val review = root.getChildAt(1) as DictationReview
         measure()
         assertEquals(normalHeight, root.height)
@@ -73,7 +73,7 @@ class DictationReviewTest {
         assertEquals(View.VISIBLE, keys.visibility)
 
         // Cancelling directly from review must restore the keyboard too.
-        show.invoke(service, "សួស្តី")
+        show.invoke(service, Transcript("សួស្តី"))
         descendants(root.getChildAt(1)).single { it.contentDescription == "Cancel" }.performClick()
         assertEquals(View.VISIBLE, content.visibility)
         assertEquals(View.VISIBLE, bar.visibility)
@@ -154,5 +154,21 @@ class DictationReviewTest {
         service.onKey(KeyModel(JSONObject().put("action", "backspace").put("label", "Delete").put("width", 1)))
         assertEquals("ថ្ងៃនេះ", review.editor.text.toString())
         assertFalse(review.editor.showSoftInputOnFocus)
+    }
+
+    @Test fun doubtfulWordIsUnderlinedAndTappingAnAlternativeReplacesIt() {
+        L10n.khmer = false
+        val review = DictationReview(RuntimeEnvironment.getApplication(), "ខ្ញុំ ទៅ សាលា", {}, {}, {},
+            doubts = listOf(Doubt(9, 13, listOf("សាល", "សាលារៀន"))))
+        val spans = review.editor.text.getSpans(0, review.editor.text.length, android.text.style.UnderlineSpan::class.java)
+        assertEquals(1, spans.size)
+        assertEquals(9, review.editor.text.getSpanStart(spans[0]))
+        val chips = descendants(review).filterIsInstance<TextView>().filter { it.text == "សាលារៀន" }
+        assertTrue("alternatives stay hidden until the word is tapped", chips.isEmpty() || !chips[0].isShown)
+        review.tapAt(10)
+        val chip = descendants(review).filterIsInstance<TextView>().first { it.text == "សាលារៀន" }
+        chip.performClick()
+        assertEquals("ខ្ញុំ ទៅ សាលារៀន", review.editor.text.toString())
+        assertTrue(review.editor.text.getSpans(0, review.editor.text.length, android.text.style.UnderlineSpan::class.java).isEmpty())
     }
 }

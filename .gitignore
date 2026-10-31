@@ -66,3 +66,4 @@ AkkharaKeyboard/DonationKey.txt
 
 # Agent handoff notes: local only, never committed
 HANDOFF.md
+android/app/src/main/assets/DonationKey.txt

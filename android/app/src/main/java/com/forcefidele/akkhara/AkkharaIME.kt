@@ -41,8 +41,11 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private lateinit var searchStrip: EmojiSearchStrip
     private var emoji: EmojiPanel? = null
     private var clipboard: ClipboardPanel? = null
+    private val spellChecker by lazy { SystemSpellChecker(this) }
     private var dictation: DictationPanel? = null
-    private var recorder: Dictation.Recorder? = null
+    /** The phrases of the dictation now in review, for donation; empty unless that is on. */
+    private var reviewedPhrases = emptyList<HeardPhrase>()
+    private var recorder: LiveDictationSession? = null
     private var dictationReview: DictationReview? = null
 
     /** Route all edits to the draft while reviewing; the host is untouched until Insert. */
@@ -56,10 +59,6 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         }
     }
     private lateinit var mic: ImageView
-    /** A partial transcription is running: the next waits for it. */
-    private var transcribing = false
-    /** When the last partial transcription finished: the next leaves the processor a breather. */
-    private var lastPartial = 0L
     /** What an emoji search has typed so far; null when not searching. */
     private var emojiQuery: String? = null
     /** The word the last swipe committed, until the next key: backspace or a pick replaces it whole. */
@@ -92,6 +91,11 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private var inflight: Inflight? = null
     private var areNextWords = false
     private var pending: Pending? = null
+    /** The words the bar shows, for logging where a roman word's Khmer ranked. */
+    private var lastBar = emptyList<String>()
+
+    /** "Record corrections" is on and this field is one the keyboard would correct (never a password, address or number). */
+    private fun recordsCorrections() = correctable && Settings.flag(this, Settings.RECORD_CORRECTIONS)
     /** Backspace after an auto-correction offers the word as typed. */
     private var revertOffer: Fix? = null
     /** The word put back over its correction, kept if typing goes on past it. */
@@ -206,6 +210,9 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         bar.set(emptyList())
         Engine.start(this) {
             Engine.configure(Settings.json(this))
+            SystemLexicon.send(this)
+            DictationDonation.send(this)
+            Diagnostics.applyTiming(this)
             if (keyboard.swipeEnabled) Engine.call("swipeBuild")
             loadTouchShifts()
             watchClipboard()
@@ -220,6 +227,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     override fun onFinishInputView(finishingInput: Boolean) {
         CrashReports.mark(this, "Keyboard: finishing input view (framework)")
         super.onFinishInputView(finishingInput)
+        dragDeleted = null
         CrashReports.mark(this, "Keyboard: stopping dictation")
         closeDictation()
         stopWatchingClipboard()
@@ -317,6 +325,35 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     override fun onCursorDrag(steps: Int) {
         val code = if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
         repeat(kotlin.math.abs(steps)) { sendEditingKey(code) }
+    }
+
+    private var dragDeleted: MutableList<String>? = null
+
+    override fun onBeginDragDelete(): Boolean {
+        if (emojiQuery != null || !Engine.isReady || !inputConnection()?.getSelectedText(0).isNullOrEmpty()) return false
+        dragDeleted = mutableListOf()
+        resetCorrections()
+        return true
+    }
+
+    override fun onDragDelete(characters: Int) {
+        val deleted = dragDeleted ?: return
+        val ic = inputConnection() ?: return
+        ic.beginBatchEdit()
+        try {
+            while (deleted.size < characters) {
+                val chunk = Engine.call("dragDeleteChunk", "before" to before()).optString("text")
+                if (chunk.isEmpty() || !ic.deleteSurroundingText(chunk.length, 0)) break
+                deleted += chunk
+            }
+            while (deleted.size > characters) ic.commitText(deleted.removeAt(deleted.lastIndex), 1)
+        } finally { ic.endBatchEdit() }
+    }
+
+    override fun onEndDragDelete() {
+        dragDeleted = null
+        updateShift()
+        updateSuggestions()
     }
 
     /** What every typing key does first (handle(action:)'s preamble). */
@@ -488,6 +525,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val result = Engine.call(
             "autocorrect", "before" to before, "pendingWord" to fix.word, "pendingCorrection" to fix.correction,
             "text" to suffix, "areNextWords" to areNextWords, "learns" to learns,
+            "log" to recordsCorrections().takeIf { it }, "offered" to if (recordsCorrections()) JSONArray(lastBar) else null,
         )
         revertOffer = if (result.optBoolean("revertable")) Fix(fix.word, fix.correction) else null
         lastApplied = result.optString("applied")
@@ -519,6 +557,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
                 if (dictationReview !== draft || before() != before) return@post
                 replaceBeforeCursor(fix.getString("word").codePointCount(0, fix.getString("word").length), fix.getString("correction"))
                 settledRevert = Fix(fix.getString("word"), fix.getString("correction"))
+                if (recordsCorrections()) Engine.call(JSONObject().put("op", "logCorrection").put("kind", "applied").put("log", true)
+                    .put("typed", fix.getString("word")).put("correction", fix.getString("correction")).put("before", before).put("asYouType", true))
                 updateSuggestions()
             }
         }
@@ -586,8 +626,20 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         if (gen != generation || !result.optBoolean("current")) return
         areNextWords = result.optBoolean("nextWords")
         pending = result.optJSONObject("autocorrection")?.let { Pending(it.getString("word"), it.getString("correction"), before) }
-        bar.set(result.optJSONArray("bar")?.strings().orEmpty(), result.optString("quote").ifEmpty { null },
-                result.optString("highlight").ifEmpty { null })
+        val words = result.optJSONArray("bar")?.strings().orEmpty()
+        lastBar = words
+        val quote = result.optString("quote").ifEmpty { null }
+        val highlight = result.optString("highlight").ifEmpty { null }
+        bar.set(words, quote, highlight)
+        // The system spell checker adds its guesses for a misspelt English word, as UITextChecker does on iOS.
+        // Only in a field the keyboard would correct anyway (never a password, address or number): the word goes to the checker's app.
+        val typed = result.optString("typed")
+        if (language == "english" && !areNextWords && correctable && typed.length >= 2 && typed.all { it.isLetter() || it == '\'' }) {
+            spellChecker.guesses(typed, java.util.Locale.ENGLISH) { guesses ->
+                val extra = guesses.filter { it !in words }.take(3)
+                if (gen == generation && extra.isNotEmpty()) bar.set(words + extra, quote, highlight)
+            }
+        }
     }
 
     /** Next-word predictions after a pick, from its words exactly. */
@@ -624,6 +676,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val request = suggestionFields(before).put("op", "pick").put("word", word).put("after", after())
             .put("areNextWords", areNextWords).put("learns", learns)
             .put("pendingWord", pending?.word).put("pendingCorrection", pending?.correction)
+        if (recordsCorrections()) request.put("log", true).put("offered", JSONArray(lastBar))
         val result = Engine.call(request)
         if (result.optBoolean("undid")) {
             replaceBeforeCursor(result.getInt("replacing"), result.getString("insertion"))
@@ -723,8 +776,10 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         emojiQuery?.let { request.put("query", it) }
         val gen = ++generation
         Engine.supersede(gen)
+        val began = SystemClock.uptimeMillis()
         Engine.background.execute {
             val result = Engine.call(request)
+            Diagnostics.swipe(this, "${path.size} points, ${SystemClock.uptimeMillis() - began} ms, ${result.optJSONArray("words")?.length() ?: 0} candidates")
             Engine.main.post { if (dictationReview === draft) swiped(result, start, before) }
         }
     }
@@ -852,29 +907,12 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         if (!allowed || Dictation.installed(this) == null) return openApp("DICTATION")
         closeEmoji(); closeClipboard(); closeSearch(); showQuick(false)
         val panel = DictationPanel(this, onCancel = ::closeDictation, onDone = ::finishDictation)
-        val listening = Dictation.Recorder(this) { level -> dictation?.level(level) }
+        val listening = LiveDictationSession(this, { text -> panel.show(text) }, { level -> panel.level(level) }, {}, DictationDonation.isOn(this), "keyboard")
         if (!listening.start()) return openApp("DICTATION")
         dictation = panel
         recorder = listening
         keysArea.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyboard.height))
         keyboard.visibility = View.INVISIBLE
-        Engine.main.postDelayed(partial, 1500)
-    }
-
-    /** What's heard so far, every second and a half while listening. */
-    private val partial: Runnable = object : Runnable {
-        override fun run() {
-            val listening = recorder ?: return
-            if (!transcribing && SystemClock.uptimeMillis() - lastPartial >= 1500) {
-                transcribing = true
-                Dictation.transcribe(this@AkkharaIME, listening.snapshot()) { text ->
-                    transcribing = false
-                    lastPartial = SystemClock.uptimeMillis()
-                    if (recorder === listening) dictation?.show(text)
-                }
-            }
-            Engine.main.postDelayed(this, 500)
-        }
     }
 
     /** Stop listening, then let the user correct the draft before inserting it. */
@@ -882,26 +920,49 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val listening = recorder ?: return
         val panel = dictation ?: return
         recorder = null
-        Engine.main.removeCallbacks(partial)
         panel.writing()
-        Dictation.transcribe(this, listening.stop()) { text ->
+        listening.finish { heard ->
             // A cancelled recording or another host must never receive a late result.
-            if (dictation !== panel) return@transcribe
+            if (dictation !== panel) return@finish
             closeDictation()
-            if (text.isEmpty()) return@transcribe
-            showDictationReview(text)
+            if (heard.text.isEmpty()) return@finish
+            reviewedPhrases = listening.heardPhrases()
+            showDictationReview(heard)
         }
     }
 
+    /** The words of the dictation worth a second look: the engine reads the text against the model's unsure characters. */
+    private fun doubtsIn(heard: Transcript): List<Doubt> {
+        if (!Engine.isReady) return emptyList()
+        return runCatching {
+            val spots = JSONArray().apply { heard.unsure.forEach { put(JSONArray().put(it.location).put(it.length)) } }
+            val found = Engine.call("doubtful", "text" to heard.text, "unsure" to spots).getJSONArray("doubts")
+            List(found.length()) {
+                val doubt = found.getJSONObject(it)
+                val start = doubt.getInt("location")
+                Doubt(start, start + doubt.getInt("length"), doubt.getJSONArray("alternatives").strings())
+            }
+        }.getOrDefault(emptyList())
+    }
+
     /** Review first; reveal correction keys only when requested. */
-    private fun showDictationReview(text: String) {
+    private fun showDictationReview(heard: Transcript) {
+        val text = heard.text
+        val phrases = reviewedPhrases
+        val doubts = doubtsIn(heard)
+        Diagnostics.dictation(this, "keyboard", "review: ${text.length} characters, ${heard.unsure.size} unsure, ${doubts.size} doubtful words")
+        reviewedPhrases = emptyList()
         resetCorrections()
-        val review = DictationReview(this, text, onCancel = {
+        val review = DictationReview(this, text, doubts = doubts, onCancel = {
+            Diagnostics.dictation(this, "keyboard", "review cancelled")
             closeDictation()
             updateShift()
             updateSuggestions()
         }, onInsert = { edited ->
             closeDictation()
+            // The phrases you fixed in the review go to the voice model, if you've allowed that.
+            Diagnostics.dictation(this, "keyboard", "inserted ${edited.length} characters (heard ${text.length})")
+            if (edited.isNotBlank()) DictationDonation.donate(this, phrases, edited)
             if (edited.isNotBlank()) {
                 val before = before()
                 startTyping(before)
@@ -948,9 +1009,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             resetCorrections()
             mic.visibility = if (Settings.flag(this, Settings.DICTATION) && !isPrivate) View.VISIBLE else View.GONE
         }
-        recorder?.stop()
+        recorder?.cancel()
         recorder = null
-        Engine.main.removeCallbacks(partial)
         val panel = dictation ?: return
         dictation = null
         keysArea.removeView(panel)
@@ -975,6 +1035,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onDestroy() {
+        spellChecker.close()
         stopWatchingClipboard()
         super.onDestroy()
     }

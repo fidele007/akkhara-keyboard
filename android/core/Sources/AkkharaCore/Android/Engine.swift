@@ -66,6 +66,19 @@ enum Engine {
         var smart: Bool?
         var deadKey: String?
         var periodShortcut: Bool?
+        /// Characters of dictated `text` the voice model was unsure of: location, length (UTF-16).
+        var unsure: [[Int]]?
+        /// The lexicon's entries: [typed, replacement].
+        var pairs: [[String]]?
+        /// "Record corrections" is on for this field: log what the request does with a correction (TypingLog).
+        var log: Bool?
+        /// The bar's words, for a roman word turned Khmer to log where its correction ranked.
+        var offered: [String]?
+        var asYouType: Bool?
+        /// The kind of a "logCorrection" request: applied, undone, declined or picked.
+        var kind: String?
+        var typed: String?
+        var on: Bool?
     }
 
     static func handle(_ data: Data) -> Data {
@@ -81,6 +94,8 @@ enum Engine {
         let before = request.before ?? ""
         let language: KeyboardLanguage = request.language == "english" ? .english : .khmer
         switch request.op {
+        case "dragDeleteChunk":
+            return ["text": TypingRules.dragDeleteChunk(before: before)]
         case "configure":
             let old = SharedStore.settings
             if let settings = request.settings { SharedStore.settings = settings }
@@ -328,6 +343,54 @@ enum Engine {
             AkkharaCorrector.shared.syncPersonalWithApp()
             return [:]
 
+        case "logCorrection":
+            guard let kind = TypingLog.Event.Kind(rawValue: request.kind ?? "") else { return [:] }
+            logCorrection(kind, typed: request.typed ?? "", correction: request.correction ?? "", before: before, request)
+            return [:]
+
+        case "timing":
+            // "Record timing": the typing path's timing lines to a file the app exports (TimingLog).
+            setTiming(request.on == true)
+            return [:]
+
+        case "lexicon":
+            // The user's shortcuts and names, as iOS's supplementary lexicon: [input, text] pairs.
+            let entries = (request.pairs ?? []).filter { $0.count == 2 }.map { UILexicon.Entry(userInput: $0[0], documentText: $0[1]) }
+            typing.suggestionProvider.lexicon = UILexicon(entries: entries)
+            return ["count": entries.count]
+
+        case "mlSegment":
+            // The word model's own segmentation of a spaceless run, to check it against Core ML's.
+            let started = Date()
+            let model = MLWordSegmenter()
+            let loaded = Int(Date().timeIntervalSince(started) * 1000)
+            let words = (request.words ?? []).map { model?.segment($0) ?? [] }
+            return ["segments": words, "loaded": model != nil, "loadMs": loaded,
+                    "ms": Int(Date().timeIntervalSince(started) * 1000)]
+
+        case "doubtful":
+            // The words of dictated text worth a second look, with what they may have been, as the
+            // iOS keyboard reviews them (KeyboardViewController.moreSuggestions adds the bar's own words).
+            let text = request.text ?? ""
+            let spots = (request.unsure ?? []).filter { $0.count == 2 }
+                .map { DictationLink.Unsure(range: NSRange(location: $0[0], length: $0[1]), instead: "") }
+            let ns = text as NSString
+            let doubts = AkkharaCorrector.shared.doubtfulWords(in: text, unsure: spots).map { doubt -> [String: Any] in
+                let heard = ns.substring(with: doubt.range)
+                let upTo = ns.substring(to: doubt.range.location) + heard
+                let (word, prevOne, prevTwo) = typing.composingContext(before: upTo)
+                let head = String(upTo.dropLast(word.count))
+                let more = typing.suggestionProvider.completions(
+                    for: word, language: .khmer, prevOne: prevOne, prevTwo: prevTwo,
+                    isStartSentence: TypingEngine.isSentenceStart(head), sentence: TypingEngine.currentSentence(in: head))
+                var alternatives = doubt.alternatives
+                for candidate in more where candidate != heard && !alternatives.contains(candidate) && alternatives.count < 8 {
+                    alternatives.append(candidate)
+                }
+                return ["location": doubt.range.location, "length": doubt.range.length, "alternatives": alternatives]
+            }
+            return ["doubts": doubts]
+
         case "neuralNextWords":
             // The language models' guesses after `before` (English or Khmer tokens, space-separated), to check them.
             let model = language == .khmer ? NeuralLM.khmer : NeuralLM.bundled
@@ -418,11 +481,22 @@ enum Engine {
         // Undo an as-you-type fix, and never make it again.
         if let restore = settledRestore(before: before, request), suggestion == restore.typed {
             corrector.keep(restore.typed)
+            logCorrection(.undone, typed: restore.typed, correction: restore.corrected,
+                          before: String(before.dropLast(restore.corrected.count)) + restore.typed, request, asYouType: true)
             return ["replacing": restore.corrected.unicodeScalars.count, "insertion": restore.typed, "undid": true]
         }
         // Keeping the typed word over its correction teaches it.
         if suggestion == request.pendingWord {
             suggestion.split(separator: " ").forEach { corrector.keep(String($0)) }
+            logCorrection(.declined, typed: suggestion, correction: request.pendingCorrection ?? "", before: before, request)
+        } else if !areNextWords {
+            // A word picked for the one typed, not a completion of it.
+            let typed = ctx.word
+            let romanPick = !TypingEngine.containsKhmer(typed) && TypingEngine.containsKhmer(suggestion)
+            if !typed.isEmpty, !suggestion.hasPrefix(typed), romanPick || suggestion != request.pendingCorrection,
+               request.revertWord != suggestion {
+                logCorrection(.picked, typed: typed, correction: suggestion, before: before, request)
+            }
         }
         // Picking a word for a misspelling teaches the keyboard to correct it that way.
         if !areNextWords, learns, !TypingEngine.containsKhmer(suggestion) {
@@ -445,6 +519,7 @@ enum Engine {
            ctx.word == correction {
             reverted = true
             corrector.reject(correction, of: word)
+            logCorrection(.undone, typed: word, correction: correction, before: String(before.dropLast(correction.count)) + word, request)
             pending = (word: correction, correction: word)
         }
         var replacing = suggestion == pending?.word || suggestion == pending?.correction ? pending?.word : nil
@@ -485,6 +560,7 @@ enum Engine {
         let isRoman = !TypingEngine.containsKhmer(word) && TypingEngine.containsKhmer(correction)
         let inserted = correction + (isRoman && suffix == " " ? "" : suffix)
         let ctx = typing.composingContext(before: before)
+        logCorrection(.applied, typed: word, correction: correction, before: before, request)
         let context = request.areNextWords == true && !ctx.word.isEmpty
             ? (one: ctx.prevTwo, two: ctx.word) : (one: ctx.prevOne, two: ctx.prevTwo)
         var out: [String: Any] = ["replacing": word.unicodeScalars.count, "insertion": inserted,
@@ -500,6 +576,57 @@ enum Engine {
             out["next"] = ["prevOne": context.two, "prevTwo": correction, "sentence": sentence]
         }
         return out
+    }
+
+    // MARK: Diagnostics
+
+    /// Where the app keeps the logs it exports (Diagnostics.kt reads the same folder).
+    static var diagnosticsDirectory: URL {
+        let url = URL(fileURLWithPath: ProcessInfo.processInfo.environment["HOME"] ?? "/").appendingPathComponent("diagnostics")
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    /// What the user did with a correction, for TypingLog, while the keyboard says "Record corrections" is on for this
+    /// field (KeyboardViewController.logCorrection; the field checks are the keyboard's). `before` has `typed` in it.
+    private static func logCorrection(_ kind: TypingLog.Event.Kind, typed: String, correction: String, before: String,
+                                      _ request: Request, asYouType: Bool? = nil) {
+        guard request.log == true, !KhmerAutocorrect.looksSame(typed, correction) else { return }
+        let language = !TypingEngine.containsKhmer(correction) ? "latin" : TypingEngine.containsKhmer(typed) ? "km" : "roman"
+        var run = TypingEngine.trailingWord(in: before)
+        var (one, two) = TypingEngine.previousTwoWords(in: TypingEngine.currentSentence(in: String(before.dropLast(run.count))))
+        var offered: [String]?, rank: Int?
+        if language == "roman" {
+            // The roman word alone, after the Khmer words before it, as the bar ranked it.
+            (run, one, two) = typing.composingContext(before: before)
+            offered = Array((request.offered ?? []).filter { TypingEngine.containsKhmer($0) }.prefix(6))
+            rank = offered?.firstIndex(of: correction)
+        }
+        var event = TypingLog.Event(kind: kind, time: TypingLog.now(), language: language, typed: typed,
+                                    correction: correction, run: run, prevOne: one.isEmpty ? "<s>" : one,
+                                    prevTwo: two.isEmpty ? "<s>" : two, asYouType: asYouType ?? request.asYouType ?? false)
+        event.offered = offered
+        event.rank = rank
+        TypingLog.append(event, to: diagnosticsDirectory.appendingPathComponent("typing-log.jsonl"))
+    }
+
+    private static let timingLock = NSLock()
+
+    /// Timing lines, newest last; the file keeps its newer half past 2 MB.
+    private static func setTiming(_ on: Bool) {
+        guard on else { TimingLog.sink = nil; return }
+        let url = diagnosticsDirectory.appendingPathComponent("timing-log.txt")
+        TimingLog.sink = { line in
+            timingLock.withLock {
+                let entry = Data("\(TypingLog.now()) \(line)\n".utf8)
+                if let handle = try? FileHandle(forWritingTo: url) {
+                    defer { try? handle.close() }
+                    if let end = try? handle.seekToEnd(), end > 2_000_000, let old = try? Data(contentsOf: url) {
+                        try? (Data(old.suffix(1_000_000)) + entry).write(to: url, options: .atomic)
+                    } else { try? handle.write(contentsOf: entry) }
+                } else { try? entry.write(to: url, options: .atomic) }
+            }
+        }
     }
 
     enum EngineError: Error {

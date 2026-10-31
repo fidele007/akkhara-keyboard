@@ -79,6 +79,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -108,7 +109,7 @@ class SettingsActivity : ComponentActivity() {
         HOME("Akkhara Keyboard"), KHMER("Khmer keyboard"), LATIN("Latin keyboard"), FONT("Font"), TYPING("Typing"),
         LEARNING("Learning & dictionary"), LEARNED("Learned words", "LEARNING"), CUSTOM("Custom dictionary", "LEARNING"),
         LAYOUT_EDIT("Edit layout", "KHMER"),
-        CLIPBOARD("Clipboard"), DICTATION("Dictation"), TIPS("Tips"),
+        CLIPBOARD("Clipboard"), DICTATION("Dictation"), TIPS("Tips"), DEVELOPER("Developer"),
     }
 
     /** The learned words, loaded from the engine when their page opens. */
@@ -119,6 +120,28 @@ class SettingsActivity : ComponentActivity() {
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { micAllowed = it }
 
     fun askForMic() = micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+
+    private val contactsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { setFlag(Settings.CONTACT_NAMES, it) }
+
+    /** "Contact names": on only once the system lets the keyboard read contacts; off if it doesn't. */
+    fun setContactNames(on: Boolean) {
+        if (!on || checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED) setFlag(Settings.CONTACT_NAMES, on)
+        else contactsPermission.launch(android.Manifest.permission.READ_CONTACTS)
+    }
+
+    /** Bumped when a diagnostic log is deleted, so the Developer page reads the files again. */
+    var diagnosticsVersion by mutableIntStateOf(0)
+    var confirmDeleteRecorded by mutableStateOf(false)
+    private var exportingLog = Diagnostics.TYPING
+    private val logExporter = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) thread(name = "log-export") {
+            val result = runCatching { contentResolver.openOutputStream(uri)!!.use { Diagnostics.export(this, exportingLog, it) } }
+            runOnUiThread { Toast.makeText(this, if (result.isSuccess) t("Saved") else t("Couldn’t export"), Toast.LENGTH_LONG).show() }
+        }
+    }
+
+    /** Save the diagnostic log [name] (a Diagnostics constant) where the user chooses. */
+    fun exportLog(name: String, fileName: String) { exportingLog = name; logExporter.launch(fileName) }
 
     private val crashExporter = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) thread(name = "crash-report-export") {
@@ -276,6 +299,8 @@ class SettingsActivity : ComponentActivity() {
 
     private fun refreshSetup() {
         micAllowed = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        // Taking the contacts permission away in system settings turns the switch off.
+        if (flags[Settings.CONTACT_NAMES] == true && checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) setFlag(Settings.CONTACT_NAMES, false)
         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
         val enabled = imm.enabledInputMethodList.any { it.packageName == packageName }
         val current = Secure.getString(contentResolver, Secure.DEFAULT_INPUT_METHOD)?.startsWith("$packageName/") == true
@@ -340,6 +365,7 @@ class SettingsActivity : ComponentActivity() {
                         Screen.CLIPBOARD -> clipboardPage(this@SettingsActivity)
                         Screen.DICTATION -> dictationPage(this@SettingsActivity)
                         Screen.TYPING -> typingPage(this@SettingsActivity)
+                        Screen.DEVELOPER -> developerPage(this@SettingsActivity)
                         Screen.LEARNING -> learningPage(this@SettingsActivity) { screen = it }
                         Screen.LEARNED -> learnedWordsPage(this@SettingsActivity)
                         Screen.CUSTOM -> customDictionaryPage(this@SettingsActivity)
@@ -380,6 +406,7 @@ class SettingsActivity : ComponentActivity() {
                 section("About", rows = listOf(
                     { LinkRow(R.drawable.ic_policy, "Privacy policy", it) { open(PRIVACY_URL) } },
                     { LinkRow(R.drawable.ic_download, "Export crash report", it) { crashExporter.launch("Akkhara-crash-report.zip") } },
+                    { LinkRow(R.drawable.ic_settings, "Developer", it) { go(Screen.DEVELOPER) } },
                 ))
                 item {
                     Column(Modifier.fillMaxWidth().padding(top = 24.dp, start = 16.dp, end = 16.dp),
