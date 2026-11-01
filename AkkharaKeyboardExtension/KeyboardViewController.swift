@@ -1224,8 +1224,14 @@ extension KeyboardViewController: KeyButtonDelegate {
         // ponytail: the drag can't leave the proxy's context window (a few
         // hundred characters); lifting and dragging again extends it.
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
-        cursorText = Array(before + (textDocumentProxy.documentContextAfterInput ?? ""))
-        cursorIndex = before.count
+        let selected = textDocumentProxy.selectedText ?? ""
+        cursorText = Array(before + selected + (textDocumentProxy.documentContextAfterInput ?? ""))
+        cursorIndex = (before + selected).count
+        if !selected.isEmpty {
+            // A zero offset collapses to the selection's end. Include that
+            // text above so Select All still leaves a range to drag through.
+            textDocumentProxy.adjustTextPosition(byCharacterOffset: 0)
+        }
         // A pending correction refers to the old cursor position.
         pendingAutocorrection = nil
         suggestionBar.pasteOffer = nil
