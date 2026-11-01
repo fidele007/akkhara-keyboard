@@ -171,6 +171,13 @@ enum SharedStore {
     }
     private static let swipeKey = "key_swipe_mode"
 
+    /// Backspace swipe removes a word per step instead of a character.
+    static var dragDeleteByWord: Bool {
+        get { defaults?.bool(forKey: dragDeleteByWordKey) ?? false }
+        set { defaults?.set(newValue, forKey: dragDeleteByWordKey) }
+    }
+    private static let dragDeleteByWordKey = "key_drag_delete_by_word"
+
     /// Rolling log of gestures that moved or became something other than a
     /// plain tap, so mis-swipes can be diagnosed from a real device. Written
     /// by the extension, copied out from Settings. Holds the key label.

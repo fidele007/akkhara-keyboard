@@ -30,6 +30,7 @@ enum Engine {
         let op: String
         var settings: SharedStore.Settings?
         var before: String?
+        var byWord: Bool?
         var language: String?
         var page: String?
         var midWord: Bool?
@@ -95,7 +96,7 @@ enum Engine {
         let language: KeyboardLanguage = request.language == "english" ? .english : .khmer
         switch request.op {
         case "dragDeleteChunk":
-            return ["text": TypingRules.dragDeleteChunk(before: before)]
+            return ["text": TypingRules.dragDeleteChunk(before: before, byWord: request.byWord ?? false)]
         case "configure":
             let old = SharedStore.settings
             if let settings = request.settings { SharedStore.settings = settings }

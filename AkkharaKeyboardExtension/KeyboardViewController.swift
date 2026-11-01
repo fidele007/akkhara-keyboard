@@ -166,6 +166,7 @@ class KeyboardViewController: UIInputViewController {
     /// What a backspace drag deleted, a word per step, nearest the cursor
     /// first; nil when no drag is deleting. Dragging back types them again.
     private var dragDeleted: [String]?
+    private var dragDeletesWords = false
 
     /// Last seen return-key type; the grid reloads when the host field changes it.
     private var lastReturnKeyType: UIReturnKeyType = .default
@@ -1266,7 +1267,7 @@ extension KeyboardViewController: KeyButtonDelegate {
     func keyButton(_ button: KeyButton, didDragDeleteCharacters count: Int) {
         guard var deleted = dragDeleted, deleted.count != count else { return }
         while deleted.count < count {
-            let chunk = TypingRules.dragDeleteChunk(before: textDocumentProxy.documentContextBeforeInput ?? "")
+            let chunk = TypingRules.dragDeleteChunk(before: textDocumentProxy.documentContextBeforeInput ?? "", byWord: dragDeletesWords)
             guard !chunk.isEmpty else { break }
             replaceBeforeCursor(scalarCount: chunk.unicodeScalars.count, with: "")
             deleted.append(chunk)
@@ -1293,6 +1294,7 @@ extension KeyboardViewController: KeyButtonDelegate {
     func keyButton(_ button: KeyButton, didRetract text: String) {
         if let emojiView, emojiView.isSearching {
             emojiView.query = String(String.UnicodeScalarView(
+        dragDeletesWords = SharedStore.dragDeleteByWord
                 emojiView.query.unicodeScalars.dropLast(text.unicodeScalars.count)))
             return
         }

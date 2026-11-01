@@ -53,6 +53,13 @@ final class TypingRulesTests: XCTestCase {
         }
     }
 
+    func testDragDeleteByWordTakesTrailingSpacesAndTheWord() {
+        for (before, expected) in [("hello world", "world"), ("hello world  ", "world  "), ("hello", "hello"),
+                                   ("សួស្តី បង", "បង"), ("  ", "  "), ("", "")] {
+            XCTAssertEqual(TypingRules.dragDeleteChunk(before: before, byWord: true), expected)
+        }
+    }
+
     func testCursorMoveStepsByWholeCharactersAndClamps() {
         let text = Array("កុំ😀a")  // one Khmer cluster (3 scalars), one emoji (2 units)
         XCTAssertEqual(text.count, 3)

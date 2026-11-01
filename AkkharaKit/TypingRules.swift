@@ -147,8 +147,13 @@ enum TypingRules {
 
     /// One visible character per drag step, keeping combining sequences and
     /// emoji intact. Tap/hold backspace may still remove individual Khmer marks.
-    static func dragDeleteChunk(before: String) -> String {
-        before.last.map(String.init) ?? ""
+    /// With `byWord`, a step takes the trailing spaces and the run of
+    /// non-space characters before them.
+    static func dragDeleteChunk(before: String, byWord: Bool = false) -> String {
+        guard byWord else { return before.last.map(String.init) ?? "" }
+        let trimmed = before.reversed().drop(while: \.isWhitespace)
+        let word = trimmed.prefix(while: { !$0.isWhitespace })
+        return String(before.suffix(before.count - trimmed.count + word.count))
     }
 
     /// Whether the words before the cursor (up to two, within the sentence)

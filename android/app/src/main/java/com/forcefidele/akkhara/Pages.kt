@@ -75,6 +75,10 @@ fun LazyListScope.typingPage(app: SettingsActivity) {
         ),
     )
     section(
+        footer = "Drag left from the backspace key to delete a word at a time instead of a character; drag back to restore.",
+        rows = listOf(toggle(app, Settings.DRAG_DELETE_BY_WORD, "Backspace swipe deletes words")),
+    )
+    section(
         footer = "Suggests the names in your contacts. They stay on this device. Reopen the keyboard to apply changes.",
         rows = listOf({ SwitchRow("Contact names", app.flags[Settings.CONTACT_NAMES] == true, it) { on -> app.setContactNames(on) } }),
     )

@@ -113,6 +113,7 @@ struct TypingSettingsView: View {
     @State private var romanEnabled = SharedStore.romanCorrectionEnabled
     @State private var repeatEnabled = SharedStore.khmerRepeatEnabled
     @State private var swipeEnabled = SharedStore.swipeEnabled
+    @State private var dragDeleteByWord = SharedStore.dragDeleteByWord
 
     var body: some View {
         List {
@@ -184,6 +185,17 @@ struct TypingSettingsView: View {
                 }
             } footer: {
                 Text("Works on both the Khmer and Latin layouts: drag across the keys to type a whole word, and tap a suggestion to correct it.")
+            }
+            Section {
+                Picker("Backspace swipe deletes", selection: $dragDeleteByWord) {
+                    Text("Characters").tag(false)
+                    Text("Words").tag(true)
+                }
+                .onChange(of: dragDeleteByWord) { value in
+                    SharedStore.dragDeleteByWord = value
+                }
+            } footer: {
+                Text("Drag left from the backspace key to delete; drag back to restore.")
             }
             Section {
                 NavigationLink("View swipe log") { SwipeLogView() }

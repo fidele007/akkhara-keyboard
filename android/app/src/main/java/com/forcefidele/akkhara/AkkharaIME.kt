@@ -328,10 +328,12 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private var dragDeleted: MutableList<String>? = null
+    private var dragDeletesWords = false
 
     override fun onBeginDragDelete(): Boolean {
         if (emojiQuery != null || !Engine.isReady || !inputConnection()?.getSelectedText(0).isNullOrEmpty()) return false
         dragDeleted = mutableListOf()
+        dragDeletesWords = Settings.flag(this, Settings.DRAG_DELETE_BY_WORD)
         resetCorrections()
         return true
     }
@@ -342,7 +344,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         ic.beginBatchEdit()
         try {
             while (deleted.size < characters) {
-                val chunk = Engine.call("dragDeleteChunk", "before" to before()).optString("text")
+                val chunk = Engine.call("dragDeleteChunk", "before" to before(), "byWord" to dragDeletesWords).optString("text")
                 if (chunk.isEmpty() || !ic.deleteSurroundingText(chunk.length, 0)) break
                 deleted += chunk
             }
