@@ -72,6 +72,7 @@ dependencies {
     // Material 3 Expressive (MaterialExpressiveTheme, flexible app bars, shape-morphing buttons).
     implementation("androidx.compose.material3:material3:1.5.0-beta02")
     implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.core:core-splashscreen:1.0.1")
     // Dictation's speech model (Dictation.kt).
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.31.1")
 }

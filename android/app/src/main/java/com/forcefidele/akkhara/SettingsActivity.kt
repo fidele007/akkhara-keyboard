@@ -4,6 +4,7 @@ import android.content.Intent
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Bundle
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -260,6 +261,7 @@ class SettingsActivity : ComponentActivity() {
     private val strings = mutableStateMapOf<String, String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         L10n.load(this)
