@@ -56,7 +56,7 @@ final class DictationPanelView: UIView {
 
     init(theme: KeyboardTheme) {
         self.theme = theme
-        wave = SoundWaveView(color: theme.subLabelText)
+        wave = SoundWaveView(color: theme.subTextOnPlate)
         super.init(frame: .zero)
         backgroundColor = theme.plate
 
@@ -64,7 +64,7 @@ final class DictationPanelView: UIView {
         logo.contentMode = .scaleAspectFit
         recording.tintColor = Self.red
         recording.contentMode = .scaleAspectFit
-        hint.textColor = theme.subLabelText
+        hint.textColor = theme.subTextOnPlate
         hint.isHidden = true
         top.addArrangedSubview(logo)
         top.addArrangedSubview(UIView())
@@ -82,7 +82,7 @@ final class DictationPanelView: UIView {
         var plain = UIButton.Configuration.filled()
         plain.cornerStyle = .capsule
         plain.baseBackgroundColor = theme.keyBackground
-        plain.baseForegroundColor = theme.keyText
+        plain.baseForegroundColor = theme.textOnPlate
         plain.image = UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .medium))
         cancel.configuration = plain
         cancel.accessibilityLabel = SharedStore.localized("Cancel")
@@ -93,7 +93,7 @@ final class DictationPanelView: UIView {
             if self.isReviewing { self.onInsert?(self.text, self.phraseEnds, self.fixedPhrases) } else { self.onFinish?() }
         }, for: .touchUpInside)
 
-        status.textColor = theme.subLabelText
+        status.textColor = theme.subTextOnPlate
         status.text = SharedStore.localized("Listening…")
         status.font = Self.font(status.text ?? "", 15)
         // VoiceOver (and the UI test) reads the status through the moving bars.
@@ -210,7 +210,7 @@ final class DictationPanelView: UIView {
     private func setFinish(processing: Bool) {
         var config = UIButton.Configuration.filled()
         config.cornerStyle = .capsule
-        config.baseBackgroundColor = theme.keyText
+        config.baseBackgroundColor = theme.textOnPlate
         config.baseForegroundColor = theme.isDark ? .black : .white
         if isReviewing {
             let insert = SharedStore.localized("Insert")
@@ -230,7 +230,7 @@ final class DictationPanelView: UIView {
         paragraph.alignment = .center
         paragraph.lineSpacing = 6
         let styled = NSMutableAttributedString(string: text, attributes: [
-            .font: KeyboardFont.current.font(for: text, size: 24), .foregroundColor: theme.keyText, .paragraphStyle: paragraph,
+            .font: KeyboardFont.current.font(for: text, size: 24), .foregroundColor: theme.textOnPlate, .paragraphStyle: paragraph,
         ])
         if let picked { styled.addAttribute(.backgroundColor, value: Self.red.withAlphaComponent(0.25), range: picked) }
         words.attributedText = styled
@@ -327,11 +327,11 @@ final class DictationPanelView: UIView {
         let heard = (text as NSString).substring(with: picked)
         let alternatives = doubts.first { $0.range == picked }?.alternatives
             ?? (suggest?(picked, text) ?? []).filter { $0 != heard }
-        chips.addArrangedSubview(chip("“\(heard)”", color: theme.subLabelText, filled: false) { [weak self] in self?.choose(nil) })
+        chips.addArrangedSubview(chip("“\(heard)”", color: theme.subTextOnPlate, filled: false) { [weak self] in self?.choose(nil) })
         for (i, word) in alternatives.enumerated() {
-            chips.addArrangedSubview(chip(word, color: theme.keyText, filled: i == 0) { [weak self] in self?.choose(word) })
+            chips.addArrangedSubview(chip(word, color: theme.textOnPlate, filled: i == 0) { [weak self] in self?.choose(word) })
         }
-        let edit = chip("", color: theme.keyText, filled: true) { [weak self] in
+        let edit = chip("", color: theme.textOnPlate, filled: true) { [weak self] in
             guard let self else { return }
             self.picked = nil
             self.showTopRow()
@@ -339,7 +339,7 @@ final class DictationPanelView: UIView {
             self.onEdit?(self.text, picked)
         }
         edit.setImage(UIImage(systemName: "pencil", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .medium)), for: .normal)
-        edit.tintColor = theme.keyText
+        edit.tintColor = theme.textOnPlate
         edit.accessibilityLabel = SharedStore.localized("Edit")
         edit.accessibilityIdentifier = "editDictatedWord"
         chips.addArrangedSubview(edit)
@@ -483,7 +483,7 @@ final class DictationEditView: UIView {
         words.layer.addSublayer(caret)
         var config = UIButton.Configuration.filled()
         config.cornerStyle = .capsule
-        config.baseBackgroundColor = theme.keyText
+        config.baseBackgroundColor = theme.textOnPlate
         config.baseForegroundColor = theme.isDark ? .black : .white
         config.image = UIImage(systemName: "checkmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold))
         let done = UIButton(configuration: config)
@@ -491,7 +491,7 @@ final class DictationEditView: UIView {
         done.accessibilityIdentifier = "dictationEditDone"
         done.addAction(UIAction { [weak self] _ in self?.onDone?() }, for: .touchUpInside)
         let separator = UIView()
-        separator.backgroundColor = theme.keyText.withAlphaComponent(0.15)
+        separator.backgroundColor = theme.textOnPlate.withAlphaComponent(0.15)
         separator.isUserInteractionEnabled = false
         for view in [words, done, separator] as [UIView] {
             view.translatesAutoresizingMaskIntoConstraints = false
@@ -530,7 +530,7 @@ final class DictationEditView: UIView {
         let text = proxy.text as String
         selection = proxy.selection
         let styled = NSMutableAttributedString(string: text, attributes: [
-            .font: KeyboardFont.current.font(for: text, size: 20), .foregroundColor: theme.keyText,
+            .font: KeyboardFont.current.font(for: text, size: 20), .foregroundColor: theme.textOnPlate,
         ])
         if selection.length > 0 { styled.addAttribute(.backgroundColor, value: tintColor.withAlphaComponent(0.3), range: selection) }
         words.attributedText = styled

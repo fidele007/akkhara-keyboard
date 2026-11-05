@@ -48,6 +48,7 @@ class KeyboardViewController: UIInputViewController {
     private var isSearchingEmoji: Bool { emojiView?.isSearching == true }
     /// The clipboard panel, while open, over the keys below the bar.
     private var clipboardView: ClipboardView?
+    private var colorEditorView: ColorEditorView?
     private var dictationPanel: DictationPanelView?
     /// A dictated word being fixed with the keys: the text they type into, shown above the bar.
     private var dictationEdit: (proxy: DictationTextProxy, view: DictationEditView)?
@@ -209,14 +210,20 @@ class KeyboardViewController: UIInputViewController {
     /// Read the style off the view CONTROLLER, not `view`/`inputView`: those two
     /// keep reporting the old style after a live light/dark switch, while the
     /// controller's (and the window's) update.
+    private var baseTheme: KeyboardTheme {
+        (textDocumentProxy.keyboardAppearance ?? .default) == .dark || traitCollection.userInterfaceStyle == .dark ? .dark : .light
+    }
+
     private var theme: KeyboardTheme {
-        if (textDocumentProxy.keyboardAppearance ?? .default) == .dark { return .dark }
-        return traitCollection.userInterfaceStyle == .dark ? .dark : .light
+        let base = baseTheme
+        guard SharedStore.keyColor != nil || SharedStore.plateColor != nil else { return base }
+        return base.styled(keys: SharedStore.keyColor, plate: SharedStore.plateColor)
     }
 
     /// Themed views are built once and cached, so a light/dark switch while the
     /// keyboard is on screen needs an explicit rebuild.
     private var lastAppliedThemeIsDark: Bool?
+    private var lastAppliedColors: [Int?] = []
 
     override func loadView() {
         inputView = ClickingInputView(frame: .zero, inputViewStyle: .keyboard)
@@ -675,7 +682,7 @@ class KeyboardViewController: UIInputViewController {
     /// so the iOS 17+ registration API is the one that actually fires; the
     /// override is kept for the iOS 16 deployment floor.
     private func rebuildIfAppearanceChanged() {
-        guard theme.isDark != lastAppliedThemeIsDark else { return }
+        guard theme.isDark != lastAppliedThemeIsDark || [SharedStore.keyColor, SharedStore.plateColor] != lastAppliedColors else { return }
         buildKeyboard()
     }
 
@@ -800,6 +807,7 @@ class KeyboardViewController: UIInputViewController {
             heightConstraint.isActive = true
         }
         heightConstraint.constant = preferredKeyboardHeight
+        lastAppliedColors = [SharedStore.keyColor, SharedStore.plateColor]
         updateSuggestions()
     }
 
@@ -2282,7 +2290,7 @@ extension KeyboardViewController: EmojiViewDelegate {
     /// views they cover are hidden instead of painted over.
     private func updateCoveredViews() {
         guard let keyboardView, let suggestionBar else { return }
-        keyboardView.isHidden = clipboardView != nil || (emojiView != nil && !isSearchingEmoji)
+        keyboardView.isHidden = clipboardView != nil || colorEditorView != nil || (emojiView != nil && !isSearchingEmoji)
             || suggestionBar.isShowingMore || (dictationPanel != nil && dictationEdit == nil)
         suggestionBar.isHidden = emojiView != nil || (dictationPanel != nil && dictationEdit == nil)
         dictationPanel?.isHidden = dictationEdit != nil
@@ -2329,7 +2337,7 @@ extension KeyboardViewController: EmojiViewDelegate {
 
 // MARK: - Clipboard history
 
-extension KeyboardViewController: ClipboardViewDelegate {
+extension KeyboardViewController: ClipboardViewDelegate, ColorEditorViewDelegate {
 
     /// The pasteboard change whose text the history already holds, so opening
     /// the panel reads (and makes iOS ask) only for a newer copy. Kept across
@@ -2494,3 +2502,31 @@ extension KeyboardViewController: ClipboardViewDelegate {
         openAppSettings()
     }
 }
+    /// Closes the clipboard panel and, with it, the colour editor: every place that
+    /// dismisses one dismisses the other.
+        colorEditorView?.removeFromSuperview()
+        colorEditorView = nil
+        updateCoveredViews()
+    }
+
+    func suggestionBarDidRequestColors(_ bar: SuggestionBarView) {
+        if colorEditorView != nil { return closeClipboard() }
+        closeEmoji()
+        closeClipboard()
+        let panel = ColorEditorView(base: baseTheme)
+        panel.delegate = self
+        panel.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(panel)
+        NSLayoutConstraint.activate([
+            panel.topAnchor.constraint(equalTo: suggestionBar.bottomAnchor),
+            panel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            panel.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            panel.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+        ])
+        colorEditorView = panel
+    /// Done: back to the keys, repainted in what was chosen.
+    func colorEditorDidFinish(_ view: ColorEditorView) {
+        closeClipboard()
+        rebuildIfAppearanceChanged()
+    }
+

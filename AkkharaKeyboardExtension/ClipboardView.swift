@@ -39,7 +39,7 @@ final class ClipboardView: UIView {
         scroll.alwaysBounceVertical = true
 
         emptyLabel.text = SharedStore.localized("Text you copy while this keyboard is open shows here. Add snippets in the Akkhara Keyboard app.")
-        emptyLabel.textColor = theme.subLabelText
+        emptyLabel.textColor = theme.subTextOnPlate
         emptyLabel.font = .systemFont(ofSize: 14)
         emptyLabel.numberOfLines = 0
         emptyLabel.textAlignment = .center
@@ -49,7 +49,7 @@ final class ClipboardView: UIView {
             self.delegate?.clipboardViewDidRequestSettings(self)
         })
         hintButton.setTitle(hint, for: .normal)
-        hintButton.setTitleColor(theme.subLabelText, for: .normal)
+        hintButton.setTitleColor(theme.subTextOnPlate, for: .normal)
         hintButton.titleLabel?.font = .systemFont(ofSize: 12)
         hintButton.titleLabel?.numberOfLines = 2
         hintButton.titleLabel?.adjustsFontSizeToFitWidth = true
@@ -100,7 +100,7 @@ final class ClipboardView: UIView {
         // one measures a single line and clips the second.
         var config = UIButton.Configuration.plain()
         config.title = item.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        config.baseForegroundColor = theme.keyText
+        config.baseForegroundColor = theme.textOnPlate
         config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 4)
         config.titleLineBreakMode = .byTruncatingTail
         let font = KeyboardFont.current.font(for: item.text, size: 16)
@@ -143,7 +143,7 @@ final class ClipboardView: UIView {
         })
         button.setImage(UIImage(systemName: symbol, withConfiguration:
             UIImage.SymbolConfiguration(pointSize: 14, weight: .medium)), for: .normal)
-        button.tintColor = theme.subLabelText
+        button.tintColor = theme.subTextOnPlate
         button.accessibilityLabel = label
         button.widthAnchor.constraint(equalToConstant: 40).isActive = true
         return button

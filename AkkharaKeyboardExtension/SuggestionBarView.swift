@@ -21,6 +21,8 @@ protocol SuggestionBarViewDelegate: AnyObject {
     func suggestionBarDidPasteClipboard(_ bar: SuggestionBarView)
     /// The clipboard button in the quick-settings strip was tapped.
     func suggestionBarDidRequestClipboard(_ bar: SuggestionBarView)
+    /// The palette button in the quick settings: pick the keyboard's colours.
+    func suggestionBarDidRequestColors(_ bar: SuggestionBarView)
     /// The fixed microphone button in the suggestion bar was tapped.
     func suggestionBarDidRequestDictation(_ bar: SuggestionBarView)
     /// The settings button in the quick-settings strip was tapped.
@@ -112,7 +114,7 @@ final class SuggestionBarView: UIView {
         stack.spacing = 0
         scrollView.addSubview(stack)
 
-        moreButton.tintColor = theme.keyText
+        moreButton.tintColor = theme.textOnPlate
         moreButton.accessibilityLabel = SharedStore.localized("More Suggestions")
         moreButton.isHidden = true
         moreButton.addTarget(self, action: #selector(moreTapped), for: .touchUpInside)
@@ -120,7 +122,7 @@ final class SuggestionBarView: UIView {
         moreButton.setImage(UIImage(systemName: "chevron.down", withConfiguration:
             UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)), for: .normal)
         addSubview(moreButton)
-        actionButton.tintColor = theme.keyText
+        actionButton.tintColor = theme.textOnPlate
         actionButton.accessibilityIdentifier = "suggestionBarAction"
         actionButton.addTarget(self, action: #selector(actionTapped), for: .touchUpInside)
         actionButton.translatesAutoresizingMaskIntoConstraints = false
@@ -263,7 +265,7 @@ final class SuggestionBarView: UIView {
         let plus = UIButton(type: .system)
         plus.setImage(UIImage(systemName: "plus", withConfiguration:
             UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)), for: .normal)
-        plus.tintColor = theme.keyText
+        plus.tintColor = theme.textOnPlate
         plus.accessibilityLabel = SharedStore.localized("Type the Khmer word")
         plus.addTarget(self, action: #selector(teachTapped), for: .touchUpInside)
         return plus
@@ -481,7 +483,7 @@ final class SuggestionBarView: UIView {
         let shown = showingSettings || mic != .off || SharedStore.dictationEnabled
         actionButton.isHidden = !shown
         actionWidth.constant = shown ? 44 : 0
-        actionButton.tintColor = mic == .listening ? .systemRed : mic == .on ? .systemOrange : theme.keyText
+        actionButton.tintColor = mic == .listening ? .systemRed : mic == .on ? .systemOrange : theme.textOnPlate
         actionButton.setImage(UIImage(systemName: showingSettings ? "gearshape" : mic == .listening ? "waveform" : mic == .on ? "mic.fill" : "mic",
             withConfiguration: UIImage.SymbolConfiguration(pointSize: showingSettings ? 19 : 16,
                                                             weight: showingSettings ? .medium : .regular)), for: .normal)
@@ -567,13 +569,24 @@ final class SuggestionBarView: UIView {
         let spacer = UIView()
         spacer.setContentHuggingPriority(.fittingSizeLevel, for: .horizontal)
         stack.addArrangedSubview(spacer)
+        let colors = UIButton(type: .system, primaryAction: UIAction { [weak self] _ in
+            guard let self else { return }
+            self.delegate?.suggestionBarDidRequestColors(self)
+        })
+        colors.setImage(UIImage(systemName: "paintpalette"), for: .normal)
+        colors.tintColor = theme.textOnPlate
+        colors.contentEdgeInsets = UIEdgeInsets(top: 4, left: 12, bottom: 4, right: 12)
+        colors.accessibilityLabel = SharedStore.localized("Key colour")
+        colors.accessibilityIdentifier = "paletteButton"
+        stack.addArrangedSubview(makeSeparator())
+        stack.addArrangedSubview(colors)
         if SharedStore.clipboardHistoryEnabled {
             let clipboard = UIButton(type: .system, primaryAction: UIAction { [weak self] _ in
                 guard let self else { return }
                 self.delegate?.suggestionBarDidRequestClipboard(self)
             })
             clipboard.setImage(UIImage(systemName: "list.clipboard"), for: .normal)
-            clipboard.tintColor = theme.keyText
+            clipboard.tintColor = theme.textOnPlate
             clipboard.contentEdgeInsets = UIEdgeInsets(top: 4, left: 12, bottom: 4, right: 12)
             clipboard.accessibilityLabel = SharedStore.localized("Clipboard")
             stack.addArrangedSubview(makeSeparator())
@@ -635,7 +648,7 @@ final class SuggestionBarView: UIView {
             self?.renderSettings()   // refresh on/off states
             self?.showToast("\(label): \(SharedStore.localized(isOn ? "Off" : "On"))")
         })
-        let color = isOn ? theme.keyText : theme.subLabelText.withAlphaComponent(0.5)
+        let color = isOn ? theme.textOnPlate : theme.subTextOnPlate.withAlphaComponent(0.5)
         if let text {
             // Latin in the narrow system face; Khmer in the font chosen in settings.
             let weight: UIFont.Weight = isOn ? .regular : .light
@@ -670,7 +683,8 @@ final class SuggestionBarView: UIView {
         // the attributed title, but candidateTapped reads title(for:).
         button.setTitle(title, for: .normal)
         button.tag = Self.candidateTag
-        button.setTitleColor(theme.keyText, for: .normal)
+        // The highlighted word sits on a key-coloured pill, the rest on the plate.
+        button.setTitleColor(highlighted ? theme.keyText : theme.textOnPlate, for: .normal)
         button.titleLabel?.font = KeyboardFont.current.font(for: title, size: 18)
         if highlighted {
             // The auto-correction reads as a selected chip, like the iOS
@@ -690,7 +704,7 @@ final class SuggestionBarView: UIView {
         } else if quoted {
             button.setAttributedTitle(NSAttributedString(string: "«\(title)»", attributes: [
                 .font: KeyboardFont.current.font(for: title, size: 18),
-                .foregroundColor: theme.keyText
+                .foregroundColor: theme.textOnPlate
             ]), for: .normal)
         }
         button.titleLabel?.adjustsFontSizeToFitWidth = true
@@ -745,9 +759,9 @@ final class SuggestionBarView: UIView {
         config.titleAlignment = .leading
         config.titlePadding = 0
         config.attributedTitle = AttributedString(SharedStore.localized(isLink ? "Link" : "Text"), attributes: AttributeContainer([
-            .font: UIFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: theme.keyText]))
+            .font: UIFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: theme.textOnPlate]))
         config.attributedSubtitle = AttributedString("Paste from clipboard", attributes: AttributeContainer([
-            .font: UIFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: theme.subLabelText]))
+            .font: UIFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: theme.subTextOnPlate]))
         config.baseBackgroundColor = theme.keyBackground
         // Keep the badge and chip spacing consistent with the Android paste chip.
         config.cornerStyle = .fixed
@@ -794,7 +808,7 @@ final class SuggestionBarView: UIView {
 
     private func makeSeparator() -> UIView {
         let line = UIView()
-        line.backgroundColor = theme.subLabelText.withAlphaComponent(0.4)
+        line.backgroundColor = theme.subTextOnPlate.withAlphaComponent(0.4)
         line.translatesAutoresizingMaskIntoConstraints = false
         line.widthAnchor.constraint(equalToConstant: 1).isActive = true
         let container = UIView()

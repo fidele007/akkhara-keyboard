@@ -77,6 +77,24 @@ enum SharedStore {
     }
     private static let holdDotsKey = "key_km_hold_dots"
 
+    /// The key colour the user picked, as 0xRRGGBB; nil keeps the system look.
+    static var keyColor: Int? {
+        get { defaults?.object(forKey: keyColorKey) as? Int }
+        set {
+            if let newValue { defaults?.set(newValue, forKey: keyColorKey) } else { defaults?.removeObject(forKey: keyColorKey) }
+        }
+    }
+    private static let keyColorKey = "key_key_color"
+
+    /// The keyboard background colour the user picked, as 0xRRGGBB; nil keeps the system look.
+    static var plateColor: Int? {
+        get { defaults?.object(forKey: plateColorKey) as? Int }
+        set {
+            if let newValue { defaults?.set(newValue, forKey: plateColorKey) } else { defaults?.removeObject(forKey: plateColorKey) }
+        }
+    }
+    private static let plateColorKey = "key_plate_color"
+
     /// The languages the Latin layout suggests and corrects in, in the
     /// user's order: the first leads when nothing typed says otherwise.
     /// Empty leaves the layout to roman→Khmer alone. Until the user picks,

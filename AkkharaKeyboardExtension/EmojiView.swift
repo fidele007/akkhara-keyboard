@@ -75,14 +75,14 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
 
         let icon = UIImageView(image: UIImage(systemName: "magnifyingglass",
                                               withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)))
-        icon.tintColor = theme.subLabelText
+        icon.tintColor = theme.subTextOnPlate
         icon.setContentHuggingPriority(.required, for: .horizontal)
         queryLabel.font = .systemFont(ofSize: 17)
-        queryLabel.textColor = theme.keyText
+        queryLabel.textColor = theme.textOnPlate
         // The end of a long query stays in view, next to the caret.
         queryLabel.lineBreakMode = .byTruncatingHead
         placeholderLabel.font = .systemFont(ofSize: 17)
-        placeholderLabel.textColor = theme.subLabelText
+        placeholderLabel.textColor = theme.subTextOnPlate
         placeholderLabel.text = SharedStore.localized("Search Emoji")
         placeholderLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         caret.backgroundColor = tintColor
@@ -115,7 +115,7 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         searchField.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(searchFieldTapped)))
 
         cancelButton.setImage(UIImage(systemName: "xmark.circle.fill"), for: .normal)
-        cancelButton.tintColor = theme.subLabelText
+        cancelButton.tintColor = theme.subTextOnPlate
         cancelButton.accessibilityLabel = SharedStore.localized("Cancel")
         cancelButton.addAction(UIAction { [weak self] _ in self?.setSearching(false) }, for: .touchUpInside)
 
@@ -221,8 +221,8 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
     private func highlightTab(_ section: Int) {
         for (index, tab) in tabs.enumerated() {
             let selected = index == section
-            tab.configuration?.baseForegroundColor = selected ? theme.keyText : theme.subLabelText
-            tab.configuration?.background.backgroundColor = selected ? theme.subLabelText.withAlphaComponent(0.2) : .clear
+            tab.configuration?.baseForegroundColor = selected ? theme.textOnPlate : theme.subTextOnPlate
+            tab.configuration?.background.backgroundColor = selected ? theme.subTextOnPlate.withAlphaComponent(0.2) : .clear
         }
     }
 

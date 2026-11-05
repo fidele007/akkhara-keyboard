@@ -91,6 +91,11 @@ struct ContentView: View {
                         Label("Font", systemImage: "textformat")
                     }
                     NavigationLink {
+                        KeyColorView()
+                    } label: {
+                        Label("Key colour", systemImage: "paintpalette")
+                    }
+                    NavigationLink {
                         TypingSettingsView()
                     } label: {
                         Label("Typing", systemImage: "character.cursor.ibeam")

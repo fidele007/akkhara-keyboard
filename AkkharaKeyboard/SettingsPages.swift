@@ -40,6 +40,100 @@ struct FontSettingsView: View {
     }
 }
 
+/// The keyboard's colours: a live preview, a row of presets and red/green/blue
+/// sliders, for the keys or for the background behind them. Stored in the App
+/// Group; the keyboard repaints the next time it opens.
+struct KeyColorView: View {
+    private enum Target: String, CaseIterable { case keys = "Keys", background = "Background" }
+    @State private var target = Target.keys
+    @State private var keys = SharedStore.keyColor
+    @State private var plate = SharedStore.plateColor
+    private static let presets = [0xFFFFFF, 0xF2C94C, 0xF2994A, 0xEB5757, 0xBB6BD9, 0x2F80ED, 0x27AE60, 0x333333]
+    private static let systemKeys = 0xFFFFFF, systemPlate = 0xDFDFE5
+
+    private var current: Int? { target == .keys ? keys : plate }
+    private func store(_ value: Int?) {
+        if target == .keys { keys = value; SharedStore.keyColor = value } else { plate = value; SharedStore.plateColor = value }
+    }
+    private func channel(_ shift: Int) -> Binding<Double> {
+        let fallback = target == .keys ? Self.systemKeys : Self.systemPlate
+        return Binding(get: { Double(((current ?? fallback) >> shift) & 0xFF) },
+                       set: { value in store(((current ?? fallback) & ~(0xFF << shift)) | Int(value) << shift) })
+    }
+    static func color(_ value: Int) -> Color {
+        Color(red: Double((value >> 16) & 0xFF) / 255, green: Double((value >> 8) & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
+    }
+    private static func textColor(on value: Int) -> Color {
+        let luminance = 0.299 * Double((value >> 16) & 0xFF) + 0.587 * Double((value >> 8) & 0xFF) + 0.114 * Double(value & 0xFF)
+        return luminance > 150 ? .black : .white
+    }
+
+    var body: some View {
+        let keyValue = keys ?? Self.systemKeys, plateValue = plate ?? Self.systemPlate
+        List {
+            Section {
+                HStack(spacing: 6) {
+                    ForEach(Array("qwerty"), id: \.self) { letter in
+                        Text(String(letter))
+                            .font(.title3)
+                            .foregroundStyle(Self.textColor(on: keyValue))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(Self.color(keyValue), in: RoundedRectangle(cornerRadius: 6))
+                            .shadow(color: .black.opacity(0.2), radius: 0, y: 1)
+                    }
+                }
+                .padding(.vertical, 10).padding(.horizontal, 6)
+                .background(Self.color(plateValue), in: RoundedRectangle(cornerRadius: 10))
+                .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                .accessibilityIdentifier("keyColorPreview")
+            }
+            Section {
+                Picker("Colour of", selection: $target) {
+                    ForEach(Target.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(Self.presets, id: \.self) { preset in
+                            Button { store(preset) } label: {
+                                Circle().fill(Self.color(preset)).frame(width: 36, height: 36)
+                                    .overlay(Circle().stroke(Color.secondary.opacity(0.5), lineWidth: 1))
+                                    .overlay(
+                                        Image(systemName: "checkmark").font(.footnote.bold())
+                                            .foregroundStyle(preset == 0xFFFFFF ? Color.black : Color.white)
+                                            .opacity(current == preset ? 1 : 0))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+                slider("Red", shift: 16)
+                slider("Green", shift: 8)
+                slider("Blue", shift: 0)
+            } footer: {
+                Text("Changes apply the next time the keyboard opens.")
+            }
+            if keys != nil || plate != nil {
+                Section {
+                    Button("Reset", role: .destructive) {
+                        keys = nil; plate = nil
+                        SharedStore.keyColor = nil; SharedStore.plateColor = nil
+                    }
+                }
+            }
+        }
+        .navigationTitle("Key colour")
+    }
+
+    private func slider(_ title: LocalizedStringKey, shift: Int) -> some View {
+        HStack {
+            Text(title).frame(width: 64, alignment: .leading)
+            Slider(value: channel(shift), in: 0 ... 255, step: 1)
+        }
+    }
+}
+
 /// The Latin keyboard's letter layout, and which languages it suggests and
 /// corrects in, checked ones first in the user's order (drag to reorder).
 struct LatinKeyboardView: View {

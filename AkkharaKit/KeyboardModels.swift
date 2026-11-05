@@ -228,6 +228,7 @@ struct KeyboardTheme {
     /// tint leans the way the glass already does (black on dark), so it
     /// doesn't show against the system's untinted strip above the keyboard.
     var plate: UIColor {
+        if let plateOverride { return plateOverride }
         if #available(iOS 27.0, *) { return UIColor(white: isDark ? 0 : 1, alpha: 0.02) }
         return background
     }
@@ -243,6 +244,54 @@ struct KeyboardTheme {
         subLabelText: UIColor(white: 0.32, alpha: 0.60),
         popupBackground: UIColor(white: 1.00, alpha: 0.98)
     )
+
+    /// Text and icons that sit on the plate (the suggestion bar, the panels). They
+    /// follow the plate's colour, not the keys', once either has been customised.
+    var plateTextOverride: UIColor?
+    var plateSubTextOverride: UIColor?
+    var plateOverride: UIColor?
+    var textOnPlate: UIColor { plateTextOverride ?? keyText }
+    var subTextOnPlate: UIColor { plateSubTextOverride ?? subLabelText }
+
+    private static func parts(_ rgb: Int) -> (color: UIColor, textIsDark: Bool) {
+        let red = CGFloat((rgb >> 16) & 0xFF) / 255, green = CGFloat((rgb >> 8) & 0xFF) / 255, blue = CGFloat(rgb & 0xFF) / 255
+        // WCAG relative luminance, so a mid colour picks the text that contrasts more.
+        func linear(_ c: CGFloat) -> CGFloat { c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+        let luminance = 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+        return (UIColor(red: red, green: green, blue: blue, alpha: 1), luminance > 0.179)
+    }
+
+    /// This theme with its keys painted `keys` and its plate `plate` (0xRRGGBB, either
+    /// optional): the keys, the popups and the pressed state take the key colour, the
+    /// plate behind them the other, and each one's text turns black or white,
+    /// whichever reads better on it.
+    func styled(keys: Int?, plate: Int?) -> KeyboardTheme {
+        var theme = self
+        if let keys {
+            let (key, darkText) = Self.parts(keys)
+            let text: UIColor = darkText ? .black : .white
+            let highlight = UIColor(white: darkText ? 0 : 1, alpha: 0.18)
+            theme = KeyboardTheme(isDark: isDark, background: background, keyBackground: key,
+                                  specialKeyBackground: key, specialKeyHighlight: highlight, keyHighlight: highlight,
+                                  keyText: text, subLabelText: text.withAlphaComponent(0.6), popupBackground: key)
+        }
+        if let plate {
+            let (color, darkText) = Self.parts(plate)
+            let text: UIColor = darkText ? .black : .white
+            theme = KeyboardTheme(isDark: isDark, background: color, keyBackground: theme.keyBackground,
+                                  specialKeyBackground: theme.specialKeyBackground,
+                                  specialKeyHighlight: theme.specialKeyHighlight, keyHighlight: theme.keyHighlight,
+                                  keyText: theme.keyText, subLabelText: theme.subLabelText,
+                                  popupBackground: theme.popupBackground,
+                                  plateTextOverride: text, plateSubTextOverride: text.withAlphaComponent(0.6),
+                                  plateOverride: color)
+        } else if keys != nil {
+            // Keys recoloured, plate as the system has it: its text stays the system's.
+            theme.plateTextOverride = keyText
+            theme.plateSubTextOverride = subLabelText
+        }
+        return theme
+    }
 
     static let dark = KeyboardTheme(
         isDark: true,
