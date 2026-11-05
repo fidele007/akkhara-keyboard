@@ -128,10 +128,16 @@ struct SwipeLexicon {
                 }
                 length -= 1
             }
+            // An apostrophe has no key on the letters page: a contraction is
+            // swiped as its letters ("dont" for don't) and the apostrophe comes
+            // from the word.
+            if !matched, Self.apostrophes.contains(scalars[index]) { index += 1; continue }
             guard matched else { return nil }
         }
-        return keys
+        return keys.isEmpty ? nil : keys
     }
+
+    private static let apostrophes: Set<Unicode.Scalar> = ["'", "\u{2019}"]
 
     /// Add a dictionary word. Words containing an unreachable character are
     /// silently dropped — that exclusion is exactly what produces the spec's

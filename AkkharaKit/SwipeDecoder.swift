@@ -24,6 +24,9 @@ struct SwipeDecoder {
         var location: CGFloat
         var frequency: CGFloat
         var context: CGFloat
+        /// Pulled toward words that double a letter where the finger paused, and
+        /// away from those that don't ("too" over "to" after a pause on o).
+        var dwell: CGFloat = 1.0
 
         /// Tuned 2026-09-13 against `testAccuracyOverTheShippedKhmerLexicon`:
         /// a 500-word frequency-weighted sample of the real lexicon on the real
@@ -107,15 +110,24 @@ struct SwipeDecoder {
     /// each returned whole with the prefix as typed ("Un" + swipe → "Unbelievable").
     func decode(path: [CGPoint],
                 prefix: String = "",
+                suffix: String = "",
+                pauses: [CGPoint] = [],
                 limit: Int = 6,
                 bigramCount: (String) -> Int = { _ in 0 }) -> [String] {
-        scored(path: path, prefix: prefix, limit: limit, bigramCount: bigramCount).map(\.word)
+        scored(path: path, prefix: prefix, suffix: suffix, pauses: pauses, limit: limit, bigramCount: bigramCount).map(\.word)
     }
 
     /// `decode` with each word's score (lower is better), so a caller can
     /// weigh a prefixed decode against a fresh one for the same path.
+    ///
+    /// `suffix` is letters tapped right after the swipe: the path traces only
+    /// the middle, and only words ending in the suffix are offered ("guess"
+    /// from a g-u-e-s swipe plus a tapped "s", where "hues" fits the path as
+    /// well).
     func scored(path: [CGPoint],
                 prefix: String = "",
+                suffix: String = "",
+                pauses: [CGPoint] = [],
                 limit: Int = 6,
                 bigramCount: (String) -> Int = { _ in 0 }) -> [(word: String, score: CGFloat)] {
         // A path needs real extent: a tap or a stationary touch is not a swipe.
@@ -125,31 +137,51 @@ struct SwipeDecoder {
         let resampled = SwipePath.resample(path)
         let normalised = SwipePath.normalized(resampled)
         let startKeys = nearestKeys(to: start, count: 4)
-        let endKeys = nearestKeys(to: end, count: 4)
+        var endKeys = nearestKeys(to: end, count: 4)
 
         // Endpoints are the most reliable thing a swipe reports, so they drive
         // pruning — with their three nearest neighbours each to forgive a
         // sloppy finger. The length range admits every bucket for those
         // endpoints; the longest Khmer unigram is 24 scalars.
-        let candidates: [SwipeLexicon.Entry]
         let typedKeys: Int
+        var firstKeys = startKeys
+        var lengths = 1 ... 24
+        var tail: [Int] = []
+        if !suffix.isEmpty {
+            guard let keys = lexicon.keySequence(of: suffix.lowercased()) else { return [] }
+            tail = keys
+            endKeys = [keys[keys.count - 1]]
+        }
+        let lowerPrefix = prefix.lowercased()
         if prefix.isEmpty {
             typedKeys = 0
-            candidates = lexicon.candidates(firstKeys: startKeys, lastKeys: endKeys, lengths: 1 ... 24)
         } else {
             // A prefixed word is bucketed by the prefix's first key; the path
             // starts on the key after the prefix instead.
             // Keys carry lowercase labels; "Un" is typed on the same keys as "un".
-            let lower = prefix.lowercased()
-            guard let keys = lexicon.keySequence(of: lower), keys.count < 24 else { return [] }
+            guard let keys = lexicon.keySequence(of: lowerPrefix), keys.count < 24 else { return [] }
             typedKeys = keys.count
-            candidates = lexicon.candidates(firstKeys: [keys[0]], lastKeys: endKeys,
-                                            lengths: keys.count + 1 ... 24)
-                .filter { startKeys.contains(Int($0.keys[keys.count])) && $0.word.lowercased().hasPrefix(lower) }
+            firstKeys = [keys[0]]
+            lengths = keys.count + 1 + tail.count ... 24
         }
+        let candidates = lexicon.candidates(firstKeys: firstKeys, lastKeys: endKeys, lengths: lengths)
+            .filter { entry in
+                let word = entry.word.lowercased()
+                if !prefix.isEmpty {
+                    guard word.hasPrefix(lowerPrefix), startKeys.contains(Int(entry.keys[typedKeys])) else { return false }
+                }
+                if !suffix.isEmpty {
+                    guard entry.keys.count > typedKeys + tail.count,
+                          entry.keys.suffix(tail.count).map(Int.init) == tail else { return false }
+                }
+                return true
+            }
+
+        // Keys the finger paused on: a pause on a key says its letter is typed twice.
+        let pausedKeys = Set(pauses.compactMap { nearestKeys(to: $0, count: 1).first })
 
         let scored = candidates.map { entry -> (word: String, score: CGFloat) in
-            let template = template(for: entry.keys.dropFirst(typedKeys).map(Int.init))
+            let template = template(for: entry.keys.dropFirst(typedKeys).dropLast(tail.count).map(Int.init))
             let location = SwipePath.locationDistance(resampled, template) / keyPitch
             let shape = SwipePath.locationDistance(normalised, SwipePath.normalized(template))
             // log(1 + n) on both counts: raw frequencies span several orders
@@ -160,11 +192,17 @@ struct SwipeDecoder {
             // The prefix keeps the case it was typed in.
             let word = prefix.isEmpty ? entry.word
                 : prefix + String(entry.word.unicodeScalars.dropFirst(prefix.unicodeScalars.count))
+            var doubled: CGFloat = 0
+            if !pausedKeys.isEmpty {
+                let repeats = Set(zip(entry.keys, entry.keys.dropFirst()).filter { $0 == $1 }.map { Int($0.0) })
+                doubled = repeats.isDisjoint(with: pausedKeys) ? weights.dwell : -weights.dwell
+            }
             return (word,
                     weights.shape * shape
                     + weights.location * location
                     - weights.frequency * frequency
-                    - weights.context * context)
+                    - weights.context * context
+                    + doubled)
         }
 
         var seen = Set<String>()

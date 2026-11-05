@@ -74,6 +74,26 @@ enum SwipePath {
         return output
     }
 
+    /// Where the finger paused: a run of samples that stays within `radius` of where
+    /// it started for at least `minimum` seconds. A stationary finger sends no touch
+    /// events at all, so a pause is often just a long gap between two samples.
+    static func dwells(_ points: [CGPoint], times: [Double], radius: CGFloat, minimum: Double = 0.28) -> [CGPoint] {
+        guard points.count == times.count, points.count > 1 else { return [] }
+        var found: [CGPoint] = []
+        var start = 0
+        while start < points.count - 1 {
+            var end = start
+            while end + 1 < points.count, distance(points[start], points[end + 1]) <= radius { end += 1 }
+            if end > start, times[end] - times[start] >= minimum {
+                found.append(points[start])
+                start = end + 1
+            } else {
+                start += 1
+            }
+        }
+        return found
+    }
+
     /// Mean point-to-point distance between two equal-length resampled paths,
     /// in whatever coordinate space they were sampled in.
     ///

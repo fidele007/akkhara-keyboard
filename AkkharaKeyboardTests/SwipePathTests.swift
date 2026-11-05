@@ -68,4 +68,22 @@ final class SwipePathTests: XCTestCase {
         let b = [CGPoint(x: 0, y: 0)]
         XCTAssertEqual(SwipePath.locationDistance(a, b), .greatestFiniteMagnitude)
     }
+
+    func testDwellsFindAFingerThatStayedPut() {
+        // Moving, then 0.4 s within 3 points, then moving again.
+        let points = [CGPoint(x: 0, y: 0), CGPoint(x: 40, y: 0), CGPoint(x: 41, y: 1), CGPoint(x: 80, y: 0)]
+        let times = [0.0, 0.1, 0.5, 0.6]
+        XCTAssertEqual(SwipePath.dwells(points, times: times, radius: 10), [CGPoint(x: 40, y: 0)])
+    }
+
+    func testDwellsIgnoreAFastSwipeAndMismatchedInput() {
+        let points = [CGPoint(x: 0, y: 0), CGPoint(x: 40, y: 0), CGPoint(x: 80, y: 0)]
+        XCTAssertEqual(SwipePath.dwells(points, times: [0, 0.05, 0.1], radius: 10), [])
+        XCTAssertEqual(SwipePath.dwells(points, times: [0, 1], radius: 10), [])
+    }
+
+    func testDwellsCountAPauseBeforeLiftingToo() {
+        let points = [CGPoint(x: 0, y: 0), CGPoint(x: 40, y: 0), CGPoint(x: 40, y: 0)]
+        XCTAssertEqual(SwipePath.dwells(points, times: [0, 0.1, 0.6], radius: 10), [CGPoint(x: 40, y: 0)])
+    }
 }

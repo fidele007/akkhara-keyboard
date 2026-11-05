@@ -76,6 +76,59 @@ final class SwipeDecoderTests: XCTestCase {
         XCTAssertEqual(decoder.decode(path: path).first, "veil")
     }
 
+    func testATappedSuffixPinsTheWordsLastLetters() {
+        // The swipe traces "cat"; the tap after it says the word goes on to "s".
+        let decoder = makeDecoder(words: [("cat", 500), ("cats", 10), ("cot", 500)])
+        let path = decoder.template(for: decoder.lexicon.keySequence(of: "cat")!)
+        XCTAssertEqual(decoder.decode(path: path).first, "cat")
+        XCTAssertEqual(decoder.decode(path: path, suffix: "s"), ["cats"])
+        XCTAssertEqual(decoder.decode(path: path, suffix: "x"), [])
+    }
+
+    func testPrefixAndSuffixBracketTheSwipedMiddle() {
+        let decoder = makeDecoder(words: [("unveils", 10), ("unveil", 500)])
+        let middle = decoder.lexicon.keySequence(of: "unveils")!.dropFirst(2).dropLast()
+        let path = decoder.template(for: Array(middle))
+        XCTAssertEqual(decoder.decode(path: path, prefix: "un", suffix: "s"), ["unveils"])
+    }
+
+    func testAContractionIsSwipedAsItsLetters() {
+        // No key carries an apostrophe, so "don't" and "it's" ride the keys of "dont" and "its".
+        let decoder = makeDecoder(words: [("don't", 100), ("it's", 100), ("it\u{2019}ll", 50), ("dot", 80)])
+        XCTAssertEqual(decoder.lexicon.keySequence(of: "don't"), decoder.lexicon.keySequence(of: "dont"))
+        let dont = decoder.template(for: decoder.lexicon.keySequence(of: "dont")!)
+        XCTAssertEqual(decoder.decode(path: dont).first, "don't")
+        let itll = decoder.template(for: decoder.lexicon.keySequence(of: "itll")!)
+        XCTAssertEqual(decoder.decode(path: itll).first, "it\u{2019}ll")
+        XCTAssertNil(decoder.lexicon.keySequence(of: "'"))
+    }
+
+    func testATappedPrefixStillContinuesIntoAContraction() {
+        let decoder = makeDecoder(words: [("can't", 100), ("cant", 1)])
+        let rest = decoder.lexicon.keySequence(of: "cant")!.dropFirst(2)
+        let path = decoder.template(for: Array(rest))
+        XCTAssertEqual(decoder.decode(path: path, prefix: "ca").first, "can't")
+    }
+
+    func testAPauseOnAKeyDoublesItsLetter() {
+        // The swipe traces t-o; a pause on o says "too" even though "to" is the likelier word.
+        let decoder = makeDecoder(words: [("to", 500), ("too", 10), ("tot", 10)])
+        let keys = decoder.lexicon.keySequence(of: "to")!
+        let path = decoder.template(for: keys)
+        XCTAssertEqual(decoder.decode(path: path).first, "to")
+        let o = decoder.keyCentres[keys[1]]
+        XCTAssertEqual(decoder.decode(path: path, pauses: [o]).first, "too")
+    }
+
+    func testAPauseOffTheDoubledKeyChangesNothing() {
+        let decoder = makeDecoder(words: [("to", 500), ("too", 10)])
+        let keys = decoder.lexicon.keySequence(of: "to")!
+        let path = decoder.template(for: keys)
+        // Pausing on t asks for "tt", which no word has: both lose alike and the order holds.
+        let t = decoder.keyCentres[keys[0]]
+        XCTAssertEqual(decoder.decode(path: path, pauses: [t]).first, "to")
+    }
+
     func testAPrefixNoWordStartsWithDecodesToNothing() {
         let decoder = makeDecoder(words: [("cat", 100)])
         let path = decoder.template(for: decoder.lexicon.keySequence(of: "at")!)
