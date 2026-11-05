@@ -242,6 +242,38 @@ final class NeuralLM {
         return out
     }
 
+    /// Full-sentence likelihoods for opt-in dictation review, matching the offline
+    /// experiment. Every sentence starts at <s>; no EOS or invented right context.
+    func sentenceScores(_ readings: [[[String]]]) -> [Double]? {
+        guard readings.count <= 32 else { return nil }
+        var sequences: [[Int32]] = [], owners: [Int] = []
+        for (i, sentences) in readings.enumerated() {
+            for words in sentences where !words.isEmpty {
+                guard words.count <= 256 else { return nil }
+                // The vocabulary also contains a learned literal <unk> entry.
+                // Unknown dictionary spans in the offline experiment use the
+                // reserved OOV ID 2, not that duplicate vocabulary entry.
+                sequences.append(words.map { $0 == "<unk>" ? Self.unknown : ids[$0] ?? Self.unknown }); owners.append(i)
+            }
+        }
+        lock.lock(); defer { lock.unlock() }
+        var totals = [Double](repeating: 0, count: readings.count)
+        for start in stride(from: 0, to: sequences.count, by: Self.maxBatch) {
+            let batch = Array(sequences[start..<min(start + Self.maxBatch, sequences.count)])
+            var h = [Float](repeating: 0, count: batch.count * hidden), c = h
+            for pos in 0..<(batch.map(\.count).max() ?? 0) {
+                let input = batch.map { words in pos == 0 ? Self.sentenceStart : pos <= words.count ? words[pos - 1] : 0 }
+                guard let out = try? step(input, h: h, c: c, logProbs: true) else { return nil }
+                h = out.h; c = out.c
+                let v = out.logProbs.count / batch.count
+                for (j, words) in batch.enumerated() where pos < words.count {
+                    totals[owners[start + j]] += Double(Float(out.logProbs[j * v + Int(words[pos])]))
+                }
+            }
+        }
+        return totals
+    }
+
     /// The `limit` words likeliest after the words `left` (this sentence's
     /// tokens), best first; never "<num>" and the like. Nil if the model fails.
     func nextWords(after left: [String], limit: Int) -> [String]? {

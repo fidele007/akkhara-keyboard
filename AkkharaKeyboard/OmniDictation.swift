@@ -40,8 +40,13 @@ final class OmniContext: SpeechModel, @unchecked Sendable {
     }
 
     nonisolated func transcribe(_ samples: [Float], cancellation: WhisperCancellation) -> Transcript {
+        transcribe(samples, cancellation: cancellation, reviewEnabled: false)
+    }
+
+    nonisolated func transcribe(_ samples: [Float], cancellation: WhisperCancellation, reviewEnabled: Bool) -> Transcript {
         lock.lock(); defer { lock.unlock() }
         var tokens: [(id: Int, p: Float)] = []
+        var evidence: [DictationReviewEvidence] = []
         var network = 0.0, text = 0.0
         // ponytail: audio past 30 s is cut into 30 s pieces, which can split a word; the live session commits every 25 s.
         for start in stride(from: 0, to: samples.count, by: Self.maxSamples) {
@@ -57,11 +62,20 @@ final class OmniContext: SpeechModel, @unchecked Sendable {
                   let logits = out.featureValue(for: "logits")?.multiArrayValue else { return Transcript() }
             network += Date().timeIntervalSince(began)
             let decodeBegan = Date()
-            tokens += greedy(MLShapedArray<Float>(converting: logits))
+            let shaped = MLShapedArray<Float>(converting: logits)
+            if reviewEnabled, samples.count <= Self.maxSamples {
+                if let reading = DictationReviewBeam.decode(shaped.scalars, frames: shaped.shape[1], pieces: clusters,
+                                                           cancelled: { cancellation.isCancelled }) {
+                    evidence.append(reading)
+                }
+            }
+            tokens += greedy(shaped)
             text += Date().timeIntervalSince(decodeBegan)
         }
         lastTimings = (Float(network * 1000), Float(text * 1000))
-        return Self.transcript(of: tokens.map { (clusters[$0.id], $0.p) })
+        var result = Self.transcript(of: tokens.map { (clusters[$0.id], $0.p) })
+        result.reviewEvidence = evidence.filter { $0.text == result.text }
+        return result
     }
 
     /// CTC best path over the allowed clusters: repeats merged, blanks dropped, each cluster with its

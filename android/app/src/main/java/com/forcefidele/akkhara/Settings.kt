@@ -43,6 +43,7 @@ object Settings {
     const val CONTACT_NAMES = "contactNames"
     /** Send the phrases you correct after dictating to train the voice model; off until the user allows it. */
     const val DONATE_DICTATIONS = "donateDictations"
+    const val EXPERIMENTAL_DICTATION_SUGGESTIONS = "experimentalDictationSuggestions"
     /** Developer: record what you do with corrections (TypingLog) and the typing path's timing (TimingLog); off. */
     const val RECORD_CORRECTIONS = "recordCorrections"
     const val RECORD_TIMING = "recordTiming"
@@ -51,7 +52,7 @@ object Settings {
         AUTO_CORRECTION to true, WORD_LEARNING to true, ROMAN_CORRECTION to false, KHMER_REPEAT to true,
         AUTO_CAPS to true, SUBSCRIPT_FLICKS to true, PERIOD_SHORTCUT to true, KHAN_SHORTCUT to true,
         SMART_PUNCTUATION to true, SWIPE to false, DRAG_DELETE_BY_WORD to false, CLIPBOARD to false, HOLD_DOTS to true, DICTATION to true,
-        CONTACT_NAMES to false, DONATE_DICTATIONS to false,
+        CONTACT_NAMES to false, DONATE_DICTATIONS to false, EXPERIMENTAL_DICTATION_SUGGESTIONS to false,
         RECORD_CORRECTIONS to false, RECORD_TIMING to false,
     )
 
@@ -61,7 +62,6 @@ object Settings {
     fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    fun flag(context: Context, key: String) = prefs(context).getBoolean(key, defaults[key] ?: false)
     /** The key colour the user picked, 0xRRGGBB; null keeps the wallpaper-derived one. */
     const val KEY_COLOR = "keyColor"
     fun keyColor(context: Context): Int? = prefs(context).takeIf { it.contains(KEY_COLOR) }?.getInt(KEY_COLOR, 0)
@@ -123,6 +123,7 @@ object Settings {
             .put("layout", prefs.getString(LAYOUT, null) ?: "NiDA")
             .put("latinLayout", prefs.getString(LATIN_LAYOUT, null) ?: "qwerty")
             .put("realWordModel", prefs.getString(REAL_WORD_MODEL, null) ?: "neural")
+            .put("experimentalDictationSuggestions", flag(context, EXPERIMENTAL_DICTATION_SUGGESTIONS))
             .put("customMappings", JSONArray(prefs.getString(CUSTOM_MAPPINGS, null) ?: "[]"))
             .put("customLayouts", JSONArray(prefs.getString(CUSTOM_LAYOUTS, null) ?: "[]"))
     }

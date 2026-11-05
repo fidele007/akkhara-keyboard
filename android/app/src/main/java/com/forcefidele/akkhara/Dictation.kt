@@ -258,6 +258,7 @@ object Dictation {
     private fun transcribeNow(context: Context, samples: FloatArray): Transcript {
         val session = load(context) ?: return Transcript()
         val out = ArrayList<Pair<String, Float>>()
+        val evidence = ArrayList<JSONObject>()
         // ponytail: audio past 30 s is cut into 30 s pieces, which can split a word, as on iOS.
         for (start in samples.indices step MAX_SAMPLES) {
             var piece = samples.copyOfRange(start, minOf(start + MAX_SAMPLES, samples.size))
@@ -267,11 +268,15 @@ object Dictation {
                 session.run(mapOf("audio" to input)).use { result ->
                     @Suppress("UNCHECKED_CAST")
                     val logits = (result[0].value as Array<Array<FloatArray>>)[0]
+                    if (samples.size <= MAX_SAMPLES && Settings.flag(context, Settings.EXPERIMENTAL_DICTATION_SUGGESTIONS)) {
+                        Engine.reviewBeam(logits, clusters.toList())?.let { evidence += it }
+                    }
                     out += greedy(logits)
                 }
             }
         }
-        return transcript(out)
+        val result = transcript(out)
+        return result.copy(reviewEvidence = evidence.filter { it.optString("text") == result.text })
     }
 
     /** CTC best path over the allowed clusters: repeats merged, blanks (id 0) dropped, each cluster with
@@ -354,13 +359,14 @@ object Dictation {
 }
 
 /** Decoded text, and the characters in it (UTF-16 offsets) the model was unsure of. */
-data class Transcript(val text: String = "", val unsure: List<Spot> = emptyList()) {
+data class Transcript(val text: String = "", val unsure: List<Spot> = emptyList(), val reviewEvidence: List<JSONObject> = emptyList()) {
     data class Spot(val location: Int, val length: Int)
 
     /** This text, then [next] after a space. */
     operator fun plus(next: Transcript): Transcript = when {
         next.text.isEmpty() -> this
         text.isEmpty() -> next
-        else -> Transcript("$text ${next.text}", unsure + next.unsure.map { Spot(it.location + text.length + 1, it.length) })
+        else -> Transcript("$text ${next.text}", unsure + next.unsure.map { Spot(it.location + text.length + 1, it.length) },
+            reviewEvidence + next.reviewEvidence.map { JSONObject(it.toString()).put("start", it.optInt("start") + text.length + 1) })
     }
 }

@@ -69,3 +69,24 @@ platform :ios do
     )
   end
 end
+
+platform :android do
+  desc "Build the release bundle and upload it to Play internal testing (as a draft)"
+  lane :beta do |options|
+    gradle(project_dir: "android", task: "bundle", build_type: "Release",
+           properties: { "org.gradle.java.home" => ENV["JAVA_HOME"] }.compact)
+    aab = File.expand_path("../android/app/build/outputs/bundle/release/app-release.aab", __dir__)
+    sideload = File.expand_path("~/Sync/Sideload")
+    FileUtils.mkdir_p(sideload)
+    FileUtils.cp(aab, File.join(sideload, "Akkhara-Android-release.aab"))
+    upload_to_play_store(
+      package_name: "com.forcefidele.akkhara.keyboard",
+      json_key: ENV["PLAY_JSON_KEY"] || File.expand_path("~/.config/play/fastlane-supply.json"),
+      track: "internal",
+      release_status: "draft", # ponytail: Akkhara is a draft app; Play only accepts draft releases until it's published
+      aab: aab, skip_upload_apk: true,
+      skip_upload_metadata: true, skip_upload_images: true, skip_upload_screenshots: true,
+      validate_only: options[:validate_only] || false
+    )
+  end
+end

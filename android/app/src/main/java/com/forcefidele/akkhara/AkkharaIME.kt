@@ -121,7 +121,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         keyboard = KeyboardView(this, this)
         bar = SuggestionBar(this, onHold = { showWordMenu(it) },
             onMore = { extras -> presentWordMenu(extras.map { word -> word to { pick(word) } }) }) { pick(it) }
-        keysArea = FrameLayout(this).apply { addView(keyboard) }
+        // The keys' previews and hold popups draw above the view's top edge.
+        keysArea = FrameLayout(this).apply { clipChildren = false; addView(keyboard) }
         language = Settings.prefs(this).getString(Settings.LANGUAGE, "khmer")!!
         gridKey = ""
         val colours = KeyColours(this)
@@ -176,7 +177,6 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             }
             // Key previews and hold popups rise over the bar.
             clipChildren = false
-            addView(content, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             if (Settings.photoColor(this@AkkharaIME) != null) android.graphics.BitmapFactory.decodeFile(Settings.photoFile(this@AkkharaIME).path)?.let { bitmap ->
                 addView(ImageView(this@AkkharaIME).apply { setImageBitmap(bitmap); scaleType = ImageView.ScaleType.CENTER_CROP },
                     FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -186,6 +186,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
                     background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, colors)
                 }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             }
+            addView(content, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         return inputArea
     }
@@ -1058,7 +1059,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         if (!Engine.isReady) return emptyList()
         return runCatching {
             val spots = JSONArray().apply { heard.unsure.forEach { put(JSONArray().put(it.location).put(it.length)) } }
-            val found = Engine.call("doubtful", "text" to heard.text, "unsure" to spots).getJSONArray("doubts")
+            val evidence = if (Settings.flag(this, Settings.EXPERIMENTAL_DICTATION_SUGGESTIONS)) JSONArray(heard.reviewEvidence) else JSONArray()
+            val found = Engine.call("doubtful", "text" to heard.text, "unsure" to spots, "reviewEvidence" to evidence).getJSONArray("doubts")
             List(found.length()) {
                 val doubt = found.getJSONObject(it)
                 val start = doubt.getInt("location")
@@ -1247,7 +1249,6 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         keyboard.visibility = View.VISIBLE
     }
 
-    companion object {
     private var colours: ColourPanel? = null
 
     /** The colour editor in place of the keys; Done rebuilds the keyboard in what was chosen. */
@@ -1268,10 +1269,11 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         keyboard.visibility = View.INVISIBLE
     }
 
-        /** The French layouts' accent keys, merged into the next letter. */
+    companion object {
         /** How long after a swipe a tap still belongs to it, and how close (in key pitches) to where the finger lifted. */
         private const val SWIPE_TAP_WINDOW = 500L
         private const val SWIPE_TAP_REACH = 0.9f
+        /** The French layouts' accent keys, merged into the next letter. */
         val DEAD_KEYS = setOf("´", "¨", "^", "`")
         /** Punctuation that ends a word and so, like space, applies auto-correction. */
         val TRIGGERS = setOf(".", ",", "?", "!", ";", ":", "។", "៕")

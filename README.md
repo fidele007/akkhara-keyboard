@@ -47,6 +47,15 @@ Akkhara runs entirely on-device.
 xcodebuild -scheme Akkhara -configuration Release -sdk iphonesimulator build
 ```
 
+## Sideload with SideStore
+
+```bash
+tools/sidestore-ipa.sh
+```
+
+Builds `build/altstore-ipa/Akkhara-AltStore.ipa` (ad-hoc signed, no paid account needed).
+Open it in SideStore, not iloader, which drops the App Group entitlement.
+
 ## Test
 
 ```bash

@@ -1,0 +1,1619 @@
+{
+  "audio_overlaps": 0,
+  "normalized_text_overlaps": 0,
+  "limitation": "reused recording split, not fresh speaker-disjoint acceptance",
+  "input_sha256": "a8e545884e906ca64ce9efea18e224d04e93e5855f133131e98d6523b2f7913e",
+  "policy_sha256": "4e04d18737d9ac4b3fe888c0e72a5f3a06947aeb3871a6680c12fa3de3f0ae18",
+  "summary": {
+    "greedy": {
+      "clips": 100,
+      "characters": 3778,
+      "edits": 774,
+      "cer_percent": 20.487030174695605,
+      "improved_clips": 0,
+      "worsened_clips": 0,
+      "correct_clips_damaged": 0
+    },
+    "combined": {
+      "clips": 100,
+      "characters": 3778,
+      "edits": 759,
+      "cer_percent": 20.089994706193753,
+      "improved_clips": 12,
+      "worsened_clips": 1,
+      "correct_clips_damaged": 0
+    },
+    "changed_clips": 15,
+    "improved_fraction_of_changed": 0.8,
+    "unchanged_error_changes": 2,
+    "reasons": {
+      "accepted": 15,
+      "original_wins": 63,
+      "insufficient_neural_margin": 12,
+      "no_distinct_rival": 10
+    }
+  },
+  "rows": [
+    {
+      "file": "007913.wav",
+      "audio_sha256": "b4674580cb21e83c16999b071ce6aa9a3ba358aa427504c5e65e427ae474d942",
+      "reference": "នឹងអាចដាក់ពង្រាយនៅក្នុងប្រទេសបេឡារូស",
+      "greedy": "នឹងដាក់ពង្រងនៅក្នុងប្រទេស បេឡារ៉ូស",
+      "selected": "នឹងដាក់ពង្រីងនៅក្នុងប្រទេស បេឡារ៉ូស",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 10,
+        "text": "នឹងដាក់ពង្រីងនៅក្នុងប្រទេស បេឡារ៉ូស",
+        "lm_original_gap": 18.705078125,
+        "lm_rival_gap": 7.90625
+      },
+      "errors": {
+        "greedy": 6,
+        "combined": 6
+      }
+    },
+    {
+      "file": "011575.wav",
+      "audio_sha256": "3975f0d5691a8b8cff1e0abc51c913cc259d50736e692c4ffc45083f37e1db0e",
+      "reference": "ព្រោះអី បងជឿជាក់ទៅលើការចែករំលែកបទពិសោធន៍",
+      "greedy": "ពួកអី បងជួយជាក់ទៅលើការចែកលិចបទពិសោធន៍",
+      "selected": "ពួកអី បងជួយជាក់ទៅលើការចែកលិចបទពិសោធន៍",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 10,
+        "combined": 10
+      }
+    },
+    {
+      "file": "012296.wav",
+      "audio_sha256": "f5e254f8a7994d2367d38b869c2eec5949decfa2a5fbf73f8fe95a2956cb48b3",
+      "reference": "ប៉ុន្តែ USSF ត្រូវបានទទួលកញ្ចប់ថវិកាដ៏ច្រើនសន្ធឹកសន្ធាប់",
+      "greedy": "តើ យូហ្វ ត្រូវបានទទួលកញ្ចប់ថវិកាដ៏ច្រើនសន្ធឹកសន្ធាប់",
+      "selected": "តើ យូហ្វ ត្រូវបានទទួលកញ្ចប់ថវិកាដ៏ច្រើនសន្ធឹកសន្ធាប់",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 3,
+        "text": "តើ យុហ្វ ត្រូវបានទទួលកញ្ចប់ថវិកាដ៏ច្រើនសន្ធឹកសន្ធាប់",
+        "lm_original_gap": 7.85565185546875,
+        "lm_rival_gap": 0.0
+      },
+      "errors": {
+        "greedy": 11,
+        "combined": 11
+      }
+    },
+    {
+      "file": "005476.wav",
+      "audio_sha256": "f25bb423dc9f48e8f8e86c708a53db3efade506fd4568c016c979d2da3dfb909",
+      "reference": "ដែលធ្វើឱ្យយើងមានអារម្មណ៍ឆ្អែត",
+      "greedy": "ដែលធ្វើឲ្យយើងមានអារម្មណ៍ថាអែម។",
+      "selected": "ដែលធ្វើឲ្យយើងមានអារម្មណ៍ថាអែម។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 4,
+        "combined": 4
+      }
+    },
+    {
+      "file": "007536.wav",
+      "audio_sha256": "747d445bb929aa49aed442761a0b3f0fb6de3f99b2679426dc971e60fed0c68e",
+      "reference": "ឯងអ៊ីចឹងដែរ កំពុងបើកឡានប៉ូលីសហៅអូនៗអត់ពាក់មួក",
+      "greedy": "ឯងចឹងដែរបើកបើកឡានប៉ូលីសហៅ អូនៗអត់ពាក់មួក?",
+      "selected": "ឯងចឹងដែរបើកបើកឡានប៉ូលីសហៅ អូនៗអត់ពាក់មួក?",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 8,
+        "combined": 8
+      }
+    },
+    {
+      "file": "008948.wav",
+      "audio_sha256": "0f1ae9b203d572f118772af2fe18ddd94d1fd0e5007d0fd5b5d8e49776ca716b",
+      "reference": "គេងមិនគ្រប់គ្រាន់នឹងធ្វើឱ្យកុមារមិនអាចគ្រប់គ្រងខ្លួនឯងបានឡើយ",
+      "greedy": "គីងមិនគ្រប់គ្រាន់ នឹងធ្វើឲ្យកុមារមិនអាចគ្រប់គ្រងខ្លួនឯងបានឡើយ។",
+      "selected": "គីងមិនគ្រប់គ្រាន់ នឹងធ្វើឲ្យកុមារមិនអាចគ្រប់គ្រងខ្លួនឯងបានឡើយ។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 2,
+        "combined": 2
+      }
+    },
+    {
+      "file": "004453.wav",
+      "audio_sha256": "ed07db0baddead84b4a495f127f338aa07d49835690f9182c720f3ef0afa9e30",
+      "reference": "លោក សាត ភារម្យ ជាអ្នកគ្រប់គ្រងទូទៅនៃសិប្បកម្មដូងតាកែវ",
+      "greedy": "លោសាទភារមដែលជាអ្នកគ្រប់គ្រងទូទៅនៃសិប្បកម្មដូងតាកែវ។",
+      "selected": "លោសាទភារមដែលជាអ្នកគ្រប់គ្រងទូទៅនៃសិប្បកម្មដូងតាកែវ។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 5,
+        "combined": 5
+      }
+    },
+    {
+      "file": "008111.wav",
+      "audio_sha256": "e5417ff72c5475df2f08f7bacafb8d345a5274c9a38cb141fa1e6cb32ed0cffc",
+      "reference": "បានបង្កើតទំនាក់ទំនងជាមួយពួកក្មេងៗដែលមានទ្រព្យសម្បត្តិ",
+      "greedy": "បង្ការទំនាក់ទំនងជាមួយនឹងពួកក្មេងៗដែលមានទ្រព្យសម្បត្តិ។",
+      "selected": "បង្ការទំនាក់ទំនងជាមួយនឹងពួកក្មេងៗដែលមានទ្រព្យសម្បត្តិ។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 8,
+        "combined": 8
+      }
+    },
+    {
+      "file": "012968.wav",
+      "audio_sha256": "56fd00ef817fdcfd71e8fd1ec828f4a3bc830de2ed950a3af9092273ff16b96e",
+      "reference": "ក្នុងការប្រឡងជាច្រើនលើកច្រើនសារមកហើយ",
+      "greedy": "ក្នុងការប្រលោងជាចានលើក ជាចានសា មុខហើយ។",
+      "selected": "ក្នុងការប្រលងជាចានលើក ជាចានសា មុខហើយ។",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 3,
+        "text": "ក្នុងការប្រលងជាចានលើក ជាចានសា មុខហើយ។",
+        "lm_original_gap": 35.20703125,
+        "lm_rival_gap": 34.45703125
+      },
+      "errors": {
+        "greedy": 12,
+        "combined": 11
+      }
+    },
+    {
+      "file": "008935.wav",
+      "audio_sha256": "62fdb1dcfb60d6fa96ddc5cfd22007dc749e9bb1eaabad69344a860a49be6019",
+      "reference": "ត្រូវបានគេទទួលស្គាល់ថាអាចអភិវឌ្ឍបាននូវបច្ចេកវិទ្យាថ្មីមួយ",
+      "greedy": "ត្រូវបានគេទទួលស្គាល់ថាអាចភិវឌ្ឍបាននូវបច្ចេកវិទ្យាថ្មីមួយ?",
+      "selected": "ត្រូវបានគេទទួលស្គាល់ថាអាចភិវឌ្ឍបាននូវបច្ចេកវិទ្យាថ្មីមួយ?",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 1,
+        "combined": 1
+      }
+    },
+    {
+      "file": "001576.wav",
+      "audio_sha256": "70ad55007e73fff7ebc479889dbb90281e04cb6d47d300b4589d260455d58e0f",
+      "reference": "ដែលធ្វើឱ្យពលរដ្ឋក្នុងប្រទេសមានប្រាក់ចំណូល",
+      "greedy": "ធ្វើប្រញ្ជាពលរដ្ឋនៅក្នុងប្រទេសមានប្រាចំណូត",
+      "selected": "ធ្វើប្រញ្ជាពលរដ្ឋនៅក្នុងប្រទេសមានប្រាចំណូត",
+      "evidence": {
+        "reason": "no_distinct_rival",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 14,
+        "combined": 14
+      }
+    },
+    {
+      "file": "014928.wav",
+      "audio_sha256": "d5a777db0acc71a4d34e8a711e2a2b23f1c77b39c0b34c724727d943db6faaf6",
+      "reference": "៣. គ្រប់បញ្ហាសុទ្ធតែមានដំណោះស្រាយ",
+      "greedy": "3 គ្រប់បញ្ហាសុទ្ធតែមានដំណោះស្រាយ។",
+      "selected": "3 គ្រប់បញ្ហាសុទ្ធតែមានដំណោះស្រាយ។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 1,
+        "combined": 1
+      }
+    },
+    {
+      "file": "007916.wav",
+      "audio_sha256": "64e5b19e8838e963abb89fa6115b72b6ea1a2466089266a1a731951a15b4ce4b",
+      "reference": "បាទ គឺតាំងពីដើមមក អត់ដែលមានការ betray ពីក្រោយ",
+      "greedy": "បា គឺតាំងវាដើមមកអត់ដែលមានការកាមានការ ប៊ីប្រេ ពីខូយផ្សេ",
+      "selected": "បា គឺតាំងពីដើមមកអត់ដែលមានការកាមានការ ប៊ីប្រេ ពីខូយផ្សេ",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 7,
+        "text": "បា គឺតាំងពីដើមមកអត់ដែលមានការកាមានការ ប៊ីប្រេ ពីខូយផ្សេ",
+        "lm_original_gap": 14.269775390625,
+        "lm_rival_gap": 5.453369140625
+      },
+      "errors": {
+        "greedy": 23,
+        "combined": 21
+      }
+    },
+    {
+      "file": "009557.wav",
+      "audio_sha256": "0b71a51b2675384c658a8995252cddf0755ef5a20cc400b01e0cb77cca2e80e0",
+      "reference": "គឺកើតឡើងនៅតំបន់អ្នកក្បែរសមុទ្រ និងកត្តាផ្សេងទៀត",
+      "greedy": "កើតឡើងនៅតំបន់អ្នកក្បែរសមុទ្រ និងកត្តាផ្សេងទៀត។",
+      "selected": "កើតឡើងនៅតំបន់អ្នកក្បែរសមុទ្រ និងកត្តាផ្សេងទៀត។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 2,
+        "combined": 2
+      }
+    },
+    {
+      "file": "004976.wav",
+      "audio_sha256": "c6784d39210a324cc1f84f73f00cd94f7c0cc8725b8029ffcf7c104e302ade59",
+      "reference": "បានរៀបចំឱ្យមានការប្រឡងប្រណាំងសាលាមេត្រីបរិស្ថាន",
+      "greedy": "បានរៀបចំឱ្យមានការប្រឡងប្រណាំងសាលាមិត្រីបរិស្ថាន",
+      "selected": "បានរៀបចំឱ្យមានការប្រឡងប្រណាំងសាលាមិត្រីបរិស្ថាន",
+      "evidence": {
+        "reason": "no_distinct_rival",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 1,
+        "combined": 1
+      }
+    },
+    {
+      "file": "013593.wav",
+      "audio_sha256": "198a76c4b46ac74b10691bf6a8f3cf65e3e994ebb3e112f414a6b4d5299c6bd0",
+      "reference": "អឺក៏ដូចជាការហៅភាសាគ្រាមបាទ",
+      "greedy": "ទៅដូចជាការហាហ្វ ភាសាក្រៀម បា",
+      "selected": "ទៅដូចជាការហាហ្វ ភាសាក្រៀម បា",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 2
+      },
+      "errors": {
+        "greedy": 11,
+        "combined": 11
+      }
+    },
+    {
+      "file": "004402.wav",
+      "audio_sha256": "da6123d7fc9a5e8a1adf3930d93c29fbd66d8e39b6bfec80367273ab18e7930a",
+      "reference": "និងអភិវឌ្ឍបច្ចេកវិទ្យាមួយនេះ",
+      "greedy": "នឹងអភិវឌ្ឍបច្ចេកវិទ្យានេះ។",
+      "selected": "នឹងអភិវឌ្ឍបច្ចេកវិទ្យានេះ។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 4,
+        "combined": 4
+      }
+    },
+    {
+      "file": "002567.wav",
+      "audio_sha256": "379fe1922c027bca275d8602c6c5a5f613ebfad86a9453d30f890e707f1eafa2",
+      "reference": "និងការជួញដូរមនុស្ស ព្រមទាំងប៉ះពាល់យ៉ាងធ្ងន់ធ្ងរ",
+      "greedy": "និងការជួញដូរមនុស្ស ព្រមទាំងប៉ះពាល់យ៉ាងធ្ងន់ធ្ងរ",
+      "selected": "និងការជួញដូរមនុស្ស ព្រមទាំងប៉ះពាល់យ៉ាងធ្ងន់ធ្ងរ",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 2
+      },
+      "errors": {
+        "greedy": 0,
+        "combined": 0
+      }
+    },
+    {
+      "file": "010866.wav",
+      "audio_sha256": "ff2d6b80edc29ed85f0da84f8e12ad618b5dd91e6ddad12ffe001c27dec1fd5d",
+      "reference": "អញ្ចឹងខ្ញុំអត់ចង់អោយបញ្ហាហ្នឹងនៅមានទេ",
+      "greedy": "ចឹងញមមត់ចង់ឲ្យបញ្ហាហ្នឹងនៅមានទេខ្ញុំ",
+      "selected": "ចឹងញមមត់ចង់ឲ្យបញ្ហាហ្នឹងនៅមានទេខ្ញុំ",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 5,
+        "text": "ចឹងញមមកចង់ឲ្យបញ្ហាហ្នឹងនៅមានទេខ្ញុំ",
+        "lm_original_gap": 6.99609375,
+        "lm_rival_gap": 6.99609375
+      },
+      "errors": {
+        "greedy": 15,
+        "combined": 15
+      }
+    },
+    {
+      "file": "014515.wav",
+      "audio_sha256": "692cec48992eee755cb6c63bff6d3ca10daed5a7550e72d35f6d7656e3efff0e",
+      "reference": "កាម៉ុនរ៉ាត់អត់មានបាត់អីមួយហ្គេមផងហ្នឹង",
+      "greedy": "កម៉ុនរា1ល់មានអានមានបាត់អីម៉ាហ្គេ មិនហ្នឹង។",
+      "selected": "កម៉ុនរា1ល់មានអានមានបាត់អីម៉ាហ្គេ មិនហ្នឹង។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 3
+      },
+      "errors": {
+        "greedy": 13,
+        "combined": 13
+      }
+    },
+    {
+      "file": "000984.wav",
+      "audio_sha256": "f029fbdeae7da224929cf7b6d30f0d678921e199a58a851c04d1f97bb2366163",
+      "reference": "មានទំហំសេដ្ឋកិច្ចដល់ទៅ១៩៩ទ្រីលានដុល្លារក្តី",
+      "greedy": "តើមានទំហំសេដ្ឋកិច្ចដល់ទៅ 19 ,9 ទ្រីលានដុល្លារក្តី",
+      "selected": "តើមានទំហំសេដ្ឋកិច្ចដល់ទៅ 19 ,9 ទ្រីលានដុល្លារក្តី",
+      "evidence": {
+        "reason": "no_distinct_rival",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 5,
+        "combined": 5
+      }
+    },
+    {
+      "file": "006175.wav",
+      "audio_sha256": "88e9022b6103cef405a1697add1649477942b7b85527d1c2b1e432994a0405e5",
+      "reference": "ជាមួយនឹងដំណើរឈានទៅរកការពង្រីកឥទ្ធិពល",
+      "greedy": "មួយនឹងដំណើរឈានទៅរកការពង្រីកឥទ្ធិពល",
+      "selected": "មួយនឹងដំណើរឈានទៅរកការពង្រីកឥទ្ធិពល",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 2,
+        "combined": 2
+      }
+    },
+    {
+      "file": "002070.wav",
+      "audio_sha256": "5f1769f58ad2780694b3dd042729dc13cb495b48c85b14337e8ee413b24b5601",
+      "reference": "ក៏អាចទំនងជាចុះទាបជាងនេះ",
+      "greedy": "អាចនឹងមានទំនងអាចចុះទាបជាងនេះផងដែរ?",
+      "selected": "អាចនឹងមានទំនងអាចចុះទាបជាងនេះផងដែរ?",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 15,
+        "combined": 15
+      }
+    },
+    {
+      "file": "001277.wav",
+      "audio_sha256": "e5c2be1054188f2ebaf710d5b5479b240723663f11810c55f7c604ec6d0052e6",
+      "reference": "គម្រោងសាងសង់អាកាសដ្ឋានអន្តរជាតិកោះរ៉ុង",
+      "greedy": "រោងសាងសង់អាកាសយានដ្ឋានអន្តរជាតិកោះរ៉ុង",
+      "selected": "រោងសាងសង់អាកាសយានដ្ឋានអន្តរជាតិកោះរ៉ុង",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 6,
+        "combined": 6
+      }
+    },
+    {
+      "file": "007241.wav",
+      "audio_sha256": "cf18fb105802b420b4b61032d6bc1a768d33e2f0010501312c03080a9209ede9",
+      "reference": "ឲ្យបានទូលំទូលាយជាលក្ខណៈសកល",
+      "greedy": "បានទូលំទូលាយជាលក្ខណៈសកល។",
+      "selected": "បានទូលំទូលាយជាលក្ខណៈសកល។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 3,
+        "combined": 3
+      }
+    },
+    {
+      "file": "001378.wav",
+      "audio_sha256": "f21d1ae4d3ba9f623d2d4ff5be649078fb1b170220836eab7d110b496a94aae3",
+      "reference": "អរគុណដល់បងៗក្រុមការងារខាងProbមែនទែនដែលបានចំណាយ",
+      "greedy": "អស់គុនដកក្រុមការងារខាង ប្រប់ មានទែមស់តែបានចំណាយ",
+      "selected": "អស់គុនដកក្រុមការងារខាង ប្រប់ មានទែមស់តែបានចំណាយ",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 3,
+        "text": "អស់កូនដកក្រុមការងារខាង ប្រប់ មានទែមស់តែបានចំណាយ",
+        "lm_original_gap": 4.828125,
+        "lm_rival_gap": 8.578125
+      },
+      "errors": {
+        "greedy": 19,
+        "combined": 19
+      }
+    },
+    {
+      "file": "012863.wav",
+      "audio_sha256": "18586c9601e81c3be5afd9f33335f0499f95ebef8b966ecdc2cd84dfedf9399f",
+      "reference": "ការពង្រីកខ្លួនបន្ថែម និងធ្វើពិពិធកម្មសេវាទេសចរណ៍",
+      "greedy": "ការពូង្រីកខ្លួនបន្ថែមនឹងធ្វើពិពិត្តិកម្មសេវាកម្មទេសចរណ៍",
+      "selected": "ការពូង្រីកខ្លួនបន្ថែមនឹងធ្វើពិពិត្តិកម្មសេវាកម្មទេសចរណ៍",
+      "evidence": {
+        "reason": "no_distinct_rival",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 10,
+        "combined": 10
+      }
+    },
+    {
+      "file": "011442.wav",
+      "audio_sha256": "3c6b781c6d4dadf61be21d2cefcc23b425e938d97ec843412a2a431dece8e1b4",
+      "reference": "ហើយប្រទេសខ្លះទៀតកំពុងធ្វើរៀងទាំងពីរក្នុងពេលតែមួយ",
+      "greedy": "ហើយប្រទេសខ្លះទៀតកំពុងតែធ្វើរឿងពីរក្នុងពេលតែមួយ។",
+      "selected": "ហើយប្រទេសខ្លះទៀតកំពុងតែធ្វើរឿងពីរក្នុងពេលតែមួយ។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 7,
+        "combined": 7
+      }
+    },
+    {
+      "file": "011764.wav",
+      "audio_sha256": "76946b3b257c101579be8275e1e95f474c05c7fcd7b8cfe68b58bd412913140e",
+      "reference": "ខណៈដែលកាលពីឆ្នាំ២០១៨",
+      "greedy": "ថ្នាក់ដារកាលណ៍ពីឆ្នាំ 2018",
+      "selected": "ថ្នាក់ដារកាលណ៍ពីឆ្នាំ 2018",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 6,
+        "text": "ថ្នាក់ដារការណ៍ពីឆ្នាំ 2018",
+        "lm_original_gap": 21.31201171875,
+        "lm_rival_gap": -0.837890625
+      },
+      "errors": {
+        "greedy": 14,
+        "combined": 14
+      }
+    },
+    {
+      "file": "005038.wav",
+      "audio_sha256": "a2172a11464a0171f6b1f5bd016835b36e082c7752652f01e137c3903579e18f",
+      "reference": "ដោយសារតែកាហ្វេអាចធ្វើឱ្យបេះដូងលោតញាប់រហូត",
+      "greedy": "សារតែកំពែអាចធ្វើឲ្យបេះដូងលោតលាប់ប្រហូត",
+      "selected": "សារតែកំពែអាចធ្វើឲ្យបេះដូងលោតលាប់ប្រហូត",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 2
+      },
+      "errors": {
+        "greedy": 12,
+        "combined": 12
+      }
+    },
+    {
+      "file": "005247.wav",
+      "audio_sha256": "b002a098bac08396430453647c459a80511d0984da00b28412f3937c4fbd7c3c",
+      "reference": "សម្រាប់បណ្តាប្រទេសជាច្រើន",
+      "greedy": "ស្រាប់បណ្តាប្រទេសជាច្រើន",
+      "selected": "ស្រាប់បណ្តាប្រទេសជាច្រើន",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 1,
+        "combined": 1
+      }
+    },
+    {
+      "file": "010513.wav",
+      "audio_sha256": "1cea8c61cfec50af3e12cecd2b1809715852956905244133c485c8a0dcccacc5",
+      "reference": "ដោយមើលឃើញនូវផលប៉ះពាល់ខ្លាំងចំពោះបញ្ហានេះ",
+      "greedy": "ដែលយើងមើលឃើញនៅវផលប៉ះពាល់យ៉ាងខ្លាំងចំពោះបញ្ហានេះ",
+      "selected": "ដែលយើងមើលឃើញនៅវផលប៉ះពាល់យ៉ាងខ្លាំងចំពោះបញ្ហានេះ",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 9,
+        "combined": 9
+      }
+    },
+    {
+      "file": "001201.wav",
+      "audio_sha256": "df5e770f50b8a4437ebcd8b06e7bbe42920f9918724558e9b265e3bff9dd55ab",
+      "reference": "នរណាគួរឱ្យស្រលាញ់ដែរលើលោកនេះ",
+      "greedy": "បើអអ្នកណាយក៏គួរឲ្យលាយនៅទៅនៅលោកនេះបើ?",
+      "selected": "បើអអ្នកណាយក៏គួរឲ្យលាយនៅទៅនៅលោកនេះបើ?",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 2
+      },
+      "errors": {
+        "greedy": 22,
+        "combined": 22
+      }
+    },
+    {
+      "file": "007590.wav",
+      "audio_sha256": "51ea68a5844a166f7cc3e0e92c1bb3c36a2b900182bb7c9b21abdfc78995f01b",
+      "reference": "ក្នុងការច្នៃប្រឌិត",
+      "greedy": "ក្នុងការកែច្នៃប្រឌិត",
+      "selected": "ក្នុងការកែច្នៃប្រឌិត",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 2,
+        "combined": 2
+      }
+    },
+    {
+      "file": "011447.wav",
+      "audio_sha256": "e804236652bfeec024a07635aaeba5995e57a360b055ae04c71fdc7653e27ae7",
+      "reference": "ដែរដើម្បីទាញយកប្រាក់ចំណេញ",
+      "greedy": "ដែលទាញយកប្រាក់ចំណេញ",
+      "selected": "ដែលទាញយកប្រាក់ចំណេញ",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 7,
+        "combined": 7
+      }
+    },
+    {
+      "file": "001848.wav",
+      "audio_sha256": "586f98306aeb7fa34cc9f42a0a57ce48216fd4536fa2d7381081e5464ed1cf5a",
+      "reference": "និងរបៀបនៃការធ្វើឱ្យបានត្រឹមត្រូវ និងច្បាស់លាស់ជាមុនសិន",
+      "greedy": "និងរបៀបនៃការធ្វើឲ្យបានត្រឹមត្រូវ និងច្បាស់លាស់ជាមុនសិន។",
+      "selected": "និងរបៀបនៃការធ្វើឲ្យបានត្រឹមត្រូវ និងច្បាស់លាស់ជាមុនសិន។",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 4,
+        "text": "និងរបៀបនៃការធ្វើឱ្យបានត្រឹមត្រូវ និងច្បាស់លាស់ជាមុនសិន។",
+        "lm_original_gap": 4.2275543212890625,
+        "lm_rival_gap": 0.893341064453125
+      },
+      "errors": {
+        "greedy": 1,
+        "combined": 1
+      }
+    },
+    {
+      "file": "013508.wav",
+      "audio_sha256": "649c261b3cd72b374b743a3a2458f7b88f30a7c857ffde602d3eb31562274b88",
+      "reference": "ឬក៏៏អ្វីដែលបានកើតឡើងយូរមកហើយ",
+      "greedy": "អ្វីដែលបានកើតឡើងយូរ មយហើយ?",
+      "selected": "អ្វីដែលបានកើតឡើងយូរ មកហើយ?",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 7,
+        "text": "អ្វីដែលបានកើតឡើងយូរ មកហើយ?",
+        "lm_original_gap": 28.589599609375,
+        "lm_rival_gap": 6.835693359375
+      },
+      "errors": {
+        "greedy": 5,
+        "combined": 4
+      }
+    },
+    {
+      "file": "008223.wav",
+      "audio_sha256": "2a9707ad382f908bf96f8d0477c0cc219d00232c1b66baf1f1a0e5caec7ed750",
+      "reference": "No បងអគុណមែនទែនដោយសារ",
+      "greedy": "ប៉ុន្តែនៅបងអរគុណមិនទែន ដោយសារ?",
+      "selected": "ប៉ុន្តែនៅបងអរគុណមិនទែន ដោយសារ?",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 11,
+        "combined": 11
+      }
+    },
+    {
+      "file": "008348.wav",
+      "audio_sha256": "61dc4f6b93ff7b923d98d790ac7371fe1bfc90b554ce1373957df55cb11b9992",
+      "reference": "ហើយភាគច្រើនត្រូវបានប្រើប្រាស់នៅតាមតំបន់ជើងភ្នំ",
+      "greedy": "ហេយភាគច្រើនគឺត្រូវបានប្រើប្រាស់នៅកតាមតំបន់ជើងភ្នំ។",
+      "selected": "ហើយភាគច្រើនគឺត្រូវបានប្រើប្រាស់នៅកតាមតំបន់ជើងភ្នំ។",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 4,
+        "text": "ហើយភាគច្រើនគឺត្រូវបានប្រើប្រាស់នៅកតាមតំបន់ជើងភ្នំ។",
+        "lm_original_gap": 30.880859375,
+        "lm_rival_gap": 14.88671875
+      },
+      "errors": {
+        "greedy": 4,
+        "combined": 3
+      }
+    },
+    {
+      "file": "002368.wav",
+      "audio_sha256": "a42adbcb093246e4c5e68d489614125be7171f444597a7be74ed3778fa51340a",
+      "reference": "តាមរយៈរបាយកាណ៍លំហូរសាច់ប្រាក់ជា",
+      "greedy": "តើមរយៈរបាយការណ៍លំហូរសាច់ប្រាក់ ជាប្រ",
+      "selected": "តើមរយៈរបាយការណ៍លំហូរសាច់ប្រាក់ ជាប្រ",
+      "evidence": {
+        "reason": "no_distinct_rival",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 5,
+        "combined": 5
+      }
+    },
+    {
+      "file": "006788.wav",
+      "audio_sha256": "a0275998ca4b648a86222ce375b049ea695f87dd115d1270758c6fa76770099b",
+      "reference": "យុវជនអាចគ្រប់គ្រងអារម្មណ៍ និងបញ្ហារបស់អ្នកបានប្រសើរជាងមុន",
+      "greedy": "ជនអាចគ្រប់គ្រងអារម្មណ៍ និងបញ្ហារបស់អ្នកបានប្រសើរជាងមុន។",
+      "selected": "ជនអាចគ្រប់គ្រងអារម្មណ៍ និងបញ្ហារបស់អ្នកបានប្រសើរជាងមុន។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 3,
+        "combined": 3
+      }
+    },
+    {
+      "file": "003079.wav",
+      "audio_sha256": "b4e2a3adbbf8c581bdc30a04b42f6895340e7b6cb1cd71c41945336cf3851fc5",
+      "reference": "ហើយខ្ញុំក៏៏មើលតាមសម័យកាលដែរ ដល់ពេលដែរខ្ញុំគិតថា",
+      "greedy": "ហើយញុមក៏មើលតាមសម័យកាលដែរដ៏ពេលដែដែលញុមគិតថា។",
+      "selected": "ហើយញុមក៏មើលតាមសម័យកាលដែរដ៏ពេលដែដែលញុមគិតថា។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 10,
+        "combined": 10
+      }
+    },
+    {
+      "file": "007126.wav",
+      "audio_sha256": "e8991c7d7f8d2c6f48e255ff26e13717751ea00e90f5a066392057db5871a456",
+      "reference": "ទណ្ឌកម្មចុងក្រោយរបស់អឺរ៉ុបបានអនុម័តចេញក្នុង",
+      "greedy": "ទន្នកម្មចុងក្រោយរបស់អឺរ៉ុបបានអនុម័តចេញនៅក្នុង",
+      "selected": "ទណ្ឌកម្មចុងក្រោយរបស់អឺរ៉ុបបានអនុម័តចេញនៅក្នុង",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 3,
+        "text": "ទណ្ឌកម្មចុងក្រោយរបស់អឺរ៉ុបបានអនុម័តចេញនៅក្នុង",
+        "lm_original_gap": 20.805770874023438,
+        "lm_rival_gap": 28.531845092773438
+      },
+      "errors": {
+        "greedy": 4,
+        "combined": 2
+      }
+    },
+    {
+      "file": "002691.wav",
+      "audio_sha256": "b790849192be56ddbde4d1de4d42ba0b70affee6c744f33c05a3ee5a0a5827fe",
+      "reference": "ទៅលើការប្រើប្រាស់អុសដុត",
+      "greedy": "ទៅលើការប្រើប្រាស់ អូដុត?",
+      "selected": "ទៅលើការប្រើប្រាស់ អូដុត?",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 2
+      },
+      "errors": {
+        "greedy": 2,
+        "combined": 2
+      }
+    },
+    {
+      "file": "003673.wav",
+      "audio_sha256": "ff6affb63e6e660e98ae94b595d1fd700f1e4e8ab00edeaa2a1b6086644ff9a9",
+      "reference": "នឹងធ្លាក់ចុះ និងការកើនឡើងនៃតម្រូវការរបស់ចិន",
+      "greedy": "នឹងធ្លាក់ចុះ និងការកើនឡើងតម្រូវការរបស់ចិនមានការកើនឡើង។",
+      "selected": "នឹងធ្លាក់ចុះ និងការកើនឡើងតម្រូវការរបស់ចិនមានការកើនឡើង។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 2
+      },
+      "errors": {
+        "greedy": 14,
+        "combined": 14
+      }
+    },
+    {
+      "file": "002133.wav",
+      "audio_sha256": "b3d2c0acac6ce3bfd3663ecf898ee14cfe79c51fe39ad7abde593ff152b40f5b",
+      "reference": "សកម្មភាពនៃការវិនិយោគនិងការទិញ-លក់អចលនទ្រព្យ",
+      "greedy": "សកម្មភាពនៃការវិនិយោគ និងការទិញលក់អចលនទ្រព្យ។",
+      "selected": "សកម្មភាពនៃការវិនិយោគ និងការទិញលក់អចលនទ្រព្យ។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 0,
+        "combined": 0
+      }
+    },
+    {
+      "file": "014721.wav",
+      "audio_sha256": "f118678edfa308cbf42d49636e85a278dc509bb060399f05d51b64593cc3aeee",
+      "reference": "ហើយនិងស្ថិតនៅក្នុងអំឡុងពេលចត្តាឡីស័ក",
+      "greedy": "នឹងស្ថិតក្នុងអំឡុងពេលចាត្តលេសាក។",
+      "selected": "នឹងស្ថិតក្នុងអំឡុងពេលចាត្រលៃសាក។",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 9,
+        "text": "នឹងស្ថិតក្នុងអំឡុងពេលចាត្រលៃសាក។",
+        "lm_original_gap": 54.1484375,
+        "lm_rival_gap": 5.484375
+      },
+      "errors": {
+        "greedy": 11,
+        "combined": 12
+      }
+    },
+    {
+      "file": "000495.wav",
+      "audio_sha256": "277fd7af487ef9f70320f46dcb9cfac7ef55d9b9c2c4131283f4bf6599727be9",
+      "reference": "ហើយប្រទេសសេដ្ឋកិច្ចដ៏ធំបំផុតរបស់អឺរ៉ុបនេះ",
+      "greedy": "ហើយប្រទេសសេដ្ឋកិច្ចដ៏ធំបំផុតរបស់ពិភពផរ៉ុបនេះ។",
+      "selected": "ហើយប្រទេសសេដ្ឋកិច្ចដ៏ធំបំផុតរបស់ពិភពរ៉ុបនេះ។",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 2,
+        "text": "ហើយប្រទេសសេដ្ឋកិច្ចដ៏ធំបំផុតរបស់ពិភពរ៉ុបនេះ។",
+        "lm_original_gap": 26.2265625,
+        "lm_rival_gap": 26.2265625
+      },
+      "errors": {
+        "greedy": 5,
+        "combined": 4
+      }
+    },
+    {
+      "file": "010090.wav",
+      "audio_sha256": "d76694d51ddf9bf8897ce50752eb7ca6b837680c447ec953ccc2e84e8c79719d",
+      "reference": "ស្ថិតនៅចំកន្លែងដែលភ្ញៀវអាចធ្វើការដើរលេង",
+      "greedy": "ស្ថិតនៅចំកណ្តាលដែលមានភ្ញៀវអាចធ្វើការដើរលេង",
+      "selected": "ស្ថិតនៅចំកណ្តាលដែលមានភ្ញៀវអាចធ្វើការដើរលេង",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 7,
+        "combined": 7
+      }
+    },
+    {
+      "file": "005683.wav",
+      "audio_sha256": "c15ed1eb7cf4787fbb55bc954fdacdd718f3ae1b4a2cd8f8edf28fed25b05a79",
+      "reference": "ដើម្បីរៀនជំនាញចុងភៅ សិស្សអាចចំណាយពេលរយៈ",
+      "greedy": "ម្បីរៀនជំនាញចុងភៅ សិស្សអាចចំណាយពេលរយៈ",
+      "selected": "ម្បីរៀនជំនាញចុងភៅ សិស្សអាចចំណាយពេលរយៈ",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 2,
+        "combined": 2
+      }
+    },
+    {
+      "file": "012963.wav",
+      "audio_sha256": "5e130778590d6f4e36a5ecd63a49819122b1a63e4bd60f21b2adf0299da4d864",
+      "reference": "ដែលយើងអ្នកតាមដាន យើងឃើញពាក្យ",
+      "greedy": "ដែដែលយើងអ្នកតាមដានយើងឃើញឲ្យពាក្យ",
+      "selected": "ដែដែលយើងអ្នកតាមដានយើងឃើញឲ្យពាក្យ",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 5,
+        "combined": 5
+      }
+    },
+    {
+      "file": "002468.wav",
+      "audio_sha256": "984dc8cb0e134655dad75b469277d8136676b760d2c124ab0067dc0e299b5aaf",
+      "reference": "ជាពិសេសគឺការនាំចេញគ្រាប់កាហ្វេបន្ទាប់មកស្លឹកតែ",
+      "greedy": "ហើយពិសេសគឺការនាំចេញគ្រាប់កាហ្វេបន្ទាប់ពីស្លឹកតែ។",
+      "selected": "ហើយពិសេសគឺការនាំចេញគ្រាប់កាហ្វេបន្ទាប់ពីស្លឹកតែ។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 5,
+        "combined": 5
+      }
+    },
+    {
+      "file": "011017.wav",
+      "audio_sha256": "11274bd71eccba35bc8a21fb2124f41ba21d24184c53aaec2ece1264e1a380b0",
+      "reference": "តាមរយៈការប្រើប្រាស់បច្ចេកវិទ្យាទំនើបៗចុងក្រោយ",
+      "greedy": "តាមរយៈការប្រើប្រាស់បច្ចេកវិទ្យាទំនើបចុងក្រោយ?",
+      "selected": "តាមរយៈការប្រើប្រាស់បច្ចេកវិទ្យាទំនើបចុងក្រោយ?",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 1,
+        "combined": 1
+      }
+    },
+    {
+      "file": "003270.wav",
+      "audio_sha256": "ad0994a0e5b389f9748de6a0916e75793a298069000a052521b6b5bf0736b463",
+      "reference": "គឺការងារដែលអត់មានសម្ពាធ ភ្លេងដែលពួកខ្ញំចូលចិត្ត",
+      "greedy": "គឺ ការងារដែលអត់មានសម្ពាធ ភ្លេងដែលពួកញចូលចិត្ត។",
+      "selected": "គឺ ការងារដែលអត់មានសម្ពាធ ភ្លេងដែលពួកញចូលចិត្ត។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 3,
+        "combined": 3
+      }
+    },
+    {
+      "file": "002664.wav",
+      "audio_sha256": "1b6820e12438af966c824e8f80c3ab56593f888eca9dc4f3071ef52a735edb63",
+      "reference": "ដែលមានដូងអាចដឹកមកលក់ឱ្យយើងបានផងដែរ",
+      "greedy": "តើដែមានដូងអាចដឹកមកលក់ឲ្យយើងបានផងដែរ។",
+      "selected": "តើមានដូងអាចដឹកមកលក់ឲ្យយើងបានផងដែរ។",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 3,
+        "text": "តើមានដូងអាចដឹកមកលក់ឲ្យយើងបានផងដែរ។",
+        "lm_original_gap": 20.078125,
+        "lm_rival_gap": 14.7353515625
+      },
+      "errors": {
+        "greedy": 4,
+        "combined": 4
+      }
+    },
+    {
+      "file": "008302.wav",
+      "audio_sha256": "dbb264989f60f12fdf9c2b7f1c413a83930a162d75b3a288ae44f233dfcf9840",
+      "reference": "ខ្ញុំអត់ដែលបានឃើញបងប៉សោះ",
+      "greedy": "ខ្ញុំដែលវ៉ាន់ខ្ញុំលំប៉រសោះ។",
+      "selected": "ខ្ញុំដែលវ៉ាន់ខ្ញុំលំប៉រសោះ។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 2
+      },
+      "errors": {
+        "greedy": 13,
+        "combined": 13
+      }
+    },
+    {
+      "file": "000248.wav",
+      "audio_sha256": "efaef97dfb8bc2ecc471cabfe452d82c7f0efd126e24c7227b61e19c6345fc4f",
+      "reference": "ចង់និយាយថាគាត់រៀនចប់បានត្រឹមត្រូវអីអ៊ីចឹងហា",
+      "greedy": "តុងថាគាត់រៀនចប់បានត្រឹមត្រូវអីចល់ណាស់?",
+      "selected": "តុងថាគាត់រៀនចប់បានត្រឹមត្រូវអីចល់ណាស់?",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 2
+      },
+      "errors": {
+        "greedy": 16,
+        "combined": 16
+      }
+    },
+    {
+      "file": "009066.wav",
+      "audio_sha256": "786f18094064ecf5ce9cb909dfebe19784ed6fca8464e453c69de77588a28d90",
+      "reference": "សម្រាប់ប្រើប្រាស់នៅក្នុងត្រាក់ទ័រកសិកម្មជំនួសឲ្យប្រេងសាំង",
+      "greedy": "ម្រាប់ប្រើប្រាស់នៅក្នុងត្រក់ទរកសិកម្មជំនួសឱ្យប្រេងសាំង",
+      "selected": "ម្រាប់ប្រើប្រាស់នៅក្នុងត្រក់ទរកសិកម្មជំនួសឱ្យប្រេងសាំង",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 4,
+        "combined": 4
+      }
+    },
+    {
+      "file": "003485.wav",
+      "audio_sha256": "ff1e603b556d2957ee3a48d56dce3257a49df7809c863541c9b2dc7b725677db",
+      "reference": "សំណេរមួយនេះវែងណាស់",
+      "greedy": "សំនេរមួយនេះ 1យងណា។",
+      "selected": "សំនេរមួយនេះ 1យងណា។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 5,
+        "combined": 5
+      }
+    },
+    {
+      "file": "007581.wav",
+      "audio_sha256": "4ca1ba0cce3f5751863e20d2624d57060ce727190418daeebc220282f5c8d0e0",
+      "reference": "របស់ធនធាន និងបង្កើនភាពទុកចិត្តលើប្រព័ន្ធធនាគារ",
+      "greedy": "វធនធាន និងបង្កាន់គារទុកចិត្តទៅលើប្រព័ន្ធធនាគារ",
+      "selected": "វធនធាន និងបង្កាន់គារទុកចិត្តទៅលើប្រព័ន្ធធនាគារ",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 5
+      },
+      "errors": {
+        "greedy": 10,
+        "combined": 10
+      }
+    },
+    {
+      "file": "006588.wav",
+      "audio_sha256": "6d02bdd7cccf87a61d2fc8a474bc6c5ba7f4247ad3d3a24ed5cdc4fac7de8235",
+      "reference": "ប្រសិនបើមានបញ្ហាណាមួយរាំងស្ទះដល់លំហូរសាច់ប្រាក់",
+      "greedy": "ប្រសិនបើមានបញ្ហាណាមួយរាស្ទះដល់លំហូរសាច់ប្រាក់",
+      "selected": "ប្រសិនបើមានបញ្ហាណាមួយរាស្ទះដល់លំហូរសាច់ប្រាក់",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 2,
+        "combined": 2
+      }
+    },
+    {
+      "file": "012709.wav",
+      "audio_sha256": "72ef778ee4e34691e6a0c6859173c8f926261310fa86b7f88f50708a54b0f398",
+      "reference": "និយាយដល់ចាស់សក់ស្កូវហ៎",
+      "greedy": "អ្នដចាសាភ័",
+      "selected": "អ្នដចាសាភ័",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 4
+      },
+      "errors": {
+        "greedy": 18,
+        "combined": 18
+      }
+    },
+    {
+      "file": "005498.wav",
+      "audio_sha256": "b7fa1dd4632fff3f88cb524b5f602ba8eadd8acdf43aa16cb81f9936cf5e9604",
+      "reference": "ដាក់អាមួយនេះម្ដងអីអញ្ចឹងចាស",
+      "greedy": "អាមួនេះមនងអីចោទកម្ចា",
+      "selected": "អាមួនេះមនងអីចោទកម្ចា",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 14,
+        "combined": 14
+      }
+    },
+    {
+      "file": "012951.wav",
+      "audio_sha256": "f2c550621ae36db051b8d235c5600fba4ad06b99312dda9067fbb4e0f833af75",
+      "reference": "ពេលវេលា និងកម្លាំងចិត្តរបស់អ្នកពិតជាមានតម្លៃ",
+      "greedy": "ពេលវេលា និងកម្លាំងចិត្តរបស់អ្នកពិតជាមានតម្លៃនៅ",
+      "selected": "ពេលវេលា និងកម្លាំងចិត្តរបស់អ្នកពិតជាមានតម្លៃនៅ",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 3,
+        "text": "ពេលវេលា និងកម្លាំងចិត្តរបស់អ្នក ពិតជាមានតម្លៃ",
+        "lm_original_gap": 4.9140625,
+        "lm_rival_gap": 31.96795654296875
+      },
+      "errors": {
+        "greedy": 2,
+        "combined": 2
+      }
+    },
+    {
+      "file": "013345.wav",
+      "audio_sha256": "2003f16c24da3cad77c11f9f73edaef78c7726491c9d494199490ab4f3268819",
+      "reference": "អរ! ម្នាយហើយ ម្នាយអើយ",
+      "greedy": "ណា យន្លែយអូ",
+      "selected": "ណា យន្លែយអូ",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 3
+      },
+      "errors": {
+        "greedy": 13,
+        "combined": 13
+      }
+    },
+    {
+      "file": "007910.wav",
+      "audio_sha256": "d1684b27c7d928fad21d0a6ea5dada13e831d5a014989fae327bde89cf038cac",
+      "reference": "បានសម្ដែងការស្វាគមន៍ផងដែរចំពោះក្រុមហ៊ុនCMA",
+      "greedy": "បាណ្ណសម្តែងការស្វាគមន៍ផងដែរចំពោះក្រុមហ៊ុន ស៊ីអេ",
+      "selected": "បាណ្ណសម្តែងការស្វាគមន៍ផងដែរចំពោះក្រុមហ៊ុន ស៊ីអេ",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 3
+      },
+      "errors": {
+        "greedy": 9,
+        "combined": 9
+      }
+    },
+    {
+      "file": "014235.wav",
+      "audio_sha256": "c43ac288c7e258efe1ce7a491681e112c865acb2771478f245c4d512e9532baa",
+      "reference": "មានសណ្តាប់ធ្នាប់ ការដឹងប្រមាណគួរសម នៅក្នុងកិច្ចប្រស្រ័យទាក់ទងជាមួយអ្នកដទៃ",
+      "greedy": "មានសណ្តាប់ធ្នាប់ ការដឹងប្រមាណគួរសមនៅក្នុងកិច្ចប្រាស្រ័យទាក់ទងជាមួយអ្នកដទៃ។",
+      "selected": "មានសណ្តាប់ធ្នាប់ ការដឹងប្រមាណគួរសមនៅក្នុងកិច្ចប្រាស្រ័យទាក់ទងជាមួយអ្នកដទៃ។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 1,
+        "combined": 1
+      }
+    },
+    {
+      "file": "013161.wav",
+      "audio_sha256": "e1273d7c798eb34941d48a53da7e0dfd5d676e3366e85969f7636a1a722affd9",
+      "reference": "ពេលបានជាធ្វើការជាមួយគ្នា",
+      "greedy": "ពេលបានជាធ្វើការជាមួយគ្នា។",
+      "selected": "ពេលបានជាធ្វើការជាមួយគ្នា។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 0,
+        "combined": 0
+      }
+    },
+    {
+      "file": "011856.wav",
+      "audio_sha256": "c1dbabf5287f4782db105be3650307930ddf0ec9fa77cbf5eedfd891b6baf427",
+      "reference": "មនុស្សម្នាក់ៗចាំបាច់ត្រូវមានជំនាញគោលមួយ",
+      "greedy": "នុស្សម្នាក់ៗចាំបាច់ត្រូវមានជំនាញគោលមួយ",
+      "selected": "នុស្សម្នាក់ៗចាំបាច់ត្រូវមានជំនាញគោលមួយ",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 1,
+        "combined": 1
+      }
+    },
+    {
+      "file": "002135.wav",
+      "audio_sha256": "d21f6dde40c3b9e9b147e403c75b732e97827f0640a3e4a4ec42e721f0968307",
+      "reference": "ពីព្រោះពលរដ្ឋមួយចំនួនយល់ឃើញថា",
+      "greedy": "នេះព្រោះថាពលរដ្ឋមួយចំនួនយកឃើញថា វា",
+      "selected": "នេះព្រោះថាពលរដ្ឋមួយចំនួនយកឃើញថា វា",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 9,
+        "combined": 9
+      }
+    },
+    {
+      "file": "011263.wav",
+      "audio_sha256": "6da087d8f08c8414d1c5bc948b86f864e590de577cae03d08189dafe8e0117f7",
+      "reference": "នេះមានឈ្មោះថា មានទ្រព្យ និងប្រើប្រាស់ទ្រព្យជាប់ខ្លួនដ៏ត្រឹមត្រូវ",
+      "greedy": "នេះមានឈ្មោះថាមានទ្រព្យ និងប្រើប្រាស់ទ្រព្យជាប់ខ្លួនដ៏លត្រឹមត្រូវ។",
+      "selected": "នេះមានឈ្មោះថាមានទ្រព្យ និងប្រើប្រាស់ទ្រព្យជាប់ខ្លួនដ៏លត្រឹមត្រូវ។",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 3,
+        "text": "នេះមានឈ្មោះថាមានទ្រព្យ និងប្រើប្រាស់ទ្រព្យជាប់ខ្លួនដ៏ត្រឹមត្រូវ។",
+        "lm_original_gap": 27.396102905273438,
+        "lm_rival_gap": -0.4846343994140625
+      },
+      "errors": {
+        "greedy": 1,
+        "combined": 1
+      }
+    },
+    {
+      "file": "010897.wav",
+      "audio_sha256": "3367872b88e895c00638ba494ad2550183240f42ec47690f2980da8a2ee0f48f",
+      "reference": "ដោយក្នុងនោះគិតត្រឹមឆ្នាំ២០៥០",
+      "greedy": "នៅក្នុងនោះគិតត្រឹមឆ្នាំ 2050",
+      "selected": "នៅក្នុងនោះគិតត្រឹមឆ្នាំ 2050",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 3
+      },
+      "errors": {
+        "greedy": 7,
+        "combined": 7
+      }
+    },
+    {
+      "file": "001193.wav",
+      "audio_sha256": "2af79efa845d9e92362c9c340ba3eb3a2f3f4f930d234eb79fe2c0f041662ea5",
+      "reference": "បើសិនជាប្រាក់ដុល្លារត្រូវតែបន្តធ្លាក់ចុះ",
+      "greedy": "ប្រសិនបើជាសាច់ប្រាក់ដុយល្លារនៅតែបន្តធ្លាក់ចុះ",
+      "selected": "ប្រសិនបើជាសាច់ប្រាក់ដុយល្លារនៅតែបន្តធ្លាក់ចុះ",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 14,
+        "combined": 14
+      }
+    },
+    {
+      "file": "003315.wav",
+      "audio_sha256": "bd00a6d550eed41d0b7b817e0b4bca883d5b46b26bf29bf83e6a29b115b230e4",
+      "reference": "រួមទាំងស្បែកជើងយ៉ាងស្រស់ស្អាត",
+      "greedy": "រួមទាំងស្បែកជើងសយ៉ាងស្រស់ស្អាត។",
+      "selected": "រួមទាំងស្បែកជើងសយ៉ាងស្រស់ស្អាត។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 1,
+        "combined": 1
+      }
+    },
+    {
+      "file": "013165.wav",
+      "audio_sha256": "0c2a24394bbda4549e5704513dfc3cc902cd6f862af88bd242693175f124a4ef",
+      "reference": "នៅត្រឹមឆ្នាំ២០៣០ខាងមុខនេះ",
+      "greedy": "ត្រឹមឆ្នាំ 2030 ខាងមុខនេះ",
+      "selected": "ត្រឹមឆ្នាំ 2030 ខាងមុខនេះ",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 6,
+        "combined": 6
+      }
+    },
+    {
+      "file": "004606.wav",
+      "audio_sha256": "d7cc1bd282dd20d46a719c15062b263220cadd02426cd8f2eb6ed6e477b71fee",
+      "reference": "យើងជាកវីយើងដោះស្រាយតាមរបៀបកវី",
+      "greedy": "កអ្វី យើងដោះស្រាយតាមរបៀបកៅអ្វី។",
+      "selected": "កអ្វី យើងដោះស្រាយតាមរបៀបកៅអី។",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 2,
+        "text": "កអ្វី យើងដោះស្រាយតាមរបៀបកៅអី។",
+        "lm_original_gap": 37.58203125,
+        "lm_rival_gap": 38.37109375
+      },
+      "errors": {
+        "greedy": 9,
+        "combined": 8
+      }
+    },
+    {
+      "file": "004679.wav",
+      "audio_sha256": "a011a79d7ecece7c8a1ce9891b7273d6072b7c29f7e6792492c224de487b3a73",
+      "reference": "ទទួលបទពិសោធន៍បរាជ័យច្រើនជាងខ្ញុំទៀត",
+      "greedy": "គាត់ទទួលបទពិសោធន៍បរា ជ័ឈើ ញងញុមទៀត។",
+      "selected": "គាត់ទទួលបទពិសោធន៍បរា ជ័ឈើ ញងញុមទៀត។",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 8,
+        "text": "គាត់ទទួលបទពិសោធន៍បរា ជ័យឈើ ញងញុមទៀត។",
+        "lm_original_gap": 8.73828125,
+        "lm_rival_gap": 0.0
+      },
+      "errors": {
+        "greedy": 14,
+        "combined": 14
+      }
+    },
+    {
+      "file": "007825.wav",
+      "audio_sha256": "393c795bd48acccb6d810bc2b2f5021e9ab48850766cb9edee7406c6b4825b18",
+      "reference": "ដែលប្រតិបត្តិការដោយក្រុមហ៊ុនឯកជន",
+      "greedy": "ដែលប្រតិបត្តិការដោយក្រុមហ៊ុនឯកជន។",
+      "selected": "ដែលប្រតិបត្តិការដោយក្រុមហ៊ុនឯកជន។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 2
+      },
+      "errors": {
+        "greedy": 0,
+        "combined": 0
+      }
+    },
+    {
+      "file": "004207.wav",
+      "audio_sha256": "3bb043f54ca800d7a7a96ca27f7a7411b7bc6ca3879e43dc2cc4ad9039dfb54a",
+      "reference": "គឺអាប៉ិសេមហ្នឹង",
+      "greedy": "គឺអាពាក់ សែម ហ្នឹងណាស់",
+      "selected": "គឺអាពាក់ សែម ហ្នឹងណាស់",
+      "evidence": {
+        "reason": "no_distinct_rival",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 9,
+        "combined": 9
+      }
+    },
+    {
+      "file": "000504.wav",
+      "audio_sha256": "6adb0973c0c57e2e63203396cbf8f49977d53a8686b40bbf98933b36ac9c6fc0",
+      "reference": "សម្រាប់ក្លិនដែលបណ្ដាលពីការសម្អាតជើងនិងស្បែកជើង",
+      "greedy": "ក្លិនដែលបណ្តាល់មកពីការសម្អាត្តិជើងនិងសស្បែកជើងមិនបា",
+      "selected": "ក្លិនដែលបណ្តាល់មកពីការសម្អាត្តិជើងនិងសស្បែកជើងមិនបា",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 4,
+        "text": "ក្លិនដែលបណ្តាល់មកពីការសម្អាត្តិជើងនិងស្បែកជើងមិនបា",
+        "lm_original_gap": 17.5703125,
+        "lm_rival_gap": 0.056640625
+      },
+      "errors": {
+        "greedy": 20,
+        "combined": 20
+      }
+    },
+    {
+      "file": "007097.wav",
+      "audio_sha256": "b895d7ffb70cce96fca587347d51282c82520ed69106006538d16f59e6e00056",
+      "reference": "ជំពូកថ្មីត្រូវបានរៀបចំហើយ អញ្ចឹង Season 2 នេះ",
+      "greedy": "ពូកថ្មីត្រូវបានរៀបចំអីចឹង ស៊ីសន ពី នេះប្រហែតុ",
+      "selected": "ពូកថ្មីត្រូវបានរៀបចំអីចឹង ស៊ីសន ពី នេះប្រហែល",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 4,
+        "text": "ពូកថ្មីត្រូវបានរៀបចំអីចឹង ស៊ីសន ពី នេះប្រហែល",
+        "lm_original_gap": 36.4453125,
+        "lm_rival_gap": 12.734375
+      },
+      "errors": {
+        "greedy": 21,
+        "combined": 20
+      }
+    },
+    {
+      "file": "014880.wav",
+      "audio_sha256": "d84db8af212236afca6dc855c32c867248b344d7235d7d0c876ad4f5dcbf2523",
+      "reference": "កាម៉ុនរ៉ាតអាចអានបាន",
+      "greedy": "រដ្ឋអាចអានបាន",
+      "selected": "រដ្ឋអាចអានបាន",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 2
+      },
+      "errors": {
+        "greedy": 9,
+        "combined": 9
+      }
+    },
+    {
+      "file": "001307.wav",
+      "audio_sha256": "799c5eae1f64975978f9cec59d2bdcc6ec206a46b16e92dad7dc3b47f83ff6c1",
+      "reference": "បញ្ចប់កិច្ចការបានដោយឯករាជ្យខ្លួនគេ",
+      "greedy": "ចប់កិច្ចការណ៍បានដោយឯករាជ្យខ្លួនគេ",
+      "selected": "ចប់កិច្ចការណ៍បានដោយឯករាជ្យខ្លួនគេ",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 5,
+        "combined": 5
+      }
+    },
+    {
+      "file": "005179.wav",
+      "audio_sha256": "25172f88e318e51ef2eadd062f5b96827a897c661e410e49e9fe15b81831b15e",
+      "reference": "ឯកឧត្តម ប៉ាន សូរស័ក្ដិ រដ្ឋមន្ត្រីក្រសួងពាណិជ្ជកម្ម",
+      "greedy": "ឯកត្តម ប៉ាន់សូរស័គ្គរាមន្ត្រីក្រសួងពាណិជ្ជកម្ម",
+      "selected": "ឯកត្តម ប៉ាន់សូរស័គ្គរាមន្ត្រីក្រសួងពាណិជ្ជកម្ម",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 8,
+        "combined": 8
+      }
+    },
+    {
+      "file": "010422.wav",
+      "audio_sha256": "fcbc70686ccc92d3a4ca7d062bd55c705972d8ccb3513814e0b68c96df8a3998",
+      "reference": "ប្រុងដណ្តើមដំណែងបុគ្គលិកគំរូមែន",
+      "greedy": "កណែងបុគ្គលិកករូមែន",
+      "selected": "តំណែងបុគ្គលិក ករូ មែន",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 4,
+        "text": "តំណែងបុគ្គលិក ករូ មែន",
+        "lm_original_gap": 37.4375,
+        "lm_rival_gap": 34.71875
+      },
+      "errors": {
+        "greedy": 15,
+        "combined": 13
+      }
+    },
+    {
+      "file": "013428.wav",
+      "audio_sha256": "37c2c6b59da0f32df24134442e585a82da162f00887dd5b6f752e10d72b88d03",
+      "reference": "នៅពេលចុងសប្ដាហ៍កន្លងទៅនេះបានបញ្ជាក់ថា",
+      "greedy": "នៅពេលចុងសប្តាហ៍ក្នុងទៅនេះបានបជ្ជក់ថា។",
+      "selected": "នៅពេលចុងសប្តាហ៍ក្នុងទៅនេះបានបជ្ជក់ថា។",
+      "evidence": {
+        "reason": "no_distinct_rival",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 6,
+        "combined": 6
+      }
+    },
+    {
+      "file": "009659.wav",
+      "audio_sha256": "d766c3fb9c697f5306e9180251148bbe350d24a34200bc40e15700a2dd22646d",
+      "reference": "ហើយដូចអំពាវនាវអញ្ចឹងថា ជា fan ខាងណាក៏ដោយ",
+      "greedy": "ឯយដូចពាវនាវចឹងថាជា ហ្វន ខណាក៏ដោយដូច",
+      "selected": "ឯយដូចពាវនាវចឹងថាជា ហ្វន ខណាក៏ដោយដូច",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 6,
+        "text": "ឯដូចពាវនាវចឹងថាជា ហ្វន ខណា ក៏ដោយដូច",
+        "lm_original_gap": 15.390625,
+        "lm_rival_gap": 0.568359375
+      },
+      "errors": {
+        "greedy": 16,
+        "combined": 16
+      }
+    },
+    {
+      "file": "012494.wav",
+      "audio_sha256": "b71489449f990bde343acddb42da04b33dbd6651ef54b2d4ad56d7cebf8f6499",
+      "reference": "នៅពេលដែលបាត់បង់គុណធម៌និងសច្ចធម៌ពិភពលោកនេះនឹងទៅជារឿងផ្សេង",
+      "greedy": "ពេលដែលបាត់បង់គុណធម៌ និងសច្ចធម៌ពិភពលោកនេះនឹងទៅជារឿងផ្សេង។",
+      "selected": "ពេលដែលបាត់បង់គុណធម៌ និងសច្ចធម៌ពិភពលោកនេះនឹងទៅជារឿងផ្សេង។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 2
+      },
+      "errors": {
+        "greedy": 2,
+        "combined": 2
+      }
+    },
+    {
+      "file": "009974.wav",
+      "audio_sha256": "0abc1d42eb77db24284dfe0862fe8de8847a79f705b3ded53a3dddbc76c46411",
+      "reference": "ជាពិសេសផ្ទៃមេឃ និងទឹកសមុទ្រ",
+      "greedy": "វាពិសេសផ្ទៃមេឃ និងទឹកសមុទ្រ",
+      "selected": "វាពិសេសផ្ទៃមេឃ និងទឹកសមុទ្រ",
+      "evidence": {
+        "reason": "no_distinct_rival",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 1,
+        "combined": 1
+      }
+    },
+    {
+      "file": "004080.wav",
+      "audio_sha256": "100327370ac716ee88a3f5bca4a910588297f5ca621dd72b0439cdf40e506e58",
+      "reference": "នេះបើតាមប្រសាសន៍របស់អ្នកស្រី គីម ស៊ីដដាវីស",
+      "greedy": "នេះបើតាមប្រសាសរបស់អ្នកស្រី គីសេត ដាវី",
+      "selected": "នេះបើតាមប្រសាសរបស់អ្នកស្រី គីសេត ដាវី",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 6,
+        "text": "នេះបើតាមប្រសាសរបស់អ្នកស្រី គីស៊ី ដាវី",
+        "lm_original_gap": 6.4140625,
+        "lm_rival_gap": 4.06640625
+      },
+      "errors": {
+        "greedy": 7,
+        "combined": 7
+      }
+    },
+    {
+      "file": "013100.wav",
+      "audio_sha256": "97e34fc8acd301a39202278cb66ce9e94d8ea6cae56e4c53c6793c463cf91110",
+      "reference": "គឺអត់ទាក់ទងដល់ជិវិតផ្ទាល់ខ្លួន អត់អីទេ",
+      "greedy": "អត់ទាក់ទងដោល់ជីវិតផ្ទាល់ខ្លួនអតីទេ?",
+      "selected": "អត់ទាក់ទងដោល់ជីវិតផ្ទាល់ខ្លួនអតីទេ?",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 6,
+        "combined": 6
+      }
+    },
+    {
+      "file": "011076.wav",
+      "audio_sha256": "867d7c460423e6c19ab5054245387f75d2d04223715c22f1ffc61ff201492c4d",
+      "reference": "បានសម្រេចចិត្តយកលុយដែលនៅសេសសល់ក្នុងការទិញដី",
+      "greedy": "តើសម្រេចិត្តយកលុយដែលនៅសេសសន់នៅក្នុងការទិញដី?",
+      "selected": "តើសម្រេចចិត្តយកលុយដែលនៅសេសសន់នៅក្នុងការទិញដី?",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 5,
+        "text": "តើសម្រេចចិត្តយកលុយដែលនៅសេសសន់នៅក្នុងការទិញដី?",
+        "lm_original_gap": 39.728515625,
+        "lm_rival_gap": 33.869140625
+      },
+      "errors": {
+        "greedy": 7,
+        "combined": 6
+      }
+    },
+    {
+      "file": "008820.wav",
+      "audio_sha256": "1d77bc44a020d5df76fc8efc66e992f93b1db97331ac05f870e572e50b1571d7",
+      "reference": "គ្រូបង្រៀនត្រូវមានចំណេះដឹងច្បាស់អំពីខ្លឹមសាមេរៀន",
+      "greedy": "គ្រូបង្រៀនត្រូវមានចំណេះដឹងច្បាស់លាស់ពីខ្លឹមសារមេរៀន។",
+      "selected": "គ្រូបង្រៀនត្រូវមានចំណេះដឹងច្បាស់លាស់ពីខ្លឹមសារមេរៀន។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 5,
+        "combined": 5
+      }
+    },
+    {
+      "file": "006187.wav",
+      "audio_sha256": "d44f7d2c8d6dca5b50f700b9d0656d7bb6a7c9ca571ce0aefc7611abd85ef3bb",
+      "reference": "តែដល់ស្គាល់គ្នា បានដឹងថាអត់សូវគ្រប់ រៀងឆ្កួតៗ",
+      "greedy": "ពេលដ៏ស្ប គ្នាមិនដឹងថា អត់សិគ្រកចា1ជាងខ្លួតខ្លួនពេល",
+      "selected": "ពេលដ៏ស្ប គ្នាមិនដឹងថា អត់សិគ្រកចា1ជាងខ្លួតខ្លួនពេល",
+      "evidence": {
+        "reason": "no_distinct_rival",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 29,
+        "combined": 29
+      }
+    },
+    {
+      "file": "012620.wav",
+      "audio_sha256": "c8493a97bbd63b6894b7f8e62a9bd9601499c4c2f7ae9e5abe66ba1a6f5d7e93",
+      "reference": "គាត់ផ្តិតយករូបថត ក៏ដូចជាវីដេអូហ្អា",
+      "greedy": "មកផ្តតយកហូបថត គឺដូចជា វីដេអូ",
+      "selected": "មកផ្តតយកហូបថត គឺដូចជា វីដេអូ",
+      "evidence": {
+        "reason": "no_distinct_rival",
+        "alternatives": 1
+      },
+      "errors": {
+        "greedy": 12,
+        "combined": 12
+      }
+    },
+    {
+      "file": "000897.wav",
+      "audio_sha256": "76eedb81d55058e1d10ff71a2695dcdb9e5e759765f380521a28b3d5aff1ea2b",
+      "reference": "កាលពីរដូវក្តៅកន្លងទៅនេះ",
+      "greedy": "កាពិរដូវក្តៅន្លងទៅនេះ?",
+      "selected": "កាពិរដូវក្តៅន្លងទៅនេះ?",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 7,
+        "text": "ការពិរដូវក្តៅន្លងទៅនេះ?",
+        "lm_original_gap": 7.0234375,
+        "lm_rival_gap": 3.875
+      },
+      "errors": {
+        "greedy": 3,
+        "combined": 3
+      }
+    },
+    {
+      "file": "004360.wav",
+      "audio_sha256": "bbd766e5d7fad50887a7d155c479bc6f157dca71d6d5167ca47fcbef57fd16aa",
+      "reference": "យើងយោងគាត់ ពេលដែលយើងធ្វើអញ្ចឹងមនុស្សអត់លើកអាហ្នឹងមកនិយាយទេ",
+      "greedy": "យើងយោងគាត់ ពេលដែលយើងធ្វើអញ្ចឹងហើ 2ឈនមនុស្សអត់សូវលើកក៏ហ្នឹងបស់និយាយ។",
+      "selected": "យើងយោងគាត់ ពេលដែលយើងធ្វើអញ្ចឹង 2ឈនមនុស្សអត់សូវលើកក៏ហ្នឹងបស់និយាយ។",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 3,
+        "text": "យើងយោងគាត់ ពេលដែលយើងធ្វើអញ្ចឹង 2ឈនមនុស្សអត់សូវលើកក៏ហ្នឹងបស់និយាយ។",
+        "lm_original_gap": 20.4296875,
+        "lm_rival_gap": 7.28515625
+      },
+      "errors": {
+        "greedy": 15,
+        "combined": 13
+      }
+    },
+    {
+      "file": "006453.wav",
+      "audio_sha256": "a4fbba68789c433b3bd76eec5ba17c30252c42b2010d7f7c845fdbb348b59b35",
+      "reference": "ក្រសួងអប់រំ យុវជន និងកីឡា",
+      "greedy": "ងអប់រំយុវជន និងកីឡា",
+      "selected": "ងអប់រំយុវជន និងកីឡា",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 5,
+        "combined": 5
+      }
+    },
+    {
+      "file": "003039.wav",
+      "audio_sha256": "4d798944903f5db405b9c1c7692cd6f546e1bbb0225f48513b64f577b103f21f",
+      "reference": "និងស្រាបៀរនឹងអាចជួយបង្កើតការងារជូនពលរដ្ឋវ័យក្មេង",
+      "greedy": "និងស្រាបៀកអាចនឹងជួយបង្កើបនូវការងារជូនទៅដល់ពលរដ្ឋវ័យក្មេង",
+      "selected": "និងស្រាបៀរអាចនឹងជួយបង្កើបនូវការងារជូនទៅដល់ពលរដ្ឋវ័យក្មេង",
+      "evidence": {
+        "reason": "candidate",
+        "alternatives": 2,
+        "text": "និងស្រាបៀរអាចនឹងជួយបង្កើបនូវការងារជូនទៅដល់ពលរដ្ឋវ័យក្មេង",
+        "lm_original_gap": 10.21484375,
+        "lm_rival_gap": 24.8759765625
+      },
+      "errors": {
+        "greedy": 16,
+        "combined": 15
+      }
+    },
+    {
+      "file": "001380.wav",
+      "audio_sha256": "43312241e5ecbc3471c021a72b0e57e29d031f08655d7e5e75a2da5d7cc0c8ca",
+      "reference": "និងអាចលេចចេញជារូបរាងនៅពេលឆាប់ៗខាងមុខនេះ",
+      "greedy": "នឹងអាចលេចចេញជារូបរាងនៅពេលឆាប់ៗខាងមុខនេះ។",
+      "selected": "នឹងអាចលេចចេញជារូបរាងនៅពេលឆាប់ៗខាងមុខនេះ។",
+      "evidence": {
+        "reason": "original_wins",
+        "alternatives": 0
+      },
+      "errors": {
+        "greedy": 1,
+        "combined": 1
+      }
+    }
+  ]
+}

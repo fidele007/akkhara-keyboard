@@ -31,6 +31,7 @@ class DictationDonationEmulatorTest {
     }
 
     @Test fun hiddenWithoutAKeyAndOffByDefault() {
+        DictationDonation.keyOverride = ""
         assertFalse("this build has no DonationKey.txt", DictationDonation.isAvailable(context))
         assertFalse(DictationDonation.isOn(context))
         Settings.prefs(context).edit().putBoolean(Settings.DONATE_DICTATIONS, true).commit()

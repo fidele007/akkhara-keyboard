@@ -1,0 +1,26 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "E12DCA1B-6312-4695-86F1-EA1E9A6B6DD6",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "E65C4784-3D47-4BA9-8CB2-DCF196022344.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "clipboard-link-badge_0_1A00038E-3653-4DB3-A811-E593D1AC66A6.png",
+        "timestamp" : 1793402306.741
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "E12DCA1B-6312-4695-86F1-EA1E9A6B6DD6",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "38A5A4C1-B2D2-433C-8D4C-864C340CC9EC.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "clipboard-text-badge_0_BC43B269-5889-45A1-AE62-6A08A01DF2B6.png",
+        "timestamp" : 1793402303.409
+      }
+    ],
+    "testIdentifier" : "ClipboardBadgeUITests/testTextAndLinkBadges()",
+    "testIdentifierURL" : "test://com.apple.xcode/AkkharaKeyboard/AkkharaKeyboardUITests/ClipboardBadgeUITests/testTextAndLinkBadges"
+  }
+]

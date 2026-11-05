@@ -97,16 +97,16 @@ enum DictationLink {
     /// `phraseEnds`, when the phrases' audio is kept for donation: where each phrase of the text ends
     /// (the next starts after a space). Returns the id, which the keyboard's `sendInserted` answers with.
     @discardableResult
-    static func deliver(_ text: String, unsure: [Unsure] = [], phraseEnds: [Int] = []) -> String {
+    static func deliver(_ text: String, unsure: [Unsure] = [], phraseEnds: [Int] = [], reviewEvidence: [DictationReviewEvidence] = []) -> String {
         let id = UUID().uuidString.lowercased()
         let spots = unsure.map { [$0.range.location, $0.range.length, $0.instead] as [Any] }
-        write("dictation_result", ["id": id, "text": text, "unsure": spots, "phraseEnds": phraseEnds, "at": Date().timeIntervalSince1970])
+        write("dictation_result", ["id": id, "text": text, "unsure": spots, "phraseEnds": phraseEnds, "reviewEvidence": (try? JSONEncoder().encode(Array(reviewEvidence.prefix(32)))) ?? Data(), "at": Date().timeIntervalSince1970])
         log("A", "delivered \(text.count) chars, \(unsure.count) unsure, \(phraseEnds.count) phrases kept")
         state = .ready
         return id
     }
 
-    static func takeResult() -> (id: String, text: String, unsure: [Unsure], phraseEnds: [Int])? {
+    static func takeResult() -> (id: String, text: String, unsure: [Unsure], phraseEnds: [Int], reviewEvidence: [DictationReviewEvidence])? {
         guard let result = read("dictation_result") as? [String: Any],
               let id = result["id"] as? String, let text = result["text"] as? String,
               let at = result["at"] as? Double, Date().timeIntervalSince1970 - at < 120,
@@ -119,7 +119,9 @@ enum DictationLink {
             return Unsure(range: NSRange(location: location, length: count), instead: instead)
         }
         let ends = result["phraseEnds"] as? [Int] ?? []
-        return (id, text, unsure, ends.last == length ? ends : [])
+        let data = result["reviewEvidence"] as? Data ?? Data()
+        let evidence = data.count <= 524_288 ? (try? JSONDecoder().decode([DictationReviewEvidence].self, from: data)) ?? [] : []
+        return (id, text, unsure, ends.last == length ? ends : [], Array(evidence.prefix(32)))
     }
 
     // MARK: Keyboard → app, for donation
@@ -135,6 +137,21 @@ enum DictationLink {
               let phrases = inserted["phrases"] as? [String] else { return nil }
         write("dictation_inserted", nil)
         return (id, phrases)
+    }
+
+    /// Selects corrected phrases for donation. iOS can withdraw the host's context as the
+    /// keyboard disappears; in that case only corrections already confirmed in review are known.
+    /// An available but empty context means the text was removed, so nothing is donated.
+    static func donationPhrases(_ phrases: [String], fixed: Set<Int>, context: String?) -> [String] {
+        guard let context else {
+            return phrases.enumerated().map { fixed.contains($0.offset) ? $0.element : "" }
+        }
+        let found = edited(phrases, in: context)
+        return zip(phrases, found).enumerated().map { index, pair in
+            let (inserted, now) = pair
+            guard let now else { return "" }
+            return now != inserted || fixed.contains(index) ? now : ""
+        }
     }
 
     /// Splits `text` at `phraseEnds` (each phrase is followed by a space).

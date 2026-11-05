@@ -16,7 +16,7 @@ final class DictationPanelView: UIView {
 
     var onCancel: (() -> Void)?
     var onFinish: (() -> Void)?
-    /// Insert tapped while reviewing, with the text as corrected, where its phrases end, and which had a word fixed.
+    /// Review or manual editing confirmed, with corrected text, phrase ends, and phrases with a word fixed.
     var onInsert: ((String, [Int], Set<Int>) -> Void)?
 
     private(set) var isReviewing = false
@@ -29,6 +29,13 @@ final class DictationPanelView: UIView {
     private var tappable: [NSRange] = []
     /// The word whose alternatives the top row shows.
     private var picked: NSRange?
+    private struct ReviewSnapshot {
+        var text: String
+        var doubts: [AkkharaCorrector.DoubtfulWord]
+        var phraseEnds: [Int]
+        var fixedPhrases: Set<Int>
+    }
+    private var reviewHistory: [ReviewSnapshot] = []
     /// The text's words (the controller has the segmenter).
     var segment: ((String) -> [NSRange])?
     /// Alternatives for a word nothing doubted, in the text it's in.
@@ -46,6 +53,7 @@ final class DictationPanelView: UIView {
     private let chipScroll = UIScrollView()
     private let cancel = UIButton(type: .system)
     private let finish = UIButton(type: .system)
+    private let undoCorrection = UIButton(type: .system)
     private let wave: SoundWaveView
     private let status = UILabel()
     private let words = UITextView()
@@ -87,6 +95,12 @@ final class DictationPanelView: UIView {
         cancel.configuration = plain
         cancel.accessibilityLabel = SharedStore.localized("Cancel")
         cancel.addAction(UIAction { [weak self] _ in self?.onCancel?() }, for: .touchUpInside)
+        undoCorrection.setTitle(SharedStore.localized("Undo"), for: .normal)
+        undoCorrection.setTitleColor(theme.textOnPlate, for: .normal)
+        undoCorrection.accessibilityLabel = SharedStore.localized("Undo dictation correction")
+        undoCorrection.accessibilityIdentifier = "undoDictationCorrection"
+        undoCorrection.isHidden = true
+        undoCorrection.addAction(UIAction { [weak self] _ in self?.undoLastCorrection() }, for: .touchUpInside)
         setFinish(processing: false)
         finish.addAction(UIAction { [weak self] _ in
             guard let self else { return }
@@ -103,6 +117,7 @@ final class DictationPanelView: UIView {
         words.isEditable = false
         words.isSelectable = false
         words.backgroundColor = .clear
+        words.hideEdgeBlur()
         // Room below the last line for subscripts and the squiggles.
         words.textContainerInset = UIEdgeInsets(top: 4, left: 0, bottom: 10, right: 0)
         words.textContainer.lineFragmentPadding = 0
@@ -120,7 +135,7 @@ final class DictationPanelView: UIView {
         middle.spacing = 6
         let area = UILayoutGuide()
         addLayoutGuide(area)
-        for view in [top, chipScroll, cancel, finish, middle] as [UIView] {
+        for view in [top, chipScroll, cancel, finish, undoCorrection, middle] as [UIView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -151,6 +166,12 @@ final class DictationPanelView: UIView {
             finish.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
             finish.widthAnchor.constraint(greaterThanOrEqualToConstant: 64),
             finish.heightAnchor.constraint(equalToConstant: 44),
+            undoCorrection.centerXAnchor.constraint(equalTo: centerXAnchor),
+            undoCorrection.centerYAnchor.constraint(equalTo: cancel.centerYAnchor),
+            undoCorrection.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+            undoCorrection.widthAnchor.constraint(greaterThanOrEqualToConstant: 64),
+            undoCorrection.leadingAnchor.constraint(greaterThanOrEqualTo: cancel.trailingAnchor, constant: 8),
+            undoCorrection.trailingAnchor.constraint(lessThanOrEqualTo: finish.leadingAnchor, constant: -8),
             area.topAnchor.constraint(equalTo: cancel.bottomAnchor),
             area.bottomAnchor.constraint(equalTo: bottomAnchor),
             middle.centerYAnchor.constraint(equalTo: area.centerYAnchor),
@@ -191,6 +212,8 @@ final class DictationPanelView: UIView {
         self.phraseEnds = phraseEnds
         fixedPhrases = []
         self.doubts = doubts
+        reviewHistory = []
+        undoCorrection.isHidden = true
         picked = nil
         words.contentOffset = .zero
         makeWordButtons()
@@ -316,6 +339,7 @@ final class DictationPanelView: UIView {
 
     /// The logo and hint, or the picked word's suggestion bar.
     private func showTopRow() {
+        undoCorrection.isHidden = reviewHistory.isEmpty || !isReviewing
         chips.arrangedSubviews.forEach { $0.removeFromSuperview() }
         hint.text = doubts.isEmpty ? nil : SharedStore.localized("Tap an underlined word to fix it")
         hint.font = Self.font(hint.text ?? "", 13)
@@ -363,12 +387,24 @@ final class DictationPanelView: UIView {
     /// The picked word becomes `word`, or stays as heard (nil); either way it's no longer in doubt.
     private func choose(_ word: String?) {
         guard let picked else { return }
+        if let word, word != (text as NSString).substring(with: picked) {
+            reviewHistory.append(ReviewSnapshot(text: text, doubts: doubts, phraseEnds: phraseEnds, fixedPhrases: fixedPhrases))
+        }
         doubts.removeAll { $0.range == picked }
         if let word { replace(picked, with: word) }
         self.picked = nil
         makeWordButtons()
         showTopRow()
         render()
+    }
+
+    private func undoLastCorrection() {
+        guard let previous = reviewHistory.popLast() else { return }
+        text = previous.text; doubts = previous.doubts
+        phraseEnds = previous.phraseEnds; fixedPhrases = previous.fixedPhrases
+        picked = nil
+        makeWordButtons(); showTopRow(); render()
+        UIAccessibility.post(notification: .announcement, argument: SharedStore.localized("Correction undone"))
     }
 
     /// `range` of the text becomes `word`: doubts it touches are settled, those after it and the
@@ -383,8 +419,8 @@ final class DictationPanelView: UIView {
         phraseEnds = phraseEnds.map { $0 >= end ? $0 + shift : $0 > range.location ? range.location + (word as NSString).length : $0 }
     }
 
-    /// Back from typing: the text as left, the one span between what's unchanged at either end
-    /// replaced (edits in two places settle the words between them too).
+    /// Confirm typing and insert, replacing the span between unchanged ends first
+    /// (edits in two places settle the words between them too).
     func finishEdit(_ edited: String) {
         let old = Array(text.utf16), new = Array(edited.utf16)
         var head = 0
@@ -395,9 +431,7 @@ final class DictationPanelView: UIView {
             let range = NSRange(location: head, length: old.count - head - tail)
             replace(range, with: (edited as NSString).substring(with: NSRange(location: head, length: new.count - head - tail)))
         }
-        makeWordButtons()
-        showTopRow()
-        render()
+        onInsert?(text, phraseEnds, fixedPhrases)
     }
 }
 
@@ -472,6 +506,7 @@ final class DictationEditView: UIView {
         words.isEditable = false
         words.isSelectable = false
         words.backgroundColor = .clear
+        words.hideEdgeBlur()
         // This field is inside the keyboard; its viewport is already above the keys.
         words.contentInsetAdjustmentBehavior = .never
         words.textContainerInset = UIEdgeInsets(top: 8, left: 0, bottom: 8, right: 0)

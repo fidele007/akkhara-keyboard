@@ -538,7 +538,7 @@ class SettingsActivity : ComponentActivity() {
     companion object {
         /** An intent extra: the page to open on. */
         const val SCREEN = "screen"
-        const val PRIVACY_URL = "https://fidele007.github.io/akkhara-keyboard/privacy-policy.html"
+        const val PRIVACY_URL = "https://fidele007.github.io/akkhara-keyboard/privacy.html"
     }
 }
 

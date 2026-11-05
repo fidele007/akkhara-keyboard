@@ -1111,6 +1111,52 @@ final class AkkharaCorrector {
         return doubts.sorted { $0.range.location < $1.range.location }
     }
 
+    /// The experimental combined gate contributes review choices, never an edit.
+    /// Missing models, stale phrase offsets or malformed evidence simply contribute none.
+    func experimentalDictationSuggestions(in text: String, evidence: [DictationReviewEvidence]) -> [DoubtfulWord] {
+        guard SharedStore.experimentalDictationSuggestions else { return [] }
+        stateLock.lock(); let trees = treeSet; stateLock.unlock()
+        guard let trees, let model = NeuralLM.khmer else { return [] }
+        let ns = text as NSString
+        var result: [DoubtfulWord] = []
+        for phrase in evidence.prefix(32) {
+            guard phrase.start >= 0, phrase.start <= ns.length,
+                  phrase.text.utf16.count <= ns.length - phrase.start, phrase.text.unicodeScalars.count <= 1000,
+                  ns.substring(with: NSRange(location: phrase.start, length: phrase.text.utf16.count)) == phrase.text,
+                  phrase.candidates.count <= 32,
+                  phrase.candidates.allSatisfy({ $0.text.unicodeScalars.count <= 1000 && $0.acoustic.isFinite }) else { continue }
+            // Segment original script runs without normalizing away source offsets.
+            var words: [NSRange] = [], run = "", runStart = 0, location = 0, kind: Bool?
+            func flush() {
+                guard !run.isEmpty else { return }
+                if kind == true {
+                    var at = runStart
+                    for piece in trees.segmenter.dictionarySegments(of: run, whole: true) {
+                        words.append(NSRange(location: at, length: piece.text.utf16.count)); at += piece.text.utf16.count
+                    }
+                } else { words.append(NSRange(location: runStart, length: run.utf16.count)) }
+                run = ""
+            }
+            for scalar in phrase.text.unicodeScalars {
+                defer { location += scalar.utf16.count }
+                if DictationReviewGate.clean(String(scalar)).isEmpty { flush(); kind = nil; continue }
+                let khmer = (0x1780...0x17D3).contains(scalar.value) || [0x17D7, 0x17DC, 0x17DD].contains(scalar.value)
+                if kind != khmer { flush(); kind = khmer }
+                if run.isEmpty { runStart = location }; run.unicodeScalars.append(scalar)
+            }
+            flush()
+            let readings = phrase.candidates.map { candidate in
+                candidate.text.components(separatedBy: CharacterSet(charactersIn: ".?!។៕៘៚\n"))
+                    .map { khmerModelTokens(in: $0, segmenter: trees.segmenter, whole: true) }.filter { !$0.isEmpty }
+            }
+            guard let scores = model.sentenceScores(readings) else { continue }
+            for suggestion in DictationReviewGate.suggestions(phrase, words: words, neural: scores) {
+                result.append(DoubtfulWord(range: suggestion.range, alternatives: [suggestion.replacement], source: "experimental"))
+            }
+        }
+        return result
+    }
+
     #if DEBUG
     /// Scores dictated transcripts for tuning the model's doubts (`misheard`, `misheardExpected`):
     /// each line "id<TAB>text" of dictation-eval.tsv in the App Group, once the trees are
@@ -1440,10 +1486,10 @@ final class AkkharaCorrector {
         return khmerModelTokens(in: sentence, segmenter: segmenter)
     }
 
-    private func khmerModelTokens(in sentence: String, segmenter: KhmerSegmenter) -> [String] {
+    private func khmerModelTokens(in sentence: String, segmenter: KhmerSegmenter, whole: Bool = false) -> [String] {
         tokensLock.lock()
         defer { tokensLock.unlock() }
-        if let cached = lastTokens, cached.sentence == sentence { return cached.tokens }
+        if !whole, let cached = lastTokens, cached.sentence == sentence { return cached.tokens }
         let signpost = typingSignposter.beginInterval("Khmer tokens")
         defer { typingSignposter.endInterval("Khmer tokens", signpost) }
         var tokens: [String] = []
@@ -1452,7 +1498,7 @@ final class AkkharaCorrector {
             func flush() {
                 guard !run.isEmpty else { return }
                 if runIsKhmer {
-                    tokens += segmenter.dictionarySegments(of: run).map {
+                    tokens += segmenter.dictionarySegments(of: run, whole: whole).map {
                         $0.isUnknown ? "<unk>" : KhmerAutocorrect.knownMisspellings[$0.text] ?? $0.text
                     }
                 } else {
@@ -1469,7 +1515,7 @@ final class AkkharaCorrector {
             }
             flush()
         }
-        lastTokens = (sentence, tokens)
+        if !whole { lastTokens = (sentence, tokens) }
         return tokens
     }
 

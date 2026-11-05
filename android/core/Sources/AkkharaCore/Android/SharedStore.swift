@@ -28,6 +28,7 @@ enum SharedStore {
         var layout = KhmerLayout.default.name
         var latinLayout = LatinLayout.qwerty.rawValue
         var realWordModel = RealWordModel.neural.rawValue
+        var experimentalDictationSuggestions: Bool?
         var customMappings: [CustomMapping] = []
         /// The user's own Khmer layouts, chosen by name like the built-in ones.
         var customLayouts: [KhmerLayout] = []
@@ -35,6 +36,8 @@ enum SharedStore {
 
     // ponytail: read off the engine thread by the tree builds unlocked; a
     // settings change mid-build at worst rebuilds once more.
+    static var experimentalDictationSuggestions: Bool { settings.experimentalDictationSuggestions == true }
+
     static var settings = Settings() {
         didSet {
             if settings.customMappings != oldValue.customMappings { customMappingsVersion += 1 }

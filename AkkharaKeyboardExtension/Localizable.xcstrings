@@ -488,6 +488,56 @@
           }
         }
       }
+    },
+    "Experimental dictation suggestions": {
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "សំណើកែសម្រួលការសរសេរតាមសំឡេង (សាកល្បង)"
+          }
+        }
+      }
+    },
+    "Suggest alternatives for uncertain words in the keyboard review. Tap a suggestion to accept it, or Undo to restore your words.": {
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ផ្តល់ជម្រើសសម្រាប់ពាក្យមិនច្បាស់នៅពេលពិនិត្យអត្ថបទក្នុងក្តារចុច។ ចុចលើសំណើដើម្បីទទួលយក ឬចុចមិនធ្វើវិញ ដើម្បីស្ដារពាក្យដើម។"
+          }
+        }
+      }
+    },
+    "Undo dictation correction": {
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "បោះបង់ការកែសម្រួលអត្ថបទតាមសំឡេង"
+          }
+        }
+      }
+    },
+    "Correction undone": {
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "បានបោះបង់ការកែសម្រួល"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "មិនធ្វើវិញ"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

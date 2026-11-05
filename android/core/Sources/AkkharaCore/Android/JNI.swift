@@ -42,6 +42,30 @@ public func nativeStart(_ env: UnsafeMutablePointer<JNIEnv?>, _ cls: jclass,
 
 private var mainQueueHandle: Int32 = -1
 
+/// Float logits cross directly rather than as a large JSON array. The bounded
+/// evidence reply contains text, token peaks and acoustic scores, never audio.
+@_cdecl("Java_com_forcefidele_akkhara_Engine_nativeReviewBeam")
+public func nativeReviewBeam(_ env: UnsafeMutablePointer<JNIEnv?>, _ cls: jclass,
+                             _ logits: jfloatArray, _ frames: jint, _ vocabulary: jbyteArray) -> jbyteArray? {
+    let jni = env.pointee!.pointee
+    let count = Int(jni.GetArrayLength(env, logits)), bytes = Int(jni.GetArrayLength(env, vocabulary))
+    guard frames > 0, frames <= 1600, count > 0, count <= 16_000_000, bytes <= 1_000_000 else { return nil }
+    var raw = [UInt8](repeating: 0, count: bytes)
+    raw.withUnsafeMutableBufferPointer { buffer in
+        buffer.baseAddress!.withMemoryRebound(to: jbyte.self, capacity: bytes) { jni.GetByteArrayRegion(env, vocabulary, 0, jsize(bytes), $0) }
+    }
+    guard let pieces = try? JSONDecoder().decode([String].self, from: Data(raw)) else { return nil }
+    var values = [Float](repeating: 0, count: count)
+    values.withUnsafeMutableBufferPointer { jni.GetFloatArrayRegion(env, logits, 0, jsize(count), $0.baseAddress!) }
+    guard let evidence = DictationReviewBeam.decode(values, frames: Int(frames), pieces: pieces),
+          let data = try? JSONEncoder().encode(evidence),
+          let output = jni.NewByteArray(env, jsize(data.count)) else { return nil }
+    [UInt8](data).withUnsafeBufferPointer { buffer in
+        buffer.baseAddress!.withMemoryRebound(to: jbyte.self, capacity: data.count) { jni.SetByteArrayRegion(env, output, 0, jsize(data.count), $0) }
+    }
+    return output
+}
+
 /// Run what the main queue holds; called on Android's main thread.
 @_cdecl("Java_com_forcefidele_akkhara_Engine_nativeDrainMainQueue")
 public func nativeDrainMainQueue(_ env: UnsafeMutablePointer<JNIEnv?>, _ cls: jclass) {

@@ -21,6 +21,15 @@ object Engine {
     @JvmStatic private external fun nativeDrainMainQueue()
     @JvmStatic private external fun nativeSupersede(generation: Long)
     @JvmStatic private external fun nativeCall(request: ByteArray): ByteArray
+    @JvmStatic private external fun nativeReviewBeam(logits: FloatArray, frames: Int, vocabulary: ByteArray): ByteArray?
+
+    /** Shared Swift CTC beam; called on the dictation worker only when opted in. */
+    fun reviewBeam(logits: Array<FloatArray>, pieces: List<String>): JSONObject? = runCatching {
+        if (!isReady || logits.isEmpty()) return null
+        val flat = FloatArray(logits.size * pieces.size)
+        logits.forEachIndexed { i, row -> row.copyInto(flat, i * pieces.size) }
+        nativeReviewBeam(flat, logits.size, JSONArray(pieces).toString().toByteArray())?.let { JSONObject(String(it)) }
+    }.getOrNull()
 
     val main = Handler(Looper.getMainLooper())
     val background = Executors.newSingleThreadExecutor { Thread(it, "akkhara-engine") }

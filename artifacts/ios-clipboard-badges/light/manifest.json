@@ -1,0 +1,134 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "E12DCA1B-6312-4695-86F1-EA1E9A6B6DD6",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "592B8AA1-87AF-4757-AB11-7D8F01AB1EDD.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "App UI hierarchy for com.forcefidele_0_98485603-6195-4C15-B860-5F4253F9F720.akkhara-keyboard",
+        "timestamp" : 1793402028.933
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "E12DCA1B-6312-4695-86F1-EA1E9A6B6DD6",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "B6B5924C-2BE3-43CB-9BD8-619284155E8B",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "UI Snapshot 2026-10-31 at 12.13.48 AM",
+        "timestamp" : 1793402028.934
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "E12DCA1B-6312-4695-86F1-EA1E9A6B6DD6",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "E71A68DA-7129-45F4-AF27-ECC4E9766705.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Paste\" Button`_0_1F891A86-71FE-4CF5-A66A-5DBACD2907DD.txt",
+        "timestamp" : 1793402028.714
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "E12DCA1B-6312-4695-86F1-EA1E9A6B6DD6",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "FE39374C-0381-4323-8110-8AC833A0F08A.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Paste\" Button`_0_4ABCA0B7-1553-4E7C-A4A3-D4B55DF53AD5.txt",
+        "timestamp" : 1793402027.814
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "E12DCA1B-6312-4695-86F1-EA1E9A6B6DD6",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "AEF948F2-E933-4925-A363-9456B86E47A4.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Paste\" Button`_0_0EB0D72B-05E4-4ACE-AC4E-268F57A13A4F.txt",
+        "timestamp" : 1793402026.829
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "E12DCA1B-6312-4695-86F1-EA1E9A6B6DD6",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "9DEF82AF-7ED3-4AE1-AAB0-41E4B3D7F4F6.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Paste\" Button`_0_F4813D8C-3BE8-49FE-B73D-E34123537769.txt",
+        "timestamp" : 1793402025.733
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "E12DCA1B-6312-4695-86F1-EA1E9A6B6DD6",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "72396A65-B2E2-4511-909E-DFBFE1C9E745.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Paste\" Button`_0_247ADDB8-3A84-4BB5-958B-EA7951410D25.txt",
+        "timestamp" : 1793402024.759
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "E12DCA1B-6312-4695-86F1-EA1E9A6B6DD6",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "11C4FB22-B3B1-4A36-8E59-3E17957C2194.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Paste\" Button`_0_7B0DE159-6AEF-49E5-9D27-2F4EF090F554.txt",
+        "timestamp" : 1793402023.786
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "E12DCA1B-6312-4695-86F1-EA1E9A6B6DD6",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "BADB4DBD-1CC7-4D2E-8BCD-F8ADF73BFCAB.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Paste\" Button`_0_7D688545-9C05-46E9-B897-ABC619E8839C.txt",
+        "timestamp" : 1793402022.819
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "E12DCA1B-6312-4695-86F1-EA1E9A6B6DD6",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "5BB92AF0-010A-4A15-BD7C-9DE01FDD35D6.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Paste\" Button`_0_DCE4D3AD-5222-4F49-9C82-CA34310CC7FC.txt",
+        "timestamp" : 1793402021.756
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "E12DCA1B-6312-4695-86F1-EA1E9A6B6DD6",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "196972DC-D01A-4142-AAEB-33248C717E12.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Paste\" Button`_0_26064552-8ABD-4158-BA9B-F53FDBB0B498.txt",
+        "timestamp" : 1793402020.803
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "E12DCA1B-6312-4695-86F1-EA1E9A6B6DD6",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "0F044FA4-44A1-4909-9409-A87097A6D629.txt",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Debug description for `\"Paste\" Button`_0_8A1BD2DF-E4BE-4B8A-9826-4AFD4C92163D.txt",
+        "timestamp" : 1793402019.747
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "E12DCA1B-6312-4695-86F1-EA1E9A6B6DD6",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "BF9627CE-F3B2-4679-A96C-835F110DD73E",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Synthesized Event 2026-10-31 at 12.13.32 AM",
+        "timestamp" : 1793402012.768
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "E12DCA1B-6312-4695-86F1-EA1E9A6B6DD6",
+        "deviceName" : "iPhone 17",
+        "exportedFileName" : "57B78448-B3B4-4FED-AE23-A609127B718A.mp4",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "Screen Recording 2026-10-31 at 12.13.25 AM.mp4",
+        "timestamp" : 1793402005.788
+      }
+    ],
+    "testIdentifier" : "ClipboardBadgeUITests/testTextAndLinkBadges()",
+    "testIdentifierURL" : "test://com.apple.xcode/AkkharaKeyboard/AkkharaKeyboardUITests/ClipboardBadgeUITests/testTextAndLinkBadges"
+  }
+]

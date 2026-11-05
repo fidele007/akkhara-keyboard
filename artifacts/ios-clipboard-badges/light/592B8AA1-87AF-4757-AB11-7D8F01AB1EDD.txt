@@ -1,0 +1,239 @@
+Application, 0x10a4acb40, pid: 43573, label: 'អក្ខរ-Akkhara' <App element pid: 43573>
+  Window (Main), 0x10a4acc80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4377266176.4>
+    Other, 0x10a4acdc0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4435018240.5>
+      Other, 0x10a4acf00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4435855232.6>
+        Other, 0x10a4ad040, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4377265152.7>
+          Other, 0x10a4ad180, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4433907200.8>
+            Other, 0x10a4ad2c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4434435072.9>
+              NavigationBar, 0x10a4ad400, {{0.0, 62.0}, {402.0, 106.0}}, identifier: 'Akkhara Keyboard' <AX element pid: 43573, elementOrHash.elementID: 4368375056.10>
+                StaticText, 0x10a4ad540, {{16.0, 97.7}, {290.0, 40.7}}, label: 'Akkhara Keyboard' <AX element pid: 43573, elementOrHash.elementID: 4377674624.13>
+              Other, 0x10a4ad680, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4434435520.11>
+                Other, 0x10a4ad7c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4433486592.14>
+                  Other, 0x10a4ad900, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4377673728.16>
+                    Other, 0x10a4ada40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4433908544.17>
+                      Other, 0x10a4adb80, {{0.0, 168.0}, {402.0, 371.0}} <AX element pid: 43573, elementOrHash.elementID: 4434440448.18>
+                      CollectionView, 0x10a4adcc0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4438441984.19>
+                        Other, 0x10a4ade00, {{-16.0, -1602.0}, {434.0, 1867.0}} <AX element pid: 43573, elementOrHash.elementID: 4442175488.20>
+                        Other, 0x10a4adf40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4434440000.21>
+                        Other, 0x10a4ae080, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4434439104.22>
+                          Other, 0x10a4ae1c0, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 43573, elementOrHash.elementID: 4435862272.166>
+                            Other, 0x10a4ae300, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 43573, elementOrHash.elementID: 4438561280.167>
+                              Other, 0x10a4ae440, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 43573, elementOrHash.elementID: 4433479424.169>
+                            Other, 0x10a4ae580, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 43573, elementOrHash.elementID: 4435862912.168>
+                              Other, 0x10a4ae6c0, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 43573, elementOrHash.elementID: 4433480320.170>
+                              Other, 0x10a4ae800, {{0.0, 0.0}, {402.0, 170.8}} <AX element pid: 43573, elementOrHash.elementID: 4378677184.171>
+                        Cell, 0x10a4ae940, {{16.0, 146.0}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4442802688.23>
+                          Other, 0x10a4aea80, {{16.0, 146.0}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4442169344.44>
+                          Other, 0x10a4aebc0, {{16.0, 146.0}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4378544768.45>
+                            Other, 0x10a4aed00, {{16.0, 146.0}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4443242496.71>
+                              Other, 0x10a4aee40, {{16.0, 146.0}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4433909440.92>
+                                StaticText, 0x10a4aef80, {{16.0, 146.0}, {370.0, 40.3}}, label: 'Language' <AX element pid: 43573, elementOrHash.elementID: 4433908992.105>
+                        Cell, 0x10a4af0c0, {{16.0, 186.3}, {370.0, 61.0}} <AX element pid: 43573, elementOrHash.elementID: 4377252864.24>
+                          Other, 0x10a4af200, {{16.0, 186.3}, {370.0, 61.0}} <AX element pid: 43573, elementOrHash.elementID: 4439507456.46>
+                            Other, 0x10a4af340, {{16.0, 186.3}, {370.0, 61.0}} <AX element pid: 43573, elementOrHash.elementID: 4433492416.72>
+                          Other, 0x10a4af480, {{16.0, 186.3}, {370.0, 61.0}} <AX element pid: 43573, elementOrHash.elementID: 4433491968.47>
+                            Other, 0x10a4af5c0, {{16.0, 186.3}, {370.0, 61.0}} <AX element pid: 43573, elementOrHash.elementID: 4377231360.73>
+                              Other, 0x10a4af700, {{16.0, 186.3}, {370.0, 61.0}} <AX element pid: 43573, elementOrHash.elementID: 4433910336.93>
+                                SegmentedControl, 0x10a4af840, {{32.0, 201.3}, {338.0, 31.0}} <AX element pid: 43573, elementOrHash.elementID: 4438563584.106>
+                                  Button, 0x10a4af980, {{32.0, 201.3}, {169.0, 32.0}}, label: 'English', Selected <AX element pid: 43573, elementOrHash.elementID: 4438564352.119>
+                                  Button, 0x10a4afac0, {{201.0, 201.3}, {169.0, 32.0}}, label: 'ខ្មែរ' <AX element pid: 43573, elementOrHash.elementID: 4438565120.120>
+                        Other, 0x10a4afc00, {{-16.0, 265.0}, {434.0, 176.0}} <AX element pid: 43573, elementOrHash.elementID: 4442176000.25>
+                        Cell, 0x10a4afd40, {{16.0, 265.0}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4442803968.26>
+                          Other, 0x10a4afe80, {{16.0, 265.0}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4442170368.48>
+                          Other, 0x10a4a5400, {{16.0, 265.0}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4378641280.49>
+                            Other, 0x10a4c4000, {{16.0, 265.0}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4443244032.74>
+                              Other, 0x10a4c4140, {{16.0, 265.0}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4433911232.94>
+                                StaticText, 0x10a4c4280, {{16.0, 265.0}, {370.0, 40.3}}, label: 'Try it out' <AX element pid: 43573, elementOrHash.elementID: 4433910784.107>
+                        Cell, 0x10a4c43c0, {{16.0, 305.3}, {370.0, 118.0}} <AX element pid: 43573, elementOrHash.elementID: 4377255424.27>
+                          Other, 0x10a4c4500, {{16.0, 305.3}, {370.0, 118.0}} <AX element pid: 43573, elementOrHash.elementID: 4439512576.50>
+                            Other, 0x10a4c4640, {{16.0, 305.3}, {370.0, 118.0}} <AX element pid: 43573, elementOrHash.elementID: 4378312704.75>
+                          Other, 0x10a4c4780, {{16.0, 305.3}, {370.0, 118.0}} <AX element pid: 43573, elementOrHash.elementID: 4378093184.51>
+                            Other, 0x10a4c48c0, {{16.0, 305.3}, {370.0, 118.0}} <AX element pid: 43573, elementOrHash.elementID: 4377232896.76>
+                              Other, 0x10a4c4a00, {{16.0, 305.3}, {370.0, 118.0}} <AX element pid: 43573, elementOrHash.elementID: 4433912576.95>
+                                TextView, 0x10a4c4b40, {{32.0, 320.3}, {338.0, 88.0}}, identifier: 'tryOut', Keyboard Focused <AX element pid: 43573, elementOrHash.elementID: 4376841216.108>
+                                  Other, 0x10a4c4c80, {{32.0, 320.3}, {0.0, 0.0}}, identifier: '_UITextSelectionRangeAdjustmentContainerView' <AX element pid: 43573, elementOrHash.elementID: 4439521280.158>
+                                    Other, 0x10a4c4dc0, {{32.0, 320.3}, {0.0, 0.0}}, identifier: 'com.apple.text.grabber.leading' <AX element pid: 43573, elementOrHash.elementID: 4443765760.159>
+                                      Other, 0x10a4c4f00, {{24.8, 306.8}, {16.5, 16.5}} <AX element pid: 43573, elementOrHash.elementID: 4433929856.161>
+                                      Other, 0x10a4c5040, {{32.0, 320.3}, {2.0, 0.0}} <AX element pid: 43573, elementOrHash.elementID: 4433929408.162>
+                                    Other, 0x10a4c5180, {{32.0, 320.3}, {0.0, 0.0}}, identifier: 'com.apple.text.grabber.leading' <AX element pid: 43573, elementOrHash.elementID: 4623024128.160>
+                                      Other, 0x10a4c52c0, {{24.8, 306.8}, {16.5, 16.5}} <AX element pid: 43573, elementOrHash.elementID: 4433930752.163>
+                                      Other, 0x10a4c5400, {{32.0, 320.3}, {2.0, 0.0}} <AX element pid: 43573, elementOrHash.elementID: 4433930304.164>
+                                  Other, 0x10a4c5540, {{337.0, 330.3}, {30.0, 68.0}}, label: 'Vertical scroll bar, 1 page', value: 0% <AX element pid: 43573, elementOrHash.elementID: 4443758592.121>
+                                    Other, 0x10a4c5680, {{364.0, 383.3}, {3.0, 12.0}} <AX element pid: 43573, elementOrHash.elementID: 4378802624.138>
+                                StaticText, 0x10a4c57c0, {{37.0, 328.3}, {246.0, 20.3}}, label: 'Type here to test the keyboard…' <AX element pid: 43573, elementOrHash.elementID: 4433912128.109>
+                        Other, 0x10a4c5900, {{-16.0, 440.7}, {434.0, 206.0}} <AX element pid: 43573, elementOrHash.elementID: 4442176512.28>
+                        Cell, 0x10a4c5a40, {{16.0, 440.7}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4442805248.29>
+                          Other, 0x10a4c5b80, {{16.0, 440.7}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4442171904.52>
+                          Other, 0x10a4c5cc0, {{16.0, 440.7}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4378643072.53>
+                            Other, 0x10a4c5e00, {{16.0, 440.7}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4443245568.77>
+                              Other, 0x10a4c5f40, {{16.0, 440.7}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4433913472.96>
+                                StaticText, 0x10a4c6080, {{16.0, 440.7}, {370.0, 40.3}}, label: 'Dictation' <AX element pid: 43573, elementOrHash.elementID: 4433913024.110>
+                        Cell, 0x10a4c61c0, {{16.0, 481.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4377254144.30>
+                          Other, 0x10a4c6300, {{16.0, 481.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4439516672.54>
+                            Other, 0x10a4c6440, {{16.0, 481.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4378328384.78>
+                          Other, 0x10a4c6580, {{16.0, 481.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4378327488.55>
+                            Other, 0x10a4c66c0, {{16.0, 481.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4377234432.79>
+                              Other, 0x10a4c6800, {{16.0, 481.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4433915264.97>
+                                Switch, 0x10a4c6940, {{16.0, 481.0}, {370.0, 52.0}}, label: 'Dictation', value: 1 <AX element pid: 43573, elementOrHash.elementID: 4433914816.111>
+                                  StaticText, 0x10a4c6a80, {{32.0, 496.8}, {68.3, 20.3}}, label: 'Dictation' <AX element pid: 43573, elementOrHash.elementID: 4433913920.122>
+                                  Switch, 0x10a4c6bc0, {{309.0, 493.0}, {63.0, 28.0}}, value: 1 <AX element pid: 43573, elementOrHash.elementID: 4435868672.123>
+                        Cell, 0x10a4c6d00, {{16.0, 533.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4377256704.31>
+                          Other, 0x10a4c6e40, {{16.0, 533.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4439518208.56>
+                            Other, 0x10a4c6f80, {{16.0, 533.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4378587392.80>
+                          Other, 0x10a4c70c0, {{16.0, 533.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4378586496.57>
+                            Other, 0x10a4c7200, {{16.0, 533.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4377235968.81>
+                              Other, 0x10a4c7340, {{16.0, 533.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4433917056.98>
+                                Button, 0x10a4c7480, {{16.0, 533.0}, {370.0, 52.0}}, identifier: 'openDictation', label: 'Khmer dictation' <AX element pid: 43573, elementOrHash.elementID: 4433916608.112>
+                                  Image, 0x10a4c75c0, {{36.7, 547.7}, {15.0, 22.7}}, identifier: 'mic.fill', label: 'Microphone' <AX element pid: 43573, elementOrHash.elementID: 4433915712.124>
+                                  StaticText, 0x10a4c7700, {{36.7, 547.7}, {156.3, 22.7}}, label: 'Khmer dictation' <AX element pid: 43573, elementOrHash.elementID: 4433916160.125>
+                        Other, 0x10a4c7840, {{32.0, 532.0}, {338.0, 1.0}} <AX element pid: 43573, elementOrHash.elementID: 4442177024.32>
+                        Cell, 0x10a4c7980, {{16.0, 585.0}, {370.0, 61.7}} <AX element pid: 43573, elementOrHash.elementID: 4442806528.33>
+                          Other, 0x10a4c7ac0, {{16.0, 585.0}, {370.0, 61.7}} <AX element pid: 43573, elementOrHash.elementID: 4442173440.58>
+                          Other, 0x10a4c7c00, {{16.0, 585.0}, {370.0, 61.7}} <AX element pid: 43573, elementOrHash.elementID: 4378646208.59>
+                            Other, 0x10a4c7d40, {{16.0, 585.0}, {370.0, 61.7}} <AX element pid: 43573, elementOrHash.elementID: 4443247104.82>
+                              Other, 0x10a4c7e80, {{16.0, 585.0}, {370.0, 61.7}} <AX element pid: 43573, elementOrHash.elementID: 4433917952.99>
+                                StaticText, 0x10a4cc000, {{16.0, 585.0}, {370.0, 61.7}}, label: 'Shows the mic on the keyboard. The app loads the voice model when it starts, so dictation is ready sooner. Turn it off to hide the mic and free the memory.' <AX element pid: 43573, elementOrHash.elementID: 4433917504.113>
+                        Other, 0x10a4cc140, {{-16.0, 646.7}, {434.0, 422.0}} <AX element pid: 43573, elementOrHash.elementID: 4443750400.34>
+                        Cell, 0x10a4cc280, {{16.0, 646.7}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4442807808.35>
+                          Other, 0x10a4cc3c0, {{16.0, 646.7}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4442174464.60>
+                          Other, 0x10a4cc500, {{16.0, 646.7}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4378648896.61>
+                            Other, 0x10a4cc640, {{16.0, 646.7}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4443248640.83>
+                              Other, 0x10a4cc780, {{16.0, 646.7}, {370.0, 40.3}} <AX element pid: 43573, elementOrHash.elementID: 4433918848.100>
+                                StaticText, 0x10a4cc8c0, {{16.0, 646.7}, {370.0, 40.3}}, label: 'Settings' <AX element pid: 43573, elementOrHash.elementID: 4433918400.114>
+                        Cell, 0x10a4cca00, {{16.0, 687.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4377257984.36>
+                          Other, 0x10a4ccb40, {{16.0, 687.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4439522304.62>
+                            Other, 0x10a4ccc80, {{16.0, 687.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4378364992.84>
+                          Other, 0x10a4ccdc0, {{16.0, 687.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4378365888.63>
+                            Other, 0x10a4ccf00, {{16.0, 687.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4377237504.85>
+                              Other, 0x10a4cd040, {{16.0, 687.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4433902912.101>
+                                Button, 0x10a4cd180, {{16.0, 687.0}, {370.0, 52.0}}, label: 'Khmer keyboard' <AX element pid: 43573, elementOrHash.elementID: 4433902464.115>
+                                  Image, 0x10a4cd2c0, {{30.7, 704.7}, {27.0, 17.0}}, identifier: 'keyboard', label: 'Keyboard' <AX element pid: 43573, elementOrHash.elementID: 4433919296.126>
+                                  StaticText, 0x10a4cd400, {{30.7, 702.8}, {166.7, 20.3}}, label: 'Khmer keyboard' <AX element pid: 43573, elementOrHash.elementID: 4433395008.127>
+                                  Image, 0x10a4cd540, {{360.7, 707.0}, {7.0, 12.0}}, identifier: 'chevron.forward' <AX element pid: 43573, elementOrHash.elementID: 4433490176.128>
+                        Cell, 0x10a4cd680, {{16.0, 739.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4377259264.37>
+                          Other, 0x10a4cd7c0, {{16.0, 739.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4442162176.64>
+                            Other, 0x10a4cd900, {{16.0, 739.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4378374400.86>
+                          Other, 0x10a4cda40, {{16.0, 739.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4378373056.65>
+                            Other, 0x10a4cdb80, {{16.0, 739.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4377239040.87>
+                              Other, 0x10a4cdcc0, {{16.0, 739.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4433921792.102>
+                                Button, 0x10a4cde00, {{16.0, 739.0}, {370.0, 52.0}}, label: 'Latin keyboard' <AX element pid: 43573, elementOrHash.elementID: 4433921344.116>
+                                  Image, 0x10a4cdf40, {{33.3, 754.3}, {21.7, 21.7}}, identifier: 'globe', label: 'Globe' <AX element pid: 43573, elementOrHash.elementID: 4434431040.129>
+                                  StaticText, 0x10a4ce080, {{33.3, 754.3}, {151.0, 21.7}}, label: 'Latin keyboard' <AX element pid: 43573, elementOrHash.elementID: 4433920448.130>
+                                  Image, 0x10a4ce1c0, {{360.7, 759.0}, {7.0, 12.0}}, identifier: 'chevron.forward' <AX element pid: 43573, elementOrHash.elementID: 4433920896.131>
+                        Other, 0x10a4ce300, {{72.0, 738.0}, {298.0, 1.0}} <AX element pid: 43573, elementOrHash.elementID: 4443750912.38>
+                        Cell, 0x10a4ce440, {{16.0, 791.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4377260544.39>
+                          Other, 0x10a4ce580, {{16.0, 791.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4442163712.66>
+                            Other, 0x10a4ce6c0, {{16.0, 791.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4378489088.88>
+                          Other, 0x10a4ce800, {{16.0, 791.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4378588736.67>
+                            Other, 0x10a4ce940, {{16.0, 791.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4377240576.89>
+                              Other, 0x10a4cea80, {{16.0, 791.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4433924480.103>
+                                Button, 0x10a4cebc0, {{16.0, 791.0}, {370.0, 52.0}}, label: 'Font' <AX element pid: 43573, elementOrHash.elementID: 4433924032.117>
+                                  Image, 0x10a4ced00, {{32.0, 809.0}, {24.3, 16.0}}, identifier: 'textformat', label: 'Text Formatting' <AX element pid: 43573, elementOrHash.elementID: 4433922240.132>
+                                  StaticText, 0x10a4cee40, {{32.0, 806.8}, {74.3, 20.3}}, label: 'Font' <AX element pid: 43573, elementOrHash.elementID: 4433922688.133>
+                                  Image, 0x10a4cef80, {{360.7, 811.0}, {7.0, 12.0}}, identifier: 'chevron.forward' <AX element pid: 43573, elementOrHash.elementID: 4433923584.134>
+                        Other, 0x10a4cf0c0, {{72.0, 790.0}, {298.0, 1.0}} <AX element pid: 43573, elementOrHash.elementID: 4443751424.40>
+                        Cell, 0x10a4cf200, {{16.0, 843.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4377261824.41>
+                          Other, 0x10a4cf340, {{16.0, 843.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4442165248.68>
+                            Other, 0x10a4cf480, {{16.0, 843.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4378485504.90>
+                          Other, 0x10a4cf5c0, {{16.0, 843.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4378481024.69>
+                            Other, 0x10a4cf700, {{16.0, 843.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4377242112.91>
+                              Other, 0x10a4cf840, {{16.0, 843.0}, {370.0, 52.0}} <AX element pid: 43573, elementOrHash.elementID: 4433927616.104>
+                                Button, 0x10a4cf980, {{16.0, 843.0}, {370.0, 52.0}}, label: 'Typing' <AX element pid: 43573, elementOrHash.elementID: 4433927168.118>
+                                  Image, 0x10a4cfac0, {{33.3, 858.0}, {21.3, 22.3}}, identifier: 'character.cursor.ibeam', label: 'Insert Text' <AX element pid: 43573, elementOrHash.elementID: 4433924928.135>
+                                  StaticText, 0x10a4cfc00, {{33.3, 858.0}, {90.0, 22.3}}, label: 'Typing' <AX element pid: 43573, elementOrHash.elementID: 4433925376.136>
+                                  Image, 0x10a4cfd40, {{360.7, 863.0}, {7.0, 12.0}}, identifier: 'chevron.forward' <AX element pid: 43573, elementOrHash.elementID: 4433926272.137>
+                        Other, 0x10a4cfe80, {{72.0, 842.0}, {298.0, 1.0}} <AX element pid: 43573, elementOrHash.elementID: 4443751936.42>
+                        Other, 0x10a4d8000, {{369.0, 116.0}, {30.0, 423.0}}, label: 'Vertical scroll bar, 4 pages', value: 2% <AX element pid: 43573, elementOrHash.elementID: 4435031040.43>
+                          Other, 0x10a4d8140, {{396.0, 124.3}, {3.0, 207.7}} <AX element pid: 43573, elementOrHash.elementID: 4433490624.70>
+                        Other, 0x10a4d8280, {{369.0, 116.0}, {30.0, 423.0}}, label: 'Vertical scroll bar, 4 pages', value: 2% <AX element pid: 43573, elementOrHash.elementID: 4435031040.43>
+                          Other, 0x10a4d83c0, {{396.0, 124.3}, {3.0, 207.7}} <AX element pid: 43573, elementOrHash.elementID: 4433490624.70>
+              Other, 0x10a4d8500, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4435020800.12>
+                Other, 0x10a4d8640, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4435022848.15>
+  Window, 0x10a4d8780, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4442812928.140>
+    Other, 0x10a4d88c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4433940416.142>
+      Other, 0x10a4d8a00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4433985536.144>
+      Other, 0x10a4d8b40, {{0.0, 539.0}, {402.0, 335.0}} <AX element pid: 43573, elementOrHash.elementID: 4433941312.145>
+        Other, 0x10a4d8c80, {{0.0, 556.0}, {402.0, 318.0}}, identifier: 'inputView' <AX element pid: 43573, elementOrHash.elementID: 4624941056.165>
+  Window, 0x10a4d8dc0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4624696576.141>
+    Other, 0x10a4d8f00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 43573, elementOrHash.elementID: 4624408576.143>
+      Other, 0x10a4d9040, {{0.0, 539.0}, {402.0, 335.0}} <AX element pid: 43573, elementOrHash.elementID: 4434152960.146>
+        Other, 0x10a4d9180, {{0.0, 539.0}, {402.0, 260.0}} <AX element pid: 43573, elementOrHash.elementID: 4433939072.147>
+          Other, 0x10a4d92c0, {{0.0, 539.0}, {402.0, 260.0}} <AX element pid: 43573, elementOrHash.elementID: 4443827456.150>
+            Other, 0x10a4d9400, {{0.0, 0.0}, {402.0, 260.0}} <AX element pid: 43573, elementOrHash.elementID: 10018160649565513706.9999>
+              Other, 0x10a4d9540, {{0.0, 0.0}, {402.0, 260.0}} <AX element pid: 43655, elementOrHash.elementID: 4402381312.4>
+                Other, 0x10a4d9680, {{0.0, 0.0}, {402.0, 260.0}} <AX element pid: 43655, elementOrHash.elementID: 4402365056.5>
+                  Other, 0x10a4d97c0, {{0.0, 0.0}, {402.0, 260.0}} <AX element pid: 43655, elementOrHash.elementID: 4400500672.6>
+                    Other, 0x10a4d9900, {{0.0, 0.0}, {402.0, 260.0}} <AX element pid: 43655, elementOrHash.elementID: 4400501120.7>
+                      Other, 0x10a4d9a40, {{0.0, 0.0}, {402.0, 260.0}} <AX element pid: 43655, elementOrHash.elementID: 4400499328.8>
+                        Other, 0x10a4d9b80, {{0.0, 0.0}, {402.0, 260.0}} <AX element pid: 43655, elementOrHash.elementID: 4402366976.9>
+                          Other, 0x10a4d9cc0, {{0.0, 0.0}, {402.0, 44.0}} <AX element pid: 43655, elementOrHash.elementID: 4402708480.10>
+                            Button, 0x10a4d9e00, {{6.0, 5.0}, {34.0, 34.0}}, label: 'Quick settings' <AX element pid: 43655, elementOrHash.elementID: 4402709248.12>
+                            ScrollView, 0x10a4d9f40, {{44.0, 0.0}, {270.0, 44.0}} <AX element pid: 43655, elementOrHash.elementID: 4388847616.13>
+                              Other, 0x10a4da080, {{44.0, 0.0}, {374.0, 44.0}} <AX element pid: 43655, elementOrHash.elementID: 4400505600.59>
+                                Button, 0x10a4da1c0, {{44.0, 0.0}, {53.0, 44.0}}, label: 'នេះ' <AX element pid: 43655, elementOrHash.elementID: 4402716928.72>
+                                  StaticText, 0x10a4da300, {{58.0, 11.0}, {25.0, 22.0}}, label: 'នេះ' <AX element pid: 43655, elementOrHash.elementID: 4618049664.78>
+                                Button, 0x10a4da440, {{97.0, 0.0}, {78.0, 44.0}}, label: 'ព័ត៌មាន' <AX element pid: 43655, elementOrHash.elementID: 4402717696.73>
+                                  StaticText, 0x10a4da580, {{111.0, 11.0}, {50.0, 22.0}}, label: 'ព័ត៌មាន' <AX element pid: 43655, elementOrHash.elementID: 4618050560.79>
+                                Button, 0x10a4da6c0, {{175.0, 0.0}, {70.0, 44.0}}, label: 'លោក' <AX element pid: 43655, elementOrHash.elementID: 4402718464.74>
+                                  StaticText, 0x10a4da800, {{189.0, 11.0}, {42.0, 22.0}}, label: 'លោក' <AX element pid: 43655, elementOrHash.elementID: 4618051456.80>
+                                Button, 0x10a4da940, {{245.0, 0.0}, {50.0, 44.0}}, label: 'អ្នក' <AX element pid: 43655, elementOrHash.elementID: 4402719232.75>
+                                  StaticText, 0x10a4daa80, {{259.0, 11.0}, {22.0, 22.0}}, label: 'អ្នក' <AX element pid: 43655, elementOrHash.elementID: 4618052352.81>
+                                Button, 0x10a4dabc0, {{295.0, 0.0}, {53.0, 44.0}}, label: 'នៅ' <AX element pid: 43655, elementOrHash.elementID: 4402720000.76>
+                                  StaticText, 0x10a4dad00, {{309.0, 11.0}, {25.0, 22.0}}, label: 'នៅ' <AX element pid: 43655, elementOrHash.elementID: 4618053248.82>
+                                Button, 0x10a4dae40, {{348.0, 0.0}, {70.0, 44.0}}, label: 'ដោយ' <AX element pid: 43655, elementOrHash.elementID: 4402720768.77>
+                                  StaticText, 0x10a4daf80, {{362.0, 11.0}, {42.0, 22.0}}, label: 'ដោយ' <AX element pid: 43655, elementOrHash.elementID: 4618054144.83>
+                              Other, 0x10a4db0c0, {{281.0, 0.0}, {30.0, 44.0}}, label: 'Vertical scroll bar, 2 pages', value: 0% <AX element pid: 43655, elementOrHash.elementID: 4403523072.51>
+                                Other, 0x10a4db200, {{308.0, -39.0}, {3.0, 36.0}} <AX element pid: 43655, elementOrHash.elementID: 4390069888.56>
+                              Other, 0x10a4db340, {{281.0, 0.0}, {30.0, 44.0}}, label: 'Vertical scroll bar, 2 pages', value: 0% <AX element pid: 43655, elementOrHash.elementID: 4403523072.51>
+                                Other, 0x10a4db480, {{308.0, -39.0}, {3.0, 36.0}} <AX element pid: 43655, elementOrHash.elementID: 4390069888.56>
+                            Button, 0x10a4db5c0, {{314.0, 0.0}, {44.0, 44.0}}, label: 'More Suggestions' <AX element pid: 43655, elementOrHash.elementID: 4402710016.58>
+                            Button, 0x10a4db700, {{358.0, 0.0}, {44.0, 44.0}}, identifier: 'suggestionBarAction', label: 'Dictation' <AX element pid: 43655, elementOrHash.elementID: 4402710784.14>
+                          Other, 0x10a4db840, {{0.0, 44.0}, {402.0, 216.0}} <AX element pid: 43655, elementOrHash.elementID: 4402372736.11>
+                            Key, 0x10a4db980, {{7.4, 49.5}, {32.1, 43.0}}, label: 'ឆ' <AX element pid: 43655, elementOrHash.elementID: 4390928384.15>
+                            Key, 0x10a4dbac0, {{46.9, 49.5}, {32.1, 43.0}}, label: 'ឹ' <AX element pid: 43655, elementOrHash.elementID: 4390931968.16>
+                            Key, 0x10a4dbc00, {{86.3, 49.5}, {32.1, 43.0}}, label: 'េ' <AX element pid: 43655, elementOrHash.elementID: 4390935552.17>
+                            Key, 0x10a4dbd40, {{125.8, 49.5}, {32.1, 43.0}}, label: 'រ' <AX element pid: 43655, elementOrHash.elementID: 4390939136.18>
+                            Key, 0x10a4dbe80, {{165.2, 49.5}, {32.1, 43.0}}, label: 'ត' <AX element pid: 43655, elementOrHash.elementID: 4390942720.19>
+                            Key, 0x10a4e4000, {{204.7, 49.5}, {32.1, 43.0}}, label: 'យ' <AX element pid: 43655, elementOrHash.elementID: 4403332864.20>
+                            Key, 0x10a4e4140, {{244.2, 49.5}, {32.1, 43.0}}, label: 'ុ' <AX element pid: 43655, elementOrHash.elementID: 4403336448.21>
+                            Key, 0x10a4e4280, {{283.6, 49.5}, {32.1, 43.0}}, label: 'ិ' <AX element pid: 43655, elementOrHash.elementID: 4403340032.22>
+                            Key, 0x10a4e43c0, {{323.1, 49.5}, {32.1, 43.0}}, label: 'ោ' <AX element pid: 43655, elementOrHash.elementID: 4403343616.23>
+                            Key, 0x10a4e4500, {{362.5, 49.5}, {32.1, 43.0}}, label: 'ផ' <AX element pid: 43655, elementOrHash.elementID: 4403380224.24>
+                            Key, 0x10a4e4640, {{7.4, 103.5}, {32.1, 43.0}}, label: 'ា' <AX element pid: 43655, elementOrHash.elementID: 4403383808.25>
+                            Key, 0x10a4e4780, {{46.9, 103.5}, {32.1, 43.0}}, label: 'ស' <AX element pid: 43655, elementOrHash.elementID: 4403387392.26>
+                            Key, 0x10a4e48c0, {{86.3, 103.5}, {32.1, 43.0}}, label: 'ដ' <AX element pid: 43655, elementOrHash.elementID: 4403390976.27>
+                            Key, 0x10a4e4a00, {{125.8, 103.5}, {32.1, 43.0}}, label: 'ថ' <AX element pid: 43655, elementOrHash.elementID: 4403394560.28>
+                            Key, 0x10a4e4b40, {{165.2, 103.5}, {32.1, 43.0}}, label: 'ង' <AX element pid: 43655, elementOrHash.elementID: 4403496704.29>
+                            Key, 0x10a4e4c80, {{204.7, 103.5}, {32.1, 43.0}}, label: 'ហ' <AX element pid: 43655, elementOrHash.elementID: 4403500288.30>
+                            Key, 0x10a4e4dc0, {{244.2, 103.5}, {32.1, 43.0}}, label: '្' <AX element pid: 43655, elementOrHash.elementID: 4403503872.31>
+                            Key, 0x10a4e4f00, {{283.6, 103.5}, {32.1, 43.0}}, label: 'ក' <AX element pid: 43655, elementOrHash.elementID: 4403507456.32>
+                            Key, 0x10a4e5040, {{323.1, 103.5}, {32.1, 43.0}}, label: 'ល' <AX element pid: 43655, elementOrHash.elementID: 4403576832.33>
+                            Key, 0x10a4e5180, {{362.5, 103.5}, {32.1, 43.0}}, label: '់' <AX element pid: 43655, elementOrHash.elementID: 4403580416.34>
+                            Key, 0x10a4e52c0, {{7.4, 157.5}, {32.1, 43.0}}, label: 'Shift' <AX element pid: 43655, elementOrHash.elementID: 4403584000.35>
+                              Image, 0x10a4e5400, {{15.4, 171.0}, {16.0, 16.0}}, identifier: 'shift', label: 'shift' <AX element pid: 43655, elementOrHash.elementID: 4403514880.52>
+                            Key, 0x10a4e5540, {{46.9, 157.5}, {32.1, 43.0}}, label: 'ឋ' <AX element pid: 43655, elementOrHash.elementID: 4403587584.36>
+                            Key, 0x10a4e5680, {{86.3, 157.5}, {32.1, 43.0}}, label: 'ខ' <AX element pid: 43655, elementOrHash.elementID: 4403591168.37>
+                            Key, 0x10a4e57c0, {{125.8, 157.5}, {32.1, 43.0}}, label: 'ច' <AX element pid: 43655, elementOrHash.elementID: 4403660544.38>
+                            Key, 0x10a4e5900, {{165.2, 157.5}, {32.1, 43.0}}, label: 'វ' <AX element pid: 43655, elementOrHash.elementID: 4403664128.39>
+                            Key, 0x10a4e5a40, {{204.7, 157.5}, {32.1, 43.0}}, label: 'ប' <AX element pid: 43655, elementOrHash.elementID: 4403667712.40>
+                            Key, 0x10a4e5b80, {{244.2, 157.5}, {32.1, 43.0}}, label: 'ន' <AX element pid: 43655, elementOrHash.elementID: 4403671296.41>
+                            Key, 0x10a4e5cc0, {{283.6, 157.5}, {32.1, 43.0}}, label: 'ម' <AX element pid: 43655, elementOrHash.elementID: 4403773440.42>
+                            Key, 0x10a4e5e00, {{323.1, 157.5}, {32.1, 43.0}}, label: 'ើ' <AX element pid: 43655, elementOrHash.elementID: 4403777024.43>
+                            Key, 0x10a4e5f40, {{362.5, 157.5}, {32.1, 43.0}}, label: 'Delete' <AX element pid: 43655, elementOrHash.elementID: 4403780608.44>
+                              Image, 0x10a4e6080, {{370.6, 171.0}, {16.0, 16.0}}, identifier: 'delete.left', label: 'backspace' <AX element pid: 43655, elementOrHash.elementID: 4403519488.53>
+                            Key, 0x10a4e61c0, {{7.4, 211.5}, {36.0, 43.0}}, label: '១២៣' <AX element pid: 43655, elementOrHash.elementID: 4403784192.45>
+                            Key, 0x10a4e6300, {{50.8, 211.5}, {36.0, 43.0}}, label: 'Next Layout' <AX element pid: 43655, elementOrHash.elementID: 4403787776.46>
+                              Image, 0x10a4e6440, {{59.8, 224.0}, {18.0, 18.0}}, identifier: 'arrow.left.arrow.right', label: 'arrow.left.arrow.right' <AX element pid: 43655, elementOrHash.elementID: 4403520512.54>
+                            Key, 0x10a4e6580, {{94.2, 211.5}, {36.0, 43.0}}, label: 'Emoji' <AX element pid: 43655, elementOrHash.elementID: 4403889920.47>
+                            Key, 0x10a4e66c0, {{137.6, 211.5}, {150.4, 43.0}}, label: 'Space' <AX element pid: 43655, elementOrHash.elementID: 4403893504.48>
+                            Key, 0x10a4e6800, {{295.5, 211.5}, {28.1, 43.0}}, label: '។' <AX element pid: 43655, elementOrHash.elementID: 4403897088.49>
+                            Key, 0x10a4e6940, {{331.0, 211.5}, {63.6, 43.0}}, label: 'Return' <AX element pid: 43655, elementOrHash.elementID: 4403900672.50>
+                              Image, 0x10a4e6a80, {{352.0, 222.2}, {21.5, 21.5}}, identifier: 'return', label: 'Return' <AX element pid: 43655, elementOrHash.elementID: 4403522560.55>
+        Other, 0x10a4e6bc0, {{0.0, 539.0}, {402.0, 335.0}} <AX element pid: 43573, elementOrHash.elementID: 4434156096.148>
+          Other, 0x10a4e6d00, {{0.0, 539.0}, {402.0, 335.0}} <AX element pid: 43573, elementOrHash.elementID: 4625158656.151>
+            Other, 0x10a4e6e40, {{0.0, 539.0}, {402.0, 335.0}} <AX element pid: 43573, elementOrHash.elementID: 4624970240.155>
+        Other, 0x10a4e6f80, {{0.0, 539.0}, {402.0, 335.0}} <AX element pid: 43573, elementOrHash.elementID: 4434154304.149>
+          Button, 0x10a4e70c0, {{8.5, 805.7}, {68.1, 68.7}}, label: 'Next keyboard', value: English (US) <AX element pid: 43573, elementOrHash.elementID: 4625242240.152>
+            StaticText, 0x10a4e7200, {{8.5, 805.7}, {0.0, 0.0}} <AX element pid: 43573, elementOrHash.elementID: 4625243136.156>
+          Button, 0x10a4e7340, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate', Disabled <AX element pid: 43573, elementOrHash.elementID: 4625244032.153>
+            StaticText, 0x10a4e7480, {{325.4, 805.4}, {0.0, 0.0}} <AX element pid: 43573, elementOrHash.elementID: 4625244928.157>

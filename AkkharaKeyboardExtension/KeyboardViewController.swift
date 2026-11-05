@@ -362,6 +362,15 @@ class KeyboardViewController: UIInputViewController {
 
     /// The id of the dictation in review, to tell the app how its phrases went in.
     private var reviewedDictation: String?
+    private struct PendingDictationReview {
+        let id: String
+        let text: String
+        let unsure: [DictationLink.Unsure]
+        let phraseEnds: [Int]
+        let evidence: [DictationReviewEvidence]
+    }
+    private var pendingDictationReview: PendingDictationReview?
+
 
     /// The last dictation's phrases as inserted (and which had a word fixed in review), for donation
     /// once you've moved on and its edits are done.
@@ -379,14 +388,12 @@ class KeyboardViewController: UIInputViewController {
         guard let (id, phrases, fixed) = donation else { return }
         donation = nil
         let proxy = textDocumentProxy
-        let context = (proxy.documentContextBeforeInput ?? "") + (proxy.selectedText ?? "") + (proxy.documentContextAfterInput ?? "")
-        let found = DictationLink.edited(phrases, in: context)
-        let kept = zip(phrases, found).enumerated().map { k, pair -> String in
-            let (inserted, now) = pair
-            guard let now else { return "" }
-            return now != inserted || fixed.contains(k) ? now : ""
-        }
-        DictationLink.log("K", "donating \(kept.filter { !$0.isEmpty }.count) of \(phrases.count) phrases")
+        let before = proxy.documentContextBeforeInput, after = proxy.documentContextAfterInput
+        let selected = proxy.selectedText
+        let context: String? = before == nil && after == nil && selected == nil
+            ? nil : (before ?? "") + (selected ?? "") + (after ?? "")
+        let kept = DictationLink.donationPhrases(phrases, fixed: fixed, context: context)
+        DictationLink.log("K", "donating \(kept.filter { !$0.isEmpty }.count) of \(phrases.count) phrases (review fixes \(fixed.count), host context \(context.map { String($0.utf16.count) } ?? "unavailable"))")
         DictationLink.sendInserted(id, phrases: kept)
     }
 
@@ -396,22 +403,25 @@ class KeyboardViewController: UIInputViewController {
         // not consume the one-shot result intended for the keyboard on screen.
         // Also covers callbacks queued before the observer was unregistered.
         guard dictationVisible else { return }
-        if let (id, text, unsure, phraseEnds) = DictationLink.takeResult() {
+        if pendingDictationReview != nil {
+            finishPendingDictationReview()
+            return
+        }
+        if let (id, text, unsure, phraseEnds, evidence) = DictationLink.takeResult() {
             sendDonation()   // the last dictation's edits are done once the next one comes
-            DictationLink.log("K", "result taken: \(text.count) chars, \(unsure.count) unsure, panel \(dictationPanel != nil ? "up" : "gone")")
-            let doubts = AkkharaCorrector.shared.doubtfulWords(in: text, unsure: unsure).map { moreSuggestions(for: $0, in: text) }
-            guard !doubts.isEmpty else {
-                holdDonation(id, text: text, ends: phraseEnds, fixed: [])
-                insertDictated(text)
-                closeDictationPanel()
-                return
-            }
-            // Words that may be misheard: the panel stays (or comes back) to review them before inserting.
-            DictationLink.log("K", "reviewing \(doubts.count) doubtful words")
+            DictationLink.log("K", "result taken: \(text.count) chars, \(unsure.count) unsure, panel \(dictationPanel != nil ? "up" : "gone"), dictionary \(AkkharaCorrector.shared.isReady ? "ready" : "loading")")
+            pendingDictationReview = PendingDictationReview(id: id, text: text, unsure: unsure, phraseEnds: phraseEnds, evidence: evidence)
+            dictationFinishing = true
+            dictationGraceUntil = Date().addingTimeInterval(35)
             if dictationPanel == nil { showDictationPanel() }
-            dictationFinishing = false
-            dictationPanel?.review(text, doubts: doubts, phraseEnds: phraseEnds)
-            reviewedDictation = id
+            dictationPanel?.update(state: .processing, partial: text)
+            // Cold keyboards may still be building the dictionary. An empty
+            // result at that point must not silently skip review.
+            AkkharaCorrector.shared.notifyWhenReady { [weak self] in self?.finishPendingDictationReview() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in
+                guard self?.pendingDictationReview?.id == id else { return }
+                self?.finishPendingDictationReview(allowUnready: true)
+            }
             return
         }
         if dictationPanel?.isReviewing == true { return }
@@ -428,6 +438,31 @@ class KeyboardViewController: UIInputViewController {
             if dictationFinishing { return }
             if dictationPanel != nil, Date() > dictationGraceUntil { closeDictationPanel() }
         }
+    }
+
+    private func finishPendingDictationReview(allowUnready: Bool = false) {
+        guard dictationVisible, let pending = pendingDictationReview,
+              allowUnready || AkkharaCorrector.shared.isReady else { return }
+        pendingDictationReview = nil
+        let (id, text, unsure, phraseEnds, evidence) = (pending.id, pending.text, pending.unsure, pending.phraseEnds, pending.evidence)
+        let experimental = AkkharaCorrector.shared.experimentalDictationSuggestions(in: text, evidence: evidence)
+        let ordinary = AkkharaCorrector.shared.doubtfulWords(in: text, unsure: unsure)
+            .filter { doubt in !experimental.contains { NSIntersectionRange($0.range, doubt.range).length > 0 } }
+            .map { moreSuggestions(for: $0, in: text) }
+        let doubts = (ordinary + experimental).sorted { $0.range.location < $1.range.location }
+        guard !doubts.isEmpty || allowUnready else {
+            holdDonation(id, text: text, ends: phraseEnds, fixed: [])
+            insertDictated(text)
+            closeDictationPanel()
+            return
+        }
+        // Words that may be misheard: the panel stays (or comes back) to review them before inserting.
+        DictationLink.log("K", "reviewing \(doubts.count) doubtful words")
+        if dictationPanel == nil { showDictationPanel() }
+        dictationFinishing = false
+        dictationPanel?.review(text, doubts: doubts, phraseEnds: phraseEnds)
+        reviewedDictation = id
+        return
     }
 
     private func showDictationPanel() {
@@ -522,7 +557,7 @@ class KeyboardViewController: UIInputViewController {
         layOutDictationEdit()
     }
 
-    /// ✓: back to the review with the text as typed.
+    /// ✓: confirm the text as typed and insert it into the host.
     private func endDictationEdit() {
         guard let (proxy, _) = dictationEdit else { return }
         let text = proxy.text as String
@@ -547,6 +582,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func closeDictationPanel() {
+        pendingDictationReview = nil
         DictationLink.log("K", "panel closed")
         dropDictationEdit()
         dictationFinishing = false
@@ -598,6 +634,8 @@ class KeyboardViewController: UIInputViewController {
     }
 
     override func viewWillDisappear(_ animated: Bool) {
+        // Read the host's text before UIKit tears down the input session.
+        sendDonation()
         super.viewWillDisappear(animated)
         dictationVisible = false
         dictationObserver = nil
@@ -605,7 +643,6 @@ class KeyboardViewController: UIInputViewController {
         copyWatch = nil
         dictationWatch?.invalidate()
         levelWatch?.invalidate()
-        sendDonation()
         closeClipboard()
         leaveTeaching()
         AkkharaCorrector.shared.savePersonal()
@@ -776,9 +813,34 @@ class KeyboardViewController: UIInputViewController {
         closeClipboard()
         keyboardView?.removeFromSuperview()
         suggestionBar?.removeFromSuperview()
+        photoView?.removeFromSuperview()
+        photoView = nil
+        var backdrop: UIView?
+        if SharedStore.backgroundImageColor != nil, let url = SharedStore.backgroundImageURL,
+           let image = UIImage(contentsOfFile: url.path) {
+            let photo = UIImageView(image: image)
+            photo.contentMode = .scaleAspectFill
+            photo.clipsToBounds = true
+            backdrop = photo
+        } else if let end = SharedStore.plateColor2 {
+            backdrop = GradientView(top: UIColor(rgb: SharedStore.plateColor ?? 0xDFDFE5), bottom: UIColor(rgb: end))
+        }
+        if let backdrop {
+            backdrop.isUserInteractionEnabled = false
+            backdrop.translatesAutoresizingMaskIntoConstraints = false
+            self.view.insertSubview(backdrop, at: 0)
+            NSLayoutConstraint.activate([
+                backdrop.topAnchor.constraint(equalTo: self.view.topAnchor),
+                backdrop.bottomAnchor.constraint(equalTo: self.view.bottomAnchor),
+                backdrop.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
+                backdrop.trailingAnchor.constraint(equalTo: self.view.trailingAnchor)
+            ])
+            photoView = backdrop
+        }
 
         let theme = self.theme
         lastAppliedThemeIsDark = theme.isDark
+        lastAppliedColors = colorState
         let bar = SuggestionBarView(theme: theme)
         bar.delegate = self
         bar.translatesAutoresizingMaskIntoConstraints = false
@@ -813,34 +875,9 @@ class KeyboardViewController: UIInputViewController {
         if heightConstraint == nil {
             heightConstraint = self.view.heightAnchor.constraint(equalToConstant: preferredKeyboardHeight)
             heightConstraint.priority = .required - 1
-        photoView?.removeFromSuperview()
-        photoView = nil
-        var backdrop: UIView?
-        if SharedStore.backgroundImageColor != nil, let url = SharedStore.backgroundImageURL,
-           let image = UIImage(contentsOfFile: url.path) {
-            let photo = UIImageView(image: image)
-            photo.contentMode = .scaleAspectFill
-            photo.clipsToBounds = true
-            backdrop = photo
-        } else if let end = SharedStore.plateColor2 {
-            backdrop = GradientView(top: UIColor(rgb: SharedStore.plateColor ?? 0xDFDFE5), bottom: UIColor(rgb: end))
-        }
-        if let backdrop {
-            backdrop.isUserInteractionEnabled = false
-            backdrop.translatesAutoresizingMaskIntoConstraints = false
-            self.view.insertSubview(backdrop, at: 0)
-            NSLayoutConstraint.activate([
-                backdrop.topAnchor.constraint(equalTo: self.view.topAnchor),
-                backdrop.bottomAnchor.constraint(equalTo: self.view.bottomAnchor),
-                backdrop.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
-                backdrop.trailingAnchor.constraint(equalTo: self.view.trailingAnchor)
-            ])
-            photoView = backdrop
-        }
             heightConstraint.isActive = true
         }
         heightConstraint.constant = preferredKeyboardHeight
-        lastAppliedColors = colorState
         updateSuggestions()
     }
 
@@ -1244,6 +1281,7 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     func keyButton(_ button: KeyButton, didTap key: Key) {
         lastKeyTapAt = Date()
+        if applySwipeSuffix(tapped: key, on: button) { return }
         if case .character(let text) = key.action, case let scalars = text.lowercased().unicodeScalars,
            scalars.count == 1, let letter = scalars.first, CharacterSet.letters.contains(letter) {
             letterTaps.append((letter, button.convert(button.touchStart, to: keyboardView)))
@@ -1254,44 +1292,6 @@ extension KeyboardViewController: KeyButtonDelegate {
         handle(action: key.action)
     }
 
-    /// Where each letter of `word` was tapped, when the latest letter taps
-    /// spell it; nil when it was typed some other way (a pick, a swipe,
-    /// moving the cursor into an old word).
-    private func taps(for word: String) -> LatinRanker.Taps? {
-        let scalars = Array(word.lowercased().unicodeScalars)
-        guard !scalars.isEmpty, letterTaps.count >= scalars.count,
-              case let recent = letterTaps.suffix(scalars.count), recent.map(\.letter) == scalars,
-              let keyboardView, case let centres = keyboardView.letterKeyCentres(), !centres.isEmpty
-        else { return nil }
-        return LatinRanker.Taps(points: recent.map(\.point), centres: centres,
-                                pitch: SwipeDecoder.pitch(of: Array(centres.values)))
-    }
-
-    var isSwipeEnabled: Bool { SharedStore.swipeEnabled && teaching == nil }
-
-    /// A character picked from a key's hold-to-reveal popup.
-    func keyButton(_ button: KeyButton, didSelect text: String) {
-        if let emojiView, emojiView.isSearching { emojiView.query += text; return }
-        suggestionBar.pasteOffer = nil
-        UIDevice.current.playInputClick()
-        // A held-key alternate is Khmer for the word being taught, not text.
-        if handleTeaching(.character(text)) { return }
-        // A flicked ំ after ញ is ខ្ញុំ, as when tapped.
-        if language == .khmer,
-           let shortcut = TypingRules.khmerShortcut(text, before: textDocumentProxy.documentContextBeforeInput ?? "") {
-            pendingAutocorrection = nil
-            replaceBeforeCursor(scalarCount: shortcut.replacing, with: shortcut.with)
-        if applySwipeSuffix(tapped: key, on: button) { return }
-        } else {
-            textDocumentProxy.insertText(text)
-        }
-        noteSymbolTyped()
-        updateShift()
-        updateSuggestions()
-    }
-
-    func keyButtonDidBeginCursorMove(_ button: KeyButton) {
-        // ponytail: the drag can't leave the proxy's context window (a few
     /// A tap at the spot a swipe just ended adds to that word instead of
     /// starting a new one: the decode is redone with the tapped letter as the
     /// word's last. True when the tap was consumed.
@@ -1331,6 +1331,43 @@ extension KeyboardViewController: KeyButtonDelegate {
         return true
     }
 
+    /// Where each letter of `word` was tapped, when the latest letter taps
+    /// spell it; nil when it was typed some other way (a pick, a swipe,
+    /// moving the cursor into an old word).
+    private func taps(for word: String) -> LatinRanker.Taps? {
+        let scalars = Array(word.lowercased().unicodeScalars)
+        guard !scalars.isEmpty, letterTaps.count >= scalars.count,
+              case let recent = letterTaps.suffix(scalars.count), recent.map(\.letter) == scalars,
+              let keyboardView, case let centres = keyboardView.letterKeyCentres(), !centres.isEmpty
+        else { return nil }
+        return LatinRanker.Taps(points: recent.map(\.point), centres: centres,
+                                pitch: SwipeDecoder.pitch(of: Array(centres.values)))
+    }
+
+    var isSwipeEnabled: Bool { SharedStore.swipeEnabled && teaching == nil }
+
+    /// A character picked from a key's hold-to-reveal popup.
+    func keyButton(_ button: KeyButton, didSelect text: String) {
+        if let emojiView, emojiView.isSearching { emojiView.query += text; return }
+        suggestionBar.pasteOffer = nil
+        UIDevice.current.playInputClick()
+        // A held-key alternate is Khmer for the word being taught, not text.
+        if handleTeaching(.character(text)) { return }
+        // A flicked ំ after ញ is ខ្ញុំ, as when tapped.
+        if language == .khmer,
+           let shortcut = TypingRules.khmerShortcut(text, before: textDocumentProxy.documentContextBeforeInput ?? "") {
+            pendingAutocorrection = nil
+            replaceBeforeCursor(scalarCount: shortcut.replacing, with: shortcut.with)
+        } else {
+            textDocumentProxy.insertText(text)
+        }
+        noteSymbolTyped()
+        updateShift()
+        updateSuggestions()
+    }
+
+    func keyButtonDidBeginCursorMove(_ button: KeyButton) {
+        // ponytail: the drag can't leave the proxy's context window (a few
         // hundred characters); lifting and dragging again extends it.
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
         let selected = textDocumentProxy.selectedText ?? ""
@@ -1365,6 +1402,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         // An emoji search or a word being taught has its own backspace.
         guard emojiView?.isSearching != true, teaching == nil else { return }
         dragDeleted = []
+        dragDeletesWords = SharedStore.dragDeleteByWord
         pendingAutocorrection = nil
         revertOffer = nil
         suggestionBar.pasteOffer = nil
@@ -1402,7 +1440,6 @@ extension KeyboardViewController: KeyButtonDelegate {
     func keyButton(_ button: KeyButton, didRetract text: String) {
         if let emojiView, emojiView.isSearching {
             emojiView.query = String(String.UnicodeScalarView(
-        dragDeletesWords = SharedStore.dragDeleteByWord
                 emojiView.query.unicodeScalars.dropLast(text.unicodeScalars.count)))
             return
         }
@@ -1437,10 +1474,14 @@ extension KeyboardViewController: KeyButtonDelegate {
 
         suggestionBar.pasteOffer = nil
         UIDevice.current.playInputClick()
+        let retry = SwipeRetry(end: path.last ?? .zero, at: Date())
+        swipeRetry = retry
 
         // Everything touching the proxy or the view hierarchy is read here, on
         // the main thread, before any of it crosses to the suggestion queue.
         let centres = keyboardView.characterKeyCentres()
+        // Where the finger paused (more than ~a third of a key from where it was), for doubled letters.
+        let pauses = SwipePath.dwells(path, times: times, radius: SwipeDecoder.pitch(of: centres) * 0.3)
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
         let context = engine.composingContext(before: before)
         let previousWord = context.prevTwo
@@ -1473,15 +1514,16 @@ extension KeyboardViewController: KeyButtonDelegate {
                 guard shifted else { return word }
                 return capsLocked ? word.uppercased() : word.prefix(1).uppercased() + word.dropFirst()
             }
+            let words = (continues ? prefixed : fresh).map(\.word).map(finish)
+            retry.decode = { suffix in
+                decoder.scored(path: path, prefix: continues ? context.word : "", suffix: suffix,
+                               pauses: pauses, bigramCount: bigramCount).map(\.word).map(finish)
+            }
             DispatchQueue.main.async {
-        let retry = SwipeRetry(end: path.last ?? .zero, at: Date())
-        swipeRetry = retry
                 guard let top = words.first else { self.swipeRetry = nil; typeStartKey(); return }
                 if let searchView { searchView.query += top; return }
                 if continues {
                     // The decoded word holds the tapped prefix, so it replaces it.
-        // Where the finger paused (more than ~a third of a key from where it was), for doubled letters.
-        let pauses = SwipePath.dwells(path, times: times, radius: SwipeDecoder.pitch(of: centres) * 0.3)
                     self.suggestionsAreNextWords = false
                     self.commit(suggestion: top, replacing: context.word, followWithPredictions: false)
                 } else {
@@ -1511,14 +1553,10 @@ extension KeyboardViewController: KeyButtonDelegate {
         UIDevice.current.playInputClick()
 
         swipedWord = nil
+        swipeRetry = nil
         // A swipe retracting this key's letter turns shift back on from it.
         pageBeforeTap = page
         let deadKey = pendingDeadKey
-            let words = (continues ? prefixed : fresh).map(\.word).map(finish)
-            retry.decode = { suffix in
-                decoder.scored(path: path, prefix: continues ? context.word : "", suffix: suffix,
-                               pauses: pauses, bigramCount: bigramCount).map(\.word).map(finish)
-            }
         pendingDeadKey = nil
         // Page keys (123 to reach "!") keep the pick's space removable.
         let pickSpace = endsInPickSpace
@@ -1553,7 +1591,6 @@ extension KeyboardViewController: KeyButtonDelegate {
                 emojiView.query += text
                 if page == .shift, !isCapsLocked {
                     page = .normal
-        swipeRetry = nil
                     reloadGrid()
                 }
                 return
@@ -1952,6 +1989,15 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         }
     }
 
+    func suggestionBar(_ bar: SuggestionBarView, isLearned word: String) -> Bool {
+        AkkharaCorrector.shared.isLearned(word)
+    }
+
+    func suggestionBar(_ bar: SuggestionBarView, didRequestForget word: String) {
+        AkkharaCorrector.shared.forgetLearned([word])
+        updateSuggestions()
+    }
+
     func suggestionBar(_ bar: SuggestionBarView, didSelect suggestion: String) {
         if let teach = teaching {
             if suggestion == teach.khmer { acceptTeaching() } else { endTeaching() }
@@ -1989,15 +2035,6 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         }
         // Picking a word for a misspelling teaches the keyboard to correct
         // it that way (tesy → test); for a real word, picking the same word
-    func suggestionBar(_ bar: SuggestionBarView, isLearned word: String) -> Bool {
-        AkkharaCorrector.shared.isLearned(word)
-    }
-
-    func suggestionBar(_ bar: SuggestionBarView, didRequestForget word: String) {
-        AkkharaCorrector.shared.forgetLearned([word])
-        updateSuggestions()
-    }
-
         // twice does (Its → It's), and so does recasing it (ios → iOS). Not
         // a completion of the typed letters (tes → test), which is a word
         // unfinished, not misspelled.
@@ -2050,6 +2087,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // A runner-up of a swipe stands in for the swiped word (and its space).
         if let swiped = swipedWord {
             swipedWord = nil
+            swipeRetry = nil
             let before = textDocumentProxy.documentContextBeforeInput ?? ""
             if let span = [swiped + " ", swiped].first(where: before.hasSuffix) {
                 replacing = span
@@ -2087,7 +2125,6 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             return finishPaste()
         }
         DictationLink.log("K", "insert attempt \(attempt): hasText \(textDocumentProxy.hasText), before cursor ends \(String((textDocumentProxy.documentContextBeforeInput ?? "").suffix(8)))")
-            swipeRetry = nil
         textDocumentProxy.insertText(text)
         // Never trust the proxy right after inserting: it echoes the text even
         // when the host drops it as its input session resumes, so recheck later.
@@ -2519,24 +2556,11 @@ extension KeyboardViewController: ClipboardViewDelegate, ColorEditorViewDelegate
         }
     }
 
+    /// Closes the clipboard panel and, with it, the colour editor: every place that
+    /// dismisses one dismisses the other.
     private func closeClipboard() {
         clipboardView?.removeFromSuperview()
         clipboardView = nil
-        updateCoveredViews()
-    }
-
-    func clipboardView(_ view: ClipboardView, didPick text: String) {
-        UIDevice.current.playInputClick()
-        closeClipboard()
-        insertPasted(text)
-    }
-
-    func clipboardViewDidRequestSettings(_ view: ClipboardView) {
-        openAppSettings()
-    }
-}
-    /// Closes the clipboard panel and, with it, the colour editor: every place that
-    /// dismisses one dismisses the other.
         colorEditorView?.removeFromSuperview()
         colorEditorView = nil
         updateCoveredViews()
@@ -2557,9 +2581,22 @@ extension KeyboardViewController: ClipboardViewDelegate, ColorEditorViewDelegate
             panel.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
         colorEditorView = panel
+        updateCoveredViews()
+    }
+
     /// Done: back to the keys, repainted in what was chosen.
     func colorEditorDidFinish(_ view: ColorEditorView) {
         closeClipboard()
         rebuildIfAppearanceChanged()
     }
 
+    func clipboardView(_ view: ClipboardView, didPick text: String) {
+        UIDevice.current.playInputClick()
+        closeClipboard()
+        insertPasted(text)
+    }
+
+    func clipboardViewDidRequestSettings(_ view: ClipboardView) {
+        openAppSettings()
+    }
+}

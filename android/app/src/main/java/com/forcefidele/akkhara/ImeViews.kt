@@ -350,6 +350,8 @@ class DictationReview(context: Context, text: String, onCancel: () -> Unit, onIn
     private var editing = false
     private lateinit var choices: android.widget.HorizontalScrollView
     private val choiceRow = LinearLayout(context)
+    private val reviewHistory = java.util.ArrayDeque<android.text.SpannableStringBuilder>()
+    private lateinit var undoCorrection: android.widget.Button
     private var touchX = 0f
     private var touchY = 0f
 
@@ -377,19 +379,23 @@ class DictationReview(context: Context, text: String, onCancel: () -> Unit, onIn
                 setTextColor(colours.onSpecial)
                 background = pill(colours.special, dp(18).toFloat())
                 gravity = Gravity.CENTER
-                minHeight = dp(40)
+                minHeight = dp(48)
                 setPadding(dp(14), 0, dp(14), 0)
                 tapped {
                     val spannable = editor.text
                     val start = spannable.getSpanStart(doubt)
                     val end = spannable.getSpanEnd(doubt)
                     if (start >= 0) {
+                        reviewHistory.addLast(android.text.SpannableStringBuilder(spannable))
                         spannable.removeSpan(doubt)
+                        spannable.getSpans(start, end, android.text.style.ForegroundColorSpan::class.java).forEach { spannable.removeSpan(it) }
+                        spannable.getSpans(start, end, android.text.style.BackgroundColorSpan::class.java).forEach { spannable.removeSpan(it) }
                         spannable.replace(start, end, word)
+                        undoCorrection.isEnabled = true
                     }
                     choices.visibility = View.GONE
                 }
-            }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(40)).apply { marginEnd = dp(8) })
+            }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(48)).apply { marginEnd = dp(8) })
         }
         choices.visibility = View.VISIBLE
     }
@@ -399,6 +405,8 @@ class DictationReview(context: Context, text: String, onCancel: () -> Unit, onIn
     private fun beginEditing() {
         if (editing) return
         editing = true
+        reviewHistory.clear()
+        undoCorrection.isEnabled = false
         header.visibility = View.GONE
         choices.visibility = View.GONE
         done.visibility = View.VISIBLE
@@ -453,9 +461,10 @@ class DictationReview(context: Context, text: String, onCancel: () -> Unit, onIn
         contentDescription = t("Dictation transcript")
         setText(text)
         for (doubt in doubts) if (doubt.start in 0 until doubt.end && doubt.end <= text.length) {
-            val warning = 0xFFE59A1A.toInt()
+            val colours = KeyColours(context)
             this.text.setSpan(DoubtSpan(doubt.alternatives), doubt.start, doubt.end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            this.text.setSpan(android.text.style.ForegroundColorSpan(warning), doubt.start, doubt.end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            this.text.setSpan(android.text.style.ForegroundColorSpan(colours.onSpecial), doubt.start, doubt.end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            this.text.setSpan(android.text.style.BackgroundColorSpan(colours.special), doubt.start, doubt.end, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         setSelection(length())
     }
@@ -474,6 +483,25 @@ class DictationReview(context: Context, text: String, onCancel: () -> Unit, onIn
                 textSize = 15f
                 setTextColor(colours.plateSubText)
             }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+            undoCorrection = android.widget.Button(context).apply {
+                this.text = t("Undo")
+                contentDescription = t("Undo dictation correction")
+                textSize = 14f
+                minWidth = 0
+                minimumWidth = 0
+                setPadding(dp(4), 0, dp(4), 0)
+                isEnabled = false
+                tapped {
+                    if (reviewHistory.isNotEmpty()) {
+                        editor.setText(reviewHistory.removeLast())
+                        editor.setSelection(editor.length())
+                        choices.visibility = View.GONE
+                        isEnabled = reviewHistory.isNotEmpty()
+                        announceForAccessibility(t("Correction undone"))
+                    }
+                }
+            }
+            addView(undoCorrection, LayoutParams(dp(56), dp(48)))
             addView(iconButton(context, R.drawable.ic_close, colours.plateText, onCancel).apply {
                 contentDescription = t("Cancel")
             }, LayoutParams(dp(48), dp(48)))

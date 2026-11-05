@@ -4,6 +4,7 @@ import Foundation
 struct Transcript: Equatable {
     var text = ""
     var unsure: [DictationLink.Unsure] = []
+    var reviewEvidence: [DictationReviewEvidence] = []
 }
 
 /// Live dictation that ends as accurate as recording first and decoding after.
@@ -139,7 +140,9 @@ final class LiveDictationSession {
         if prefix.text.isEmpty { return suffix }
         let shift = (prefix.text as NSString).length + 1
         let moved = suffix.unsure.map { DictationLink.Unsure(range: NSRange(location: $0.range.location + shift, length: $0.range.length), instead: $0.instead) }
-        return Transcript(text: prefix.text + " " + suffix.text, unsure: prefix.unsure + moved)
+        let evidence = suffix.reviewEvidence.map { item in var item = item; item.start += shift; return item }
+        return Transcript(text: prefix.text + " " + suffix.text, unsure: prefix.unsure + moved,
+                          reviewEvidence: prefix.reviewEvidence + evidence)
     }
 
     private func complete() {

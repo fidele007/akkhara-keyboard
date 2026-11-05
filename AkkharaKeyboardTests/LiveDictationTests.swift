@@ -168,6 +168,22 @@ final class LiveDictationTests: XCTestCase {
         XCTAssertNil(found[2])
     }
 
+    func testReviewCorrectionsSurviveUnavailableHostContext() {
+        let phrases = ["តើបងនៅទំនេរទេ", "ខ្ញុំចង់សួរបងរឿងមួយ"]
+        XCTAssertEqual(DictationLink.donationPhrases(phrases, fixed: [1], context: nil), ["", phrases[1]])
+        XCTAssertEqual(DictationLink.donationPhrases(phrases, fixed: [], context: nil), ["", ""])
+        // A field that is available and cleared must not fall back to the review's text.
+        XCTAssertEqual(DictationLink.donationPhrases(phrases, fixed: [1], context: ""), ["", ""])
+    }
+
+    func testDonationUsesLaterHostCorrectionsAndSkipsUnchangedPhrases() {
+        let phrases = ["តើបងនៅទំនេរទេ", "ខ្ញុំចង់សួរបងរឹងមួយ"]
+        let corrected = "ខ្ញុំចង់សួរបងរឿងមួយ"
+        XCTAssertEqual(DictationLink.donationPhrases(phrases, fixed: [], context: phrases[0] + " " + corrected),
+                       ["", corrected])
+        XCTAssertEqual(DictationLink.donationPhrases([corrected], fixed: [0], context: corrected), [corrected])
+    }
+
     func testDonatedAudioIsA16kHzWav() {
         let wav = DictationDonation.wav([0, 1, -1])
         XCTAssertEqual(wav.count, 44 + 6)

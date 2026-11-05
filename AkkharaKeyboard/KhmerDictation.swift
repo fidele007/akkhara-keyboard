@@ -503,7 +503,8 @@ final class KhmerDictation: ObservableObject {
         phrases = []
         var end = -1
         let ends = kept.map { end += 1 + ($0.text as NSString).length; return end }
-        let id = DictationLink.deliver(text, unsure: heard.text == text ? heard.unsure : [], phraseEnds: ends)
+        let id = DictationLink.deliver(text, unsure: heard.text == text ? heard.unsure : [], phraseEnds: ends,
+                                      reviewEvidence: heard.text == text ? heard.reviewEvidence : [])
         if !kept.isEmpty { DictationDonation.hold(id, phrases: kept.map(\.audio)) }
     }
 
@@ -519,7 +520,13 @@ final class KhmerDictation: ObservableObject {
             try Task.checkCancellation()
             guard let context else { throw DictationError(SharedStore.localized("Couldn't load the Khmer voice model. Try downloading it again.")) }
             let start = Date()
-            let text = await Task.detached { context.transcribe(audio, cancellation: cancellation) }.value
+            let experimental = SharedStore.experimentalDictationSuggestions && self?.keepSessionAlive == true
+            let text = await Task.detached {
+                if let omni = context as? OmniContext {
+                    return omni.transcribe(audio, cancellation: cancellation, reviewEnabled: experimental)
+                }
+                return context.transcribe(audio, cancellation: cancellation)
+            }.value
             let wall = Date().timeIntervalSince(start), seconds = Double(audio.count) / 16_000
             let (encode, decode) = context.lastTimings
             await MainActor.run {

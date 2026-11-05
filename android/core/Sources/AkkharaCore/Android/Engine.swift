@@ -71,6 +71,7 @@ enum Engine {
         var periodShortcut: Bool?
         /// Characters of dictated `text` the voice model was unsure of: location, length (UTF-16).
         var unsure: [[Int]]?
+        var reviewEvidence: [DictationReviewEvidence]?
         /// The lexicon's entries: [typed, replacement].
         var pairs: [[String]]?
         /// "Record corrections" is on for this field: log what the request does with a correction (TypingLog).
@@ -341,10 +342,10 @@ enum Engine {
             AkkharaCorrector.shared.syncPersonalWithApp()
             return SharedStore.learnedWords.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map(\.key)
 
-        case "removeLearned":
         case "isLearned":
             return ["learned": AkkharaCorrector.shared.isLearned(request.word ?? "")]
 
+        case "removeLearned":
             SharedStore.learnedWordRemovals = request.words ?? []
             AkkharaCorrector.shared.syncPersonalWithApp()
             return [:]
@@ -381,7 +382,13 @@ enum Engine {
             let spots = (request.unsure ?? []).filter { $0.count == 2 }
                 .map { DictationLink.Unsure(range: NSRange(location: $0[0], length: $0[1]), instead: "") }
             let ns = text as NSString
-            let doubts = AkkharaCorrector.shared.doubtfulWords(in: text, unsure: spots).map { doubt -> [String: Any] in
+            let experimental = AkkharaCorrector.shared.experimentalDictationSuggestions(in: text, evidence: request.reviewEvidence ?? [])
+            let ordinary = AkkharaCorrector.shared.doubtfulWords(in: text, unsure: spots)
+                .filter { doubt in !experimental.contains { NSIntersectionRange($0.range, doubt.range).length > 0 } }
+            let doubts = (ordinary + experimental).sorted { $0.range.location < $1.range.location }.map { doubt -> [String: Any] in
+                if doubt.source == "experimental" {
+                    return ["location": doubt.range.location, "length": doubt.range.length, "alternatives": doubt.alternatives, "source": "experimental"]
+                }
                 let heard = ns.substring(with: doubt.range)
                 let upTo = ns.substring(to: doubt.range.location) + heard
                 let (word, prevOne, prevTwo) = typing.composingContext(before: upTo)

@@ -19,11 +19,11 @@ android {
         applicationId = "com.forcefidele.akkhara.keyboard"
         minSdk = 28
         targetSdk = 36
-        versionCode = 1
+        versionCode = 2
         versionName = "0.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Stamp the APK at build time, independently of when it is installed.
         buildConfigField("long", "BUILD_TIMESTAMP", "${System.currentTimeMillis()}L")
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The Swift engine (../build-core.sh) is built for arm64 only.
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -63,11 +63,11 @@ android {
 }
 
 dependencies {
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.17")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("com.google.errorprone:error_prone_annotations:2.47.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.17")
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     // Material 3 Expressive (MaterialExpressiveTheme, flexible app bars, shape-morphing buttons).
     implementation("androidx.compose.material3:material3:1.5.0-beta02")

@@ -2,6 +2,7 @@ import SwiftUI
 
 /// The app records because iOS keyboard extensions cannot access the microphone.
 struct DictationView: View {
+    @State private var experimentalSuggestions = SharedStore.experimentalDictationSuggestions
     let dismiss: () -> Void
     @StateObject private var dictation = KhmerDictation.shared
     @State private var copied = false
@@ -97,6 +98,15 @@ struct DictationView: View {
                         transcriptCard
                         Text(tr("Text updates as you speak. Pause briefly between phrases. Finish dictation to edit, or tap Copy text when you’re done."))
                             .font(.footnote).foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Toggle(tr("Experimental dictation suggestions"), isOn: $experimentalSuggestions)
+                                .onChange(of: experimentalSuggestions) { SharedStore.experimentalDictationSuggestions = $0 }
+                                .padding(16)
+                                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+                                .accessibilityIdentifier("experimentalDictationSuggestions")
+                            Text(tr("Suggest alternatives for uncertain words in the keyboard review. Tap a suggestion to accept it, or Undo to restore your words."))
+                                .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 16)
+                        }
                         if DictationDonation.isAvailable { donationCard }
                     } else {
                         VStack(alignment: .leading, spacing: 16) {

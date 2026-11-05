@@ -69,8 +69,29 @@ final class DictationKeyboardUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Insert"].exists, "the panel closes once the text is in")
     }
 
+    /// A review replacement stays local and can restore its original word and underline.
+    func testReviewCanUndoCorrectionBeforeInsertion() throws {
+        let field = dictate("ខ្ញុំចង់ទៅផ្សារថ្ងៃនែះ")
+        let doubt = app.buttons["doubtfulWord"]
+        XCTAssertTrue(doubt.waitForExistence(timeout: 10))
+        doubt.tap()
+        app.buttons["នេះ"].tap()
+        let undo = app.buttons["undoDictationCorrection"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 3))
+        let accepted = XCTAttachment(screenshot: app.screenshot())
+        accepted.name = "Review with Undo"; accepted.lifetime = .keepAlways; add(accepted)
+        undo.tap()
+        XCTAssertTrue(doubt.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.textViews["dictatedWords"].value as? String == "ខ្ញុំចង់ទៅផ្សារថ្ងៃនែះ")
+        let restored = XCTAttachment(screenshot: app.screenshot())
+        restored.name = "Original restored"; restored.lifetime = .keepAlways; add(restored)
+        app.buttons["Insert"].tap()
+        expectation(for: NSPredicate(format: "value CONTAINS %@", "ថ្ងៃនែះ"), evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+    }
+
     /// Any word can be picked, not only doubted ones; ✎ brings the Akkhara keys back to type over it,
-    /// with their own suggestions, and ✓ returns to the review with the word as typed.
+    /// with their own suggestions, and ✓ inserts the corrected phrase directly.
     func testReviewTypesOverAWord() throws {
         let field = dictate("ខ្ញុំចង់ទៅផ្សារថ្ងៃនែះ")
         XCTAssertTrue(app.buttons["doubtfulWord"].waitForExistence(timeout: 10))
@@ -97,11 +118,10 @@ final class DictationKeyboardUITests: XCTestCase {
         pick.tap()
         let typed = XCTAttachment(screenshot: app.screenshot()); typed.name = "Typed"; typed.lifetime = .keepAlways; add(typed)
         app.buttons["dictationEditDone"].tap()
-        XCTAssertFalse(app.buttons["doubtfulWord"].exists, "the word typed over is settled")
-        XCTAssertEqual(app.textViews["dictatedWords"].value as? String, "ខ្ញុំចង់ទៅផ្សារថ្ងៃនេះ")
-        app.buttons["Insert"].tap()
         expectation(for: NSPredicate(format: "value BEGINSWITH %@", "ខ្ញុំចង់ទៅផ្សារថ្ងៃនេះ"), evaluatedWith: field)
         waitForExpectations(timeout: 10)
+        XCTAssertFalse(editor.exists, "the editor closes once the text is inserted")
+        XCTAssertFalse(app.buttons["Insert"].exists, "validation needs no second confirmation")
     }
 
     /// A real word the model was unsure of (ទ of ទៅ, nearly ន) is underlined too, offering what it nearly heard (នៅ).

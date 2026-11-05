@@ -1,0 +1,641 @@
+{
+  "audio_overlaps": 0,
+  "normalized_text_overlaps": 0,
+  "limitation": "previously evaluated recording split; speaker-disjoint validation unavailable",
+  "input_sha256": "1a97987bc34a437721941a0ac2f8aed437223008885494360b39d9fac6e02d59",
+  "policy_sha256": "3ce189a7602ec4d4c4cd35caa7686f1557d4be4ea7bd77049f02b1869fca0e17",
+  "diagnostics": {
+    "words": 496,
+    "error_words": 75,
+    "error_word_rate": 0.15120967741935484,
+    "reference_insertion_edits": 46,
+    "metrics": {
+      "peak": {
+        "error_detection_auc": 0.8222169437846397,
+        "thresholds": [
+          {
+            "threshold": 0.38307585664453087,
+            "flagged_words": 16,
+            "flagged_fraction": 0.03225806451612903,
+            "error_precision": 0.625,
+            "error_recall": 0.13333333333333333
+          },
+          {
+            "threshold": 0.5582651074261096,
+            "flagged_words": 44,
+            "flagged_fraction": 0.08870967741935484,
+            "error_precision": 0.5227272727272727,
+            "error_recall": 0.30666666666666664
+          },
+          {
+            "threshold": 0.7201901500719707,
+            "flagged_words": 78,
+            "flagged_fraction": 0.15725806451612903,
+            "error_precision": 0.47435897435897434,
+            "error_recall": 0.49333333333333335
+          }
+        ]
+      },
+      "entropy": {
+        "error_detection_auc": 0.8211718131433096,
+        "thresholds": [
+          {
+            "threshold": 0.7006559809226547,
+            "flagged_words": 13,
+            "flagged_fraction": 0.02620967741935484,
+            "error_precision": 0.5384615384615384,
+            "error_recall": 0.09333333333333334
+          },
+          {
+            "threshold": 0.8111843644151073,
+            "flagged_words": 39,
+            "flagged_fraction": 0.07862903225806452,
+            "error_precision": 0.5897435897435898,
+            "error_recall": 0.30666666666666664
+          },
+          {
+            "threshold": 0.8689289660800247,
+            "flagged_words": 72,
+            "flagged_fraction": 0.14516129032258066,
+            "error_precision": 0.4444444444444444,
+            "error_recall": 0.4266666666666667
+          }
+        ]
+      }
+    }
+  },
+  "summary": {
+    "greedy": {
+      "clips": 50,
+      "characters": 1744,
+      "edits": 125,
+      "cer_percent": 7.16743119266055,
+      "improved_clips": 0,
+      "worsened_clips": 0,
+      "correct_clips_damaged": 0
+    },
+    "restricted": {
+      "clips": 50,
+      "characters": 1744,
+      "edits": 120,
+      "cer_percent": 6.8807339449541285,
+      "improved_clips": 7,
+      "worsened_clips": 4,
+      "correct_clips_damaged": 1
+    },
+    "changed_clips": 13,
+    "correct_reference_aligned_words_touched": 3
+  },
+  "rows": [
+    {
+      "file": "01.wav",
+      "audio_sha256": "8fb3ed82c412a83ef542279235094633936c81d7ccb494e4d94b5ee3e17e8481",
+      "reference": "សួស្តីបង តើបងសុខសប្បាយទេ?",
+      "greedy": "សួស្តីបង តើបងសុខសប្បាយទេ។",
+      "selected": "សួស្តីបង តើបងសុខសប្បាយទេ។",
+      "errors": {
+        "greedy": 0,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "02.wav",
+      "audio_sha256": "4aabfe57be70d2d950707d21969dccfec5760a561f847546f8d19cab8941d0b1",
+      "reference": "ថ្ងៃនេះខ្ញុំមកដល់ផ្ទះយឺតបន្តិច។",
+      "greedy": "ថ្ងៃនេះខ្ញុំមកដល់ផ្ទះយឺតបន្តិច។",
+      "selected": "ថ្ងៃនេះខ្ញុំមកដល់ផ្ទះយឺតបន្តិច។",
+      "errors": {
+        "greedy": 0,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "03.wav",
+      "audio_sha256": "202b0b64a53184277fb590d5140ece71e652d367a3bdde313c38f8387bd785a3",
+      "reference": "ល្ងាចនេះយើងទៅញ៉ាំបាយជាមួយគ្នាទេ?",
+      "greedy": "ល្ងាចនេះយើងទៅញ៉ាំបាយជាមួយគ្នាទេ។",
+      "selected": "ល្ងាចនេះយើងទៅញ៉ាំបាយជាមួយគ្នាទេ។",
+      "errors": {
+        "greedy": 0,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "04.wav",
+      "audio_sha256": "e7932580c04dda7f0c754ad8aa5ce8f301893432cbb5944329b1c9c5cf9a4c54",
+      "reference": "ខ្ញុំនៅតាមផ្លូវ ប្រហែលដប់នាទីទៀតដល់ហើយ។",
+      "greedy": "ខ្ញុំនៅតាមផ្លូវប្រហែល 10នាទីទៀតដល់ហើយ។",
+      "selected": "ខ្ញុំនៅតាមផ្លូវប្រហែល 10នាទីទៀតដល់ហើយ។",
+      "errors": {
+        "greedy": 3,
+        "restricted": 3
+      }
+    },
+    {
+      "file": "05.wav",
+      "audio_sha256": "38a8b10a8b9368c08089cb5d43d2a01f3f46d76aeed7d1c652e51e42942cfed7",
+      "reference": "អរគុណច្រើនសម្រាប់ជំនួយរបស់អ្នក។",
+      "greedy": "អូគុណច្រើនសម្រាប់ជំនួយរបស់អ្នក។",
+      "selected": "អរគុណច្រើនសម្រាប់ជំនួយរបស់អ្នក។",
+      "errors": {
+        "greedy": 1,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "06.wav",
+      "audio_sha256": "58668549a84a51da15b2d15deecbfcb5430900b907ac297067d4ce23188c3806",
+      "reference": "សុំទោស ខ្ញុំមិនទាន់បានឃើញសាររបស់អ្នកទេ។",
+      "greedy": "សំទោសខ្ញុំមិន្ទាប់បានឃើញសាររបស់អ្នកទេ។",
+      "selected": "សំទោសខ្ញុំមិន្ទាប់បានឃើញសាររបស់អ្នកទេ។",
+      "errors": {
+        "greedy": 3,
+        "restricted": 3
+      }
+    },
+    {
+      "file": "07.wav",
+      "audio_sha256": "daf738e185548ee4bf321ac2e64a076b6fa4f3fe68d2d337f628c940d05eb911",
+      "reference": "ស្អែកព្រឹកម៉ោងប្រាំបីយើងជួបគ្នានៅការិយាល័យ។",
+      "greedy": "សាយព្រឹកម៉ោង 8 យើងជួបគ្នានៅការិយាល័យ។",
+      "selected": "សាយព្រឹកម៉ោង 8 យើងជួបគ្នានៅការិយាល័យ។",
+      "errors": {
+        "greedy": 11,
+        "restricted": 11
+      }
+    },
+    {
+      "file": "08.wav",
+      "audio_sha256": "20dd48f67a4ce8d01e62ea55355678d6e29396dbf71be2d37151174708b4b145",
+      "reference": "ម៉ាក់ឲ្យខ្ញុំទិញបន្លែ និងត្រីនៅផ្សារ។",
+      "greedy": "ម៉ាក់ឲ្យយខ្ញុំទិញបន្លែននិងត្រីនៅផ្សារ។",
+      "selected": "ម៉ាក់ឲ្យខ្ញុំទិញបន្លែនិងត្រីនៅផ្សារ។",
+      "errors": {
+        "greedy": 2,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "09.wav",
+      "audio_sha256": "4e7c336b8bdf073026bfc922eeaa8c14c82b9579c4996c4c962372774cfbd855",
+      "reference": "តើអ្នកចង់ផឹកកាហ្វេ ឬតែ?",
+      "greedy": "តើអ្នកចំផឹកកាហ្វេឬតែ។",
+      "selected": "តើអ្នកចំផឹកកាហ្វេឬតែ។",
+      "errors": {
+        "greedy": 2,
+        "restricted": 2
+      }
+    },
+    {
+      "file": "10.wav",
+      "audio_sha256": "700f1590b1b87b763d86c2917e2a4e19de0587d6b668863ca0ceedceea25476f",
+      "reference": "ខ្ញុំឈឺក្បាលបន្តិច ថ្ងៃនេះខ្ញុំសុំឈប់សម្រាក។",
+      "greedy": "ខ្ញុំឈឺក្បាលបន្តិចថ្ងៃនេះខ្ញុំឈស៊ុបសំម្រាក។",
+      "selected": "ខ្ញុំឈឺក្បាលបន្តិច ថ្ងៃនេះខ្ញុំឈស៊ុពសំម្រាក។",
+      "errors": {
+        "greedy": 6,
+        "restricted": 7
+      }
+    },
+    {
+      "file": "11.wav",
+      "audio_sha256": "ab2d9ca9c2fe6f33b87d03baec1c117718b98a6b20cd7f34db9c8bcd46ba8b63",
+      "reference": "កុំភ្លេចយកឆ័ត្រ ព្រោះមេឃហាក់ដូចជាចង់ភ្លៀង។",
+      "greedy": "កុំភ្លេចយកឆាត ព្រោះមែឃហាក់ដូចជាចង់ភ្លៀង។",
+      "selected": "កុំភ្លេចយកឆត ព្រោះមេឃហាក់ដូចជាចង់ភ្លៀង។",
+      "errors": {
+        "greedy": 4,
+        "restricted": 3
+      }
+    },
+    {
+      "file": "12.wav",
+      "audio_sha256": "75f75315ceb3e6a7c4975c2763840f42dc4103e20e1ad1f0836ddb5c1d260094",
+      "reference": "ខ្ញុំបានផ្ញើលុយទៅហើយ សូមពិនិត្យមើលផង។",
+      "greedy": "ខ្ញុំបានផ្ញើលុយទៅហើយ សូមពិនិត្យមើលផង។",
+      "selected": "ខ្ញុំបានផ្ញើលុយទៅហើយ សូមពិនិត្យមើលផង។",
+      "errors": {
+        "greedy": 0,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "13.wav",
+      "audio_sha256": "3473f3c47a874abf37844c50d10c340b647f8eae070d745df2255e781e7ea6cc",
+      "reference": "ចុងសប្តាហ៍នេះ យើងទៅលេងស្រុកកំណើតជាមួយគ្រួសារ។",
+      "greedy": "ចុងសប្តាហ៍នេះយើងទៅលេងស្រុកកំណើតជាមួយគ្រួសារ។",
+      "selected": "ចុងសប្តាហ៍នេះយើងទៅលេងស្រុកកំណើតជាមួយគ្រួសារ។",
+      "errors": {
+        "greedy": 0,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "14.wav",
+      "audio_sha256": "05e36bad1674855a379642f3d2e40aa4ecd27468d18d870ee594b6c757b326ca",
+      "reference": "តើបងនៅទំនេរទេ ខ្ញុំចង់សួរបងរឿងមួយ។",
+      "greedy": "តើបងនៅទំនេរទេ ខ្ញុំចង់សួរបងរឿងមួយ។",
+      "selected": "តើបងនៅទំនេរទេ ខ្ញុំចង់សួរបងរឿងមួយ។",
+      "errors": {
+        "greedy": 0,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "15.wav",
+      "audio_sha256": "2a431765086341ef93f6aac8a68c13f7efc37cddab01622a868425fc5371bea0",
+      "reference": "ឡានស្ទះខ្លាំងណាស់ ខ្ញុំប្រហែលជាមកយឺត។",
+      "greedy": "ឡានស្ទះខ្លាំងណាស់ខ្ញុំប្រហែលជាមកយឺត។",
+      "selected": "ឡានស្ទះខ្លាំងណាស់ខ្ញុំប្រហែលជាមកយឺត។",
+      "errors": {
+        "greedy": 0,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "16.wav",
+      "audio_sha256": "42e65d99cf153fa04608e566d87c1ff643cde7f08e5208f97f39a40c55a57188",
+      "reference": "រីករាយថ្ងៃកំណើត សូមឲ្យមានសុខភាពល្អ និងសំណាងល្អ។",
+      "greedy": "រីករាយថ្ងៃកំណើត សូរឱ្យមានសុខភាពល្អ និងសំណាងល្អ។",
+      "selected": "រីករាយថ្ងៃកំណើត សូរឱ្យមានសុខភាពល្អ និងសំណាងល្អ។",
+      "errors": {
+        "greedy": 2,
+        "restricted": 2
+      }
+    },
+    {
+      "file": "17.wav",
+      "audio_sha256": "41cea81ba5418a5b3ea22bd53bcdd4bc0474cd0cabbaa74086dbaf17d4d1b830",
+      "reference": "ខ្ញុំនឹងទូរស័ព្ទទៅវិញក្រោយពេលប្រជុំចប់។",
+      "greedy": "ខ្ញុំទទូរស័ព្ទទៅវិញក្រោយពេលពីជុំចប់។",
+      "selected": "ខ្ញុំទទូរស័ព្ទទៅវិញក្រោយពេលពីជុំចប់។",
+      "errors": {
+        "greedy": 6,
+        "restricted": 6
+      }
+    },
+    {
+      "file": "18.wav",
+      "audio_sha256": "355ec352648cb266466d81695af1ef98ca8336dbd2600276e6bd33b31ff73d87",
+      "reference": "ថ្ងៃនេះក្តៅណាស់ ផឹកទឹកឲ្យបានច្រើន។",
+      "greedy": "ថ្ងៃនេះក្តៅណាស់ ផឹតទឹកឲ្យបានច្រើន។",
+      "selected": "ថ្ងៃនេះក្តៅណាស់ ផតទឹកឲ្យបានច្រើន។",
+      "errors": {
+        "greedy": 1,
+        "restricted": 2
+      }
+    },
+    {
+      "file": "19.wav",
+      "audio_sha256": "3f0ccae31a859e3b30b2f395017f07c6e4ed8ebf4743e361ebb73ba9f1ae6153",
+      "reference": "តើហាងនេះបើកដល់ម៉ោងប៉ុន្មាន?",
+      "greedy": "តើហាងនេះបើកដ៏ម៉ោងប៉ុន្មាន។",
+      "selected": "តើហាងនេះបើកដ៏ម៉ោងប៉ុន្មាន។",
+      "errors": {
+        "greedy": 2,
+        "restricted": 2
+      }
+    },
+    {
+      "file": "20.wav",
+      "audio_sha256": "b3f08826eb28bcf7d3417db609a3510945d1a6f8d6d5f69697b4f05dae76f9ca",
+      "reference": "ខ្ញុំទើបតែក្រោកពីដេក ចាំបន្តិចណា។",
+      "greedy": "ខ្ញុំទើបតែក្រាប់ពីដេកចាំបន្តិចណាស់។",
+      "selected": "ខ្ញុំទើបតែក្រាប់ពីដេកចាំបន្តិចណាស់។",
+      "errors": {
+        "greedy": 5,
+        "restricted": 5
+      }
+    },
+    {
+      "file": "21.wav",
+      "audio_sha256": "bb9a9e19b9b521c00deeae8a485ee7c3fb1e4aca99401f23bd6ab9e4222827c9",
+      "reference": "កូនខ្ញុំត្រូវទៅសាលារៀនពីព្រឹកព្រលឹម។",
+      "greedy": "កូនខ្ញុំត្រូវទៅសាលារៀនពីព្រឹកព្រលឹម។",
+      "selected": "កូនខ្ញុំត្រូវទៅសាលារៀនពីព្រឹកព្រលឹម។",
+      "errors": {
+        "greedy": 0,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "22.wav",
+      "audio_sha256": "d0a199e6aed9888a242570ea585e58248068c472d93ba8cc363e41e0ceca0756",
+      "reference": "សូមផ្ញើទីតាំងមកខ្ញុំ ខ្ញុំនឹងជិះម៉ូតូទៅ។",
+      "greedy": "សូមផ្ញើទីតាំងមកខ្ញុំខ្ញុំនឹងជិះម៉ូតូទៅ។",
+      "selected": "សូមផ្ញើទីតាំងមកខ្ញុំខ្ញុំនឹងជិះម៉ូតូទៅ។",
+      "errors": {
+        "greedy": 0,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "23.wav",
+      "audio_sha256": "4222a2fb20435ba4f66a83c11a027d509c168e54bdaa557a9f6f1f85c338526a",
+      "reference": "ម្ហូបនេះឆ្ងាញ់ណាស់ តើអ្នកធ្វើដោយរបៀបណា?",
+      "greedy": "ម្ហូបនេះឆ្ងាញ់ណាស់តែអ្នកធ្វើដោយរបៀបណា។",
+      "selected": "ម្ហូបនេះឆ្ងាញ់ណាស់តែអ្នកធ្វើដោយរបៀបណា។",
+      "errors": {
+        "greedy": 1,
+        "restricted": 1
+      }
+    },
+    {
+      "file": "24.wav",
+      "audio_sha256": "6a0ccca1535b7061c262e5081dd9c84180a37b0593c3e70e0650060a36f596a4",
+      "reference": "ខ្ញុំមិនសូវយល់ទេ តើអ្នកអាចពន្យល់ម្តងទៀតបានទេ?",
+      "greedy": "ខ្ញុំមិនសូវយល់ទេតែអ្នកអាចពន្យល់ម្តងទៀតបានទេ។",
+      "selected": "ខ្ញុំមិនសូវយល់ទេតែអ្នកអាចពន្យល់ម្តងទៀតបានទេ។",
+      "errors": {
+        "greedy": 1,
+        "restricted": 1
+      }
+    },
+    {
+      "file": "25.wav",
+      "audio_sha256": "3cc9ba9924bd64818d8a292cebea4c0d3408ddefb2f0117bbf1ddccf6488d8f9",
+      "reference": "យើងគួរតែចេញដំណើរឲ្យបានមុនម៉ោងប្រាំពីរ។",
+      "greedy": "យើងគួរទៅចេញដំណើរឱ្យបានមុនម៉ោង 7។",
+      "selected": "យើងគួរទៅចេញដំណើរឱ្យបានមុនម៉ោង 7។",
+      "errors": {
+        "greedy": 11,
+        "restricted": 11
+      }
+    },
+    {
+      "file": "26.wav",
+      "audio_sha256": "77bc606fac8f9d02f09757c92eaa5f9c5c95371dc5871abad6c4fa932178dae2",
+      "reference": "ទូរស័ព្ទខ្ញុំអស់ថ្មហើយ ខ្ញុំនឹងឆាតទៅវិញពេលក្រោយ។",
+      "greedy": "ទូរស័ព្ទខ្ញុំអស់ថ្មហើយខ្ញុំនឹងឆាតទៅវិញពេលក្រោយ។",
+      "selected": "ទូរស័ព្ទខ្ញុំអស់ថ្មហើយខ្ញុំនឹងឆាបទៅវិញពេលក្រោយ។",
+      "errors": {
+        "greedy": 0,
+        "restricted": 1
+      }
+    },
+    {
+      "file": "27.wav",
+      "audio_sha256": "c32b9362b937e66941f9b0cf28995a8bc226528d52c930731e0d530b6c341a2c",
+      "reference": "ថ្ងៃនេះខ្ញុំធ្វើការពេញមួយថ្ងៃ ហត់ណាស់។",
+      "greedy": "ថ្ងៃនេះខ្ញុំធ្វើការពេញមួយថ្ងៃហោត់ណាស់។",
+      "selected": "ថ្ងៃនេះខ្ញុំធ្វើការពេញមួយថ្ងៃហោត់ណាស់។",
+      "errors": {
+        "greedy": 1,
+        "restricted": 1
+      }
+    },
+    {
+      "file": "28.wav",
+      "audio_sha256": "7be3bb50e6b0c7e1b2eab649731bab49b5be3cd7d99a242e41af8f8b7e783975",
+      "reference": "សូមអភ័យទោស ខ្ញុំមិនអាចចូលរួមកម្មវិធីបានទេ។",
+      "greedy": "សូមអភ័យទោស ខ្ញុំណាចចូលរួមកម្មវិធីបានទេ។",
+      "selected": "សូមអភ័យទោស ខ្ញុំណាចចូលរួមកម្មវិធីបានទេ។",
+      "errors": {
+        "greedy": 4,
+        "restricted": 4
+      }
+    },
+    {
+      "file": "29.wav",
+      "audio_sha256": "f45e889240782c41f8605b271c6b3ce0e264a236b00496ca7255ffba5bf7ca4b",
+      "reference": "ចាំជួបគ្នាថ្ងៃសៅរ៍ នៅមុខផ្សារថ្មី។",
+      "greedy": "ចាំព្យុះរគ្នាថ្ងៃសៅវនៅមកផ្សារថ្មី។",
+      "selected": "ចាំព្យុះគ្នាថ្ងៃសៅវនៅមកផ្សារថ្មី។",
+      "errors": {
+        "greedy": 10,
+        "restricted": 9
+      }
+    },
+    {
+      "file": "30.wav",
+      "audio_sha256": "ccfdf16bc576eed3758fe93ad0c3c023359ba17143a88b44d2f6edf73aee3cd3",
+      "reference": "រាត្រីសួស្តី គេងលក់ស្រួលណា។",
+      "greedy": "ឬតេសសួស្តី គេងលកស្រួលណា។",
+      "selected": "រីតេសសួស្តី គេងលកស្រួលណា។",
+      "errors": {
+        "greedy": 6,
+        "restricted": 5
+      }
+    },
+    {
+      "file": "31.wav",
+      "audio_sha256": "949ec35a0c05931d353170109fdd909722d2218278d5872745c061fc8cd299a3",
+      "reference": "ខ្ញុំកំពុងរកកូនសោឡានមិនឃើញ តើអ្នកឃើញវាទេ?",
+      "greedy": "ខ្ញុំកំពុងរកកូនសោឡាមិនឃើញទៅអ្នកឃើញវាទេ។",
+      "selected": "ខ្ញុំកំពុងរកកូនសោឡាមិនឃើញទៅអ្នកឃើញវាទេ។",
+      "errors": {
+        "greedy": 3,
+        "restricted": 3
+      }
+    },
+    {
+      "file": "32.wav",
+      "audio_sha256": "bf2ea35ada3d52e6963034f0ff3f596000baa0d541b28e9f0fa548ee99eceb67",
+      "reference": "ព្រឹកនេះខ្ញុំញ៉ាំបាយសាច់ជ្រូក និងផឹកកាហ្វេទឹកដោះគោ។",
+      "greedy": "ព្រឹងនេះខ្ញុំញ៉ាំបាយសាច់ជ្រូក និងកាហ្វេទៅដោះគោ។",
+      "selected": "ព្រឹងនេះខ្ញុំញ៉ាំបាយសាច់ជ្រូក និងកាហ្វេទៅដោះគោ។",
+      "errors": {
+        "greedy": 6,
+        "restricted": 6
+      }
+    },
+    {
+      "file": "33.wav",
+      "audio_sha256": "aea0fef9719d5cd7ae8340317dcc095d46b8c7e6306fdbe88886657c8b00b8dc",
+      "reference": "សូមជួយទិញទឹកសុទ្ធមួយកេសមកផង។",
+      "greedy": "សូមជួយទិញទឹកសិបនុកេមកផង។",
+      "selected": "សូមជួយទិញទឹកស៊ើបនុកេមកផង។",
+      "errors": {
+        "greedy": 8,
+        "restricted": 8
+      }
+    },
+    {
+      "file": "34.wav",
+      "audio_sha256": "78328790d14fcbd9aa7c840f3a4680750ee43a114711f7043948bc8231000d55",
+      "reference": "ខ្ញុំនឹងទៅយកកូនពីសាលាម៉ោងបួនរសៀល។",
+      "greedy": "ខ្ញុំនឹងទៅយកកូនពីសាលាម៉ោង បួន រសៀល។",
+      "selected": "ខ្ញុំនឹងទៅយកកូនពីសាលាម៉ោង បួន រសៀល។",
+      "errors": {
+        "greedy": 0,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "35.wav",
+      "audio_sha256": "813c69c4657193cdf82348145cff819ce596a689c55b6547bf6e5d2687c0e256",
+      "reference": "តើថ្ងៃនេះអ្នកធ្វើការដល់ម៉ោងប៉ុន្មាន?",
+      "greedy": "តើថ្ងៃនេះអ្នកធ្វើការតំម៉ង់ប៉ុន្មាន។",
+      "selected": "តើថ្ងៃនេះអ្នកធ្វើការតំម៉ង់ប៉ុន្មាន។",
+      "errors": {
+        "greedy": 5,
+        "restricted": 5
+      }
+    },
+    {
+      "file": "36.wav",
+      "audio_sha256": "c5e47a835d7be8eef7c4eb04405d855309d47ec744e2412d2749e3a1962aff3c",
+      "reference": "ខ្ញុំបានកក់តុសម្រាប់មនុស្សប្រាំនាក់រួចហើយ។",
+      "greedy": "ខ្ញុំបានកក់តុកសម្រាប់មនុស្សប្រាំ នាក់រួចហើយ។",
+      "selected": "ខ្ញុំបានកក់តុកសម្រាប់មនុស្សប្រាំ នាក់រួចហើយ។",
+      "errors": {
+        "greedy": 1,
+        "restricted": 1
+      }
+    },
+    {
+      "file": "37.wav",
+      "audio_sha256": "6e3892a430154d03178642cb9831096b8e43ad3bacda276d21fb327904b5e18b",
+      "reference": "កុំបារម្ភអី ខ្ញុំនឹងជួយអ្នកដោះស្រាយរឿងនេះ។",
+      "greedy": "កុំបារម្ភអីខ្ញុំនឹងជួយអ្នកដោះស្រាយរឿងនេះ។",
+      "selected": "កុំបារម្ភអីខ្ញុំនឹងជួយអ្នកដោះស្រាយរឿងនេះ។",
+      "errors": {
+        "greedy": 0,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "38.wav",
+      "audio_sha256": "a4ec4b8b5d47fa443ab29538e037e8e399d8b16d8f84f8a8a83791fa053a204b",
+      "reference": "ប្អូនស្រីខ្ញុំរៀបការនៅខែក្រោយ។",
+      "greedy": "ប្អូនស្រីខ្ញុំរៀបការនៅខែក្រោយ។",
+      "selected": "ប្អូនស្រីខ្ញុំរៀបការនៅខែក្រោយ។",
+      "errors": {
+        "greedy": 0,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "39.wav",
+      "audio_sha256": "296081e8004d8742113715597f86504a115dc72d19042b080f54a9b0f41238b4",
+      "reference": "តើតម្លៃសៀវភៅនេះប៉ុន្មាន?",
+      "greedy": "តើតម្លៃសៀវភៅនេះប៉ុន្មាន។",
+      "selected": "តើតម្លៃសៀវភៅនេះប៉ុន្មាន។",
+      "errors": {
+        "greedy": 0,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "40.wav",
+      "audio_sha256": "5199fe22dd43b0e3384b729ef39feb1f1b555f8f08232bd83866acab1744b4cc",
+      "reference": "ខ្ញុំត្រូវទៅពេទ្យព្រឹកស្អែក ដូច្នេះខ្ញុំមិនអាចមកបានទេ។",
+      "greedy": "ខ្ញុំត្រូវទៅពេលព្រឹកស្អែកដូខ្ញុំខ្ញុំមិនអាចមកបានទេ។",
+      "selected": "ខ្ញុំត្រូវទៅពេលព្រឹកស្អែកដូខ្ញុំខ្ញុំមិនអាចមកបានទេ។",
+      "errors": {
+        "greedy": 7,
+        "restricted": 7
+      }
+    },
+    {
+      "file": "41.wav",
+      "audio_sha256": "4211f1d9573a10df7ebfb5c9a145f15040aa6835bc617329b232184920374a8b",
+      "reference": "សូមអរគុណដែលបានរង់ចាំខ្ញុំ។",
+      "greedy": "សូម មគុណដែលបានរង់ចាំខ្ញុំ។",
+      "selected": "សូមគុណដែលបានរង់ចាំខ្ញុំ។",
+      "errors": {
+        "greedy": 2,
+        "restricted": 2
+      }
+    },
+    {
+      "file": "42.wav",
+      "audio_sha256": "7ded551729fe266df41375f56ff7b153d82cf5e6d5b19fa49080cb774de1557b",
+      "reference": "យើងនឹងចាប់ផ្តើមប្រជុំនៅម៉ោងដប់កន្លះ។",
+      "greedy": "ជើងនឹងចាប់ផ្តើមប្រជុំនៅម៉ោង 10 កន្លះ។",
+      "selected": "ជើងនឹងចាប់ផ្តើមប្រជុំនៅម៉ោង 10 កន្លះ។",
+      "errors": {
+        "greedy": 4,
+        "restricted": 4
+      }
+    },
+    {
+      "file": "43.wav",
+      "audio_sha256": "130aaa48c411ae796ca87e41ff65d7887f46ffbc7c7e87794e77620514578fc3",
+      "reference": "អ៊ីនធឺណិតនៅផ្ទះខ្ញុំយឺតណាស់ថ្ងៃនេះ។",
+      "greedy": "អ៊ីនធឺណិតនៅផ្ទះខ្ញុំយឺតណាស់ថ្ងៃនេះ។",
+      "selected": "អ៊ីនធឺណិតនៅផ្ទះខ្ញុំយឺតណាស់ថ្ងៃនេះ។",
+      "errors": {
+        "greedy": 0,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "44.wav",
+      "audio_sha256": "abc87f547dc9d70dc8c63b18fc571273e85dc332c7f9eb77b05948146ed036a8",
+      "reference": "តើអ្នកបានញ៉ាំអីហើយឬនៅ?",
+      "greedy": "ទៅអ្នកបានញ៉ាំអីហើយឬនៅ។",
+      "selected": "តើអ្នកបានញ៉ាំអីហើយឬនៅ។",
+      "errors": {
+        "greedy": 2,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "45.wav",
+      "audio_sha256": "949455bca982dff582feae8b9bc46cfb829e14795239890f242e0d6ccb568de4",
+      "reference": "ខ្ញុំសប្បាយចិត្តណាស់ដែលបានជួបអ្នកម្តងទៀត។",
+      "greedy": "ខ្ញុំសប្បាយចិត្តណាស់ដែលបានជួបអ្នកម្តងទៀត។",
+      "selected": "ខ្ញុំសប្បាយចិត្តណាស់ដែលបានជួបអ្នកម្តងទៀត។",
+      "errors": {
+        "greedy": 0,
+        "restricted": 0
+      }
+    },
+    {
+      "file": "46.wav",
+      "audio_sha256": "dadb34d0a52eba95ba8a424684e7ca6021c63536771ab84cd96bb71612ecbffc",
+      "reference": "ថ្ងៃអាទិត្យនេះ យើងទៅហាលខ្យល់នៅមាត់ទន្លេ។",
+      "greedy": "ថ្ងៃអាទិត្យនេះយើងទៅហារខ្យល់នៅមាត់ទន្លេ។",
+      "selected": "ថ្ងៃអាទិត្យនេះយើងទៅហារខ្យល់នៅមាត់ទន្លេ។",
+      "errors": {
+        "greedy": 1,
+        "restricted": 1
+      }
+    },
+    {
+      "file": "47.wav",
+      "audio_sha256": "1e5c5decc851c62c00e7989c11300615d8f866dc2a75304d559328023766acfe",
+      "reference": "សូមបិទភ្លើង និងចាក់សោទ្វារមុនពេលចេញ។",
+      "greedy": "សូមបិទភ្លើងនិងចាក់សោកទ្វារមុនពេលចេញ។",
+      "selected": "សូមបិទភ្លើងនិងចាក់សោកទ្វារមុនពេលចេញ។",
+      "errors": {
+        "greedy": 1,
+        "restricted": 1
+      }
+    },
+    {
+      "file": "48.wav",
+      "audio_sha256": "a9c2bd5867935d0d65fd48f4e66cd8cd6073dfc78348d7c27ea5f69276dcb83b",
+      "reference": "ខ្ញុំទើបតែទិញទូរស័ព្ទថ្មីកាលពីម្សិលមិញ។",
+      "greedy": "ខ្ញុំទើបតែទិញទូរស័ព្ទថ្មីការពីម្សិលមិញ។",
+      "selected": "ខ្ញុំទើបតែទិញទូរស័ព្ទថ្មីការពីម្សិលមិញ។",
+      "errors": {
+        "greedy": 1,
+        "restricted": 1
+      }
+    },
+    {
+      "file": "49.wav",
+      "audio_sha256": "ee5e75f61cb6cc23d66f6b10cc9f3d8b2a1213bc860bd04221db2fa3781730d3",
+      "reference": "តើយើងគួរជិះតុកតុក ឬដើរទៅ?",
+      "greedy": "តែយើងគួរជិះតុកតុក ឬដើរទៅ។",
+      "selected": "តែយើងគួរជិះតុកតុ ឬដើរទៅ។",
+      "errors": {
+        "greedy": 1,
+        "restricted": 2
+      }
+    },
+    {
+      "file": "50.wav",
+      "audio_sha256": "af15733f7cbb9b62ef9f07740d3f9acbee6f26366834354241e2853a7885b241",
+      "reference": "ខ្ញុំនឹកអ្នកណាស់ ពេលណាអ្នកត្រឡប់មកវិញ?",
+      "greedy": "ខ្ញុំនឹកអ្នកណាស់ ពេលណាកអ្នកត្រឡប់មកវិញ។",
+      "selected": "ខ្ញុំនឹកអ្នកណាស់ ពេលណាអ្នកត្រឡប់មកវិញ។",
+      "errors": {
+        "greedy": 1,
+        "restricted": 0
+      }
+    }
+  ]
+}

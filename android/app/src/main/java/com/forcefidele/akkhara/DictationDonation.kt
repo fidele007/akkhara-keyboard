@@ -49,13 +49,16 @@ object DictationDonation {
         if (!isOn(context) || phrases.isEmpty()) return
         val corrected = edited(phrases.map { it.text }, inserted)
         val id = UUID.randomUUID().toString().lowercase()
+        var queued = 0
         for ((n, phrase) in phrases.withIndex()) {
             val said = corrected[n]?.trim().orEmpty()
             if (said.isEmpty() || said == phrase.text) continue
             val clip = File(folder(context), "$id-$n.wav")
             clip.writeBytes(wav(phrase.audio))
             File(folder(context), "$id-$n.txt").writeText(said)
+            queued++
         }
+        Diagnostics.dictation(context, "keyboard", "donating $queued of ${phrases.size} phrases (confirmed review text)")
         send(context)
     }
 
@@ -74,6 +77,7 @@ object DictationDonation {
                     val meta = JSONObject().put("speaker", speaker(app)).put("id", clip.nameWithoutExtension).put("text", label.readText())
                         .put("dur", (audio.size - 44) / 32_000.0).put("consent", CONSENT).toString()
                     val status = runCatching { transport(URL(endpoint), key, URLEncoder.encode(meta, "UTF-8").replace("+", "%20"), audio) }.getOrDefault(0)
+                    Diagnostics.dictation(app, "app", "donated ${clip.name}: HTTP $status")
                     // Sent, or refused for good: either way not tried again.
                     if (status in 200..499) { clip.delete(); label.delete() }
                 }

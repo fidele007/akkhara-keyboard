@@ -16,6 +16,45 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28, 36], application = Application::class)
 class DictationReviewTest {
+    @Test fun acceptedSuggestionsCanBeUndoneWithoutInsertingOrLosingHighlights() {
+        L10n.khmer = false
+        var inserted: String? = null
+        val review = DictationReview(RuntimeEnvironment.getApplication(), "កខ គឃ", {}, { inserted = it }, {},
+            doubts = listOf(Doubt(0, 2, listOf("ង")), Doubt(3, 5, listOf("ចឆ"))))
+        val undo = descendants(review).single { it.contentDescription == "Undo dictation correction" }
+        assertFalse(undo.isEnabled)
+        review.tapAt(0)
+        descendants(review).filterIsInstance<TextView>().single { it.text.toString() == "ង" }.performClick()
+        assertEquals("ង គឃ", review.editor.text.toString())
+        assertTrue(undo.isEnabled)
+        assertNull(inserted)
+        review.tapAt(2)
+        descendants(review).filterIsInstance<TextView>().single { it.text.toString() == "ចឆ" }.performClick()
+        assertEquals("ង ចឆ", review.editor.text.toString())
+        undo.performClick()
+        assertEquals("ង គឃ", review.editor.text.toString())
+        undo.performClick()
+        assertEquals("កខ គឃ", review.editor.text.toString())
+        assertFalse(undo.isEnabled)
+        val spans = review.editor.text.getSpans(0, review.editor.length(), android.text.style.UnderlineSpan::class.java)
+        assertEquals(2, spans.size)
+        assertNull(inserted)
+        descendants(review).filterIsInstance<TextView>().single { it.text.toString() == "Insert" }.performClick()
+        assertEquals("កខ គឃ", inserted)
+    }
+
+    @Test fun experimentalReviewIsOffByDefaultAndPhraseEvidenceOffsetsMove() {
+        val context = RuntimeEnvironment.getApplication()
+        Settings.prefs(context).edit().remove(Settings.EXPERIMENTAL_DICTATION_SUGGESTIONS).commit()
+        assertFalse(Settings.flag(context, Settings.EXPERIMENTAL_DICTATION_SUGGESTIONS))
+        assertFalse(Settings.json(context).getBoolean("experimentalDictationSuggestions"))
+        val evidence = JSONObject().put("start", 0).put("text", "ក")
+        val joined = Transcript("😀") + Transcript("ក", reviewEvidence = listOf(evidence))
+        assertEquals(3, joined.reviewEvidence.single().getInt("start"))
+        assertEquals(0, evidence.getInt("start"))
+        assertEquals("😀 ក", joined.text)
+    }
+
     private fun descendants(view: View): List<View> = listOf(view) +
         if (view is ViewGroup) (0 until view.childCount).flatMap { descendants(view.getChildAt(it)) } else emptyList()
 
