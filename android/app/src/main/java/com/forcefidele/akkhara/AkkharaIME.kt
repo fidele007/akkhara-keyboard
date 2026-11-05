@@ -169,12 +169,20 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             // separately from the navigation bar. Query both; their insets overlap
             // and must be combined by maximum (getInsets), rather than added.
             ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
-                val controls = insets.getInsets(
-                    WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.captionBar()
+                val types = WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.captionBar()
+                // Apps in immersive mode hide the bar, so the visible inset reads 0
+                // while the system buttons still appear over the keyboard.
+                val controls = androidx.core.graphics.Insets.max(
+                    insets.getInsets(types), insets.getInsetsIgnoringVisibility(types)
                 )
                 view.setPadding(controls.left, 0, controls.right, controls.bottom)
                 insets
             }
+            // A view rebuilt after the window is up may miss the first dispatch.
+            addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) { ViewCompat.requestApplyInsets(v) }
+                override fun onViewDetachedFromWindow(v: View) {}
+            })
             // Key previews and hold popups rise over the bar.
             clipChildren = false
             if (Settings.photoColor(this@AkkharaIME) != null) android.graphics.BitmapFactory.decodeFile(Settings.photoFile(this@AkkharaIME).path)?.let { bitmap ->
