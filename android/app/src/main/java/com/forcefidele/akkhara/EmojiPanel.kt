@@ -35,7 +35,7 @@ class EmojiPanel(
             val view = convertView as? TextView ?: TextView(context).apply {
                 textSize = 28f
                 gravity = Gravity.CENTER
-                setTextColor(colours.text)
+                setTextColor(colours.plateText)
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (48 * density).toInt())
             }
             view.text = shown[position]
@@ -62,11 +62,11 @@ class EmojiPanel(
             gravity = Gravity.CENTER_VERTICAL
             setPadding((14 * density).toInt(), 0, (14 * density).toInt(), 0)
             background = GradientDrawable().apply { cornerRadius = 100 * density; setColor(colours.key) }
-            addView(ImageView(context).apply { setImageResource(R.drawable.ic_search); setColorFilter(colours.subText) })
+            addView(ImageView(context).apply { setImageResource(R.drawable.ic_search); setColorFilter(colours.plateSubText) })
             addView(TextView(context).apply {
                 text = t("Search emoji")
                 textSize = 15f
-                setTextColor(colours.subText)
+                setTextColor(colours.plateSubText)
                 setPadding((10 * density).toInt(), 0, 0, 0)
             })
             setOnClickListener { it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); onSearch() }

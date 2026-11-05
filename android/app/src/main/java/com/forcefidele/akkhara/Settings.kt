@@ -62,6 +62,14 @@ object Settings {
         context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     fun flag(context: Context, key: String) = prefs(context).getBoolean(key, defaults[key] ?: false)
+    /** The key colour the user picked, 0xRRGGBB; null keeps the wallpaper-derived one. */
+    const val KEY_COLOR = "keyColor"
+    fun keyColor(context: Context): Int? = prefs(context).takeIf { it.contains(KEY_COLOR) }?.getInt(KEY_COLOR, 0)
+
+    /** The keyboard background colour the user picked, 0xRRGGBB; null keeps the wallpaper-derived one. */
+    const val PLATE_COLOR = "plateColor"
+    fun plateColor(context: Context): Int? = prefs(context).takeIf { it.contains(PLATE_COLOR) }?.getInt(PLATE_COLOR, 0)
+
 
     fun latinLanguages(context: Context): List<String> =
         prefs(context).getString(LATIN_LANGUAGES, "en")!!.split(",").filter { it.isNotEmpty() }

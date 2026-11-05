@@ -149,7 +149,7 @@ class SuggestionBar(
                 canvas.drawRoundRect(i * slot + 4 * density, 5 * density, (i + 1) * slot - 4 * density,
                     height - 5 * density, height / 2f, height / 2f, pill)
             }
-            paint.color = if (i == pressed) colours.onPressed else if (chosen) colours.onSpecial else colours.text
+            paint.color = if (i == pressed) colours.onPressed else if (chosen) colours.onSpecial else colours.plateText
             val face = if (khmerTypeface != null && word.any { it in '\u1780'..'\u17FF' }) khmerTypeface!! else Typeface.DEFAULT
             paint.typeface = if (chosen) Typeface.create(face, Typeface.BOLD) else face
             val shown = if (word == quote) "“$word”" else word

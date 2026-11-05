@@ -1,6 +1,20 @@
 package com.forcefidele.akkhara
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth as fillWidth
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Slider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -414,4 +428,56 @@ fun LazyListScope.developerPage(app: SettingsActivity) {
             title = { Text(t("Delete recorded corrections?")) },
             confirmButton = { TextButton({ app.confirmDeleteRecorded = false; clear(Diagnostics.TYPING) }) { Text(t("Delete")) } },
             dismissButton = { TextButton({ app.confirmDeleteRecorded = false }) { Text(t("Cancel")) } }) }
+}
+
+
+/** The keyboard's colours: a live preview, presets and red/green/blue sliders, for the keys or the background. Applies the next time the keyboard opens. */
+fun LazyListScope.keyColourPage(app: SettingsActivity) {
+    item {
+        var keys by remember { mutableStateOf(Settings.keyColor(app)) }
+        var plate by remember { mutableStateOf(Settings.plateColor(app)) }
+        var editingKeys by remember { mutableStateOf(true) }
+        fun set(value: Int?) {
+            if (editingKeys) keys = value else plate = value
+            val key = if (editingKeys) Settings.KEY_COLOR else Settings.PLATE_COLOR
+            Settings.prefs(app).edit().apply { if (value == null) remove(key) else putInt(key, value) }.apply()
+        }
+        val current = if (editingKeys) keys else plate
+        val shown = current ?: if (editingKeys) 0xFFFFFF else 0xDFDFE5
+        val keyShown = keys ?: 0xFFFFFF
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(
+                Modifier.fillWidth().clip(RoundedCornerShape(12.dp)).background(Color(opaque(plate ?: 0xDFDFE5))).padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                for (letter in "qwerty") Box(
+                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(8.dp)).background(Color(opaque(keyShown))),
+                    contentAlignment = Alignment.Center,
+                ) { Text(letter.toString(), color = Color(textOn(keyShown)), fontSize = 20.sp) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.FilterChip(editingKeys, { editingKeys = true }, { Text(t("Keys")) })
+                androidx.compose.material3.FilterChip(!editingKeys, { editingKeys = false }, { Text(t("Background")) })
+            }
+            Row(Modifier.fillWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (preset in listOf(0xFFFFFF, 0xF2C94C, 0xF2994A, 0xEB5757, 0xBB6BD9, 0x2F80ED, 0x27AE60, 0x333333)) Box(
+                    Modifier.size(34.dp).clip(CircleShape).background(Color(opaque(preset))).clickable { set(preset) },
+                    contentAlignment = Alignment.Center,
+                ) { if (current == preset) Text("✓", color = Color(textOn(preset))) }
+            }
+            for ((name, shift) in listOf("Red" to 16, "Green" to 8, "Blue" to 0)) Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(t(name), Modifier.width(64.dp))
+                Slider(
+                    value = (shown shr shift and 0xFF).toFloat(), valueRange = 0f..255f,
+                    onValueChange = { set(shown and (0xFF shl shift).inv() or (it.toInt() shl shift)) },
+                )
+            }
+            if (keys != null || plate != null) TextButton({
+                keys = null; plate = null
+                Settings.prefs(app).edit().remove(Settings.KEY_COLOR).remove(Settings.PLATE_COLOR).apply()
+            }) { Text(t("Reset")) }
+            Text(t("Changes apply the next time the keyboard opens."), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }

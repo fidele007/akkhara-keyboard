@@ -107,7 +107,7 @@ import kotlin.concurrent.thread
 class SettingsActivity : ComponentActivity() {
     enum class Setup { OFF, ON, CURRENT }
     enum class Screen(val title: String, val parent: String = "HOME") {
-        HOME("Akkhara Keyboard"), KHMER("Khmer keyboard"), LATIN("Latin keyboard"), FONT("Font"), TYPING("Typing"),
+        HOME("Akkhara Keyboard"), KHMER("Khmer keyboard"), LATIN("Latin keyboard"), FONT("Font"), KEY_COLOUR("Key colour"), TYPING("Typing"),
         LEARNING("Learning & dictionary"), LEARNED("Learned words", "LEARNING"), CUSTOM("Custom dictionary", "LEARNING"),
         LAYOUT_EDIT("Edit layout", "KHMER"),
         CLIPBOARD("Clipboard"), DICTATION("Dictation"), TIPS("Tips"), DEVELOPER("Developer"),
@@ -364,6 +364,7 @@ class SettingsActivity : ComponentActivity() {
                         Screen.LAYOUT_EDIT -> layoutEditorPage(this@SettingsActivity)
                         Screen.LATIN -> latinKeyboardPage(this@SettingsActivity)
                         Screen.FONT -> fontPage(this@SettingsActivity)
+                        Screen.KEY_COLOUR -> keyColourPage(this@SettingsActivity)
                         Screen.CLIPBOARD -> clipboardPage(this@SettingsActivity)
                         Screen.DICTATION -> dictationPage(this@SettingsActivity)
                         Screen.TYPING -> typingPage(this@SettingsActivity)
@@ -398,6 +399,7 @@ class SettingsActivity : ComponentActivity() {
                     { LinkRow(R.drawable.ic_keyboard, "Khmer keyboard", it, subtitle = layout) { go(Screen.KHMER) } },
                     { LinkRow(R.drawable.ic_language, "Latin keyboard", it, subtitle = "$latinLayout · $latin") { go(Screen.LATIN) } },
                     { LinkRow(R.drawable.ic_font_download, "Font", it, subtitle = KhmerFonts.choices[string(Settings.FONT, "system")]) { go(Screen.FONT) } },
+                    { LinkRow(R.drawable.ic_palette, "Key colour", it) { go(Screen.KEY_COLOUR) } },
                     { LinkRow(R.drawable.ic_text_fields, "Typing", it) { go(Screen.TYPING) } },
                     { LinkRow(R.drawable.ic_menu_book, "Learning & dictionary", it) { go(Screen.LEARNING) } },
                     { LinkRow(R.drawable.ic_content_paste, "Clipboard", it, subtitle = on(Settings.CLIPBOARD)) { go(Screen.CLIPBOARD) } },

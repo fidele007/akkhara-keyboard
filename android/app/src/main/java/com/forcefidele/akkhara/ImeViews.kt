@@ -14,6 +14,7 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import kotlin.math.abs
 
@@ -112,7 +113,7 @@ class EmojiSearchStrip(context: Context, private val onEmoji: (String) -> Unit, 
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setBackgroundColor(colours.plate)
-        addView(iconButton(context, R.drawable.ic_close, colours.text, onClose), LayoutParams(dp(44), dp(48)))
+        addView(iconButton(context, R.drawable.ic_close, colours.plateText, onClose), LayoutParams(dp(44), dp(48)))
         addView(query, LayoutParams(LayoutParams.WRAP_CONTENT, dp(36)))
         addView(HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
@@ -122,7 +123,7 @@ class EmojiSearchStrip(context: Context, private val onEmoji: (String) -> Unit, 
 
     fun show(text: String, emoji: List<String>) {
         query.text = text.ifEmpty { t("Search emoji") }
-        query.setTextColor(if (text.isEmpty()) colours.subText else colours.text)
+        query.setTextColor(if (text.isEmpty()) colours.plateSubText else colours.plateText)
         results.removeAllViews()
         for (item in emoji) results.addView(TextView(context).apply {
             this.text = item
@@ -146,6 +147,7 @@ class QuickStrip(
     private val onClipboard: () -> Unit,
     private val onSettings: () -> Unit,
     private val onChanged: () -> Unit,
+    private val onColours: () -> Unit = {},
 ) : LinearLayout(context) {
     private val colours = KeyColours(context)
 
@@ -170,10 +172,13 @@ class QuickStrip(
             prefs.edit().putString(Settings.LATIN_LANGUAGES, next.joinToString(",")).apply()
         }
         addView(View(context), LayoutParams(0, 1, 1f))
-        addView(iconButton(context, R.drawable.ic_content_paste, colours.text, onClipboard).apply {
+        addView(iconButton(context, R.drawable.ic_palette, colours.plateText, onColours).apply {
+            contentDescription = t("Key colour")
+        }, LayoutParams(dp(48), dp(48)))
+        addView(iconButton(context, R.drawable.ic_content_paste, colours.plateText, onClipboard).apply {
             contentDescription = t("Clipboard")
         }, LayoutParams(dp(48), dp(48)))
-        addView(iconButton(context, R.drawable.ic_settings, colours.text, onSettings), LayoutParams(dp(48), dp(48)))
+        addView(iconButton(context, R.drawable.ic_settings, colours.plateText, onSettings), LayoutParams(dp(48), dp(48)))
     }
 
     private fun chip(label: String, on: Boolean, toggle: () -> Unit) = addView(TextView(context).apply {
@@ -181,7 +186,7 @@ class QuickStrip(
         textSize = 15f
         gravity = Gravity.CENTER
         setPadding(dp(14), 0, dp(14), 0)
-        setTextColor(if (on) colours.onPressed else colours.text)
+        setTextColor(if (on) colours.onPressed else colours.plateText)
         background = if (on) pill(colours.pressed, dp(100).toFloat()) else null
         tapped { toggle(); onChanged(); refresh() }
     }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(36)).apply { marginEnd = dp(4) })
@@ -214,7 +219,7 @@ class ClipboardPanel(
             addView(TextView(context).apply {
                 text = t("Clipboard")
                 textSize = 16f
-                setTextColor(colours.text)
+                setTextColor(colours.plateText)
                 setPadding(dp(16), 0, 0, 0)
             }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             addView(TextView(context).apply {
@@ -241,7 +246,7 @@ class ClipboardPanel(
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
                 textSize = 15f
-                setTextColor(colours.text)
+                setTextColor(colours.plateText)
                 setPadding(dp(14), dp(14), dp(14), dp(14))
                 background = pill(colours.key, dp(16).toFloat())
                 tapped { onCurrentPaste(item) }
@@ -249,7 +254,7 @@ class ClipboardPanel(
         }
         if (items.isEmpty() && current.isEmpty()) list.addView(TextView(context).apply {
             text = t("Copy text, a link or an image to paste it here.")
-            setTextColor(colours.subText)
+            setTextColor(colours.plateSubText)
             gravity = Gravity.CENTER
             setPadding(dp(24), dp(32), dp(24), dp(32))
         })
@@ -262,13 +267,13 @@ class ClipboardPanel(
                     this.text = text
                     maxLines = 2
                     ellipsize = TextUtils.TruncateAt.END
-                    setTextColor(colours.text)
+                    setTextColor(colours.plateText)
                     textSize = 15f
                     setPadding(dp(14), dp(10), dp(4), dp(10))
                 }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
                 addView(iconButton(context, if (pinned) R.drawable.ic_push_pin_filled else R.drawable.ic_push_pin,
-                    if (pinned) colours.accent else colours.subText) { onPin(i, !pinned) }, LayoutParams(dp(44), dp(44)))
-                addView(iconButton(context, R.drawable.ic_delete, colours.subText) { onDelete(i) }, LayoutParams(dp(44), dp(44)))
+                    if (pinned) colours.accent else colours.plateSubText) { onPin(i, !pinned) }, LayoutParams(dp(44), dp(44)))
+                addView(iconButton(context, R.drawable.ic_delete, colours.plateSubText) { onDelete(i) }, LayoutParams(dp(44), dp(44)))
                 tapped { onPaste(text) }
             }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
         }
@@ -285,12 +290,12 @@ class DictationPanel(context: Context, onCancel: () -> Unit, onDone: () -> Unit)
     private val status = TextView(context).apply {
         textSize = 15f
         gravity = Gravity.CENTER
-        setTextColor(colours.subText)
+        setTextColor(colours.plateSubText)
     }
     private val heard = TextView(context).apply {
         textSize = 22f
         gravity = Gravity.CENTER
-        setTextColor(colours.text)
+        setTextColor(colours.plateText)
         maxLines = 3
         ellipsize = TextUtils.TruncateAt.START
         setPadding(dp(16), dp(8), dp(16), dp(8))
@@ -467,12 +472,12 @@ class DictationReview(context: Context, text: String, onCancel: () -> Unit, onIn
             addView(TextView(context).apply {
                 this.text = t("Your transcript")
                 textSize = 15f
-                setTextColor(colours.subText)
+                setTextColor(colours.plateSubText)
             }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-            addView(iconButton(context, R.drawable.ic_close, colours.text, onCancel).apply {
+            addView(iconButton(context, R.drawable.ic_close, colours.plateText, onCancel).apply {
                 contentDescription = t("Cancel")
             }, LayoutParams(dp(48), dp(48)))
-            addView(iconButton(context, R.drawable.ic_edit, colours.text, ::beginEditing).apply {
+            addView(iconButton(context, R.drawable.ic_edit, colours.plateText, ::beginEditing).apply {
                 contentDescription = t("Edit")
             }, LayoutParams(dp(48), dp(48)))
             addView(android.widget.Button(context).apply {
@@ -505,5 +510,127 @@ class DictationReview(context: Context, text: String, onCancel: () -> Unit, onIn
             addView(editor, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
             addView(done, LayoutParams(dp(48), dp(48)))
         }, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+    }
+}
+
+
+/**
+ * Pick the keyboard's colours on the keyboard itself, in place of the keys: sample
+ * keys, a Keys / Background switch, presets and red/green/blue sliders. The panel is
+ * painted in the colours being chosen, so a drag shows at once; Done rebuilds the real
+ * keyboard with them.
+ */
+@SuppressLint("ViewConstructor")
+class ColourPanel(context: Context, private val onDone: () -> Unit) : LinearLayout(context) {
+    private var keys = Settings.keyColor(context)
+    private var plate = Settings.plateColor(context)
+    private var editingKeys = true
+    private val samples = List(6) { TextView(context) }
+    private val chips = listOf("Keys", "Background").map { TextView(context) }
+    private val presetViews = PRESETS.map { TextView(context) }
+    private val labels = List(3) { TextView(context) }
+    private val bars = List(3) { SeekBar(context) }
+    private val reset = TextView(context)
+    private val done = TextView(context)
+
+    init {
+        orientation = VERTICAL
+        setPadding(dp(12), dp(8), dp(12), dp(4))
+        val sampleRow = LinearLayout(context)
+        "qwerty".forEachIndexed { i, letter ->
+            samples[i].apply { text = letter.toString(); textSize = 20f; gravity = Gravity.CENTER }
+            sampleRow.addView(samples[i], LayoutParams(0, dp(36), 1f).apply { marginEnd = if (i < 5) dp(5) else 0 })
+        }
+        addView(sampleRow, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+
+        val chipRow = LinearLayout(context)
+        chips.forEachIndexed { i, chip ->
+            chip.apply { text = t(if (i == 0) "Keys" else "Background"); textSize = 14f; gravity = Gravity.CENTER; setPadding(dp(14), 0, dp(14), 0) }
+            chip.tapped { editingKeys = i == 0; refresh() }
+            chipRow.addView(chip, LayoutParams(LayoutParams.WRAP_CONTENT, dp(32)).apply { marginEnd = dp(8) })
+        }
+        reset.apply { text = t("Reset"); textSize = 15f; gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0) }
+        reset.tapped {
+            keys = null; plate = null
+            Settings.prefs(context).edit().remove(Settings.KEY_COLOR).remove(Settings.PLATE_COLOR).apply()
+            refresh()
+        }
+        done.apply { text = t("Done"); textSize = 16f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setPadding(dp(16), 0, dp(16), 0) }
+        done.tapped(onDone)
+        // Reset and Done share the chips' row so they stay on screen on a short keyboard.
+        chipRow.addView(View(context), LayoutParams(0, 1, 1f))
+        chipRow.addView(reset, LayoutParams(LayoutParams.WRAP_CONTENT, dp(32)))
+        chipRow.addView(done, LayoutParams(LayoutParams.WRAP_CONTENT, dp(32)))
+        addView(chipRow, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+
+        val presetRow = LinearLayout(context)
+        presetViews.forEachIndexed { i, view ->
+            view.gravity = Gravity.CENTER
+            view.tapped { set(PRESETS[i]) }
+            presetRow.addView(view, LayoutParams(dp(30), dp(30)).apply { marginEnd = dp(10) })
+        }
+        addView(presetRow, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+
+        listOf("Red", "Green", "Blue").forEachIndexed { i, name ->
+            val row = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+            labels[i].apply { text = t(name); textSize = 14f }
+            row.addView(labels[i], LayoutParams(dp(64), LayoutParams.WRAP_CONTENT))
+            bars[i].apply {
+                max = 255
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                        if (!fromUser) return
+                        val shift = 16 - 8 * i
+                        set((shown() and (0xFF shl shift).inv()) or (progress shl shift))
+                    }
+                    override fun onStartTrackingTouch(bar: SeekBar) {}
+                    override fun onStopTrackingTouch(bar: SeekBar) {}
+                })
+            }
+            row.addView(bars[i], LayoutParams(0, dp(32), 1f))
+            addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        }
+
+        refresh()
+    }
+
+    private fun current() = if (editingKeys) keys else plate
+    private fun shown() = current() ?: if (editingKeys) 0xFFFFFF else 0xDFDFE5
+
+    private fun set(value: Int) {
+        if (editingKeys) keys = value else plate = value
+        Settings.prefs(context).edit().putInt(if (editingKeys) Settings.KEY_COLOR else Settings.PLATE_COLOR, value).apply()
+        refresh()
+    }
+
+    /** Repaint the panel in the colours chosen so far. */
+    private fun refresh() {
+        val plateRgb = plate ?: 0xDFDFE5
+        val keyRgb = keys ?: 0xFFFFFF
+        val onPlate = textOn(plateRgb)
+        setBackgroundColor(opaque(plateRgb))
+        for (sample in samples) {
+            sample.background = pill(opaque(keyRgb), dp(8).toFloat())
+            sample.setTextColor(textOn(keyRgb))
+        }
+        chips.forEachIndexed { i, chip ->
+            val selected = (i == 0) == editingKeys
+            chip.setTextColor(onPlate)
+            chip.background = if (selected) pill((onPlate and 0xFFFFFF) or 0x33000000, dp(100).toFloat()) else null
+        }
+        presetViews.forEachIndexed { i, view ->
+            view.background = pill(opaque(PRESETS[i]), dp(15).toFloat())
+            view.text = if (current() == PRESETS[i]) "✓" else ""
+            view.setTextColor(textOn(PRESETS[i]))
+        }
+        labels.forEach { it.setTextColor(onPlate) }
+        bars.forEachIndexed { i, bar -> bar.progress = shown() shr (16 - 8 * i) and 0xFF }
+        reset.setTextColor(onPlate)
+        done.setTextColor(onPlate)
+        reset.visibility = if (keys == null && plate == null) INVISIBLE else VISIBLE
+    }
+
+    private companion object {
+        val PRESETS = listOf(0xFFFFFF, 0xF2C94C, 0xF2994A, 0xEB5757, 0xBB6BD9, 0x2F80ED, 0x27AE60, 0x333333)
     }
 }

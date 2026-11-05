@@ -147,7 +147,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             addView(mic, LinearLayout.LayoutParams((48 * density).toInt(), (48 * density).toInt()))
         }
         quick = QuickStrip(this, onClose = { showQuick(false) }, onDismiss = { requestHideSelf(0) },
-            onClipboard = ::showClipboard, onSettings = ::openApp,
+            onClipboard = ::showClipboard, onSettings = ::openApp, onColours = ::showColours,
             onChanged = { if (Engine.isReady) Engine.configure(Settings.json(this)); updateSuggestions() }).apply { visibility = View.GONE }
         searchStrip = EmojiSearchStrip(this, onEmoji = { text -> startTyping(before()); insert(text) }, onClose = ::closeSearch)
             .apply { visibility = View.GONE }
@@ -183,6 +183,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         CrashReports.mark(this, "Keyboard: starting input view")
         super.onStartInputView(info, restarting)
+        if (listOf(Settings.keyColor(this), Settings.plateColor(this)) != builtColors) setInputView(onCreateInputView())
         clipboardActive = true
         val type = info.inputType
         val variation = type and InputType.TYPE_MASK_VARIATION
@@ -1237,7 +1238,30 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     companion object {
+    private var colours: ColourPanel? = null
+
+    /** The colour editor in place of the keys; Done rebuilds the keyboard in what was chosen. */
+    private fun showColours() {
+        showQuick(false)
+        closeEmoji()
+        closeClipboard()
+        if (colours != null) return
+        val panel = ColourPanel(this, onDone = {
+            keysArea.removeView(colours)
+            colours = null
+            keyboard.visibility = View.VISIBLE
+            // The views were built with the old colours; build them again (after this tap returns).
+            Engine.main.post { if (listOf(Settings.keyColor(this), Settings.plateColor(this)) != builtColors) setInputView(onCreateInputView()) }
+        })
+        colours = panel
+        keysArea.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyboard.height))
+        keyboard.visibility = View.INVISIBLE
+    }
+
         /** The French layouts' accent keys, merged into the next letter. */
+        /** How long after a swipe a tap still belongs to it, and how close (in key pitches) to where the finger lifted. */
+        private const val SWIPE_TAP_WINDOW = 500L
+        private const val SWIPE_TAP_REACH = 0.9f
         val DEAD_KEYS = setOf("´", "¨", "^", "`")
         /** Punctuation that ends a word and so, like space, applies auto-correction. */
         val TRIGGERS = setOf(".", ",", "?", "!", ";", ":", "។", "៕")

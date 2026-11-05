@@ -35,17 +35,32 @@ fun isDark(context: Context) =
 class KeyColours(context: Context) {
     private val scheme = colorScheme(context)
     private val dark = isDark(context)
-    val plate = (if (dark) scheme.surfaceContainer else scheme.surfaceContainerHigh).toArgb()
-    val key = (if (dark) scheme.surfaceContainerHighest else scheme.surfaceContainerLowest).toArgb()
-    val text = scheme.onSurface.toArgb()
-    val subText = scheme.onSurfaceVariant.toArgb()
-    val special = scheme.secondaryContainer.toArgb()
-    val onSpecial = scheme.onSecondaryContainer.toArgb()
+    private val customPlate = Settings.plateColor(context)
+    val plate = customPlate?.let(::opaque) ?: (if (dark) scheme.surfaceContainer else scheme.surfaceContainerHigh).toArgb()
+    /** Text and icons that sit on the plate follow its colour, not the keys'. */
+    val plateText = customPlate?.let(::textOn) ?: scheme.onSurface.toArgb()
+    val plateSubText = customPlate?.let { (textOn(it) and 0xFFFFFF) or 0x99000000.toInt() } ?: scheme.onSurfaceVariant.toArgb()
+    private val custom = Settings.keyColor(context)
+    val key = custom?.let(::opaque) ?: (if (dark) scheme.surfaceContainerHighest else scheme.surfaceContainerLowest).toArgb()
+    val text = custom?.let(::textOn) ?: scheme.onSurface.toArgb()
+    val subText = custom?.let { (textOn(it) and 0xFFFFFF) or 0x99000000.toInt() } ?: scheme.onSurfaceVariant.toArgb()
+    val special = custom?.let(::opaque) ?: scheme.secondaryContainer.toArgb()
+    val onSpecial = custom?.let(::textOn) ?: scheme.onSecondaryContainer.toArgb()
     val accent = scheme.primary.toArgb()
     val onAccent = scheme.onPrimary.toArgb()
     val pressed = scheme.primaryContainer.toArgb()
     val onPressed = scheme.onPrimaryContainer.toArgb()
-    val popup = (if (dark) scheme.surfaceBright else scheme.surfaceContainerLowest).toArgb()
+    val popup = custom?.let(::opaque) ?: (if (dark) scheme.surfaceBright else scheme.surfaceContainerLowest).toArgb()
+}
+
+/** `rgb` (0xRRGGBB) as an opaque ARGB colour. */
+fun opaque(rgb: Int) = 0xFF000000.toInt() or (rgb and 0xFFFFFF)
+
+/** Black or white, whichever reads better on `rgb` (WCAG relative luminance). */
+fun textOn(rgb: Int): Int {
+    fun linear(c: Int) = (c / 255.0).let { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+    val luminance = 0.2126 * linear(rgb shr 16 and 0xFF) + 0.7152 * linear(rgb shr 8 and 0xFF) + 0.0722 * linear(rgb and 0xFF)
+    return if (luminance > 0.179) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
