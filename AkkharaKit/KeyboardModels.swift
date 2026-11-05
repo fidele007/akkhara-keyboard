@@ -211,6 +211,10 @@ struct KeyColourPreset {
     let name: String
     let keys: Int?
     let plate: Int?
+    /// A second background colour, which turns the plate into a top-to-bottom gradient.
+    var plate2: Int? = nil
+    /// How the keys are drawn: see `KeyStyle`.
+    var style = KeyStyle.solid
 
     static let all = [
         KeyColourPreset(name: "Classic", keys: nil, plate: nil),
@@ -221,8 +225,16 @@ struct KeyColourPreset {
         KeyColourPreset(name: "Rose", keys: 0xFFFFFF, plate: 0xF7C6D0),
         KeyColourPreset(name: "Lavender", keys: 0xBB6BD9, plate: 0x2A1B3D),
         KeyColourPreset(name: "Sand", keys: 0xFFF6E0, plate: 0xE8D9B5),
-        KeyColourPreset(name: "Slate", keys: 0x4B5563, plate: 0x1F2937)
+        KeyColourPreset(name: "Slate", keys: 0x4B5563, plate: 0x1F2937),
+        KeyColourPreset(name: "Dusk", keys: 0xFFFFFF, plate: 0xF2994A, plate2: 0xEB5757, style: .translucent),
+        KeyColourPreset(name: "Lagoon", keys: 0xFFFFFF, plate: 0x2F5BEA, plate2: 0x6FD3F2, style: .translucent),
+        KeyColourPreset(name: "Noir", keys: 0xFFFFFF, plate: 0x000000, style: .outline)
     ]
+}
+
+/// How the keys are drawn over the background (stored as its raw value).
+enum KeyStyle: Int {
+    case solid, translucent, outline
 }
 
 struct KeyboardTheme {
@@ -269,6 +281,8 @@ struct KeyboardTheme {
     var plateTextOverride: UIColor?
     var plateSubTextOverride: UIColor?
     var plateOverride: UIColor?
+    /// An outline drawn around each key, for the outline key style.
+    var keyBorder: UIColor?
     var textOnPlate: UIColor { plateTextOverride ?? keyText }
     var subTextOnPlate: UIColor { plateSubTextOverride ?? subLabelText }
 
@@ -312,6 +326,48 @@ struct KeyboardTheme {
         return theme
     }
 
+    /// The mid-point of two 0xRRGGBB colours, which text over a gradient follows.
+    static func mix(_ a: Int, _ b: Int) -> Int {
+        func channel(_ shift: Int) -> Int { (((a >> shift) & 0xFF) + ((b >> shift) & 0xFF)) / 2 << shift }
+        return channel(16) | channel(8) | channel(0)
+    }
+
+    /// This theme with the user's look: keys and plate colours, a second plate colour (a
+    /// gradient) and/or a photo's average colour `photo`, drawn by views behind the keys,
+    /// and the key `style`. Behind a gradient or photo the plate is left clear (a 2% tint,
+    /// so touches still land), its text follows what is behind it, and translucent keys let
+    /// it through. Outline keys have no fill, only a border, and their text sits on the plate.
+    func custom(keys: Int?, plate: Int?, plate2: Int?, photo: Int?, style: KeyStyle) -> KeyboardTheme {
+        let behind = photo != nil || plate2 != nil
+        let average = photo ?? plate2.map { Self.mix(plate ?? 0xDFDFE5, $0) }
+        var theme = styled(keys: keys, plate: average ?? plate)
+        if behind { theme.plateOverride = UIColor(white: isDark ? 0 : 1, alpha: 0.02) }
+        switch style {
+        case .solid: break
+        case .translucent:
+            theme = KeyboardTheme(isDark: isDark, background: theme.background,
+                                  keyBackground: theme.keyBackground.withAlphaComponent(0.5),
+                                  specialKeyBackground: theme.specialKeyBackground.withAlphaComponent(0.5),
+                                  specialKeyHighlight: theme.specialKeyHighlight, keyHighlight: theme.keyHighlight,
+                                  keyText: theme.keyText, subLabelText: theme.subLabelText,
+                                  popupBackground: theme.popupBackground,
+                                  plateTextOverride: theme.plateTextOverride, plateSubTextOverride: theme.plateSubTextOverride,
+                                  plateOverride: theme.plateOverride)
+        case .outline:
+            let keyColor = theme.keyBackground
+            let clear = UIColor(white: isDark ? 0 : 1, alpha: 0.02)
+            theme = KeyboardTheme(isDark: isDark, background: theme.background,
+                                  keyBackground: clear, specialKeyBackground: clear,
+                                  specialKeyHighlight: theme.specialKeyHighlight, keyHighlight: theme.keyHighlight,
+                                  keyText: theme.textOnPlate, subLabelText: theme.subTextOnPlate,
+                                  popupBackground: theme.popupBackground,
+                                  plateTextOverride: theme.plateTextOverride, plateSubTextOverride: theme.plateSubTextOverride,
+                                  plateOverride: theme.plateOverride)
+            theme.keyBorder = (keys == nil ? theme.textOnPlate : keyColor).withAlphaComponent(0.55)
+        }
+        return theme
+    }
+
     static let dark = KeyboardTheme(
         isDark: true,
         background: UIColor(red: 0.106, green: 0.106, blue: 0.114, alpha: 1.0),   // #1B1B1D
@@ -326,3 +382,21 @@ struct KeyboardTheme {
     )
 }
 #endif
+
+extension UIColor {
+    /// A colour from 0xRRGGBB.
+    convenience init(rgb: Int) {
+        self.init(red: CGFloat((rgb >> 16) & 0xFF) / 255, green: CGFloat((rgb >> 8) & 0xFF) / 255,
+                  blue: CGFloat(rgb & 0xFF) / 255, alpha: 1)
+    }
+}
+
+/// A top-to-bottom fade between two colours, drawn behind the keys.
+final class GradientView: UIView {
+    override class var layerClass: AnyClass { CAGradientLayer.self }
+    init(top: UIColor, bottom: UIColor) {
+        super.init(frame: .zero)
+        (layer as? CAGradientLayer)?.colors = [top.cgColor, bottom.cgColor]
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+}

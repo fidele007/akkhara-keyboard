@@ -2621,6 +2621,171 @@
           }
         }
       }
+    },
+    "Choose image" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ជ្រើសរើសរូបភាព"
+          }
+        }
+      }
+    },
+    "Remove image" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "លុបរូបភាព"
+          }
+        }
+      }
+    },
+    "Colour" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ពណ៌"
+          }
+        }
+      }
+    },
+    "Image" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "រូបភាព"
+          }
+        }
+      }
+    },
+    "Change image" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ប្ដូររូបភាព"
+          }
+        }
+      }
+    },
+    "Themes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "រចនាបថ"
+          }
+        }
+      }
+    },
+    "Solid" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ពេញ"
+          }
+        }
+      }
+    },
+    "Translucent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ថ្លាពាក់កណ្ដាល"
+          }
+        }
+      }
+    },
+    "Outline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "គ្រោង"
+          }
+        }
+      }
+    },
+    "Gradient" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ពណ៌ជម្រាល"
+          }
+        }
+      }
+    },
+    "Top" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ខាងលើ"
+          }
+        }
+      }
+    },
+    "Bottom" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ខាងក្រោម"
+          }
+        }
+      }
+    },
+    "Dusk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ព្រលប់"
+          }
+        }
+      }
+    },
+    "Lagoon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ឡាហ្គូន"
+          }
+        }
+      }
+    },
+    "Noir" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ខ្មៅ"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

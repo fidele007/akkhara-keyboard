@@ -6,6 +6,7 @@
 //  screen like the rows of iOS's own Settings app.
 //
 
+import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -40,129 +41,266 @@ struct FontSettingsView: View {
     }
 }
 
-/// The keyboard's colours: a live preview, a row of presets and red/green/blue
-/// sliders, for the keys or for the background behind them. Stored in the App
-/// Group; the keyboard repaints the next time it opens.
+/// The keyboard's look: a live preview (over the photo, if there is one), ready-made
+/// themes, and a colour for the keys and for the background, which is a colour or a
+/// photo. Stored in the App Group; the keyboard repaints the next time it opens.
 struct KeyColorView: View {
-    private enum Target: String, CaseIterable { case keys = "Keys", background = "Background" }
-    @State private var target = Target.keys
     @State private var keys = SharedStore.keyColor
     @State private var plate = SharedStore.plateColor
+    @State private var hasPhoto = SharedStore.backgroundImageColor != nil
+    @State private var photo: UIImage?
+    @State private var plate2 = SharedStore.plateColor2
+    @State private var style = SharedStore.keyStyle
+    @State private var pickedPhoto: PhotosPickerItem?
+    @State private var showPhotoPicker = false
     private static let presets = [0xFFFFFF, 0xF2C94C, 0xF2994A, 0xEB5757, 0xBB6BD9, 0x2F80ED, 0x27AE60, 0x333333]
     private static let systemKeys = 0xFFFFFF, systemPlate = 0xDFDFE5
 
-    private var current: Int? { target == .keys ? keys : plate }
-    private func store(_ value: Int?) {
-        if target == .keys { keys = value; SharedStore.keyColor = value } else { plate = value; SharedStore.plateColor = value }
-    }
-    private func channel(_ shift: Int) -> Binding<Double> {
-        let fallback = target == .keys ? Self.systemKeys : Self.systemPlate
-        return Binding(get: { Double(((current ?? fallback) >> shift) & 0xFF) },
-                       set: { value in store(((current ?? fallback) & ~(0xFF << shift)) | Int(value) << shift) })
-    }
     static func color(_ value: Int) -> Color {
         Color(red: Double((value >> 16) & 0xFF) / 255, green: Double((value >> 8) & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
+    }
+    private static func rgb(_ color: Color) -> Int {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
+        UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: nil)
+        return Int((red * 255).rounded()) << 16 | Int((green * 255).rounded()) << 8 | Int((blue * 255).rounded())
     }
     private static func textColor(on value: Int) -> Color {
         let luminance = 0.299 * Double((value >> 16) & 0xFF) + 0.587 * Double((value >> 8) & 0xFF) + 0.114 * Double(value & 0xFF)
         return luminance > 150 ? .black : .white
     }
 
+    private func picker(_ value: Int?, fallback: Int, set: @escaping (Int?) -> Void) -> Binding<Color> {
+        Binding(get: { Self.color(value ?? fallback) }, set: { set(Self.rgb($0)) })
+    }
+    private func setKeys(_ value: Int?) { keys = value; SharedStore.keyColor = value }
+    private func setPlate(_ value: Int?) { plate = value; SharedStore.plateColor = value }
+    private func setPlate2(_ value: Int?) { plate2 = value; SharedStore.plateColor2 = value }
+    private func setStyle(_ value: KeyStyle) { style = value; SharedStore.keyStyle = value }
+    private var styleBinding: Binding<KeyStyle> { Binding(get: { style }, set: setStyle) }
+
+    private enum BackgroundMode { case colour, gradient, image }
+
+    /// Background: a colour, a gradient between two, or a photo. Choosing Image with none picked opens the picker.
+    private var backgroundMode: Binding<BackgroundMode> {
+        Binding(get: { hasPhoto ? .image : plate2 != nil ? .gradient : .colour }, set: { mode in
+            switch mode {
+            case .colour: setPhoto(nil); setPlate2(nil)
+            case .gradient: setPhoto(nil); if plate2 == nil { setPlate2(0x2F80ED) }
+            case .image: setPlate2(nil); if !hasPhoto { showPhotoPicker = true }
+            }
+        })
+    }
+
     var body: some View {
-        let keyValue = keys ?? Self.systemKeys, plateValue = plate ?? Self.systemPlate
         List {
             Section {
-                HStack(spacing: 6) {
-                    ForEach(Array("qwerty"), id: \.self) { letter in
-                        Text(String(letter))
-                            .font(.title3)
-                            .foregroundStyle(Self.textColor(on: keyValue))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(Self.color(keyValue), in: RoundedRectangle(cornerRadius: 6))
-                            .shadow(color: .black.opacity(0.2), radius: 0, y: 1)
-                    }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 12) {
+                    ForEach(KeyColourPreset.all, id: \.name) { preset in theme(preset) }
                 }
-                .padding(.vertical, 10).padding(.horizontal, 6)
-                .background(Self.color(plateValue), in: RoundedRectangle(cornerRadius: 10))
-                .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
-                .accessibilityIdentifier("keyColorPreview")
-            }
-            Section {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(KeyColourPreset.all, id: \.name) { preset in
-                            Button {
-                                keys = preset.keys; plate = preset.plate
-                                SharedStore.keyColor = preset.keys; SharedStore.plateColor = preset.plate
-                            } label: {
-                                VStack(spacing: 4) {
-                                    HStack(spacing: 3) {
-                                        ForEach(0 ..< 3, id: \.self) { _ in
-                                            RoundedRectangle(cornerRadius: 3)
-                                                .fill(Self.color(preset.keys ?? Self.systemKeys))
-                                                .frame(width: 14, height: 18)
-                                        }
-                                    }
-                                    .padding(6)
-                                    .background(Self.color(preset.plate ?? Self.systemPlate), in: RoundedRectangle(cornerRadius: 8))
-                                    .overlay(RoundedRectangle(cornerRadius: 8)
-                                        .stroke(keys == preset.keys && plate == preset.plate ? Color.accentColor : Color.secondary.opacity(0.4),
-                                                lineWidth: keys == preset.keys && plate == preset.plate ? 2 : 1))
-                                    Text(LocalizedStringKey(preset.name)).font(.caption2).foregroundStyle(.secondary)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.vertical, 4)
-                }
+                .padding(.vertical, 4)
             } header: {
                 Text("Themes")
             }
             Section {
-                Picker("Colour of", selection: $target) {
-                    ForEach(Target.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
+                Picker("Style", selection: styleBinding) {
+                    Text("Solid").tag(KeyStyle.solid)
+                    Text("Translucent").tag(KeyStyle.translucent)
+                    Text("Outline").tag(KeyStyle.outline)
                 }
                 .pickerStyle(.segmented)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(Self.presets, id: \.self) { preset in
-                            Button { store(preset) } label: {
-                                Circle().fill(Self.color(preset)).frame(width: 36, height: 36)
-                                    .overlay(Circle().stroke(Color.secondary.opacity(0.5), lineWidth: 1))
-                                    .overlay(
-                                        Image(systemName: "checkmark").font(.footnote.bold())
-                                            .foregroundStyle(preset == 0xFFFFFF ? Color.black : Color.white)
-                                            .opacity(current == preset ? 1 : 0))
+                ColorPicker("Colour", selection: picker(keys, fallback: Self.systemKeys, set: setKeys), supportsOpacity: false)
+                swatches(current: keys, set: setKeys)
+            } header: {
+                Text("Keys")
+            }
+            Section {
+                Picker("Background", selection: backgroundMode) {
+                    Text("Colour").tag(BackgroundMode.colour)
+                    Text("Gradient").tag(BackgroundMode.gradient)
+                    Text("Image").tag(BackgroundMode.image)
+                }
+                .pickerStyle(.segmented)
+                if hasPhoto {
+                    Button { showPhotoPicker = true } label: {
+                        HStack(spacing: 12) {
+                            if let photo {
+                                Image(uiImage: photo).resizable().scaledToFill()
+                                    .frame(width: 64, height: 48).clipShape(RoundedRectangle(cornerRadius: 8))
                             }
-                            .buttonStyle(.plain)
+                            Text("Change image")
+                            Spacer()
                         }
                     }
-                    .padding(.vertical, 4)
+                } else {
+                    ColorPicker(plate2 == nil ? "Colour" : "Top", selection: picker(plate, fallback: Self.systemPlate, set: setPlate), supportsOpacity: false)
+                    swatches(current: plate, set: setPlate)
+                    if plate2 != nil {
+                        ColorPicker("Bottom", selection: picker(plate2, fallback: Self.systemPlate, set: setPlate2), supportsOpacity: false)
+                        swatches(current: plate2, set: setPlate2)
+                    }
                 }
-                slider("Red", shift: 16)
-                slider("Green", shift: 8)
-                slider("Blue", shift: 0)
-            } footer: {
-                Text("Changes apply the next time the keyboard opens.")
+            } header: {
+                Text("Background")
             }
-            if keys != nil || plate != nil {
+            if keys != nil || plate != nil || plate2 != nil || style != .solid || hasPhoto {
                 Section {
                     Button("Reset", role: .destructive) {
-                        keys = nil; plate = nil
-                        SharedStore.keyColor = nil; SharedStore.plateColor = nil
+                        setKeys(nil); setPlate(nil); setPlate2(nil); setStyle(.solid); setPhoto(nil)
                     }
                 }
             }
         }
+        .photosPicker(isPresented: $showPhotoPicker, selection: $pickedPhoto, matching: .images)
+        .onChange(of: pickedPhoto) { item in
+            Task {
+                guard let data = try? await item?.loadTransferable(type: Data.self) else { return }
+                setPhoto(UIImage(data: data))
+                pickedPhoto = nil
+            }
+        }
+        .onAppear {
+            if hasPhoto, let url = SharedStore.backgroundImageURL { photo = UIImage(contentsOfFile: url.path) }
+        }
         .navigationTitle("Key colour")
+        .safeAreaInset(edge: .top, spacing: 0) {
+            // Pinned, so the result stays in view while the colour fields and image options are scrolled to.
+            VStack(spacing: 4) {
+                preview.accessibilityIdentifier("keyColorPreview")
+                Text("Changes apply the next time the keyboard opens.").font(.footnote).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 6)
+            .frame(maxWidth: .infinity)
+            .background(.bar)
+        }
     }
 
-    private func slider(_ title: LocalizedStringKey, shift: Int) -> some View {
-        HStack {
-            Text(title).frame(width: 64, alignment: .leading)
-            Slider(value: channel(shift), in: 0 ... 255, step: 1)
+    /// What sits behind the keys: the photo, a gradient or the plate colour.
+    @ViewBuilder private func backdrop(plate: Int, plate2: Int?) -> some View {
+        if let plate2 {
+            LinearGradient(colors: [Self.color(plate), Self.color(plate2)], startPoint: .top, endPoint: .bottom)
+        } else {
+            Self.color(plate)
         }
+    }
+
+    /// One key as the keyboard draws it in `style`: solid, half see-through, or only an outline.
+    @ViewBuilder private func keyShape(_ key: Int?, style: KeyStyle, radius: CGFloat) -> some View {
+        let color = Self.color(key ?? Self.systemKeys)
+        switch style {
+        case .solid: RoundedRectangle(cornerRadius: radius).fill(color)
+        case .translucent: RoundedRectangle(cornerRadius: radius).fill(color.opacity(0.5))
+        case .outline: RoundedRectangle(cornerRadius: radius).stroke(color.opacity(0.7), lineWidth: 1.5)
+        }
+    }
+
+    /// Sample keys on the background, as the keyboard will show them.
+    private var preview: some View {
+        let keyValue = keys ?? Self.systemKeys, plateValue = plate ?? Self.systemPlate
+        let behind = hasPhoto ? SharedStore.backgroundImageColor : plate2.map { (plateValue, $0) }.map { KeyboardTheme.mix($0.0, $0.1) }
+        let onKey = style == .outline ? Self.textColor(on: behind ?? plateValue) : Self.textColor(on: keyValue)
+        return HStack(spacing: 6) {
+            ForEach(Array("qwerty"), id: \.self) { letter in
+                Text(String(letter))
+                    .font(.title3)
+                    .foregroundStyle(onKey)
+                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .background { keyShape(keys, style: style, radius: 6) }
+                    .shadow(color: .black.opacity(style == .solid && !hasPhoto && plate2 == nil ? 0.2 : 0), radius: 0, y: 1)
+            }
+        }
+        .padding(.vertical, 10).padding(.horizontal, 6)
+        .background {
+            if hasPhoto, let photo {
+                Image(uiImage: photo).resizable().scaledToFill()
+            } else {
+                backdrop(plate: plateValue, plate2: plate2)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+    }
+
+    /// A ready-made pair of colours: choosing it also drops any photo.
+    private func theme(_ preset: KeyColourPreset) -> some View {
+        let chosen = !hasPhoto && keys == preset.keys && plate == preset.plate && plate2 == preset.plate2 && style == preset.style
+        return Button {
+            setKeys(preset.keys); setPlate(preset.plate); setPlate2(preset.plate2); setStyle(preset.style); setPhoto(nil)
+        } label: {
+            VStack(spacing: 4) {
+                VStack(spacing: 5) {
+                    ForEach(0 ..< 2, id: \.self) { _ in
+                        HStack(spacing: 5) {
+                            ForEach(0 ..< 4, id: \.self) { _ in
+                                keyShape(preset.keys, style: preset.style, radius: 4)
+                            }
+                        }
+                    }
+                }
+                .padding(10)
+                .aspectRatio(1.5, contentMode: .fit)
+                .frame(maxWidth: .infinity)
+                .background { backdrop(plate: preset.plate ?? Self.systemPlate, plate2: preset.plate2).clipShape(RoundedRectangle(cornerRadius: 12)) }
+                .overlay(RoundedRectangle(cornerRadius: 12)
+                    .stroke(chosen ? Color.accentColor : Color.secondary.opacity(0.5), lineWidth: chosen ? 3 : 1.5))
+                .overlay(alignment: .topTrailing) {
+                    if chosen {
+                        Image(systemName: "checkmark.circle.fill").font(.title3)
+                            .foregroundStyle(.white, Color.accentColor).offset(x: 6, y: -6)
+                    }
+                }
+                Text(LocalizedStringKey(preset.name)).font(.caption).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func swatches(current: Int?, set: @escaping (Int?) -> Void) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                ForEach(Self.presets, id: \.self) { preset in
+                    Button { set(preset) } label: {
+                        Circle().fill(Self.color(preset)).frame(width: 36, height: 36)
+                            .overlay(Circle().stroke(Color.secondary.opacity(0.5), lineWidth: 1))
+                            .overlay(
+                                Image(systemName: "checkmark").font(.footnote.bold())
+                                    .foregroundStyle(preset == 0xFFFFFF ? Color.black : Color.white)
+                                    .opacity(current == preset ? 1 : 0))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    /// Keep `image` (or none) behind the keys: shrunk to keyboard size, saved in the App
+    /// Group, with its average colour so the keyboard picks text that reads over it.
+    private func setPhoto(_ image: UIImage?) {
+        guard let image, let url = SharedStore.backgroundImageURL else {
+            if let url = SharedStore.backgroundImageURL { try? FileManager.default.removeItem(at: url) }
+            SharedStore.backgroundImageColor = nil
+            hasPhoto = false
+            photo = nil
+            return
+        }
+        let scale = min(1, 1200 / max(image.size.width, image.size.height))
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+        guard let jpeg = small.jpegData(compressionQuality: 0.8), (try? jpeg.write(to: url, options: .atomic)) != nil else { return }
+        let one = UIGraphicsImageRenderer(size: CGSize(width: 1, height: 1), format: format).image { _ in
+            image.draw(in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        if let cg = one.cgImage, let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                                         space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+            context.draw(cg, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        }
+        SharedStore.backgroundImageStamp = Int(Date().timeIntervalSince1970)
+        SharedStore.backgroundImageColor = Int(pixel[0]) << 16 | Int(pixel[1]) << 8 | Int(pixel[2])
+        hasPhoto = true
+        photo = small
     }
 }
 

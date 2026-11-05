@@ -62,3 +62,38 @@ final class KeyColorUITests: XCTestCase {
         XCTAssertLessThan(max(r, g, b), 90, "pixel \(r),\(g),\(b)")
     }
 }
+
+/// With a photo seeded in the App Group (`keyboard-background.jpg`, solid 0xE07020, with
+/// `key_background_image_color` 14708768 and `key_style` 1 (translucent)), the area around the
+/// keys shows the photo and the keys let it through instead of staying solid white.
+final class PhotoBackgroundUITests: XCTestCase {
+
+    func testPhotoShowsAroundAndThroughTheKeys() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-onboardingSeen", "YES"]
+        app.launch()
+        app.textViews["tryOut"].tap()
+        let ours = app.keys["Next Layout"]
+        for _ in 0..<5 where !ours.waitForExistence(timeout: 2) { app.buttons["Next keyboard"].tap() }
+        for _ in 0..<3 where !(app.keys["q"].exists || app.keys["Q"].exists) { ours.tap() }
+        let key = app.keys["q"].exists ? app.keys["q"] : app.keys["Q"]
+        XCTAssertTrue(key.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        let shot = XCUIScreen.main.screenshot()
+        add(XCTAttachment(screenshot: shot))
+        let cg = try XCTUnwrap(shot.image.cgImage)
+        let scale = CGFloat(cg.width) / app.frame.width
+        let data = try XCTUnwrap(cg.dataProvider?.data) as Data
+        let little = cg.byteOrderInfo == .order32Little
+        func pixel(_ px: CGFloat, _ py: CGFloat) -> (r: Int, g: Int, b: Int) {
+            let offset = Int(py * scale) * cg.bytesPerRow + Int(px * scale) * (cg.bitsPerPixel / 8)
+            return (Int(data[offset + (little ? 2 : 0)]), Int(data[offset + 1]), Int(data[offset + (little ? 0 : 2)]))
+        }
+        let plate = pixel(2, key.frame.midY)
+        XCTAssertLessThan(plate.b, 100, "plate \(plate)")
+        XCTAssertGreaterThan(plate.r, 180, "plate \(plate)")
+        let inKey = pixel(key.frame.minX + 4, key.frame.midY)
+        XCTAssertLessThan(inKey.b, 235, "key \(inKey)")
+    }
+}

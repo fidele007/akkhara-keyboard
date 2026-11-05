@@ -193,6 +193,8 @@ final class KeyButton: UIView {
         // a ratio so the shorter landscape key stays in proportion, capped so a
         // tall Khmer key doesn't drift toward a pill.
         layer.cornerRadius = min(bounds.height * 0.168, 10)
+        layer.borderWidth = theme.keyBorder != nil && !isPlain ? 1.5 : 0
+        layer.borderColor = theme.keyBorder?.cgColor
 
         if key.icon != nil {
             let side = min(bounds.width, bounds.height) * 0.5

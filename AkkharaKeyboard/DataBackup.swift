@@ -26,21 +26,22 @@ enum DataBackup {
 
     /// The backup as a binary property list: the settings, and the
     /// keyboard's files by name.
-    static func encode(settings: [String: Any], files: [String: Data]) throws -> Data {
-        let backup: [String: Any] = ["version": version, "settings": settings, "keyboard": files]
+    static func encode(settings: [String: Any], files: [String: Data], photo: Data? = nil) throws -> Data {
+        var backup: [String: Any] = ["version": version, "settings": settings, "keyboard": files]
+        backup["photo"] = photo
         return try PropertyListSerialization.data(fromPropertyList: backup, format: .binary, options: 0)
     }
 
     /// Reads a backup made by `encode`. Only plain file names are kept, so a
     /// crafted file can't write outside the keyboard's folder.
-    static func decode(_ data: Data) throws -> (settings: [String: Any], files: [String: Data]) {
+    static func decode(_ data: Data) throws -> (settings: [String: Any], files: [String: Data], photo: Data?) {
         guard let backup = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
               backup["version"] as? Int == version,
               let settings = backup["settings"] as? [String: Any],
               let files = backup["keyboard"] as? [String: Data] else { throw Failure.unreadable }
         return (settings, files.filter { name, _ in
             !name.hasPrefix(".") && (name as NSString).lastPathComponent == name
-        })
+        }, backup["photo"] as? Data)
     }
 
     /// Writes this install's backup to a temporary file for the share sheet,
@@ -62,7 +63,8 @@ enum DataBackup {
         let day = Date().formatted(.iso8601.year().month().day())
         try FileManager.default.createDirectory(at: exportFolder, withIntermediateDirectories: true)
         let url = exportFolder.appendingPathComponent("Akkhara Backup \(day).plist")
-        try encode(settings: settings, files: files).write(to: url, options: [.atomic, .completeFileProtection])
+        let photo = SharedStore.backgroundImageColor == nil ? nil : SharedStore.backgroundImageURL.flatMap { try? Data(contentsOf: $0) }
+        try encode(settings: settings, files: files, photo: photo).write(to: url, options: [.atomic, .completeFileProtection])
         return url
     }
 
@@ -95,6 +97,11 @@ enum DataBackup {
         for (name, file) in backup.files {
             try file.write(to: folder.appendingPathComponent(name), options: .atomic)
         }
+        // The keyboard's background photo: the backup's, or none. A new stamp makes it reload.
+        if let url = SharedStore.backgroundImageURL {
+            if let photo = backup.photo { try photo.write(to: url, options: .atomic) } else { try? FileManager.default.removeItem(at: url) }
+        }
+        SharedStore.backgroundImageStamp = Int(Date().timeIntervalSince1970)
         SharedStore.keyboardRestoreCount += 1
     }
 }

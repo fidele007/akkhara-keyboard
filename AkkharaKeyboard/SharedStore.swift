@@ -95,6 +95,45 @@ enum SharedStore {
     }
     private static let plateColorKey = "key_plate_color"
 
+    /// The photo behind the keys: a JPEG the app writes into the App Group container.
+    static var backgroundImageURL: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)?
+            .appendingPathComponent("keyboard-background.jpg")
+    }
+
+    /// The photo's average colour (0xRRGGBB), which the text over it follows; nil when no
+    /// photo is set, so it is also the "has a photo" flag.
+    static var backgroundImageColor: Int? {
+        get { defaults?.object(forKey: backgroundImageColorKey) as? Int }
+        set {
+            if let newValue { defaults?.set(newValue, forKey: backgroundImageColorKey) } else { defaults?.removeObject(forKey: backgroundImageColorKey) }
+        }
+    }
+    private static let backgroundImageColorKey = "key_background_image_color"
+
+    /// Changes with every photo chosen, so the keyboard knows to reload it.
+    static var backgroundImageStamp: Int {
+        get { defaults?.integer(forKey: backgroundImageStampKey) ?? 0 }
+        set { defaults?.set(newValue, forKey: backgroundImageStampKey) }
+    }
+    private static let backgroundImageStampKey = "key_background_image_stamp"
+
+    /// A second background colour (0xRRGGBB): the plate colour fades into it from top to bottom.
+    static var plateColor2: Int? {
+        get { defaults?.object(forKey: plateColor2Key) as? Int }
+        set {
+            if let newValue { defaults?.set(newValue, forKey: plateColor2Key) } else { defaults?.removeObject(forKey: plateColor2Key) }
+        }
+    }
+    private static let plateColor2Key = "key_plate_color_2"
+
+    /// How the keys are drawn: filled, letting the background through, or outlined (`KeyStyle`'s raw value).
+    static var keyStyle: KeyStyle {
+        get { KeyStyle(rawValue: defaults?.integer(forKey: keyStyleKey) ?? 0) ?? .solid }
+        set { defaults?.set(newValue.rawValue, forKey: keyStyleKey) }
+    }
+    private static let keyStyleKey = "key_style"
+
     /// The languages the Latin layout suggests and corrects in, in the
     /// user's order: the first leads when nothing typed says otherwise.
     /// Empty leaves the layout to roman→Khmer alone. Until the user picks,

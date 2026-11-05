@@ -167,6 +167,7 @@ final class ColorEditorView: UIView {
     @objc private func resetTapped() {
         keys = nil; plate = nil
         SharedStore.keyColor = nil; SharedStore.plateColor = nil
+        SharedStore.plateColor2 = nil; SharedStore.keyStyle = .solid
         refresh()
     }
 

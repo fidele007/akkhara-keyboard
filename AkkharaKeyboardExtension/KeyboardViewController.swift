@@ -216,14 +216,23 @@ class KeyboardViewController: UIInputViewController {
 
     private var theme: KeyboardTheme {
         let base = baseTheme
-        guard SharedStore.keyColor != nil || SharedStore.plateColor != nil else { return base }
-        return base.styled(keys: SharedStore.keyColor, plate: SharedStore.plateColor)
+        let style = SharedStore.keyStyle
+        guard SharedStore.keyColor != nil || SharedStore.plateColor != nil || SharedStore.plateColor2 != nil
+                || SharedStore.backgroundImageColor != nil || style != .solid else { return base }
+        return base.custom(keys: SharedStore.keyColor, plate: SharedStore.plateColor, plate2: SharedStore.plateColor2,
+                           photo: SharedStore.backgroundImageColor, style: style)
     }
 
     /// Themed views are built once and cached, so a light/dark switch while the
     /// keyboard is on screen needs an explicit rebuild.
     private var lastAppliedThemeIsDark: Bool?
     private var lastAppliedColors: [Int?] = []
+    /// What decides how the colours and the photo look; a change rebuilds the keyboard.
+    private var colorState: [Int?] {
+        [SharedStore.keyColor, SharedStore.plateColor, SharedStore.plateColor2, SharedStore.backgroundImageColor,
+         SharedStore.backgroundImageStamp, SharedStore.keyStyle.rawValue]
+    }
+    private var photoView: UIView?
 
     override func loadView() {
         inputView = ClickingInputView(frame: .zero, inputViewStyle: .keyboard)
@@ -682,7 +691,7 @@ class KeyboardViewController: UIInputViewController {
     /// so the iOS 17+ registration API is the one that actually fires; the
     /// override is kept for the iOS 16 deployment floor.
     private func rebuildIfAppearanceChanged() {
-        guard theme.isDark != lastAppliedThemeIsDark || [SharedStore.keyColor, SharedStore.plateColor] != lastAppliedColors else { return }
+        guard theme.isDark != lastAppliedThemeIsDark || colorState != lastAppliedColors else { return }
         buildKeyboard()
     }
 
@@ -804,10 +813,34 @@ class KeyboardViewController: UIInputViewController {
         if heightConstraint == nil {
             heightConstraint = self.view.heightAnchor.constraint(equalToConstant: preferredKeyboardHeight)
             heightConstraint.priority = .required - 1
+        photoView?.removeFromSuperview()
+        photoView = nil
+        var backdrop: UIView?
+        if SharedStore.backgroundImageColor != nil, let url = SharedStore.backgroundImageURL,
+           let image = UIImage(contentsOfFile: url.path) {
+            let photo = UIImageView(image: image)
+            photo.contentMode = .scaleAspectFill
+            photo.clipsToBounds = true
+            backdrop = photo
+        } else if let end = SharedStore.plateColor2 {
+            backdrop = GradientView(top: UIColor(rgb: SharedStore.plateColor ?? 0xDFDFE5), bottom: UIColor(rgb: end))
+        }
+        if let backdrop {
+            backdrop.isUserInteractionEnabled = false
+            backdrop.translatesAutoresizingMaskIntoConstraints = false
+            self.view.insertSubview(backdrop, at: 0)
+            NSLayoutConstraint.activate([
+                backdrop.topAnchor.constraint(equalTo: self.view.topAnchor),
+                backdrop.bottomAnchor.constraint(equalTo: self.view.bottomAnchor),
+                backdrop.leadingAnchor.constraint(equalTo: self.view.leadingAnchor),
+                backdrop.trailingAnchor.constraint(equalTo: self.view.trailingAnchor)
+            ])
+            photoView = backdrop
+        }
             heightConstraint.isActive = true
         }
         heightConstraint.constant = preferredKeyboardHeight
-        lastAppliedColors = [SharedStore.keyColor, SharedStore.plateColor]
+        lastAppliedColors = colorState
         updateSuggestions()
     }
 
