@@ -247,7 +247,9 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     }
 
     override fun onDraw(canvas: Canvas) {
-        canvas.drawColor(colours.plate)
+        // Not drawColor: the parents don't clip children, so it would paint over the bar above.
+        fill.color = colours.plate
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
         if (rowHeight <= 0) return
         val pressed = touches.values.map { it.key }.toSet()
         val inset = 3 * density
