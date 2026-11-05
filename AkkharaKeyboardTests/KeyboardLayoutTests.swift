@@ -140,7 +140,7 @@ final class KeyboardLayoutTests: XCTestCase {
 
     func testNiDALayoutsComeWithAndWithoutADigitRow() {
         XCTAssertEqual(KhmerLayout.builtIns.map(\.name),
-                       ["Apple", "Khmer Smart Keyboard", "Khmerism", "Khmerlang", "NiDA", "NiDA + digits", "NiDA (11 columns)", "NiDA (11 columns) + digits"])
+                       ["Apple", "Gboard", "Khmer Smart Keyboard", "Khmerism", "Khmerlang", "NiDA", "NiDA + digits", "NiDA (11 columns)", "NiDA (11 columns) + digits"])
         for layout in [KhmerLayout.nida, .nida11] {
             let digits = KhmerLayout.builtIns.first { $0.name == layout.name + " + digits" }
             XCTAssertEqual(digits?.rows.dropFirst().map { $0 }, layout.rows, layout.name)

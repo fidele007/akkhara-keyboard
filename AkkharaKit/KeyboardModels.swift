@@ -383,6 +383,7 @@ struct KeyboardTheme {
 }
 #endif
 
+#if canImport(UIKit)
 extension UIColor {
     /// A colour from 0xRRGGBB.
     convenience init(rgb: Int) {
@@ -400,3 +401,4 @@ final class GradientView: UIView {
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 }
+#endif

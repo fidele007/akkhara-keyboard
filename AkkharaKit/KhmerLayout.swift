@@ -153,7 +153,7 @@ extension KhmerLayout {
     }
 
     /// Alphabetical, each NiDA layout followed by its digit-row version.
-    static let builtIns: [KhmerLayout] = [apple, smart, khmerism, khmerlang, nida, nida.withDigitRow, nida11, nida11.withDigitRow]
+    static let builtIns: [KhmerLayout] = [apple, gboard, smart, khmerism, khmerlang, nida, nida.withDigitRow, nida11, nida11.withDigitRow]
 
     var hasDigitRow: Bool { rows.count == 4 }
 
@@ -247,6 +247,24 @@ extension KhmerLayout {
          k("្", "ញ"), k("ក", "គ"), k("ល", "ឡ"), k("ើ", "៖"), k("់", "៉"), k("ឭ", "ឮ")],
         [k("ឋ", "ឍ"), k("ខ", "ឃ"), k("ច", "ជ"), k("វ", "ៈ"), k("ប", "ព"), k("ន", "ណ"),
          k("ម", "ំ"), k("ឦ", "ឱ"), k("។", "៕", ["?"]), k("៊", "ឯ")],
+    ], bottomKeys: [])
+
+    /// Gboard's Khmer keyboard, read from Android screenshots and checked against the iOS app's km layout file: Apple's 12 columns
+    /// with the digits on top, ុំ ។ ៊ in the last row, ( ) on shift for ៩ ០, and
+    /// its symbol-page characters in the hold popup.
+    static let gboard = KhmerLayout(name: "Gboard", rows: [
+        [k("១", "!", ["1"]), k("២", "ៗ", ["2"]), k("៣", "\"", ["3"]), k("៤", "៛", ["4", "$"]),
+         k("៥", "%", ["5"]), k("៦", "៍", ["6"]), k("៧", "័", ["7"]), k("៨", "៏", ["8"]),
+         k("៩", "(", ["9", "{"]), k("០", ")", ["0", "}"]), k("ឥ", "៌", ["ឦ"]), k("ឲ", "៎", ["ឱ"])],
+        [k("ឆ", "ឈ", ["@"]), k("ឹ", "ឺ", ["#"]), k("េ", "ែ"), k("រ", "ឬ", ["_"]),
+         k("ត", "ទ", ["&"]), k("យ", "ួ", ["-"]), k("ុ", "ូ", ["+"]), k("ិ", "ី", ["("]),
+         k("ោ", "ៅ", [")"]), k("ផ", "ភ", ["/"]), k("ៀ", "ឿ"), k("ឪ", "ឰ", ["ឧ", "ឱ", "ឳ", "ឩ", "ឨ"])],
+        [k("ា", "ាំ", ["\\"]), k("ស", "ៃ", ["%"]), k("ដ", "ឌ", ["*"]), k("ថ", "ធ", ["\""]),
+         k("ង", "អ", ["'"]), k("ហ", "ះ", [":"]), k("្", "ញ", [";"]), k("ក", "គ", ["!"]),
+         k("ល", "ឡ", ["?"]), k("ើ", "ោះ", ["="]), k("់", "៉"), k("ឮ", "ឯ", ["ឭ", "ឰ"])],
+        [k("ឋ", "ឍ", ["["]), k("ខ", "ឃ", ["]"]), k("ច", "ជ", ["{"]), k("វ", "េះ", ["}"]),
+         k("ប", "ព", ["<"]), k("ន", "ណ", [">"]), k("ម", "ំ", ["|"]), k("ុំ", "ុះ", ["^"]),
+         k("។", "៕"), k("៊", "?", ["៘"])],
     ], bottomKeys: [])
 
     /// The Khmer Smart Keyboard: NiDA's 10 columns under its own digit row
