@@ -109,7 +109,8 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         var popup: List<String> = emptyList()
         var popupIndex = 0
         var dragged = 0
-        val path = mutableListOf(floatArrayOf(x, y))
+        val began = android.os.SystemClock.uptimeMillis()
+        val path = mutableListOf(floatArrayOf(x, y, 0f))
         val hold = Runnable { held(this) }
         val repeat: Runnable = object : Runnable {
             override fun run() {
@@ -299,7 +300,10 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
             }
         }
         for (touch in touches.values) {
-            if (touch.state == State.SWIPE) drawTrail(canvas, touch.path) else drawBubble(canvas, touch)
+            if (touch.state == State.SWIPE) {
+                drawTrail(canvas, touch.path)
+                drawSwipePreview(canvas, touch.path)
+            } else drawBubble(canvas, touch)
         }
     }
 
@@ -310,6 +314,23 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
             trail.strokeWidth = 7 * density * (0.25f + 0.75f * i / path.size)
             canvas.drawLine(path[i - 1][0], path[i - 1][1], path[i][0], path[i][1], trail)
         }
+    }
+
+    /** The letter under the fingertip, popped up above it like a tapped key's bubble, so it can be read mid-swipe. */
+    private fun drawSwipePreview(canvas: Canvas, path: List<FloatArray>) {
+        val last = path.lastOrNull() ?: return
+        val key = keyAt(last[0], last[1]) ?: return
+        if (key.special || key.action != "character") return
+        val text = key.text ?: return
+        val bottom = key.rect.top + 4 * density
+        val box = RectF(key.rect.left, bottom - rowHeight * 1.1f, key.rect.right, bottom)
+        fill.color = colours.popup
+        shadow.color = colours.popup
+        canvas.drawRoundRect(box, radius * 1.6f, radius * 1.6f, shadow)
+        canvas.drawRoundRect(box, radius * 1.6f, radius * 1.6f, fill)
+        labelPaint.color = colours.text
+        labelPaint.textSize = 26 * density
+        canvas.drawText(text, box.centerX(), box.centerY() - (labelPaint.descent() + labelPaint.ascent()) / 2, labelPaint)
     }
 
     private val trail = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; alpha = 200 }
@@ -425,11 +446,11 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                 if (index != touch.popupIndex) { touch.popupIndex = index; invalidate() }
             }
             State.SWIPE -> {
-                touch.path += floatArrayOf(x, touch.y + dy)
+                touch.path += floatArrayOf(x, touch.y + dy, (android.os.SystemClock.uptimeMillis() - touch.began) / 1000f)
                 invalidate()
             }
             State.TAP, State.FLICK -> {
-                touch.path += floatArrayOf(x, touch.y + dy)
+                touch.path += floatArrayOf(x, touch.y + dy, (android.os.SystemClock.uptimeMillis() - touch.began) / 1000f)
                 if (abs(dy) > abs(touch.verticalPeak)) touch.verticalPeak = dy
                 if (swipeEnabled && key.action == "character" && promotesToSwipe(key, touch.x + dx, touch.y + dy, dx, dy, touch.verticalPeak)) {
                     touch.state = State.SWIPE
@@ -478,7 +499,11 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         removeCallbacks(touch.repeat)
         when (touch.state) {
             State.DELETE_DRAG -> listener.onEndDragDelete()
-            State.SWIPE -> listener.onSwipe(touch.path.toList(), touch.key)
+            State.SWIPE -> {
+                // The lift itself, so a pause before it counts.
+                touch.path.lastOrNull()?.let { last -> touch.path += floatArrayOf(last[0], last[1], (android.os.SystemClock.uptimeMillis() - touch.began) / 1000f) }
+                listener.onSwipe(touch.path.toList(), touch.key)
+            }
             State.TAP -> {
                 letterOf(touch.key)?.let { listener.onLetterTap(it, touch.x, touch.y) }
                 listener.onKey(touch.key)

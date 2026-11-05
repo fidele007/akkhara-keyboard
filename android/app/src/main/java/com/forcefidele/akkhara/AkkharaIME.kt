@@ -21,6 +21,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
+import kotlin.math.hypot
 
 /**
  * The keyboard: the Android counterpart of KeyboardViewController. It owns
@@ -63,6 +64,11 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private var emojiQuery: String? = null
     /** The word the last swipe committed, until the next key: backspace or a pick replaces it whole. */
     private var swipedWord: String? = null
+
+    /** The last swipe, kept just long enough for a tap where the finger lifted to pin the word's last letters ("guess" over "hues"). */
+    private class SwipeRetry(val request: JSONObject, val end: FloatArray, var at: Long, var suffix: String = "")
+    private var swipeRetry: SwipeRetry? = null
+    private var tapAt: FloatArray? = null
     /** A French accent key just typed, to merge into the next letter (´ e → é). */
     private var pendingDeadKey: String? = null
     /** The latest letter taps, for the touch model and the ranker's tap channel. */
@@ -281,6 +287,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     // MARK: - Keys
 
     override fun onKey(key: KeyModel) {
+        if (key.action == "character" && swipeSuffix(key)) return
         when (key.action) {
             "character" -> type(key.text ?: return)
             "space" -> space()
@@ -779,15 +786,16 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val gen = ++generation
         Engine.supersede(gen)
         val began = SystemClock.uptimeMillis()
+        val retry = SwipeRetry(JSONObject(request.toString()), path.last(), began)
         Engine.background.execute {
             val result = Engine.call(request)
             Diagnostics.swipe(this, "${path.size} points, ${SystemClock.uptimeMillis() - began} ms, ${result.optJSONArray("words")?.length() ?: 0} candidates")
-            Engine.main.post { if (dictationReview === draft) swiped(result, start, before) }
+            Engine.main.post { if (dictationReview === draft) swiped(result, start, before, retry) }
         }
     }
 
     /** Commit a swipe's best word, the runners-up in the bar so one tap corrects it. */
-    private fun swiped(result: JSONObject, start: KeyModel, before: String) {
+    private fun swiped(result: JSONObject, start: KeyModel, before: String, retry: SwipeRetry) {
         val words = result.optJSONArray("words")?.strings().orEmpty()
         val top = words.firstOrNull() ?: return onKey(start)
         emojiQuery?.let { emojiQuery = it + top; return refreshSearch() }
@@ -797,17 +805,61 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         pending = null
         pick(top, follow = false)
         swipedWord = top
+        swipeRetry = retry
         generation++
         // The field's own update for this edit mustn't replace them with predictions.
         requested = before()
         bar.set(words.drop(1))
     }
 
-    private fun points(list: List<FloatArray>) = JSONArray(list.map { JSONArray(listOf(it[0].toDouble(), it[1].toDouble())) })
+    /**
+     * A tap at the spot a swipe just ended adds to that word instead of starting a new one: the
+     * decode is redone with the tapped letter as the word's last. True when the tap was consumed.
+     */
+    private fun swipeSuffix(key: KeyModel): Boolean {
+        val retry = swipeRetry ?: return false
+        val swiped = swipedWord ?: return false
+        val tap = tapAt ?: return false
+        val text = key.text ?: return false
+        if (!Engine.isReady || text.codePointCount(0, text.length) != 1) return false
+        if (SystemClock.uptimeMillis() - retry.at > SWIPE_TAP_WINDOW) return false
+        if (hypot(tap[0] - retry.end[0], tap[1] - retry.end[1]) > SWIPE_TAP_REACH * keyboard.pitch()) return false
+        val before = before()
+        if (!before.endsWith("$swiped ") && !before.endsWith(swiped)) return false
+        val request = JSONObject(retry.request.toString()).put("suffix", retry.suffix + text)
+        val gen = ++generation
+        Engine.supersede(gen)
+        Engine.background.execute {
+            val result = Engine.call(request)
+            Engine.main.post {
+                if (swipedWord != swiped || before() != before) return@post
+                val words = result.optJSONArray("words")?.strings().orEmpty()
+                val top = words.firstOrNull()
+                if (top == null) {
+                    // No word ends that way: it was an ordinary tap after all.
+                    retry.at = 0
+                    return@post onKey(key)
+                }
+                retry.suffix += text
+                retry.at = SystemClock.uptimeMillis()
+                pending = null
+                pick(top, follow = false)
+                swipedWord = top
+                generation++
+                requested = before()
+                bar.set(words.drop(1))
+            }
+        }
+        return true
+    }
+
+    /** Points as [x, y] or, for a swipe, [x, y, seconds]. */
+    private fun points(list: List<FloatArray>) = JSONArray(list.map { p -> JSONArray(p.map { it.toDouble() }) })
 
     // MARK: - Touch model
 
     override fun onLetterTap(letter: String, x: Float, y: Float) {
+        tapAt = floatArrayOf(x, y)
         letterTaps.addLast(letter to floatArrayOf(x, y))
         if (letterTaps.size > 64) repeat(32) { letterTaps.removeFirst() }
     }
