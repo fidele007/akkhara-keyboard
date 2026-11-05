@@ -13,6 +13,7 @@ import android.text.TextUtils
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.animation.OvershootInterpolator
 
@@ -21,7 +22,14 @@ import android.view.animation.OvershootInterpolator
  * would correct it, and the correction space applies in bold.
  */
 @SuppressLint("ViewConstructor")
-class SuggestionBar(context: Context, private val onPick: (String) -> Unit) : View(context) {
+class SuggestionBar(
+    context: Context,
+    /** Holding a word offers its other cases and forgetting it. */
+    private val onHold: (String) -> Unit = {},
+    /** Sliding up on a word lists the candidates that did not fit the three slots. */
+    private val onMore: (List<String>) -> Unit = {},
+    private val onPick: (String) -> Unit,
+) : View(context) {
     private val density = resources.displayMetrics.density
     private val colours = KeyColours(context)
     private val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -57,6 +65,8 @@ class SuggestionBar(context: Context, private val onPick: (String) -> Unit) : Vi
     /** The Khmer font chosen in the app; null for the system's. */
     var khmerTypeface: Typeface? = null
     private var words: List<String> = emptyList()
+    private var extras: List<String> = emptyList()
+    private var downY = 0f
     private var quote: String? = null
     private var highlight: String? = null
     private var pressed = -1
@@ -113,6 +123,7 @@ class SuggestionBar(context: Context, private val onPick: (String) -> Unit) : Vi
 
     fun set(words: List<String>, quote: String? = null, highlight: String? = null) {
         this.words = words.take(SLOTS)
+        this.extras = words.drop(SLOTS)
         this.quote = quote
         this.highlight = highlight
         updatePasteAccessibility()
@@ -236,23 +247,46 @@ class SuggestionBar(context: Context, private val onPick: (String) -> Unit) : Vi
         }
         val index = (event.x / (width / SLOTS.toFloat())).toInt()
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> pressed = if (index < words.size) index else -1
-            MotionEvent.ACTION_MOVE -> if (index != pressed) pressed = -1
+            MotionEvent.ACTION_DOWN -> {
+                pressed = if (index < words.size) index else -1
+                downY = event.y
+                removeCallbacks(hold)
+                if (pressed >= 0) postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (pressed >= 0 && extras.isNotEmpty() && downY - event.y > SLIDE_UP * density) {
+                    pressed = -1
+                    removeCallbacks(hold)
+                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    onMore(extras)
+                } else if (index != pressed) { pressed = -1; removeCallbacks(hold) }
+            }
             MotionEvent.ACTION_UP -> {
+                removeCallbacks(hold)
                 if (pressed in words.indices) {
                     performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     onPick(words[pressed])
                 }
                 pressed = -1
             }
-            MotionEvent.ACTION_CANCEL -> pressed = -1
+            MotionEvent.ACTION_CANCEL -> { pressed = -1; removeCallbacks(hold) }
         }
         invalidate()
         return true
     }
 
+    private val hold = Runnable {
+        val word = words.getOrNull(pressed) ?: return@Runnable
+        pressed = -1
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        invalidate()
+        onHold(word)
+    }
+
     companion object {
         const val SLOTS = 3
+        /** How far (dp) a finger slides up on a word to list the rest. */
+        private const val SLIDE_UP = 24
         private val PREVIEW_SPACES = Regex("\\s+")
     }
 }

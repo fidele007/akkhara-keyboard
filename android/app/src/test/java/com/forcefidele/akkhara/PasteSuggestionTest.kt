@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28, 36], application = Application::class)
 class PasteSuggestionTest {
-    private fun bar(onPick: (String) -> Unit = {}) = SuggestionBar(RuntimeEnvironment.getApplication(), onPick)
+    private fun bar(onPick: (String) -> Unit = {}) = SuggestionBar(RuntimeEnvironment.getApplication(), onPick = onPick)
 
     @Test fun pasteReturnsOnNewlineAfterTypingAndPasting() {
         var pastes = 0

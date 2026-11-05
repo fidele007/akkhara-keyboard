@@ -342,6 +342,9 @@ enum Engine {
             return SharedStore.learnedWords.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map(\.key)
 
         case "removeLearned":
+        case "isLearned":
+            return ["learned": AkkharaCorrector.shared.isLearned(request.word ?? "")]
+
             SharedStore.learnedWordRemovals = request.words ?? []
             AkkharaCorrector.shared.syncPersonalWithApp()
             return [:]

@@ -112,10 +112,15 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private var pickedInRun = mutableListOf<String>()
     private var endsInPickSpace = false
 
+    /** The key colour the views were built with; a different one means rebuilding them. */
+    private var builtColors: List<Int?> = emptyList()
+
     override fun onCreateInputView(): View {
         L10n.load(this)
+        builtColors = listOf(Settings.keyColor(this), Settings.plateColor(this))
         keyboard = KeyboardView(this, this)
-        bar = SuggestionBar(this) { pick(it) }
+        bar = SuggestionBar(this, onHold = { showWordMenu(it) },
+            onMore = { extras -> presentWordMenu(extras.map { word -> word to { pick(word) } }) }) { pick(it) }
         keysArea = FrameLayout(this).apply { addView(keyboard) }
         language = Settings.prefs(this).getString(Settings.LANGUAGE, "khmer")!!
         gridKey = ""
@@ -770,6 +775,58 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         keyboard.visibility = View.VISIBLE
         updateShift()
         updateSuggestions()
+    }
+
+    // MARK: - Word menu
+
+    /** Holding a suggestion: its other cases (Latin words) and, for a word the keyboard learned, Forget. */
+    private fun showWordMenu(word: String) {
+        if (!Engine.isReady || word.isEmpty()) return
+        val items = mutableListOf<Pair<String, () -> Unit>>()
+        if (word.any { it.isLetter() } && word.all { it.code < 0x1780 || it.code > 0x17FF }) {
+            listOf(
+                "Capitalize" to word.replaceFirstChar { it.uppercase() },
+                "ALL CAPS" to word.uppercase(),
+                "lowercase" to word.lowercase(),
+            ).filter { it.second != word }.forEach { (title, variant) -> items += t(title) to { pick(variant) } }
+        }
+        Engine.background.execute {
+            val learned = Engine.call("isLearned", "word" to word).optBoolean("learned")
+            Engine.main.post {
+                if (learned) items += t("Forget") to {
+                    Engine.background.execute {
+                        Engine.call("removeLearned", "words" to JSONArray(listOf(word)))
+                        Engine.main.post { updateSuggestions() }
+                    }
+                }
+                if (items.isNotEmpty() && bar.isAttachedToWindow) presentWordMenu(items)
+            }
+        }
+    }
+
+    private fun presentWordMenu(items: List<Pair<String, () -> Unit>>) {
+        val colours = KeyColours(this)
+        val density = resources.displayMetrics.density
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(colours.key); cornerRadius = 12 * density
+            }
+            setPadding(0, (6 * density).toInt(), 0, (6 * density).toInt())
+        }
+        val popup = android.widget.PopupWindow(column, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, true)
+        popup.elevation = 8 * density
+        for ((title, action) in items) {
+            column.addView(android.widget.TextView(this).apply {
+                text = title
+                textSize = 16f
+                setTextColor(colours.text)
+                setPadding((20 * density).toInt(), (10 * density).toInt(), (20 * density).toInt(), (10 * density).toInt())
+                setOnClickListener { popup.dismiss(); action() }
+            })
+        }
+        column.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        popup.showAsDropDown(bar, (bar.width - column.measuredWidth) / 2, -bar.height - column.measuredHeight)
     }
 
     // MARK: - Swipes
