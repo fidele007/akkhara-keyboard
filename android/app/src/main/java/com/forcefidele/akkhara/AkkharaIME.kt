@@ -349,7 +349,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     override fun onText(text: String) = type(text)
 
     override fun onLongPress(key: KeyModel): Boolean {
-        if (key.action != "modeChange" && key.action != "emoji") return false
+        if (key.action != "modeChange" && key.action != "emoji" && key.action != "space") return false
         (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
         return true
     }
