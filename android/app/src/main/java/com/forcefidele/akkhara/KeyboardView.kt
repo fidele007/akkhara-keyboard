@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.view.inputmethod.EditorInfo
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
@@ -71,6 +72,9 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     private val density = resources.displayMetrics.density
     private var rows: List<List<KeyModel>> = emptyList()
     var capsLocked = false
+    /** The editor's IME action; picks the Enter key's icon. */
+    var enterAction = EditorInfo.IME_ACTION_NONE
+        set(value) { if (field != value) { field = value; invalidate() } }
     var subscriptFlicks = true
 
     /** The language the space bar names. */
@@ -232,7 +236,12 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         "shift" -> R.drawable.ic_shift
         "shift.fill" -> if (capsLocked) R.drawable.ic_shift_lock_filled else R.drawable.ic_shift_filled
         "arrow.left.arrow.right" -> R.drawable.ic_language_switch
-        "return" -> R.drawable.ic_keyboard_return
+        "return" -> when (enterAction) {
+            EditorInfo.IME_ACTION_SEARCH -> R.drawable.ic_search
+            EditorInfo.IME_ACTION_DONE -> R.drawable.ic_check
+            EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_NEXT, EditorInfo.IME_ACTION_SEND -> R.drawable.ic_keyboard_double_arrow_right
+            else -> R.drawable.ic_keyboard_return
+        }
         "akkhara.grinning.face" -> R.drawable.ic_mood
         else -> null
     }

@@ -209,6 +209,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val isText = type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT
         isPrivate = variation in setOf(
             InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+        keyboard.enterAction = enterAction(info)
+        inputArea.post { ViewCompat.requestApplyInsets(inputArea) }
             InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
         )
         val isAddress = variation in setOf(
@@ -478,6 +480,14 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         if (dictationReview != null) {
             insert("\n")
             updateSuggestions()
+    /** The editor's Enter action, or NONE when Enter should type a newline (as AOSP's LatinIME decides). */
+    private fun enterAction(info: EditorInfo?): Int {
+        val options = info?.imeOptions ?: return EditorInfo.IME_ACTION_NONE
+        if (options and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0) return EditorInfo.IME_ACTION_NONE
+        val action = options and EditorInfo.IME_MASK_ACTION
+        return if (action == EditorInfo.IME_ACTION_UNSPECIFIED) EditorInfo.IME_ACTION_NONE else action
+    }
+
             return
         }
         pendingDeadKey = null
@@ -485,13 +495,10 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         startTyping(before)
         settledRevert = null
         pending = null
-        val info = currentInputEditorInfo
-        val action = info?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
-        val multiline = (info?.inputType ?: 0) and InputType.TYPE_TEXT_FLAG_MULTI_LINE != 0
-        val noAction = (info?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0
+        val action = enterAction(currentInputEditorInfo)
         // Learned before a send or search clears the field.
         learnFinished(before + "\n", lastIsWordLetter(before))
-        if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED && !multiline && !noAction) {
+        if (action != EditorInfo.IME_ACTION_NONE) {
             inputConnection()?.performEditorAction(action)
         } else {
             insert("\n")
