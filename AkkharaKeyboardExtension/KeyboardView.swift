@@ -95,6 +95,24 @@ final class KeyboardView: UIView {
         // Keys added by a later page switch would otherwise cover it.
         bringSubviewToFront(swipeTrail)
         swipeTrail.add(points)
+        if let last = points.last { updateMagnifier(at: last) }
+    }
+
+    /// The key a swipe is passing over, popped up above the thumb like a tapped key's
+    /// bubble, so the letter under the finger can be read while sliding.
+    private var magnified: KeyButton?
+
+    private func updateMagnifier(at point: CGPoint) {
+        let key = buttonRows.joined().first { $0.frame.contains(point) }
+        guard key !== magnified else { return }
+        magnified?.hideSwipePreview()
+        magnified = key
+        key?.showSwipePreview()
+    }
+
+    func hideMagnifier() {
+        magnified?.hideSwipePreview()
+        magnified = nil
     }
 
     /// Whether a key other than `button` has a touch in progress — rollover
@@ -115,6 +133,7 @@ final class KeyboardView: UIView {
 
     func clearSwipeTrail() {
         swipeTrail.clear()
+        hideMagnifier()
     }
 
     /// Touches landing in the gaps between keys (or the side margins of a

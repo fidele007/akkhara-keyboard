@@ -158,6 +158,33 @@ class KeyboardViewController: UIInputViewController {
     /// runner-up picked from the bar replaces it rather than following it.
     private var swipedWord: String?
 
+    /// The last swipe, kept just long enough for a tap at the spot where the
+    /// finger lifted to pin the word's last letters ("guess" over "hues").
+    /// Created the moment the finger lifts, because a tap can land before the
+    /// decode finishes; `decode` (letters in, ranked words out) arrives later
+    /// from the suggestion queue, which runs a tap's re-decode after it.
+    private final class SwipeRetry {
+        let end: CGPoint
+        var at: Date
+        var suffix = ""
+        private let lock = NSLock()
+        private var decoder: ((String) -> [String])?
+        init(end: CGPoint, at: Date) { self.end = end; self.at = at }
+        var decode: ((String) -> [String])? {
+            get { lock.lock(); defer { lock.unlock() }; return decoder }
+            set { lock.lock(); decoder = newValue; lock.unlock() }
+        }
+    }
+    private var swipeRetry: SwipeRetry?
+    /// How long after a swipe a tap still belongs to it, and how close (in key
+    /// pitches) to where the finger lifted. A new word's first letter rarely
+    /// lands on the same spot that fast.
+    /// UI tests tap slowly, so `key_swipe_tap_window` in the App Group can widen it.
+    private static var swipeTapWindow: TimeInterval {
+        SharedStore.defaults?.object(forKey: "key_swipe_tap_window") as? Double ?? 0.5
+    }
+    private static let swipeTapReach: CGFloat = 0.9
+
     /// The text around the cursor when a space-bar cursor drag began, and the
     /// cursor's index into it. Read once: the proxy's context lags behind
     /// `adjustTextPosition`, so re-reading it mid-drag would miscount steps.
@@ -1213,6 +1240,7 @@ extension KeyboardViewController: KeyButtonDelegate {
            let shortcut = TypingRules.khmerShortcut(text, before: textDocumentProxy.documentContextBeforeInput ?? "") {
             pendingAutocorrection = nil
             replaceBeforeCursor(scalarCount: shortcut.replacing, with: shortcut.with)
+        if applySwipeSuffix(tapped: key, on: button) { return }
         } else {
             textDocumentProxy.insertText(text)
         }
@@ -1223,6 +1251,45 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     func keyButtonDidBeginCursorMove(_ button: KeyButton) {
         // ponytail: the drag can't leave the proxy's context window (a few
+    /// A tap at the spot a swipe just ended adds to that word instead of
+    /// starting a new one: the decode is redone with the tapped letter as the
+    /// word's last. True when the tap was consumed.
+    private func applySwipeSuffix(tapped key: Key, on button: KeyButton) -> Bool {
+        guard let retry = swipeRetry,
+              Date().timeIntervalSince(retry.at) < Self.swipeTapWindow,
+              case .character(let text) = key.action, text.unicodeScalars.count == 1,
+              let keyboardView, case let centres = keyboardView.characterKeyCentres(), !centres.isEmpty,
+              case let point = button.convert(button.touchStart, to: keyboardView),
+              hypot(point.x - retry.end.x, point.y - retry.end.y)
+                < Self.swipeTapReach * SwipeDecoder.pitch(of: centres)
+        else { return false }
+        let suffix = retry.suffix + text
+        retry.at = Date()
+        suggestionQueue.async { [weak self] in
+            let words = retry.decode?(suffix) ?? []
+            DispatchQueue.main.async {
+                guard let self else { return }
+                // The swipe's own commit was posted first, so its word is in place.
+                let before = self.textDocumentProxy.documentContextBeforeInput ?? ""
+                guard let swiped = self.swipedWord, self.swipeRetry === retry, let top = words.first,
+                      let span = [swiped + " ", swiped].first(where: before.hasSuffix)
+                else {
+                    // No word ends that way: it was an ordinary tap after all.
+                    retry.at = .distantPast
+                    self.keyButton(button, didTap: key)
+                    return
+                }
+                UIDevice.current.playInputClick()
+                retry.suffix = suffix
+                self.suggestionsAreNextWords = false
+                self.commit(suggestion: top, replacing: span, followWithPredictions: false)
+                self.swipedWord = top
+                self.suggestionBar.setSuggestions(Array(words.dropFirst()), highlighting: nil)
+            }
+        }
+        return true
+    }
+
         // hundred characters); lifting and dragging again extends it.
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
         let selected = textDocumentProxy.selectedText ?? ""
@@ -1309,7 +1376,7 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     /// Decode a finished swipe and commit its best word, with the runners-up
     /// left in the suggestion bar so one tap corrects it.
-    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint]) {
+    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint], times: [TimeInterval]) {
         // The swipe already retracted the key it started on; when no word
         // comes out, type that key rather than silently losing it.
         let typeStartKey = { [weak self] in self?.handle(action: button.key.action) }
@@ -1355,21 +1422,25 @@ extension KeyboardViewController: KeyButtonDelegate {
             // "unbelievable"). Spaceless Khmer can't tell a word continued from
             // a new one, so there the better-scoring decode decides; a Latin
             // swipe glued to letters always continues them.
-            let fresh = decoder.scored(path: path, bigramCount: bigramCount)
+            let fresh = decoder.scored(path: path, pauses: pauses, bigramCount: bigramCount)
             let prefixed = context.word.isEmpty || searchView != nil ? []
-                : decoder.scored(path: path, prefix: context.word, bigramCount: bigramCount)
+                : decoder.scored(path: path, prefix: context.word, pauses: pauses, bigramCount: bigramCount)
             let continues = prefixed.first.map { top in
                 !isKhmer || fresh.first.map { top.score <= $0.score } ?? true
             } ?? false
-            let words = (continues ? prefixed : fresh).map(\.word).map { word in
+            let finish: (String) -> String = { word in
                 guard shifted else { return word }
                 return capsLocked ? word.uppercased() : word.prefix(1).uppercased() + word.dropFirst()
             }
             DispatchQueue.main.async {
-                guard let top = words.first else { typeStartKey(); return }
+        let retry = SwipeRetry(end: path.last ?? .zero, at: Date())
+        swipeRetry = retry
+                guard let top = words.first else { self.swipeRetry = nil; typeStartKey(); return }
                 if let searchView { searchView.query += top; return }
                 if continues {
                     // The decoded word holds the tapped prefix, so it replaces it.
+        // Where the finger paused (more than ~a third of a key from where it was), for doubled letters.
+        let pauses = SwipePath.dwells(path, times: times, radius: SwipeDecoder.pitch(of: centres) * 0.3)
                     self.suggestionsAreNextWords = false
                     self.commit(suggestion: top, replacing: context.word, followWithPredictions: false)
                 } else {
@@ -1402,6 +1473,11 @@ extension KeyboardViewController: KeyButtonDelegate {
         // A swipe retracting this key's letter turns shift back on from it.
         pageBeforeTap = page
         let deadKey = pendingDeadKey
+            let words = (continues ? prefixed : fresh).map(\.word).map(finish)
+            retry.decode = { suffix in
+                decoder.scored(path: path, prefix: continues ? context.word : "", suffix: suffix,
+                               pauses: pauses, bigramCount: bigramCount).map(\.word).map(finish)
+            }
         pendingDeadKey = nil
         // Page keys (123 to reach "!") keep the pick's space removable.
         let pickSpace = endsInPickSpace
@@ -1436,6 +1512,7 @@ extension KeyboardViewController: KeyButtonDelegate {
                 emojiView.query += text
                 if page == .shift, !isCapsLocked {
                     page = .normal
+        swipeRetry = nil
                     reloadGrid()
                 }
                 return
@@ -1960,6 +2037,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             return finishPaste()
         }
         DictationLink.log("K", "insert attempt \(attempt): hasText \(textDocumentProxy.hasText), before cursor ends \(String((textDocumentProxy.documentContextBeforeInput ?? "").suffix(8)))")
+            swipeRetry = nil
         textDocumentProxy.insertText(text)
         // Never trust the proxy right after inserting: it echoes the text even
         // when the host drops it as its input session resumes, so recheck later.

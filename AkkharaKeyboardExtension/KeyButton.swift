@@ -20,7 +20,8 @@ import UIKit
 protocol KeyButtonDelegate: AnyObject {
     func keyButton(_ button: KeyButton, didTap key: Key)
     /// A completed swipe, as points in the KEYBOARD's coordinate space.
-    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint])
+    /// `times` are when each point was touched (seconds), for where the finger paused.
+    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint], times: [TimeInterval])
     /// Undo `text`, which this key already inserted on touch-down or as a
     /// long-press sub-label, because the gesture turned out to be a swipe.
     func keyButton(_ button: KeyButton, didRetract text: String)
@@ -67,6 +68,7 @@ final class KeyButton: UIView {
     /// Where the current touch began, in the key's coordinates.
     private(set) var touchStart: CGPoint = .zero
     private var swipePath: [CGPoint] = []
+    private var swipeTimes: [TimeInterval] = []
     private var swipeVerticalPeak: CGFloat = 0
     private var isSwiping = false
     /// Cached at touch-down; see `KeyButtonDelegate.isSwipeEnabled`.
@@ -263,6 +265,7 @@ final class KeyButton: UIView {
         swipeEnabled = key.action != .space && delegate?.isSwipeEnabled == true
             && trailView?.hasTouch(besides: self) != true
         swipePath = []
+        swipeTimes = []
         swipeVerticalPeak = 0
         maxTravel = 0
         sawSecondFinger = false
@@ -270,6 +273,7 @@ final class KeyButton: UIView {
         isTracking = true
         touchStart = touch.location(in: self)
         swipePath = [touch.location(in: superview)]
+        swipeTimes = [touch.timestamp]
         setHighlighted(true)
 
         if key.isRepeatable {
@@ -333,6 +337,7 @@ final class KeyButton: UIView {
 
         if isSwiping {
             swipePath.append(touch.location(in: container))
+            swipeTimes.append(touch.timestamp)
             // Coalesced touches fill in the samples between frames, so a fast
             // stroke draws as a curve rather than a polyline.
             let samples = event?.coalescedTouches(for: touch) ?? [touch]
@@ -377,6 +382,7 @@ final class KeyButton: UIView {
             // Keep the initial leg too: promotion may happen only after a turn.
             for sample in event?.coalescedTouches(for: touch) ?? [touch] {
                 swipePath.append(sample.location(in: container))
+                swipeTimes.append(sample.timestamp)
                 let dy = sample.location(in: self).y - touchStart.y
                 if abs(dy) > abs(swipeVerticalPeak) { swipeVerticalPeak = dy }
             }
@@ -465,6 +471,7 @@ final class KeyButton: UIView {
         sawSecondFinger = true
         abandonedSwipe = true
         swipePath = []
+        swipeTimes = []
         trailView?.clearSwipeTrail()
         delegate?.keyButton(self, didTap: key)
     }
@@ -588,9 +595,12 @@ final class KeyButton: UIView {
             return
         }
         if isSwiping {
-            let path = swipePath
+            trailView?.hideMagnifier()
+            // The lift itself, so a pause before it counts.
+            if let last = swipePath.last { swipePath.append(last); swipeTimes.append(ProcessInfo.processInfo.systemUptime) }
+            let path = swipePath, times = swipeTimes
             finishTouch(deliverTap: false)
-            delegate?.keyButton(self, didSwipe: path)
+            delegate?.keyButton(self, didSwipe: path, times: times)
             return
         }
         if isMovingCursor {
@@ -649,6 +659,7 @@ final class KeyButton: UIView {
         isSwiping = false
         isFlickPending = false
         swipePath = []
+        swipeTimes = []
         hideAlternates()
         if isMovingCursor {
             isMovingCursor = false
@@ -731,6 +742,10 @@ final class KeyButton: UIView {
         container.addSubview(preview)
         previewLabel = preview
     }
+
+    /// The preview bubble while a swipe passes over this key (see `KeyboardView.updateMagnifier`).
+    func showSwipePreview() { showPreview() }
+    func hideSwipePreview() { hidePreview() }
 
     private func hidePreview() {
         previewLabel?.removeFromSuperview()
