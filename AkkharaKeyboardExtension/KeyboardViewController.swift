@@ -1948,6 +1948,15 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         }
         // Picking a word for a misspelling teaches the keyboard to correct
         // it that way (tesy → test); for a real word, picking the same word
+    func suggestionBar(_ bar: SuggestionBarView, isLearned word: String) -> Bool {
+        AkkharaCorrector.shared.isLearned(word)
+    }
+
+    func suggestionBar(_ bar: SuggestionBarView, didRequestForget word: String) {
+        AkkharaCorrector.shared.forgetLearned([word])
+        updateSuggestions()
+    }
+
         // twice does (Its → It's), and so does recasing it (ios → iOS). Not
         // a completion of the typed letters (tes → test), which is a word
         // unfinished, not misspelled.

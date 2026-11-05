@@ -11,6 +11,9 @@ import UIKit
 
 protocol SuggestionBarViewDelegate: AnyObject {
     func suggestionBar(_ bar: SuggestionBarView, didSelect suggestion: String)
+    /// A word's long-press menu: whether the keyboard learned it, and "Forget".
+    func suggestionBar(_ bar: SuggestionBarView, isLearned word: String) -> Bool
+    func suggestionBar(_ bar: SuggestionBarView, didRequestForget word: String)
     /// The quick-settings strip was closed after (possibly) changing settings;
     /// the controller should recompute the candidates.
     func suggestionBarDidChangeSettings(_ bar: SuggestionBarView)
@@ -695,7 +698,40 @@ final class SuggestionBarView: UIView {
         button.contentEdgeInsets = UIEdgeInsets(top: 4, left: 14, bottom: 4, right: 14)
         button.setContentHuggingPriority(.defaultLow, for: .horizontal)
         button.addTarget(self, action: #selector(candidateTapped(_:)), for: .touchUpInside)
+        // Holding a word offers its other cases and forgetting it; a tap still picks it.
+        button.menu = UIMenu(children: [UIDeferredMenuElement.uncached { [weak self, weak button] completion in
+            completion(self?.wordMenuItems(for: button?.title(for: .normal) ?? "") ?? [])
+        }])
+        button.showsMenuAsPrimaryAction = false
         return button
+    }
+
+    /// The long-press menu of a candidate: its other cases (Latin words only)
+    /// and, for a word the keyboard learned, "Forget".
+    private func wordMenuItems(for word: String) -> [UIMenuElement] {
+        guard !word.isEmpty else { return [] }
+        var items: [UIMenuElement] = []
+        if word.rangeOfCharacter(from: .letters) != nil, word.unicodeScalars.allSatisfy({ $0.isASCII || $0.properties.isCased }) {
+            let variants = [
+                ("Capitalize", word.prefix(1).uppercased() + word.dropFirst()),
+                ("ALL CAPS", word.uppercased()),
+                ("lowercase", word.lowercased())
+            ]
+            for (title, variant) in variants where variant != word {
+                items.append(UIAction(title: SharedStore.localized(title)) { [weak self] _ in
+                    guard let self else { return }
+                    self.delegate?.suggestionBar(self, didSelect: variant)
+                })
+            }
+        }
+        if delegate?.suggestionBar(self, isLearned: word) == true {
+            items.append(UIAction(title: SharedStore.localized("Forget"), image: UIImage(systemName: "trash"),
+                                  attributes: .destructive) { [weak self] _ in
+                guard let self else { return }
+                self.delegate?.suggestionBar(self, didRequestForget: word)
+            })
+        }
+        return items
     }
 
     /// A capsule centred in the bar: Akkhara keycap badge, bold "Text"/"Link"

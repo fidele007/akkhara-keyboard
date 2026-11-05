@@ -352,33 +352,56 @@ final class AkkharaCorrector {
         let removals = SharedStore.learnedWordRemovals
         if !removals.isEmpty {
             SharedStore.learnedWordRemovals = []
-            personal.remove(Set(removals))
-            latinPersonal.values.forEach { $0.remove(Set(removals.map { $0.lowercased() })) }
-            unsavedLearns = 1
-            removals.forEach(UITextChecker.unlearnWord)
-            keptLock.lock()
-            for word in removals { keptWords[word.lowercased()] = nil }
-            keptForNow.subtract(removals.map { $0.lowercased() })
-            let kept = Array(keptWords.values)
-            let gone = Set(removals.map { $0.lowercased() })
-            learnedCorrections = learnedCorrections.filter { !gone.contains($0.key) && !gone.contains($0.value.lowercased()) }
-            let corrections = learnedCorrections
-            learnedSpellings = learnedSpellings.compactMapValues { picks in
-                let left = picks.filter { !gone.contains($0.key) }
-                return left.isEmpty ? nil : left
-            }
-            let spellings = learnedSpellings
-            keptLock.unlock()
-            saveKept(kept)
-            saveCorrections(corrections)
-            saveSpellings(spellings)
-            keptOnce.subtract(removals.map { $0.lowercased() })
-            saveKeptOnce()
-            pickedOnce = pickedOnce.filter { !gone.contains($0.key) && !gone.contains($0.value) }
-            savePickedOnce()
+            forget(removals)
         }
         savePersonal()
         mirrorLearnedWords()
+    }
+
+    /// Whether the keyboard learned `word` (or was told to keep it) and so can forget it.
+    func isLearned(_ word: String) -> Bool {
+        let lower = word.lowercased()
+        if personal.counts(for: [word])[word] != nil { return true }
+        if latinPersonal.values.contains(where: { $0.counts(for: [lower])[lower] != nil }) { return true }
+        keptLock.lock(); defer { keptLock.unlock() }
+        return keptWords[lower] != nil
+    }
+
+    /// Forget `word` now, from the word's own menu rather than the app's list.
+    func forgetLearned(_ words: [String]) {
+        forget(words)
+        savePersonal()
+        mirrorLearnedWords()
+    }
+
+    /// Drop `removals` from every store that learned them, so they stop being
+    /// suggested, corrected to or kept.
+    private func forget(_ removals: [String]) {
+        personal.remove(Set(removals))
+        latinPersonal.values.forEach { $0.remove(Set(removals.map { $0.lowercased() })) }
+        unsavedLearns = 1
+        removals.forEach(UITextChecker.unlearnWord)
+        keptLock.lock()
+        for word in removals { keptWords[word.lowercased()] = nil }
+        keptForNow.subtract(removals.map { $0.lowercased() })
+        let kept = Array(keptWords.values)
+        let gone = Set(removals.map { $0.lowercased() })
+        learnedCorrections = learnedCorrections.filter { !gone.contains($0.key) && !gone.contains($0.value.lowercased()) }
+        let corrections = learnedCorrections
+        learnedSpellings = learnedSpellings.compactMapValues { picks in
+            let left = picks.filter { !gone.contains($0.key) }
+            return left.isEmpty ? nil : left
+        }
+        let spellings = learnedSpellings
+        keptLock.unlock()
+        saveKept(kept)
+        saveCorrections(corrections)
+        saveSpellings(spellings)
+        keptOnce.subtract(removals.map { $0.lowercased() })
+        saveKeptOnce()
+        pickedOnce = pickedOnce.filter { !gone.contains($0.key) && !gone.contains($0.value) }
+        savePickedOnce()
+    
     }
 
     // MARK: - Backup
