@@ -1,6 +1,8 @@
 package com.forcefidele.akkhara
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -459,6 +461,24 @@ fun LazyListScope.keyColourPage(app: SettingsActivity) {
                 androidx.compose.material3.FilterChip(editingKeys, { editingKeys = true }, { Text(t("Keys")) })
                 androidx.compose.material3.FilterChip(!editingKeys, { editingKeys = false }, { Text(t("Background")) })
             }
+            Row(Modifier.fillWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                for ((name, themeKeys, themePlate) in KEY_THEMES) Column(
+                    Modifier.clickable {
+                        keys = themeKeys; plate = themePlate
+                        Settings.prefs(app).edit().apply {
+                            if (themeKeys == null) remove(Settings.KEY_COLOR) else putInt(Settings.KEY_COLOR, themeKeys)
+                            if (themePlate == null) remove(Settings.PLATE_COLOR) else putInt(Settings.PLATE_COLOR, themePlate)
+                        }.apply()
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Row(
+                        Modifier.clip(RoundedCornerShape(8.dp)).background(Color(opaque(themePlate ?: 0xDFDFE5))).padding(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) { repeat(3) { Box(Modifier.size(width = 14.dp, height = 18.dp).clip(RoundedCornerShape(3.dp)).background(Color(opaque(themeKeys ?: 0xFFFFFF)))) } }
+                    Text(t(name), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             Row(Modifier.fillWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (preset in listOf(0xFFFFFF, 0xF2C94C, 0xF2994A, 0xEB5757, 0xBB6BD9, 0x2F80ED, 0x27AE60, 0x333333)) Box(
                     Modifier.size(34.dp).clip(CircleShape).background(Color(opaque(preset))).clickable { set(preset) },
@@ -481,3 +501,10 @@ fun LazyListScope.keyColourPage(app: SettingsActivity) {
         }
     }
 }
+
+/** Ready-made key and background colours (0xRRGGBB); null keeps the wallpaper-derived ones. Mirrors KeyColourPreset on iOS. */
+private val KEY_THEMES = listOf(
+    Triple("Classic", null, null), Triple("Midnight", 0x3A3F5C, 0x14161F), Triple("Ocean", 0x2F80ED, 0xD6E8FF),
+    Triple("Forest", 0x27AE60, 0x16301F), Triple("Sunset", 0xF2994A, 0x3A1C2B), Triple("Rose", 0xFFFFFF, 0xF7C6D0),
+    Triple("Lavender", 0xBB6BD9, 0x2A1B3D), Triple("Sand", 0xFFF6E0, 0xE8D9B5), Triple("Slate", 0x4B5563, 0x1F2937),
+)

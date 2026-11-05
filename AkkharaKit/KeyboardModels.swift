@@ -206,6 +206,25 @@ enum KeyboardLanguage: String {
 /// way iOS 26 keys sit *in* the keyboard surface. This is NOT a real blurred
 /// backdrop: a keyboard extension renders in its own process and cannot sample
 /// the host app's pixels, so a UIVisualEffectView here would blur nothing.
+/// A ready-made pair of key and background colours (0xRRGGBB); nil keeps the system's.
+struct KeyColourPreset {
+    let name: String
+    let keys: Int?
+    let plate: Int?
+
+    static let all = [
+        KeyColourPreset(name: "Classic", keys: nil, plate: nil),
+        KeyColourPreset(name: "Midnight", keys: 0x3A3F5C, plate: 0x14161F),
+        KeyColourPreset(name: "Ocean", keys: 0x2F80ED, plate: 0xD6E8FF),
+        KeyColourPreset(name: "Forest", keys: 0x27AE60, plate: 0x16301F),
+        KeyColourPreset(name: "Sunset", keys: 0xF2994A, plate: 0x3A1C2B),
+        KeyColourPreset(name: "Rose", keys: 0xFFFFFF, plate: 0xF7C6D0),
+        KeyColourPreset(name: "Lavender", keys: 0xBB6BD9, plate: 0x2A1B3D),
+        KeyColourPreset(name: "Sand", keys: 0xFFF6E0, plate: 0xE8D9B5),
+        KeyColourPreset(name: "Slate", keys: 0x4B5563, plate: 0x1F2937)
+    ]
+}
+
 struct KeyboardTheme {
     let isDark: Bool
     let background: UIColor

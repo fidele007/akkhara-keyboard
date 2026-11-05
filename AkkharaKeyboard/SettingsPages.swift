@@ -88,6 +88,38 @@ struct KeyColorView: View {
                 .accessibilityIdentifier("keyColorPreview")
             }
             Section {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(KeyColourPreset.all, id: \.name) { preset in
+                            Button {
+                                keys = preset.keys; plate = preset.plate
+                                SharedStore.keyColor = preset.keys; SharedStore.plateColor = preset.plate
+                            } label: {
+                                VStack(spacing: 4) {
+                                    HStack(spacing: 3) {
+                                        ForEach(0 ..< 3, id: \.self) { _ in
+                                            RoundedRectangle(cornerRadius: 3)
+                                                .fill(Self.color(preset.keys ?? Self.systemKeys))
+                                                .frame(width: 14, height: 18)
+                                        }
+                                    }
+                                    .padding(6)
+                                    .background(Self.color(preset.plate ?? Self.systemPlate), in: RoundedRectangle(cornerRadius: 8))
+                                    .overlay(RoundedRectangle(cornerRadius: 8)
+                                        .stroke(keys == preset.keys && plate == preset.plate ? Color.accentColor : Color.secondary.opacity(0.4),
+                                                lineWidth: keys == preset.keys && plate == preset.plate ? 2 : 1))
+                                    Text(LocalizedStringKey(preset.name)).font(.caption2).foregroundStyle(.secondary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+            } header: {
+                Text("Themes")
+            }
+            Section {
                 Picker("Colour of", selection: $target) {
                     ForEach(Target.allCases, id: \.self) { Text(LocalizedStringKey($0.rawValue)).tag($0) }
                 }
