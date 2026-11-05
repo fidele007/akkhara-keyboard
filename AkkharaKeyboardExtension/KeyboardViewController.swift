@@ -445,6 +445,12 @@ class KeyboardViewController: UIInputViewController {
               allowUnready || AkkharaCorrector.shared.isReady else { return }
         pendingDictationReview = nil
         let (id, text, unsure, phraseEnds, evidence) = (pending.id, pending.text, pending.unsure, pending.phraseEnds, pending.evidence)
+        guard SharedStore.dictationTypoCorrection else {
+            holdDonation(id, text: text, ends: phraseEnds, fixed: [])
+            insertDictated(text)
+            closeDictationPanel()
+            return
+        }
         let experimental = AkkharaCorrector.shared.experimentalDictationSuggestions(in: text, evidence: evidence)
         let ordinary = AkkharaCorrector.shared.doubtfulWords(in: text, unsure: unsure)
             .filter { doubt in !experimental.contains { NSIntersectionRange($0.range, doubt.range).length > 0 } }

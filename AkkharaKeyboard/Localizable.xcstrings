@@ -2643,6 +2643,26 @@
         }
       }
     },
+    "Correct possible typos" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កែកំហុសអក្សរដែលអាចមាន"
+          }
+        }
+      }
+    },
+    "After dictating, review uncertain words before the text is inserted. Off, dictated text goes straight into the field." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "បន្ទាប់ពីសរសេរតាមសំឡេង សូមពិនិត្យពាក្យដែលមិនប្រាកដ មុនបញ្ចូលអត្ថបទ។ ពេលបិទ អត្ថបទនឹងបញ្ចូលទៅក្នុងប្រអប់ភ្លាមៗ។"
+          }
+        }
+      }
+    },
     "Experimental dictation suggestions" : {
       "localizations" : {
         "km" : {

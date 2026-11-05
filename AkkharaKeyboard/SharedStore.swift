@@ -320,6 +320,11 @@ enum SharedStore {
 
     /// Khmer dictation: the keyboard's mic, and the app keeping the voice model loaded. On by default.
     /// Opt-in audio/context suggestions in keyboard review. No automatic replacements.
+    /// Review dictated text for possible typos before inserting it; off, it goes straight in.
+    static var dictationTypoCorrection: Bool {
+        get { defaults?.synchronize(); return defaults?.bool(forKey: "dictationTypoCorrection") ?? false }
+        set { defaults?.set(newValue, forKey: "dictationTypoCorrection"); defaults?.synchronize() }
+    }
     static var experimentalDictationSuggestions: Bool {
         get { defaults?.synchronize(); return defaults?.bool(forKey: "experimentalDictationSuggestions") ?? false }
         set { defaults?.set(newValue, forKey: "experimentalDictationSuggestions"); defaults?.synchronize() }

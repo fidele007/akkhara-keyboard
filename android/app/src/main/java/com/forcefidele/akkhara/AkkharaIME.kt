@@ -1065,7 +1065,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             closeDictation()
             if (heard.text.isEmpty()) return@finish
             reviewedPhrases = listening.heardPhrases()
-            showDictationReview(heard)
+            if (Settings.flag(this, Settings.DICTATION_TYPO_CORRECTION)) showDictationReview(heard)
+            else { commitDictation(heard.text, heard.text, reviewedPhrases); reviewedPhrases = emptyList() }
         }
     }
 
@@ -1089,6 +1090,20 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val text = heard.text
         val phrases = reviewedPhrases
         val doubts = doubtsIn(heard)
+    /** Put dictated text into the field; phrases you fixed in review go to the voice model, if you've allowed that. */
+    private fun commitDictation(edited: String, heard: String, phrases: List<HeardPhrase>) {
+        Diagnostics.dictation(this, "keyboard", "inserted ${edited.length} characters (heard ${heard.length})")
+        if (edited.isNotBlank()) {
+            DictationDonation.donate(this, phrases, edited)
+            val before = before()
+            startTyping(before)
+            val spaced = before.isNotEmpty() && !before.last().isWhitespace() && before.last().code < 0x1780
+            insert(if (spaced) " $edited" else edited)
+        }
+        updateShift()
+        updateSuggestions()
+    }
+
         Diagnostics.dictation(this, "keyboard", "review: ${text.length} characters, ${heard.unsure.size} unsure, ${doubts.size} doubtful words")
         reviewedPhrases = emptyList()
         resetCorrections()
@@ -1099,17 +1114,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             updateSuggestions()
         }, onInsert = { edited ->
             closeDictation()
-            // The phrases you fixed in the review go to the voice model, if you've allowed that.
-            Diagnostics.dictation(this, "keyboard", "inserted ${edited.length} characters (heard ${text.length})")
-            if (edited.isNotBlank()) DictationDonation.donate(this, phrases, edited)
-            if (edited.isNotBlank()) {
-                val before = before()
-                startTyping(before)
-                val spaced = before.isNotEmpty() && !before.last().isWhitespace() && before.last().code < 0x1780
-                insert(if (spaced) " $edited" else edited)
-            }
-            updateShift()
-            updateSuggestions()
+            commitDictation(edited, text, phrases)
         }, onSelection = {
             if (dictationReview != null && Engine.isReady) {
                 updateShift()

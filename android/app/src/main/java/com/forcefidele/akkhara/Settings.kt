@@ -43,6 +43,8 @@ object Settings {
     const val CONTACT_NAMES = "contactNames"
     /** Send the phrases you correct after dictating to train the voice model; off until the user allows it. */
     const val DONATE_DICTATIONS = "donateDictations"
+    /** Review dictated text for possible typos before inserting it; off, it goes straight in. */
+    const val DICTATION_TYPO_CORRECTION = "dictationTypoCorrection"
     const val EXPERIMENTAL_DICTATION_SUGGESTIONS = "experimentalDictationSuggestions"
     /** Developer: record what you do with corrections (TypingLog) and the typing path's timing (TimingLog); off. */
     const val RECORD_CORRECTIONS = "recordCorrections"
@@ -52,7 +54,7 @@ object Settings {
         AUTO_CORRECTION to true, WORD_LEARNING to true, ROMAN_CORRECTION to false, KHMER_REPEAT to true,
         AUTO_CAPS to true, SUBSCRIPT_FLICKS to true, PERIOD_SHORTCUT to true, KHAN_SHORTCUT to true,
         SMART_PUNCTUATION to true, SWIPE to false, DRAG_DELETE_BY_WORD to false, CLIPBOARD to false, HOLD_DOTS to true, DICTATION to true,
-        CONTACT_NAMES to false, DONATE_DICTATIONS to false, EXPERIMENTAL_DICTATION_SUGGESTIONS to false,
+        CONTACT_NAMES to false, DONATE_DICTATIONS to false, DICTATION_TYPO_CORRECTION to false, EXPERIMENTAL_DICTATION_SUGGESTIONS to false,
         RECORD_CORRECTIONS to false, RECORD_TIMING to false,
     )
 

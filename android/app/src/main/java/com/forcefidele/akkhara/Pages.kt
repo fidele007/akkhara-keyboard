@@ -331,6 +331,10 @@ fun LazyListScope.tipsPage() {
 /** Dictation: the mic on the keyboard, the microphone, and the voice model it needs (iOS: VoiceModelCard). */
 fun LazyListScope.dictationPage(app: SettingsActivity) {
     section(
+        footer = "After dictating, review uncertain words before the text is inserted. Off, dictated text goes straight into the field.",
+        rows = listOf(toggle(app, Settings.DICTATION_TYPO_CORRECTION, "Correct possible typos")),
+    )
+    section(
         footer = "Suggest alternatives for uncertain words in the keyboard review. Tap a suggestion to accept it, or Undo to restore your words.",
         rows = listOf(toggle(app, Settings.EXPERIMENTAL_DICTATION_SUGGESTIONS, "Experimental dictation suggestions")),
     )
