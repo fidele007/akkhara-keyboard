@@ -87,6 +87,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
 
     private val colours = KeyColours(context)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val border = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f * context.resources.displayMetrics.density }
     private val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         setShadowLayer(3 * density, 0f, density, Color.argb(50, 0, 0, 0))
     }
@@ -259,6 +260,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
             fill.color = background
             if (!key.special && !down) canvas.drawRoundRect(r, corner, corner, shadow.apply { color = background })
             canvas.drawRoundRect(r, corner, corner, fill)
+            if (colours.keyBorder != 0 && !down) canvas.drawRoundRect(r, corner, corner, border.apply { color = colours.keyBorder })
             val icon = icon(key)
             if (icon != null) {
                 val drawable = icons.getOrPut(icon) { context.getDrawable(icon)!!.mutate() }

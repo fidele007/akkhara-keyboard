@@ -29,6 +29,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -129,6 +130,25 @@ class SettingsActivity : ComponentActivity() {
         if (!on || checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED) setFlag(Settings.CONTACT_NAMES, on)
         else contactsPermission.launch(android.Manifest.permission.READ_CONTACTS)
     }
+
+    /** Whether a photo sits behind the keys; the colours page reads it. */
+    var hasPhoto by mutableStateOf(false)
+    /** The colours page's values, shared by its pinned preview and its fields. */
+    var keyColour by mutableStateOf<Int?>(null)
+    var plateColour by mutableStateOf<Int?>(null)
+    var plateColour2 by mutableStateOf<Int?>(null)
+    var keyStyle by mutableIntStateOf(Settings.STYLE_SOLID)
+    /** Bumped when the photo changes, so the colours page reloads it. */
+    var photoVersion by mutableIntStateOf(0)
+    private val photoPicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val bitmap = uri?.let { contentResolver.openInputStream(it)?.use(android.graphics.BitmapFactory::decodeStream) } ?: return@registerForActivityResult
+        Settings.setPhoto(this, bitmap)
+        hasPhoto = true
+        photoVersion++
+    }
+
+    fun choosePhoto() = photoPicker.launch("image/*")
+    fun removePhoto() { Settings.setPhoto(this, null); hasPhoto = false; photoVersion++ }
 
     /** Bumped when a diagnostic log is deleted, so the Developer page reads the files again. */
     var diagnosticsVersion by mutableIntStateOf(0)
@@ -265,6 +285,8 @@ class SettingsActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         L10n.load(this)
+        keyColour = Settings.keyColor(this); plateColour = Settings.plateColor(this)
+        plateColour2 = Settings.plateColor2(this); keyStyle = Settings.keyStyle(this)
         Engine.start(this) {
             // Debug builds log the language models' guesses, to check them against tools/neural_lm.
             if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) Engine.background.execute {
@@ -358,7 +380,7 @@ class SettingsActivity : ComponentActivity() {
                     if (shown == Screen.LAYOUT_EDIT) androidx.compose.material3.TextButton({
                         if (saveDraft()) screen = Screen.KHMER
                     }) { Text(t("Save")) }
-                }) {
+                }, pinned = if (shown == Screen.KEY_COLOUR) ({ KeyColourPreview(this@SettingsActivity) }) else null) {
                     when (shown) {
                         Screen.KHMER -> khmerKeyboardPage(this@SettingsActivity) { screen = it }
                         Screen.LAYOUT_EDIT -> layoutEditorPage(this@SettingsActivity)
@@ -526,12 +548,13 @@ class SettingsActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun Page(title: String, onBack: () -> Unit, actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
-         content: LazyListScope.() -> Unit) {
+         pinned: (@Composable () -> Unit)? = null, content: LazyListScope.() -> Unit) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val colors = MaterialTheme.colorScheme
     Scaffold(
         modifier = Modifier.imePadding().nestedScroll(scroll.nestedScrollConnection),
         topBar = {
+          Column(Modifier.background(colors.surfaceContainer)) {
             LargeFlexibleTopAppBar(
                 title = { Text(t(title)) },
                 navigationIcon = { IconButton(onBack) { Icon(painterResource(R.drawable.ic_arrow_back), "Back") } },
@@ -540,6 +563,8 @@ fun Page(title: String, onBack: () -> Unit, actions: @Composable androidx.compos
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surfaceContainer,
                     scrolledContainerColor = colors.surfaceContainer),
             )
+            pinned?.invoke()
+          }
         },
         containerColor = colors.surfaceContainer,
     ) { padding ->

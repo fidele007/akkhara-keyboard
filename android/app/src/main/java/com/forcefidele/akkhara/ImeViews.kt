@@ -552,7 +552,7 @@ class ColourPanel(context: Context, private val onDone: () -> Unit) : LinearLayo
         reset.apply { text = t("Reset"); textSize = 15f; gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0) }
         reset.tapped {
             keys = null; plate = null
-            Settings.prefs(context).edit().remove(Settings.KEY_COLOR).remove(Settings.PLATE_COLOR).apply()
+            Settings.prefs(context).edit().remove(Settings.KEY_COLOR).remove(Settings.PLATE_COLOR).remove(Settings.PLATE_COLOR_2).remove(Settings.KEY_STYLE).apply()
             refresh()
         }
         done.apply { text = t("Done"); textSize = 16f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setPadding(dp(16), 0, dp(16), 0) }

@@ -70,6 +70,44 @@ object Settings {
     const val PLATE_COLOR = "plateColor"
     fun plateColor(context: Context): Int? = prefs(context).takeIf { it.contains(PLATE_COLOR) }?.getInt(PLATE_COLOR, 0)
 
+    /** The photo behind the keys: a JPEG in app files, with its average colour (0xRRGGBB, also the "has a photo" flag). */
+    const val PHOTO_COLOR = "photoColor"
+    const val PHOTO_STAMP = "photoStamp"
+    /** A second background colour (0xRRGGBB): the plate colour fades into it from top to bottom. */
+    const val PLATE_COLOR_2 = "plateColor2"
+    fun plateColor2(context: Context): Int? = prefs(context).takeIf { it.contains(PLATE_COLOR_2) }?.getInt(PLATE_COLOR_2, 0)
+    /** How the keys are drawn: filled, letting the background through, or outlined. */
+    const val KEY_STYLE = "keyStyle"
+    const val STYLE_SOLID = 0
+    const val STYLE_TRANSLUCENT = 1
+    const val STYLE_OUTLINE = 2
+    fun keyStyle(context: Context) = prefs(context).getInt(KEY_STYLE, STYLE_SOLID)
+    fun photoColor(context: Context): Int? = prefs(context).takeIf { it.contains(PHOTO_COLOR) }?.getInt(PHOTO_COLOR, 0)
+    fun photoFile(context: Context) = java.io.File(context.filesDir, "keyboard-background.jpg")
+
+    /** What decides how the colours and the photo look; a change rebuilds the keyboard views. */
+    fun looks(context: Context): List<Int?> = listOf(
+        keyColor(context), plateColor(context), plateColor2(context), photoColor(context),
+        prefs(context).getInt(PHOTO_STAMP, 0), keyStyle(context),
+    )
+
+    /** Keep `bitmap` (or none) behind the keys: shrunk to keyboard size and saved, with its average colour. */
+    fun setPhoto(context: Context, bitmap: android.graphics.Bitmap?) {
+        val edit = prefs(context).edit()
+        val file = photoFile(context)
+        if (bitmap == null) {
+            file.delete(); edit.remove(PHOTO_COLOR)
+        } else {
+            val scale = minOf(1f, 1200f / maxOf(bitmap.width, bitmap.height))
+            val small = android.graphics.Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).toInt().coerceAtLeast(1), (bitmap.height * scale).toInt().coerceAtLeast(1), true)
+            file.outputStream().use { small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, it) }
+            val average = android.graphics.Bitmap.createScaledBitmap(small, 1, 1, true).getPixel(0, 0) and 0xFFFFFF
+            edit.putInt(PHOTO_COLOR, average).putInt(PHOTO_STAMP, System.currentTimeMillis().toInt())
+        }
+        edit.apply()
+    }
+
+    fun flag(context: Context, key: String) = prefs(context).getBoolean(key, defaults[key] ?: false)
 
     fun latinLanguages(context: Context): List<String> =
         prefs(context).getString(LATIN_LANGUAGES, "en")!!.split(",").filter { it.isNotEmpty() }

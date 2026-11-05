@@ -117,17 +117,18 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
 
     override fun onCreateInputView(): View {
         L10n.load(this)
-        builtColors = listOf(Settings.keyColor(this), Settings.plateColor(this))
+        builtColors = Settings.looks(this)
         keyboard = KeyboardView(this, this)
         bar = SuggestionBar(this, onHold = { showWordMenu(it) },
             onMore = { extras -> presentWordMenu(extras.map { word -> word to { pick(word) } }) }) { pick(it) }
         keysArea = FrameLayout(this).apply { addView(keyboard) }
         language = Settings.prefs(this).getString(Settings.LANGUAGE, "khmer")!!
         gridKey = ""
-        val plate = KeyColours(this).plate
+        val colours = KeyColours(this)
+        val plate = colours.plate
         // The navigation bar under the keys takes their background.
         @Suppress("DEPRECATION")
-        window.window?.navigationBarColor = plate
+        window.window?.navigationBarColor = colours.plateSolid
         val density = resources.displayMetrics.density
         // The logo opens quick settings, as on iOS.
         barRow = LinearLayout(this).apply {
@@ -139,7 +140,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             // The mic, at the end of the bar as on iOS.
             mic = ImageView(this@AkkharaIME).apply {
                 setImageResource(R.drawable.ic_mic)
-                setColorFilter(KeyColours(this@AkkharaIME).text)
+                setColorFilter(KeyColours(this@AkkharaIME).plateText)
                 scaleType = ImageView.ScaleType.CENTER
                 contentDescription = t("Dictation")
                 setOnClickListener { it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); startDictation() }
@@ -176,6 +177,15 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             // Key previews and hold popups rise over the bar.
             clipChildren = false
             addView(content, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            if (Settings.photoColor(this@AkkharaIME) != null) android.graphics.BitmapFactory.decodeFile(Settings.photoFile(this@AkkharaIME).path)?.let { bitmap ->
+                addView(ImageView(this@AkkharaIME).apply { setImageBitmap(bitmap); scaleType = ImageView.ScaleType.CENTER_CROP },
+                    FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            }
+            if (Settings.photoColor(this@AkkharaIME) == null) KeyColours(this@AkkharaIME).gradient?.let { colors ->
+                addView(View(this@AkkharaIME).apply {
+                    background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, colors)
+                }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            }
         }
         return inputArea
     }
@@ -183,7 +193,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         CrashReports.mark(this, "Keyboard: starting input view")
         super.onStartInputView(info, restarting)
-        if (listOf(Settings.keyColor(this), Settings.plateColor(this)) != builtColors) setInputView(onCreateInputView())
+        if (Settings.looks(this) != builtColors) setInputView(onCreateInputView())
         clipboardActive = true
         val type = info.inputType
         val variation = type and InputType.TYPE_MASK_VARIATION
@@ -1251,7 +1261,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             colours = null
             keyboard.visibility = View.VISIBLE
             // The views were built with the old colours; build them again (after this tap returns).
-            Engine.main.post { if (listOf(Settings.keyColor(this), Settings.plateColor(this)) != builtColors) setInputView(onCreateInputView()) }
+            Engine.main.post { if (Settings.looks(this) != builtColors) setInputView(onCreateInputView()) }
         })
         colours = panel
         keysArea.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyboard.height))

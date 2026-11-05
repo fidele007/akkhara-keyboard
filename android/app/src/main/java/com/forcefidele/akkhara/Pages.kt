@@ -1,6 +1,8 @@
 package com.forcefidele.akkhara
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.clickable
@@ -9,6 +11,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth as fillWidth
 import androidx.compose.foundation.layout.RowScope
@@ -433,78 +439,160 @@ fun LazyListScope.developerPage(app: SettingsActivity) {
 }
 
 
-/** The keyboard's colours: a live preview, presets and red/green/blue sliders, for the keys or the background. Applies the next time the keyboard opens. */
+/**
+ * The keyboard's look: a live preview (over the photo, if there is one), ready-made themes, and a colour for the
+ * keys and for the background, which is a colour or a photo. Applies the next time the keyboard opens.
+ */
 fun LazyListScope.keyColourPage(app: SettingsActivity) {
     item {
-        var keys by remember { mutableStateOf(Settings.keyColor(app)) }
-        var plate by remember { mutableStateOf(Settings.plateColor(app)) }
-        var editingKeys by remember { mutableStateOf(true) }
-        fun set(value: Int?) {
-            if (editingKeys) keys = value else plate = value
-            val key = if (editingKeys) Settings.KEY_COLOR else Settings.PLATE_COLOR
+        var keys by app::keyColour
+        var plate by app::plateColour
+        var plate2 by app::plateColour2
+        var style by app::keyStyle
+        LaunchedEffect(Unit) { app.hasPhoto = Settings.photoColor(app) != null }
+        fun save(key: String, value: Int?) =
             Settings.prefs(app).edit().apply { if (value == null) remove(key) else putInt(key, value) }.apply()
-        }
-        val current = if (editingKeys) keys else plate
-        val shown = current ?: if (editingKeys) 0xFFFFFF else 0xDFDFE5
-        val keyShown = keys ?: 0xFFFFFF
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(
-                Modifier.fillWidth().clip(RoundedCornerShape(12.dp)).background(Color(opaque(plate ?: 0xDFDFE5))).padding(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                for (letter in "qwerty") Box(
-                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(8.dp)).background(Color(opaque(keyShown))),
-                    contentAlignment = Alignment.Center,
-                ) { Text(letter.toString(), color = Color(textOn(keyShown)), fontSize = 20.sp) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.FilterChip(editingKeys, { editingKeys = true }, { Text(t("Keys")) })
-                androidx.compose.material3.FilterChip(!editingKeys, { editingKeys = false }, { Text(t("Background")) })
-            }
-            Row(Modifier.fillWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                for ((name, themeKeys, themePlate) in KEY_THEMES) Column(
-                    Modifier.clickable {
-                        keys = themeKeys; plate = themePlate
-                        Settings.prefs(app).edit().apply {
-                            if (themeKeys == null) remove(Settings.KEY_COLOR) else putInt(Settings.KEY_COLOR, themeKeys)
-                            if (themePlate == null) remove(Settings.PLATE_COLOR) else putInt(Settings.PLATE_COLOR, themePlate)
-                        }.apply()
+        fun setKeys(value: Int?) { keys = value; save(Settings.KEY_COLOR, value) }
+        fun setPlate(value: Int?) { plate = value; save(Settings.PLATE_COLOR, value) }
+        fun setPlate2(value: Int?) { plate2 = value; save(Settings.PLATE_COLOR_2, value) }
+        fun setStyle(value: Int) { style = value; Settings.prefs(app).edit().putInt(Settings.KEY_STYLE, value).apply() }
+        val photo = rememberPhoto(app)
+        val mode = if (app.hasPhoto) 2 else if (plate2 != null) 1 else 0
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(t("Themes"), style = MaterialTheme.typography.titleSmall)
+            for (row in KEY_THEMES.chunked(3)) Row(Modifier.fillWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (theme in row) Column(
+                    Modifier.weight(1f).clickable {
+                        setKeys(theme.keys); setPlate(theme.plate); setPlate2(theme.plate2); setStyle(theme.style); app.removePhoto()
                     },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Row(
-                        Modifier.clip(RoundedCornerShape(8.dp)).background(Color(opaque(themePlate ?: 0xDFDFE5))).padding(6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    ) { repeat(3) { Box(Modifier.size(width = 14.dp, height = 18.dp).clip(RoundedCornerShape(3.dp)).background(Color(opaque(themeKeys ?: 0xFFFFFF)))) } }
-                    Text(t(name), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val chosen = !app.hasPhoto && keys == theme.keys && plate == theme.plate && plate2 == theme.plate2 && style == theme.style
+                    val shape = RoundedCornerShape(12.dp)
+                    Box(
+                        Modifier.fillMaxWidth().aspectRatio(1.5f).clip(shape).backdrop(theme.plate, theme.plate2)
+                            .border(if (chosen) 3.dp else 1.5.dp, if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), shape)
+                            .padding(10.dp),
+                    ) {
+                        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            repeat(2) { Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                repeat(4) { Box(Modifier.weight(1f).fillMaxHeight().keyShape(theme.keys, theme.style, 4.dp)) }
+                            } }
+                        }
+                        if (chosen) Box(
+                            Modifier.align(Alignment.TopEnd).size(22.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                            contentAlignment = Alignment.Center,
+                        ) { Text("✓", color = Color.White, style = MaterialTheme.typography.labelMedium) }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(t(theme.name), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Row(Modifier.fillWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (preset in listOf(0xFFFFFF, 0xF2C94C, 0xF2994A, 0xEB5757, 0xBB6BD9, 0x2F80ED, 0x27AE60, 0x333333)) Box(
-                    Modifier.size(34.dp).clip(CircleShape).background(Color(opaque(preset))).clickable { set(preset) },
-                    contentAlignment = Alignment.Center,
-                ) { if (current == preset) Text("✓", color = Color(textOn(preset))) }
+
+            Text(t("Keys"), style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((value, label) in listOf(Settings.STYLE_SOLID to "Solid", Settings.STYLE_TRANSLUCENT to "Translucent", Settings.STYLE_OUTLINE to "Outline"))
+                    androidx.compose.material3.FilterChip(style == value, { setStyle(value) }, { Text(t(label)) })
             }
-            for ((name, shift) in listOf("Red" to 16, "Green" to 8, "Blue" to 0)) Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t(name), Modifier.width(64.dp))
-                Slider(
-                    value = (shown shr shift and 0xFF).toFloat(), valueRange = 0f..255f,
-                    onValueChange = { set(shown and (0xFF shl shift).inv() or (it.toInt() shl shift)) },
-                )
+            ColourEditor(keys, 0xFFFFFF, ::setKeys)
+
+            Text(t("Background"), style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.FilterChip(mode == 0, { app.removePhoto(); setPlate2(null) }, { Text(t("Colour")) })
+                androidx.compose.material3.FilterChip(mode == 1, { app.removePhoto(); if (plate2 == null) setPlate2(0x2F80ED) }, { Text(t("Gradient")) })
+                androidx.compose.material3.FilterChip(mode == 2, { setPlate2(null); if (!app.hasPhoto) app.choosePhoto() }, { Text(t("Image")) })
             }
-            if (keys != null || plate != null) TextButton({
-                keys = null; plate = null
-                Settings.prefs(app).edit().remove(Settings.KEY_COLOR).remove(Settings.PLATE_COLOR).apply()
-            }) { Text(t("Reset")) }
-            Text(t("Changes apply the next time the keyboard opens."), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (photo != null) {
+                Row(Modifier.fillWidth().clickable { app.choosePhoto() }, verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    androidx.compose.foundation.Image(photo, null, Modifier.size(width = 64.dp, height = 48.dp).clip(RoundedCornerShape(8.dp)),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                    Text(t("Change image"), Modifier.weight(1f))
+                }
+            } else {
+                ColourEditor(plate, 0xDFDFE5, ::setPlate, label = if (plate2 != null) "Top" else "Colour")
+                if (plate2 != null) ColourEditor(plate2, 0xDFDFE5, ::setPlate2, label = "Bottom")
+            }
+
+            if (keys != null || plate != null || plate2 != null || style != Settings.STYLE_SOLID || app.hasPhoto)
+                TextButton({ setKeys(null); setPlate(null); setPlate2(null); setStyle(Settings.STYLE_SOLID); app.removePhoto() }) { Text(t("Reset")) }
         }
     }
 }
 
-/** Ready-made key and background colours (0xRRGGBB); null keeps the wallpaper-derived ones. Mirrors KeyColourPreset on iOS. */
+/** A solid or top-to-bottom gradient background (0xRRGGBB; null is the system plate). */
+private fun Modifier.backdrop(plate: Int?, plate2: Int?): Modifier {
+    val top = Color(opaque(plate ?: 0xDFDFE5))
+    return if (plate2 == null) background(top) else background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(top, Color(opaque(plate2)))))
+}
+
+/** A key as the keyboard draws it in `style`: solid, half see-through, or only an outline. */
+private fun Modifier.keyShape(key: Int?, style: Int, radius: androidx.compose.ui.unit.Dp): Modifier {
+    val color = Color(opaque(key ?: 0xFFFFFF))
+    val shape = RoundedCornerShape(radius)
+    return when (style) {
+        Settings.STYLE_TRANSLUCENT -> background(color.copy(alpha = 0.5f), shape)
+        Settings.STYLE_OUTLINE -> border(1.5.dp, color.copy(alpha = 0.7f), shape)
+        else -> background(color, shape)
+    }
+}
+
+/** One colour: a hex field and a row of presets. `current` null is the wallpaper-derived colour, shown as `fallback`. */
+@Composable
+private fun ColourEditor(current: Int?, fallback: Int, set: (Int?) -> Unit, label: String = "Colour") {
+    val shown = current ?: fallback
+    var text by remember(current) { mutableStateOf("%06X".format(shown)) }
+    androidx.compose.material3.OutlinedTextField(
+        text, { input ->
+            text = input.filter { it in "0123456789abcdefABCDEF" }.take(6).uppercase()
+            if (text.length == 6) set(text.toInt(16))
+        },
+        Modifier.fillWidth(), label = { Text(t(label)) }, prefix = { Text("#") }, singleLine = true,
+    )
+    Row(Modifier.fillWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (preset in listOf(0xFFFFFF, 0xF2C94C, 0xF2994A, 0xEB5757, 0xBB6BD9, 0x2F80ED, 0x27AE60, 0x333333)) Box(
+            Modifier.size(34.dp).clip(CircleShape).background(Color(opaque(preset))).clickable { set(preset) },
+            contentAlignment = Alignment.Center,
+        ) { if (current == preset) Text("✓", color = Color(textOn(preset))) }
+    }
+}
+
+/** Ready-made looks (0xRRGGBB; null keeps the wallpaper-derived colour). Mirrors KeyColourPreset on iOS. */
+private class KeyTheme(val name: String, val keys: Int?, val plate: Int?, val plate2: Int? = null, val style: Int = Settings.STYLE_SOLID)
 private val KEY_THEMES = listOf(
-    Triple("Classic", null, null), Triple("Midnight", 0x3A3F5C, 0x14161F), Triple("Ocean", 0x2F80ED, 0xD6E8FF),
-    Triple("Forest", 0x27AE60, 0x16301F), Triple("Sunset", 0xF2994A, 0x3A1C2B), Triple("Rose", 0xFFFFFF, 0xF7C6D0),
-    Triple("Lavender", 0xBB6BD9, 0x2A1B3D), Triple("Sand", 0xFFF6E0, 0xE8D9B5), Triple("Slate", 0x4B5563, 0x1F2937),
+    KeyTheme("Classic", null, null), KeyTheme("Midnight", 0x3A3F5C, 0x14161F), KeyTheme("Ocean", 0x2F80ED, 0xD6E8FF),
+    KeyTheme("Forest", 0x27AE60, 0x16301F), KeyTheme("Sunset", 0xF2994A, 0x3A1C2B), KeyTheme("Rose", 0xFFFFFF, 0xF7C6D0),
+    KeyTheme("Lavender", 0xBB6BD9, 0x2A1B3D), KeyTheme("Sand", 0xFFF6E0, 0xE8D9B5), KeyTheme("Slate", 0x4B5563, 0x1F2937),
+    KeyTheme("Dusk", 0xFFFFFF, 0xF2994A, 0xEB5757, Settings.STYLE_TRANSLUCENT),
+    KeyTheme("Lagoon", 0xFFFFFF, 0x2F5BEA, 0x6FD3F2, Settings.STYLE_TRANSLUCENT),
+    KeyTheme("Noir", 0xFFFFFF, 0x000000, null, Settings.STYLE_OUTLINE),
 )
+
+@Composable
+private fun rememberPhoto(app: SettingsActivity) = remember(app.hasPhoto, app.photoVersion) {
+    if (app.hasPhoto) android.graphics.BitmapFactory.decodeFile(Settings.photoFile(app).path)?.asImageBitmap() else null
+}
+
+/** The keyboard's look as it will appear; pinned under the app bar while the page scrolls. */
+@Composable
+fun KeyColourPreview(app: SettingsActivity) {
+    val photo = rememberPhoto(app)
+    val style = app.keyStyle
+    val behind = if (photo != null) Settings.photoColor(app) else app.plateColour2?.let { mix(app.plateColour ?: 0xDFDFE5, it) }
+    val onKey = if (style == Settings.STYLE_OUTLINE) textOn(behind ?: app.plateColour ?: 0xDFDFE5) else textOn(app.keyColour ?: 0xFFFFFF)
+    Column(Modifier.fillWidth().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 4.dp)) {
+        Box(Modifier.fillWidth().clip(RoundedCornerShape(12.dp))) {
+            if (photo != null) androidx.compose.foundation.Image(
+                photo, null, Modifier.matchParentSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            ) else Box(Modifier.matchParentSize().backdrop(app.plateColour, app.plateColour2))
+            Row(Modifier.fillWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (letter in "qwerty") Box(
+                    Modifier.weight(1f).height(40.dp).keyShape(app.keyColour, style, 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(letter.toString(), color = Color(onKey), fontSize = 18.sp) }
+            }
+        }
+        Text(t("Changes apply the next time the keyboard opens."), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
