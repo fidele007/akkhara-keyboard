@@ -92,8 +92,9 @@ final class KeyboardView: UIView {
     /// Extend the swipe trail, in this view's coordinate space.
     func extendSwipeTrail(with points: [CGPoint]) {
         if swipeTrail.superview == nil { addSubview(swipeTrail) }
-        // Keys added by a later page switch would otherwise cover it.
-        bringSubviewToFront(swipeTrail)
+        // zPosition, not subview order: a page switch re-adds the keys, and
+        // the fading trail outlives the swipe that made it.
+        swipeTrail.layer.zPosition = 1
         swipeTrail.add(points)
         if let last = points.last { updateMagnifier(at: last) }
     }
