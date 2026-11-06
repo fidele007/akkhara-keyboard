@@ -65,7 +65,10 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         fun onEndDragDelete() {}
         fun onLongPress(key: KeyModel): Boolean
         /** A finished swipe that started on `start`, in this view's pixels. */
-        fun onSwipe(path: List<FloatArray>, start: KeyModel, taps: List<FloatArray> = emptyList()) {}
+        /** `strokes` is each finger's own stroke when several fingers swiped one word one after
+         *  another (empty otherwise); `path` has them cut where the next finger landed. */
+        fun onSwipe(path: List<FloatArray>, start: KeyModel, taps: List<FloatArray> = emptyList(), strokes: List<List<FloatArray>> = emptyList(),
+                    fingers: Int = 1, turns: Boolean = false) {}
         /** A letter key tapped at (x, y), for the touch model. */
         fun onLetterTap(letter: String, x: Float, y: Float) {}
     }
@@ -137,7 +140,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     private fun joinable(touch: Touch): Boolean {
         if (touch.state != State.SWIPE) return false
         val length = touch.path.zipWithNext { a, b -> hypot(b[0] - a[0], b[1] - a[1]) }.sum()
-        return length >= touch.key.rect.width() * 2
+        return length >= touch.key.rect.width()
     }
 
     fun setGrid(grid: List<List<KeyModel>>) {
@@ -428,9 +431,13 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 // Rollover: a new finger lands the taps still held, and ends
                 // any swipe (a thumb sliding as the other types).
-                val joining = touches.values.any { joinable(it) }
+                // Fingers landing together are one two-thumb swipe (they take turns), not rollover.
+                val now = android.os.SystemClock.uptimeMillis()
+                val together = { t: Touch -> now - t.began <= PAIR_WINDOW_MS }
+                val joining = touches.values.any { joinable(it) || (it.state == State.SWIPE && together(it)) }
                 if (!joining) {
                     for (other in touches.values) {
+                        if (together(other)) continue
                         if (other.state == State.TAP) finish(other) else if (other.state == State.SWIPE) other.state = State.DONE
                     }
                     swipeSegments.clear()
@@ -563,19 +570,38 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                         it.path.zipWithNext { a, b -> hypot(b[0] - a[0], b[1] - a[1]) }.sum() >= it.key.rect.width() / 2
                     }
                     val all = strokes.ifEmpty { listOf(touch) }.sortedBy { it.began }
-                    val taps = if (strokes.isEmpty()) emptyList() else tapped.map { floatArrayOf(it.x, it.y) }
                     swipeSegments.clear()
                     if (colourfulTrail) { fading = touch.path to touch.began; invalidate() }
                     val origin = all[0].began
-                    // The newest finger down steers: each stroke runs only until the next lands.
-                    val path = all.flatMapIndexed { n, t ->
+                    val turns = all.size > 1 && all.all { it.began - origin <= PAIR_WINDOW_MS }
+                    // Fingers down together take turns: samples interleave by time. Otherwise the
+                    // newest finger down steers: each stroke runs only until the next lands.
+                    val path = (if (turns) all.flatMap { t -> t.path.map { floatArrayOf(it[0], it[1], (t.began - origin) / 1000f + it[2]) } }.sortedBy { it[2] }
+                    else all.flatMapIndexed { n, t ->
                         val cutoff = all.getOrNull(n + 1)?.began ?: Long.MAX_VALUE
                         t.path.filter { t.began + (it[2] * 1000).toLong() < cutoff }
                             .map { floatArrayOf(it[0], it[1], (t.began - origin) / 1000f + it[2]) }
-                    }.toMutableList()
+                    }).toMutableList()
+                    // Fingers one after another keep a stroke each, for the decoder to split the word between.
+                    val perFinger = (if (turns || all.size < 2) emptyList() else all.map { t ->
+                        t.path.map { floatArrayOf(it[0], it[1], (t.began - origin) / 1000f + it[2]) }.toMutableList()
+                    }).toMutableList()
+                    // A finger that landed after every stroke ended carries the word on to its key; earlier ones force a letter.
+                    val end = all.maxOf { it.began + ((it.path.lastOrNull()?.get(2) ?: 0f) * 1000).toLong() }
+                    val (late, early) = (if (strokes.isEmpty()) emptyList() else tapped).partition { it.began >= end - 150 }
+                    late.forEach { t ->
+                        val at = (t.began - origin) / 1000f
+                        while (path.lastOrNull()?.let { it[2] >= at } == true) path.removeAt(path.lastIndex)
+                        path += floatArrayOf(t.x, t.y, at)
+                        perFinger.lastOrNull()?.let { final ->
+                            while (final.lastOrNull()?.let { it[2] >= at } == true) final.removeAt(final.lastIndex)
+                            final += floatArrayOf(t.x, t.y, at)
+                        }
+                    }
+                    val taps = early.map { floatArrayOf(it.x, it.y, (it.began - origin) / 1000f) }
                     // The lift itself, so a pause before it counts.
                     path.lastOrNull()?.let { last -> path += floatArrayOf(last[0], last[1], (android.os.SystemClock.uptimeMillis() - origin) / 1000f) }
-                    listener.onSwipe(path, all[0].key, taps)
+                    listener.onSwipe(path, all[0].key, taps, perFinger, all.size + tapped.size, turns)
                 }
             }
             State.TAP -> {
@@ -591,6 +617,8 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
 
     companion object {
         private const val TRAIL_LIFE_MS = 1500L
+        /** Fingers landing within this of each other are one two-thumb swipe, not rollover typing. */
+        private const val PAIR_WINDOW_MS = 150L
         /** The colourful swipe trail's colours, one per stretch of travel. */
         private val TRAIL_COLOURS = intArrayOf(0xFF2196F3.toInt(), 0xFFF44336.toInt(), 0xFF4CAF50.toInt(), 0xFFFFC107.toInt(), 0xFFFF9800.toInt())
         /** LatinRanker.tapSpread: how far taps scatter around a key's centre, in pitches. */

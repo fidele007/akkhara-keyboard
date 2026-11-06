@@ -56,6 +56,16 @@ enum Engine {
         // Swipes and taps, in the keyboard view's pixels.
         var points: [[Double]]?
         var forced: [[Double]]?
+        /// Each finger's own stroke ([x, y, seconds] points) when several fingers swiped one word in turn.
+        var strokes: [[[Double]]]?
+        /// "Record two-finger swipes" is on and more than one finger swiped: log this decode (SwipeLog).
+        var logSwipe: Bool?
+        /// logSwipePick: the logged swipe's id and where the picked word was in its answer.
+        var id: String?
+        var rank: Int?
+        var fingers: Int?
+        var turns: Bool?
+        var board: [Double]?
         var centres: [[Double]]?
         var letterCentres: [String: [Double]]?
         var letters: [String]?
@@ -356,6 +366,14 @@ enum Engine {
             logCorrection(kind, typed: request.typed ?? "", correction: request.correction ?? "", before: before, request)
             return [:]
 
+        case "logSwipePick":
+            // A runner-up picked in place of a logged swipe's word.
+            var event = SwipeLog.Event(kind: .picked, id: request.id ?? "", time: SwipeLog.now())
+            event.picked = request.word
+            event.rank = request.rank.flatMap { $0 >= 0 ? $0 : nil }
+            SwipeLog.append(event, to: diagnosticsDirectory.appendingPathComponent("swipe-fingers.jsonl"))
+            return [:]
+
         case "timing":
             // "Record timing": the typing path's timing lines to a file the app exports (TimingLog).
             setTiming(request.on == true)
@@ -463,7 +481,12 @@ enum Engine {
         // Points carry their time as a third value; where the finger paused doubles a letter.
         let times = (request.points ?? []).map { $0.count > 2 ? $0[2] : 0 }
         let pauses = SwipePath.dwells(path, times: times, radius: SwipeDecoder.pitch(of: centres) * 0.3)
-        let fresh = decoder.scored(path: path, suffix: suffix, pauses: pauses, forced: forced, bigramCount: bigramCount)
+        let fingers = (request.strokes ?? []).map { stroke in
+            SwipeStroke(points: stroke.map(point), times: stroke.map { $0.count > 2 ? $0[2] : 0 })
+        }
+        let fresh = fingers.isEmpty || !suffix.isEmpty
+            ? decoder.scored(path: path, suffix: suffix, pauses: pauses, forced: forced, bigramCount: bigramCount)
+            : decoder.scoredStrokes(fingers + forced.map { SwipeStroke(points: [$0], times: [0]) }, bigramCount: bigramCount)
         let prefixed = context.word.isEmpty || request.query != nil ? []
             : decoder.scored(path: path, prefix: context.word, suffix: suffix, pauses: pauses, forced: forced, bigramCount: bigramCount)
         let continues = prefixed.first.map { top in !isKhmer || fresh.first.map { top.score <= $0.score } ?? true } ?? false
@@ -471,7 +494,19 @@ enum Engine {
             guard shifted else { return word }
             return request.capsLocked == true ? word.uppercased() : word.prefix(1).uppercased() + word.dropFirst()
         }
-        return ["words": words, "continues": continues, "word": context.word]
+        var result: [String: Any] = ["words": words, "continues": continues, "word": context.word]
+        if request.logSwipe == true, let board = request.board, board.count == 2 {
+            let id = SwipeLog.newID()
+            let taps = (request.forced ?? []).map { SwipeStroke(points: [point($0)], times: [$0.count > 2 ? $0[2] : 0]) }
+            let event = SwipeLog.decoded(
+                id: id, language: language.rawValue, page: request.page ?? "normal",
+                board: CGSize(width: board[0], height: board[1]), pitch: SwipeDecoder.pitch(of: centres),
+                strokes: fingers, path: path, pathTimes: times, taps: taps,
+                fingers: request.fingers ?? 2, turns: request.turns ?? false, words: words)
+            SwipeLog.append(event, to: diagnosticsDirectory.appendingPathComponent("swipe-fingers.jsonl"))
+            result["logId"] = id
+        }
+        return result
     }
 
     /// The last as-you-type fix while it's still in the run before the

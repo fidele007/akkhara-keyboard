@@ -441,6 +441,15 @@ fun LazyListScope.developerPage(app: SettingsActivity) {
             if (recorded > 0) { shape -> ActionRow("Delete recorded corrections", shape, destructive = true) { app.confirmDeleteRecorded = true } } else null,
         ),
     )
+    val swipes = Diagnostics.recordedSwipes(app)
+    section(
+        footer = "For tuning two-finger swipes: each swipe made with more than one finger, as every finger’s path and timing, the words the keyboard returned, and which one you picked. Contains the words you swiped; never recorded in password, address or number fields. Stays on this device until you export it.",
+        rows = listOfNotNull(
+            toggle(app, Settings.RECORD_SWIPES, "Record two-finger swipes"),
+            if (swipes > 0) { shape -> ActionRow("Export $swipes swipe records", shape) { app.exportLog(Diagnostics.SWIPE_FINGERS, "Akkhara-two-finger-swipes.jsonl") } } else null,
+            if (swipes > 0) { shape -> ActionRow("Delete swipe records", shape, destructive = true) { clear(Diagnostics.SWIPE_FINGERS) } } else null,
+        ),
+    )
     item { if (app.confirmDeleteRecorded) AlertDialog(onDismissRequest = { app.confirmDeleteRecorded = false },
             title = { Text(t("Delete recorded corrections?")) },
             confirmButton = { TextButton({ app.confirmDeleteRecorded = false; clear(Diagnostics.TYPING) }) { Text(t("Delete")) } },

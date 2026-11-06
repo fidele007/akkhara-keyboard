@@ -51,13 +51,15 @@ object Settings {
     /** Developer: record what you do with corrections (TypingLog) and the typing path's timing (TimingLog); off. */
     const val RECORD_CORRECTIONS = "recordCorrections"
     const val RECORD_TIMING = "recordTiming"
+    /** Developer: record each multi-finger swipe, every finger's path and timing, for tuning (SwipeLog); off. */
+    const val RECORD_SWIPES = "recordSwipes"
 
     val defaults = mapOf(
         AUTO_CORRECTION to true, WORD_LEARNING to true, ROMAN_CORRECTION to false, KHMER_REPEAT to true,
         AUTO_CAPS to true, SUBSCRIPT_FLICKS to true, PERIOD_SHORTCUT to true, KHAN_SHORTCUT to true,
         SMART_PUNCTUATION to true, SWIPE to false, COLOURFUL_TRAIL to false, DRAG_DELETE_BY_WORD to false, CLIPBOARD to false, HOLD_DOTS to true, DICTATION to true,
         CONTACT_NAMES to false, DONATE_DICTATIONS to false, DICTATION_TYPO_CORRECTION to false, EXPERIMENTAL_DICTATION_SUGGESTIONS to false,
-        RECORD_CORRECTIONS to false, RECORD_TIMING to false,
+        RECORD_CORRECTIONS to false, RECORD_TIMING to false, RECORD_SWIPES to false,
     )
 
     /** The Latin languages the engine knows, by code, with their own names. */

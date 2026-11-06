@@ -64,6 +64,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private var emojiQuery: String? = null
     /** The word the last swipe committed, until the next key: backspace or a pick replaces it whole. */
     private var swipedWord: String? = null
+    /** The last multi-finger swipe that was logged (SwipeLog) and the words it returned, to pair a picked runner-up with it. */
+    private var loggedSwipe: Pair<String, List<String>>? = null
 
     /** The last swipe, kept just long enough for a tap where the finger lifted to pin the word's last letters ("guess" over "hues"). */
     private class SwipeRetry(val request: JSONObject, val end: FloatArray, var at: Long, var suffix: String = "")
@@ -719,6 +721,10 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         // A pick after a swipe replaces the swiped word.
         swipedWord?.let { swiped ->
             swipedWord = null
+            loggedSwipe?.let { (id, words) ->
+                Engine.background.execute { Engine.call(JSONObject().put("op", "logSwipePick").put("id", id).put("word", word).put("rank", words.indexOf(word))) }
+            }
+            loggedSwipe = null
             val text = before()
             val length = if (text.endsWith("$swiped ")) swiped.length + 1 else if (text.endsWith(swiped)) swiped.length else 0
             if (length > 0) { ic.deleteSurroundingText(length, 0); areNextWords = true; pending = null }
@@ -868,7 +874,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
 
     // MARK: - Swipes
 
-    override fun onSwipe(path: List<FloatArray>, start: KeyModel, taps: List<FloatArray>) {
+    override fun onSwipe(path: List<FloatArray>, start: KeyModel, taps: List<FloatArray>, strokes: List<List<FloatArray>>, fingers: Int, turns: Boolean) {
         val swipable = page == "normal" || (language == "english" && page == "shift")
         if (!Engine.isReady || !swipable) return onKey(start)
         if (emoji != null) closeEmoji()
@@ -876,6 +882,11 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val draft = dictationReview
         val request = JSONObject().put("op", "swipe").put("before", before).put("language", language).put("page", page)
             .put("capsLocked", capsLocked).put("points", points(path)).put("forced", points(taps)).put("centres", points(keyboard.keyCentres()))
+        // Fingers one after another keep a stroke each, with the taps as soft evidence.
+        if (strokes.isNotEmpty()) request.put("strokes", JSONArray(strokes.map { points(it) }))
+        // More than one finger took part: the engine logs how it looked and was decoded (SwipeLog), for tuning.
+        if (fingers > 1 && correctable && emoji == null && Settings.flag(this, Settings.RECORD_SWIPES))
+            request.put("logSwipe", true).put("fingers", fingers).put("turns", turns).put("board", JSONArray(listOf(keyboard.width.toDouble(), keyboard.height.toDouble())))
         emojiQuery?.let { request.put("query", it) }
         val gen = ++generation
         Engine.supersede(gen)
@@ -900,6 +911,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         pick(top, follow = false)
         swipedWord = top
         swipeRetry = retry
+        loggedSwipe = result.optString("logId").takeIf { it.isNotEmpty() }?.let { it to words }
         generation++
         // The field's own update for this edit mustn't replace them with predictions.
         requested = before()

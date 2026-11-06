@@ -158,6 +158,8 @@ class KeyboardViewController: UIInputViewController {
     /// The word the last swipe committed, until the next key press: a
     /// runner-up picked from the bar replaces it rather than following it.
     private var swipedWord: String?
+    /// The last multi-finger swipe that was logged (SwipeLog), to pair a picked runner-up with it.
+    private var loggedSwipe: (id: String, words: [String])?
 
     /// The last swipe, kept just long enough for a tap at the spot where the
     /// finger lifted to pin the word's last letters ("guess" over "hues").
@@ -1460,7 +1462,7 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     /// Decode a finished swipe and commit its best word, with the runners-up
     /// left in the suggestion bar so one tap corrects it.
-    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint], times: [TimeInterval], taps: [CGPoint]) {
+    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint], times: [TimeInterval], taps: [CGPoint], strokes: [SwipeStroke]) {
         // The swipe already retracted the key it started on; when no word
         // comes out, type that key rather than silently losing it.
         let typeStartKey = { [weak self] in self?.handle(action: button.key.action) }
@@ -1493,6 +1495,12 @@ extension KeyboardViewController: KeyButtonDelegate {
         let previousWord = context.prevTwo
         let isKhmer = language == .khmer
         let dictionary = AkkharaCorrector.shared.dictionary
+        // More than one finger took part: log how it looked and was decoded (SwipeLog), for tuning.
+        let fingers = keyboardView.lastSwipeFingers
+        let swipeLog: (url: URL, id: String, language: String, page: String, board: CGSize)? =
+            fingers.count > 1 && SharedStore.swipeLogEnabled && fieldAllowsLogging && searchView == nil
+            ? SharedStore.swipeLogURL.map { ($0, SwipeLog.newID(), language.rawValue, shifted ? "shift" : "normal", keyboardView.bounds.size) }
+            : nil
 
         suggestionQueue.async { [weak self] in
             guard let self else { return }
@@ -1510,7 +1518,11 @@ extension KeyboardViewController: KeyButtonDelegate {
             // "unbelievable"). Spaceless Khmer can't tell a word continued from
             // a new one, so there the better-scoring decode decides; a Latin
             // swipe glued to letters always continues them.
-            let fresh = decoder.scored(path: path, pauses: pauses, forced: taps, bigramCount: bigramCount)
+            // Fingers one after another keep a stroke each, with the taps as soft
+            // evidence; otherwise the one merged path.
+            let fresh = strokes.isEmpty
+                ? decoder.scored(path: path, pauses: pauses, forced: taps, bigramCount: bigramCount)
+                : decoder.scoredStrokes(strokes + taps.map { SwipeStroke(points: [$0], times: [0]) }, bigramCount: bigramCount)
             let prefixed = context.word.isEmpty || searchView != nil ? []
                 : decoder.scored(path: path, prefix: context.word, pauses: pauses, forced: taps, bigramCount: bigramCount)
             let continues = prefixed.first.map { top in
@@ -1525,7 +1537,16 @@ extension KeyboardViewController: KeyButtonDelegate {
                 decoder.scored(path: path, prefix: continues ? context.word : "", suffix: suffix,
                                pauses: pauses, forced: taps, bigramCount: bigramCount).map(\.word).map(finish)
             }
+            if let swipeLog {
+                let event = SwipeLog.decoded(
+                    id: swipeLog.id, language: swipeLog.language, page: swipeLog.page, board: swipeLog.board,
+                    pitch: SwipeDecoder.pitch(of: centres), strokes: strokes, path: path, pathTimes: times,
+                    taps: zip(taps, fingers.tapTimes).map { SwipeStroke(points: [$0], times: [$1]) },
+                    fingers: fingers.count, turns: fingers.turns, words: words)
+                self.logQueue.async { SwipeLog.append(event, to: swipeLog.url) }
+            }
             DispatchQueue.main.async {
+                self.loggedSwipe = swipeLog.map { ($0.id, words) }
                 guard let top = words.first else { self.swipeRetry = nil; typeStartKey(); return }
                 if let searchView { searchView.query += top; return }
                 if continues {
@@ -1815,6 +1836,16 @@ extension KeyboardViewController: KeyButtonDelegate {
         return settled?.before == before ? settled?.correction : nil
     }
 
+    /// Whether the field is one the keyboard may log text from: full access, and never a
+    /// secure, URL, email or number field, nor one that opts out of correction.
+    private var fieldAllowsLogging: Bool {
+        let proxy = textDocumentProxy
+        return hasFullAccess && proxy.isSecureTextEntry != true && fieldAllowsCorrection
+            && [.default, .asciiCapable, .twitter, .webSearch].contains(proxy.keyboardType ?? .default)
+            && ![.username, .password, .newPassword, .oneTimeCode, .emailAddress, .URL, .creditCardNumber,
+                 .telephoneNumber].contains(proxy.textContentType ?? .name)
+    }
+
     /// Record what the user did with a correction (TypingLog), while
     /// "Record corrections" is on. `before` is the text before the cursor
     /// with `typed` in it, as typed.
@@ -1822,12 +1853,7 @@ extension KeyboardViewController: KeyButtonDelegate {
                                before: String, asYouType: Bool = false) {
         // Never a secure, URL, email or number field, nor one that opts out
         // of correction: only text the keyboard would correct anyway.
-        let proxy = textDocumentProxy
-        guard SharedStore.typingLogEnabled, hasFullAccess, let url = SharedStore.typingLogURL,
-              proxy.isSecureTextEntry != true, fieldAllowsCorrection,
-              [.default, .asciiCapable, .twitter, .webSearch].contains(proxy.keyboardType ?? .default),
-              ![.username, .password, .newPassword, .oneTimeCode, .emailAddress, .URL, .creditCardNumber,
-                .telephoneNumber].contains(proxy.textContentType ?? .name),
+        guard SharedStore.typingLogEnabled, let url = SharedStore.typingLogURL, fieldAllowsLogging,
               !KhmerAutocorrect.looksSame(typed, correction) else { return }
         let language = !TypingEngine.containsKhmer(correction) ? "latin" : TypingEngine.containsKhmer(typed) ? "km" : "roman"
         var run = TypingEngine.trailingWord(in: before)
@@ -2094,6 +2120,13 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         if let swiped = swipedWord {
             swipedWord = nil
             swipeRetry = nil
+            if let logged = loggedSwipe, let url = SharedStore.swipeLogURL {
+                var event = SwipeLog.Event(kind: .picked, id: logged.id, time: SwipeLog.now())
+                event.picked = suggestion
+                event.rank = logged.words.firstIndex(of: suggestion)
+                logQueue.async { SwipeLog.append(event, to: url) }
+            }
+            loggedSwipe = nil
             let before = textDocumentProxy.documentContextBeforeInput ?? ""
             if let span = [swiped + " ", swiped].first(where: before.hasSuffix) {
                 replacing = span

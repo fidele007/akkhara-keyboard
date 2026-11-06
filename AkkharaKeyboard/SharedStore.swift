@@ -270,6 +270,20 @@ enum SharedStore {
             .appendingPathComponent("typing-log.jsonl")
     }
 
+    /// "Record two-finger swipes": the keyboard logs how each multi-finger swipe
+    /// looked and was decoded (SwipeLog), for tuning. Off by default; it needs
+    /// Full Access to write the log.
+    static var swipeLogEnabled: Bool {
+        get { defaults?.synchronize(); return defaults?.bool(forKey: swipeLogKey) ?? false }
+        set { defaults?.set(newValue, forKey: swipeLogKey); defaults?.synchronize() }
+    }
+    private static let swipeLogKey = "key_swipe_log"
+
+    static var swipeLogURL: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)?
+            .appendingPathComponent("swipe-log.jsonl")
+    }
+
     /// "Record timing": the keyboard appends how long its lookups take
     /// (TimingLog) to a file the app exports. Off by default.
     static var timingLogEnabled: Bool {

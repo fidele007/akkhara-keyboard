@@ -14,6 +14,8 @@ object Diagnostics {
     const val TIMING = "timing-log.txt"
     const val DICTATION = "dictation-log.txt"
     const val SWIPE = "swipe-log.txt"
+    /** Multi-finger swipes (SwipeLog): every finger's stroke, the words returned, the pick. Holds the swiped words. */
+    const val SWIPE_FINGERS = "swipe-fingers.jsonl"
     private const val DICTATION_LIMIT = 200_000
     private const val SWIPE_LINES = 200
 
@@ -23,6 +25,8 @@ object Diagnostics {
 
     /** The corrections recorded so far: one JSON object per line. */
     fun recordedCorrections(context: Context) = file(context, TYPING).takeIf { it.exists() }?.useLines { it.count { l -> l.isNotBlank() } } ?: 0
+
+    fun recordedSwipes(context: Context) = file(context, SWIPE_FINGERS).takeIf { it.exists() }?.useLines { it.count { l -> l.isNotBlank() } } ?: 0
 
     /** Newest first. */
     fun lines(context: Context, name: String): List<String> = file(context, name).takeIf { it.exists() }?.readLines()?.asReversed().orEmpty()

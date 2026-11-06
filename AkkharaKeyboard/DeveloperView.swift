@@ -9,6 +9,8 @@ struct DeveloperView: View {
     @State private var recordTiming = SharedStore.timingLogEnabled
     @State private var hasTiming = false
     @State private var confirmDeleteRecorded = false
+    @State private var recordSwipes = SharedStore.swipeLogEnabled
+    @State private var swipesRecorded = 0
 
     var body: some View {
         List {
@@ -52,6 +54,27 @@ struct DeveloperView: View {
             }
             .onAppear {
                 hasTiming = SharedStore.timingLogURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+            }
+
+            Section {
+                Toggle(isOn: $recordSwipes) { Text(verbatim: "Record two-finger swipes") }
+                    .onChange(of: recordSwipes) { value in
+                        SharedStore.swipeLogEnabled = value
+                    }
+                if swipesRecorded > 0, let url = SharedStore.swipeLogURL {
+                    ShareLink(item: url) {
+                        Label { Text(verbatim: "Export \(swipesRecorded) swipe records") } icon: { Image(systemName: "square.and.arrow.up") }
+                    }
+                    Button(role: .destructive) {
+                        try? FileManager.default.removeItem(at: url)
+                        swipesRecorded = 0
+                    } label: { Text(verbatim: "Delete swipe records") }
+                }
+            } footer: {
+                Text(verbatim: "For tuning two-finger swipes: each swipe made with more than one finger, as every finger’s path and timing, the words the keyboard returned, and which one you picked. Contains the words you swiped; never recorded in password, URL, email or number fields. Stays on this device until you export it. Needs Full Access.")
+            }
+            .onAppear {
+                swipesRecorded = SharedStore.swipeLogURL.map { SwipeLog.events(at: $0).count } ?? 0
             }
 
             Section {

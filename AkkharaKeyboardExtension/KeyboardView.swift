@@ -119,7 +119,15 @@ final class KeyboardView: UIView {
     /// Whether a key other than `button` has a touch in progress — rollover
     /// typing, where the next key goes down before the last finger lifts.
     func hasTouch(besides button: KeyButton) -> Bool {
-        (buttonRows.joined() + retiredButtons).contains { $0 !== button && $0.isTracking }
+        (buttonRows.joined() + retiredButtons).contains { $0 !== button && $0.hasLiveTouch }
+    }
+
+    /// A key other than `button` has a finger down that landed apart from this
+    /// one's (rollover typing). Fingers landing together are a two-thumb swipe.
+    func hasForeignTouch(besides button: KeyButton) -> Bool {
+        (buttonRows.joined() + retiredButtons).contains {
+            $0 !== button && $0.hasLiveTouch && abs($0.touchBegan - button.touchBegan) > KeyButton.pairWindow
+        }
     }
 
     /// A new finger is down: any other key's swipe was a thumb sliding as it
@@ -139,7 +147,10 @@ final class KeyboardView: UIView {
 
     /// A word gesture is in progress on a key other than `button` and a new finger may continue it.
     func hasJoinableSwipe(besides button: KeyButton) -> Bool {
-        (buttonRows.joined() + retiredButtons).contains { $0 !== button && $0.isJoinableSwipe }
+        (buttonRows.joined() + retiredButtons).contains {
+            $0 !== button && $0.hasLiveTouch
+                && ($0.isJoinableSwipe || ($0.isSwiping && abs($0.touchBegan - button.touchBegan) <= KeyButton.pairWindow))
+        }
     }
 
     func hasSwipe(besides button: KeyButton) -> Bool {
@@ -150,23 +161,55 @@ final class KeyboardView: UIView {
 
     /// One path from every finger's stroke: the newest finger down steers, so
     /// each stroke runs only until the next one lands (no zigzag while they overlap).
-    func mergedSwipe(ending last: SwipeSegment) -> (KeyButton, [CGPoint], [TimeInterval], taps: [CGPoint]) {
+    /// How many fingers made the last swipe (those that only tapped included), and
+    /// whether they took turns; for SwipeLog.
+    private(set) var lastSwipeFingers = (count: 1, turns: false, tapTimes: [TimeInterval]())
+
+    func mergedSwipe(ending last: SwipeSegment) -> (KeyButton, [CGPoint], [TimeInterval], taps: [CGPoint], strokes: [SwipeStroke]) {
         // A finger that only tapped names a letter; it doesn't steer.
         let pitch = last.button.bounds.width
-        let (strokes, taps) = (swipeSegments + [last]).reduce(into: ([SwipeSegment](), [CGPoint]())) { acc, segment in
-            if let first = segment.path.first, SwipePath.length(of: segment.path) < pitch / 2 { acc.1.append(first) } else { acc.0.append(segment) }
+        let (strokes, taps) = (swipeSegments + [last]).reduce(into: ([SwipeSegment](), [(point: CGPoint, time: TimeInterval)]())) { acc, segment in
+            if let first = segment.path.first, let time = segment.times.first, SwipePath.length(of: segment.path) < pitch / 2 { acc.1.append((first, time)) } else { acc.0.append(segment) }
         }
         let all = (strokes.isEmpty ? [last] : strokes).sorted { ($0.times.first ?? 0) < ($1.times.first ?? 0) }
         swipeSegments = []
         var path: [CGPoint] = [], times: [TimeInterval] = []
-        for (i, segment) in all.enumerated() {
+        // Fingers down together take turns: their samples interleave by time,
+        // each move steering while it lasts (d, then o→n, then →t for "don't").
+        if let start = all.first?.times.first, all.count > 1,
+           all.allSatisfy({ ($0.times.first ?? 0) - start <= KeyButton.pairWindow }) {
+            let samples = all.flatMap { zip($0.path, $0.times).map { (point: $0, time: $1) } }.sorted { $0.time < $1.time }
+            path = samples.map(\.point); times = samples.map(\.time)
+        }
+        let turns = !path.isEmpty
+        for (i, segment) in all.enumerated() where !turns {
             let cutoff = i + 1 < all.count ? (all[i + 1].times.first ?? .infinity) : .infinity
             for (point, time) in zip(segment.path, segment.times) where time < cutoff {
                 path.append(point)
                 times.append(time)
             }
         }
-        return (all[0].button, path, times, strokes.isEmpty ? [] : taps)
+        // A finger that landed after every stroke ended carries the word on to its
+        // key (T→h, then a finger on i): it steers rather than forcing a letter.
+        let end = all.compactMap { $0.times.last }.max() ?? 0
+        // Fingers that took turns are already one path; fingers one after another
+        // keep a stroke each, for the decoder to split the word between.
+        var perFinger = turns || all.count < 2 ? [] : all.map { SwipeStroke(points: $0.path, times: $0.times) }
+        var forced: [CGPoint] = [], forcedTimes: [TimeInterval] = []
+        for tap in taps where !strokes.isEmpty {
+            // Landing within a lift's overlap of the last stroke's end still counts as after it.
+            if tap.time >= end - 0.15 {
+                while let t = times.last, t >= tap.time { path.removeLast(); times.removeLast() }
+                path.append(tap.point); times.append(tap.time)
+                if var final = perFinger.popLast() {
+                    while let t = final.times.last, t >= tap.time { final.points.removeLast(); final.times.removeLast() }
+                    final.points.append(tap.point); final.times.append(tap.time)
+                    perFinger.append(final)
+                }
+            } else { forced.append(tap.point); forcedTimes.append(tap.time) }
+        }
+        lastSwipeFingers = (all.count + taps.count, turns, forcedTimes)
+        return (all[0].button, path, times, forced, perFinger)
     }
 
     func clearSwipeTrail() {
