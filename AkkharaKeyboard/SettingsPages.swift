@@ -377,6 +377,7 @@ struct TypingSettingsView: View {
     @State private var romanEnabled = SharedStore.romanCorrectionEnabled
     @State private var repeatEnabled = SharedStore.khmerRepeatEnabled
     @State private var swipeEnabled = SharedStore.swipeEnabled
+    @State private var colourfulTrail = SharedStore.colourfulSwipeTrail
     @State private var dragDeleteByWord = SharedStore.dragDeleteByWord
 
     var body: some View {
@@ -445,6 +446,10 @@ struct TypingSettingsView: View {
                         SharedStore.swipeEnabled = value
                     }
                 if swipeEnabled {
+                    Toggle("Colourful trail", isOn: $colourfulTrail)
+                        .onChange(of: colourfulTrail) { value in
+                            SharedStore.colourfulSwipeTrail = value
+                        }
                     TipRow("Swipe across the letters to type a whole word, then tap a suggestion to correct it.", "scribble.variable", .swipe)
                 }
             } footer: {

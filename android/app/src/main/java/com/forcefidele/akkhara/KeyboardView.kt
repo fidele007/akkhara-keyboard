@@ -12,6 +12,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import org.json.JSONObject
+import android.os.SystemClock
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.ln
@@ -325,24 +326,35 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         }
         for (touch in touches.values) {
             if (touch.state == State.SWIPE) {
-                drawTrail(canvas, touch.path)
+                drawTrail(canvas, touch.path, touch.began)
                 drawSwipePreview(canvas, touch.path)
             } else drawBubble(canvas, touch)
+        }
+        fading?.let { (path, began) ->
+            if (SystemClock.uptimeMillis() - began - (path.last()[2] * 1000).toLong() >= TRAIL_LIFE_MS) fading = null
+            else { drawTrail(canvas, path, began); postInvalidateOnAnimation() }
         }
     }
 
     /** The swipe's trail: full width at the fingertip, thinning toward where it began. */
-    private fun drawTrail(canvas: Canvas, path: List<FloatArray>) {
+    private fun drawTrail(canvas: Canvas, path: List<FloatArray>, began: Long) {
         trail.color = colours.accent
         var travelled = 0f
+        val now = SystemClock.uptimeMillis()
         for (i in 1 until path.size) {
-            trail.strokeWidth = (if (colourfulTrail) 10 else 7) * density * (0.25f + 0.75f * i / path.size)
             if (colourfulTrail) {
+                // Constant width; each point fades with its age.
+                trail.strokeWidth = 10 * density
                 travelled += hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1])
                 trail.color = TRAIL_COLOURS[(travelled / (40 * density)).toInt() % TRAIL_COLOURS.size]
+                val age = now - began - (path[i - 1][2] * 1000).toLong()
+                trail.alpha = (217 * (1 - age.toFloat() / TRAIL_LIFE_MS)).toInt().coerceIn(0, 217)
+            } else {
+                trail.strokeWidth = 7 * density * (0.25f + 0.75f * i / path.size)
             }
             canvas.drawLine(path[i - 1][0], path[i - 1][1], path[i][0], path[i][1], trail)
         }
+        trail.alpha = 200
     }
 
     /** The letter under the fingertip, popped up above it like a tapped key's bubble, so it can be read mid-swipe. */
@@ -362,6 +374,8 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         canvas.drawText(text, box.centerX(), box.centerY() - (labelPaint.descent() + labelPaint.ascent()) / 2, labelPaint)
     }
 
+    /** A lifted colourful trail, left to fade: its points and when its touch began. */
+    private var fading: Pair<List<FloatArray>, Long>? = null
     private val trail = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; alpha = 200 }
 
     /** The preview above a pressed letter, or the hold popup. */
@@ -420,6 +434,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                         if (other.state == State.TAP) finish(other) else if (other.state == State.SWIPE) other.state = State.DONE
                     }
                     swipeSegments.clear()
+                    fading = null // a new swipe wipes the fading one
                 }
                 val i = event.actionIndex
                 val key = keyAt(event.getX(i), event.getY(i)) ?: return true
@@ -550,6 +565,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                     val all = strokes.ifEmpty { listOf(touch) }.sortedBy { it.began }
                     val taps = if (strokes.isEmpty()) emptyList() else tapped.map { floatArrayOf(it.x, it.y) }
                     swipeSegments.clear()
+                    if (colourfulTrail) { fading = touch.path to touch.began; invalidate() }
                     val origin = all[0].began
                     // The newest finger down steers: each stroke runs only until the next lands.
                     val path = all.flatMapIndexed { n, t ->
@@ -574,6 +590,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     }
 
     companion object {
+        private const val TRAIL_LIFE_MS = 1500L
         /** The colourful swipe trail's colours, one per stretch of travel. */
         private val TRAIL_COLOURS = intArrayOf(0xFF2196F3.toInt(), 0xFFF44336.toInt(), 0xFF4CAF50.toInt(), 0xFFFFC107.toInt(), 0xFFFF9800.toInt())
         /** LatinRanker.tapSpread: how far taps scatter around a key's centre, in pitches. */

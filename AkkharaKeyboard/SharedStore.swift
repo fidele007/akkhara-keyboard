@@ -228,6 +228,13 @@ enum SharedStore {
     }
     private static let swipeKey = "key_swipe_mode"
 
+    /// Swipe typing's trail in changing colours instead of one blue.
+    static var colourfulSwipeTrail: Bool {
+        get { defaults?.bool(forKey: colourfulSwipeTrailKey) ?? false }
+        set { defaults?.set(newValue, forKey: colourfulSwipeTrailKey) }
+    }
+    private static let colourfulSwipeTrailKey = "key_colourful_swipe_trail"
+
     /// Backspace swipe removes a word per step instead of a character.
     static var dragDeleteByWord: Bool {
         get { defaults?.bool(forKey: dragDeleteByWordKey) ?? false }

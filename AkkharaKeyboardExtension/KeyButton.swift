@@ -257,7 +257,10 @@ final class KeyButton: UIView {
         // style) instead of cutting it short as a thumb sliding off a tap.
         let joining = trailView?.hasJoinableSwipe(besides: self) == true
         // Before this key types anything, so the other key's tap lands first.
-        if !joining { trailView?.abandonSwipes(besides: self) }
+        if !joining {
+            trailView?.abandonSwipes(besides: self)
+            trailView?.clearSwipeTrail() // a new swipe wipes the fading one
+        }
         abandonedSwipe = false
         didFireLongPress = false
         didCommitOnDown = false
