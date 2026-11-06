@@ -1,0 +1,236 @@
+import CoreGraphics
+import Foundation
+import SQLite3
+
+/// Multi-finger swipe benchmark: simulated two-finger input over the shipped
+/// Khmer lexicon on the real NiDA geometry, decoded by competing strategies.
+///
+/// No XCTest here, so a plain command-line runner can call it as well as the
+/// test wrapper. Everything is deterministic (seeded) so runs are comparable.
+enum SwipeBenchmark {
+
+    struct Config {
+        let name: String
+        /// nil = legacy: merge strokes into one path (cut where the next
+        /// finger lands) and force tapped keys, exactly as the keyboard does.
+        let options: SwipeMultiOptions?
+    }
+
+    /// The strategies compared. Variants tried and rejected on this benchmark
+    /// (key-hit curve, back-travel order penalty, tap position) are recorded in
+    /// research/nintype-two-finger-notes.md rather than kept as dead code.
+    static let configs: [Config] = {
+        var hard = SwipeMultiOptions(); hard.softTaps = false
+        return [
+            Config(name: "legacy merge", options: nil),
+            Config(name: "stroke DP", options: hard),
+            Config(name: "stroke DP+soft taps", options: SwipeMultiOptions()),
+        ]
+    }()
+
+    // MARK: - Scenarios
+
+    enum Scenario: CaseIterable {
+        case single
+        case twoSeparate, twoOverlap150, twoOverlap300, threeOverlap150
+        case tapExact, tapMistap
+
+        var name: String {
+            switch self {
+            case .single: return "1 finger (regression)"
+            case .twoSeparate: return "2 fingers, 50ms gap"
+            case .twoOverlap150: return "2 fingers, 150ms overlap"
+            case .twoOverlap300: return "2 fingers, 300ms overlap"
+            case .threeOverlap150: return "3 strokes, 150ms overlap"
+            case .tapExact: return "swipe + exact tap"
+            case .tapMistap: return "swipe + tap (30% off-key)"
+            }
+        }
+        var minKeys: Int { self == .threeOverlap150 ? 6 : (self == .single ? 1 : 4) }
+    }
+
+    /// Finger jitter as a fraction of key pitch (the existing accuracy test uses 0.25).
+    nonisolated(unsafe) static var noise: CGFloat = 0.25
+    /// Chance the second finger's tap lands on a neighbouring key.
+    nonisolated(unsafe) static var mistapRate = 0.3
+    static let secondsPerKey = 0.11
+    static let frame = 1.0 / 60
+
+    // MARK: - Setup
+
+    struct World {
+        let decoder: SwipeDecoder
+        let sample: [[Int]]      // key sequences of the test words
+        let words: [String]
+    }
+
+    static func loadWorld(databasePath: String, stride step: Int = 8) -> World? {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(databasePath, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { return nil }
+        defer { sqlite3_close(db) }
+        let grid = KeyboardLayouts.grid(language: .khmer, page: .normal)
+        var lexicon = SwipeLexicon(grid: grid)
+        var ranked: [String] = []
+        var stmt: OpaquePointer?
+        let sql = "SELECT keyword, count FROM ngram WHERE gram = 1 AND lang = 0 AND keyword != '<s>' ORDER BY count DESC"
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return nil }
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            guard let raw = sqlite3_column_text(stmt, 0) else { continue }
+            let word = String(cString: raw)
+            lexicon.insert(word: word, count: Int(sqlite3_column_int(stmt, 1)))
+            if ranked.count < 4000, lexicon.keySequence(of: word) != nil { ranked.append(word) }
+        }
+        sqlite3_finalize(stmt)
+        let decoder = SwipeDecoder(lexicon: lexicon, keyCentres: realCentres(grid, size: CGSize(width: 402, height: 244)))
+        let picked = Swift.stride(from: 0, to: ranked.count, by: step).map { ranked[$0] }
+        return World(decoder: decoder, sample: picked.map { lexicon.keySequence(of: $0)! }, words: picked)
+    }
+
+    static func realCentres(_ grid: KeyboardGrid, size: CGSize) -> [CGPoint] {
+        var centres: [CGPoint] = []
+        let rowHeight = size.height / CGFloat(grid.count)
+        for (rowIndex, row) in grid.enumerated() {
+            let total = row.reduce(0) { $0 + $1.width }
+            var x = size.width * (max(0, 100 - total) / 100) / 2
+            let y = CGFloat(rowIndex) * rowHeight + rowHeight / 2
+            for key in row {
+                let width = size.width * (key.width / 100)
+                if SwipeLexicon.isCharacterKey(key) { centres.append(CGPoint(x: x + width / 2, y: y)) }
+                x += width
+            }
+        }
+        return centres
+    }
+
+    // MARK: - Simulation
+
+    struct Jitter {
+        var state: UInt64
+        mutating func next() -> CGFloat {
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            return (CGFloat((state >> 33) % 10_000) / 10_000 - 0.5) * 2
+        }
+        mutating func unit() -> Double { Double(next() + 1) / 2 }
+    }
+
+    /// A finger moving through `keys` at a steady pace from `start`, sampled at 60 Hz.
+    static func stroke(through keys: ArraySlice<Int>, centres: [CGPoint], start: Double,
+                       pitch: CGFloat, noise: CGFloat, jitter: inout Jitter) -> SwipeStroke {
+        let nodes = keys.map { centres[$0] }
+        guard nodes.count > 1 else {
+            let p = nodes[0]
+            return SwipeStroke(points: [CGPoint(x: p.x + jitter.next() * noise * pitch, y: p.y + jitter.next() * noise * pitch)], times: [start])
+        }
+        let duration = Double(nodes.count - 1) * secondsPerKey
+        var points: [CGPoint] = [], times: [Double] = []
+        var t = 0.0
+        while t <= duration + 1e-9 {
+            let position = t / secondsPerKey
+            let index = min(Int(position), nodes.count - 2)
+            let f = CGFloat(position - Double(index))
+            let p = CGPoint(x: nodes[index].x + (nodes[index + 1].x - nodes[index].x) * f,
+                            y: nodes[index].y + (nodes[index + 1].y - nodes[index].y) * f)
+            points.append(CGPoint(x: p.x + jitter.next() * noise * pitch, y: p.y + jitter.next() * noise * pitch))
+            times.append(start + t)
+            t += frame
+        }
+        return SwipeStroke(points: points, times: times)
+    }
+
+    static func simulate(_ scenario: Scenario, keys: [Int], decoder: SwipeDecoder, seed: UInt64) -> [SwipeStroke] {
+        var jitter = Jitter(state: seed)
+        let centres = decoder.keyCentres, pitch = decoder.keyPitch
+        let noise = Self.noise
+        func go(_ slice: ArraySlice<Int>, _ start: Double) -> SwipeStroke {
+            stroke(through: slice, centres: centres, start: start, pitch: pitch, noise: noise, jitter: &jitter)
+        }
+        let n = keys.count
+        switch scenario {
+        case .single:
+            return [go(keys[...], 0)]
+        case .twoSeparate, .twoOverlap150, .twoOverlap300:
+            let overlap = scenario == .twoOverlap150 ? 0.15 : (scenario == .twoOverlap300 ? 0.30 : -0.05)
+            let split = 2 + Int(jitter.unit() * Double(n - 3))           // 2 ... n-2 keys on the first finger
+            let first = go(keys[..<min(split, n - 1)], 0)
+            let end = first.times.last ?? 0
+            return [first, go(keys[min(split, n - 1)...], max(0.04, end - overlap))]
+        case .threeOverlap150:
+            let a = n / 3, b = 2 * n / 3
+            let s1 = go(keys[..<a], 0)
+            let s2 = go(keys[a ..< b], max(0.04, (s1.times.last ?? 0) - 0.15))
+            // Fingers land in order even when a stroke is shorter than the overlap.
+            let s3 = go(keys[b...], max((s2.times.first ?? 0) + 0.04, (s2.times.last ?? 0) - 0.15))
+            return [s1, s2, s3]
+        case .tapExact, .tapMistap:
+            let swipe = go(keys[...], 0)
+            let position = 1 + Int(jitter.unit() * Double(n - 2))        // an interior letter
+            var key = keys[position]
+            if scenario == .tapMistap, jitter.unit() < mistapRate {
+                key = decoder.nearestKeys(to: centres[keys[position]], count: 2).first { $0 != keys[position] } ?? key
+            }
+            let p = centres[key]
+            let tap = SwipeStroke(points: [CGPoint(x: p.x + jitter.next() * 0.2 * pitch, y: p.y + jitter.next() * 0.2 * pitch)],
+                                  times: [Double(position) * secondsPerKey])
+            return [swipe, tap]
+        }
+    }
+
+    // MARK: - Decoding strategies
+
+    /// What the keyboard does today: one merged path, taps forced into the word.
+    static func legacyDecode(_ strokes: [SwipeStroke], decoder: SwipeDecoder, limit: Int) -> [String] {
+        let pitch = decoder.keyPitch
+        let ordered = strokes.sorted { ($0.times.first ?? 0) < ($1.times.first ?? 0) }
+        let isTap: (SwipeStroke) -> Bool = { SwipePath.length(of: $0.points) < pitch / 2 }
+        let swipes = ordered.filter { !isTap($0) }
+        let taps = ordered.filter(isTap).compactMap(\.points.first)
+        var path: [CGPoint] = []
+        for (i, s) in swipes.enumerated() {
+            let cutoff = i + 1 < swipes.count ? (swipes[i + 1].times.first ?? .infinity) : .infinity
+            for (p, t) in zip(s.points, s.times) where t < cutoff { path.append(p) }
+        }
+        return decoder.decode(path: path, forced: taps, limit: limit)
+    }
+
+    static func decode(_ config: Config, _ strokes: [SwipeStroke], decoder: SwipeDecoder, limit: Int = 3) -> [String] {
+        guard let options = config.options else { return legacyDecode(strokes, decoder: decoder, limit: limit) }
+        return decoder.scoredStrokes(strokes, options: options, limit: limit).map(\.word)
+    }
+
+    // MARK: - Run
+
+    struct Result { var top1 = 0, top3 = 0, total = 0, seconds = 0.0 }
+
+    static func run(world: World, scenarios: [Scenario] = Scenario.allCases,
+                    configs: [Config] = SwipeBenchmark.configs, limitWords: Int? = nil,
+                    log: (String) -> Void = { print($0) }) -> [[Result]] {
+        var table: [[Result]] = []
+        for scenario in scenarios {
+            var row = Array(repeating: Result(), count: configs.count)
+            var seed: UInt64 = 20261106
+            let eligible = world.sample.indices.filter { world.sample[$0].count >= scenario.minKeys }.prefix(limitWords ?? .max)
+            for index in eligible {
+                seed &+= 7919
+                let strokes = simulate(scenario, keys: world.sample[index], decoder: world.decoder, seed: seed)
+                for (c, config) in configs.enumerated() {
+                    let began = Date()
+                    let out = decode(config, strokes, decoder: world.decoder)
+                    row[c].seconds += Date().timeIntervalSince(began)
+                    row[c].total += 1
+                    if out.first == world.words[index] { row[c].top1 += 1 }
+                    if out.contains(world.words[index]) { row[c].top3 += 1 }
+                }
+            }
+            table.append(row)
+            log("--- \(scenario.name)  n=\(row[0].total)")
+            for (c, config) in configs.enumerated() {
+                let r = row[c]
+                log(String(format: "  %-20@  top-1 %5.1f%%  top-3 %5.1f%%   %6.1f ms/decode", config.name as NSString,
+                           100 * Double(r.top1) / Double(max(r.total, 1)),
+                           100 * Double(r.top3) / Double(max(r.total, 1)),
+                           1000 * r.seconds / Double(max(r.total, 1))))
+            }
+        }
+        return table
+    }
+}

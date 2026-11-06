@@ -55,7 +55,7 @@ struct SwipeDecoder {
     /// Typical distance between neighbouring key centres, used to express
     /// location distance in key widths so the weights stay meaningful across
     /// device sizes and orientations.
-    private let keyPitch: CGFloat
+    let keyPitch: CGFloat
 
     init(lexicon: SwipeLexicon, keyCentres: [CGPoint], weights: Weights = .default) {
         self.lexicon = lexicon
