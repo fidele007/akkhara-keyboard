@@ -168,16 +168,11 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             // Android 16 can report the IME's dismiss/picker row as a caption bar,
             // separately from the navigation bar. Query both; their insets overlap
             // and must be combined by maximum (getInsets), rather than added.
-            ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets ->
-                val types = WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.captionBar()
-                // Apps in immersive mode hide the bar, so the visible inset reads 0
-                // while the system buttons still appear over the keyboard.
-                val controls = androidx.core.graphics.Insets.max(
-                    insets.getInsets(types), insets.getInsetsIgnoringVisibility(types)
-                )
-                view.setPadding(controls.left, 0, controls.right, controls.bottom)
-                insets
-            }
+            ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets -> padForControls(view, insets); insets }
+            // The first dispatch can arrive before the system buttons are reported
+            // (they only showed up once a layout change, like opening quick settings,
+            // dispatched again), so re-check from the root insets after each layout.
+            addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ -> padForControls(view, null) }
             // A view rebuilt after the window is up may miss the first dispatch.
             addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: View) { ViewCompat.requestApplyInsets(v) }
@@ -199,18 +194,32 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         return inputArea
     }
 
+    /** Pad the keyboard clear of the system buttons. Apps in immersive mode hide the bar, so the
+     *  visible inset reads 0 while the buttons still appear over the keyboard; the ignoring-visibility
+     *  insets and the root insets (a parent can consume what reaches the view) are read too. */
+    private fun padForControls(view: View, insets: WindowInsetsCompat?) {
+        val types = WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.captionBar()
+        var controls = androidx.core.graphics.Insets.NONE
+        for (source in listOfNotNull(insets, ViewCompat.getRootWindowInsets(view))) {
+            controls = androidx.core.graphics.Insets.max(controls,
+                androidx.core.graphics.Insets.max(source.getInsets(types), source.getInsetsIgnoringVisibility(types)))
+        }
+        if (view.paddingLeft != controls.left || view.paddingRight != controls.right || view.paddingBottom != controls.bottom)
+            view.setPadding(controls.left, 0, controls.right, controls.bottom)
+    }
+
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         CrashReports.mark(this, "Keyboard: starting input view")
         super.onStartInputView(info, restarting)
         if (Settings.looks(this) != builtColors) setInputView(onCreateInputView())
         clipboardActive = true
+        keyboard.enterAction = enterAction(info)
+        inputArea.post { ViewCompat.requestApplyInsets(inputArea) }
         val type = info.inputType
         val variation = type and InputType.TYPE_MASK_VARIATION
         val isText = type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT
         isPrivate = variation in setOf(
             InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
-        keyboard.enterAction = enterAction(info)
-        inputArea.post { ViewCompat.requestApplyInsets(inputArea) }
             InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
         )
         val isAddress = variation in setOf(
@@ -475,11 +484,6 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         updateShift()
     }
 
-    private fun enter() {
-        if (emojiQuery != null) return closeSearch()
-        if (dictationReview != null) {
-            insert("\n")
-            updateSuggestions()
     /** The editor's Enter action, or NONE when Enter should type a newline (as AOSP's LatinIME decides). */
     private fun enterAction(info: EditorInfo?): Int {
         val options = info?.imeOptions ?: return EditorInfo.IME_ACTION_NONE
@@ -488,6 +492,11 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         return if (action == EditorInfo.IME_ACTION_UNSPECIFIED) EditorInfo.IME_ACTION_NONE else action
     }
 
+    private fun enter() {
+        if (emojiQuery != null) return closeSearch()
+        if (dictationReview != null) {
+            insert("\n")
+            updateSuggestions()
             return
         }
         pendingDeadKey = null
@@ -1085,11 +1094,6 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         }.getOrDefault(emptyList())
     }
 
-    /** Review first; reveal correction keys only when requested. */
-    private fun showDictationReview(heard: Transcript) {
-        val text = heard.text
-        val phrases = reviewedPhrases
-        val doubts = doubtsIn(heard)
     /** Put dictated text into the field; phrases you fixed in review go to the voice model, if you've allowed that. */
     private fun commitDictation(edited: String, heard: String, phrases: List<HeardPhrase>) {
         Diagnostics.dictation(this, "keyboard", "inserted ${edited.length} characters (heard ${heard.length})")
@@ -1104,6 +1108,11 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         updateSuggestions()
     }
 
+    /** Review first; reveal correction keys only when requested. */
+    private fun showDictationReview(heard: Transcript) {
+        val text = heard.text
+        val phrases = reviewedPhrases
+        val doubts = doubtsIn(heard)
         Diagnostics.dictation(this, "keyboard", "review: ${text.length} characters, ${heard.unsure.size} unsure, ${doubts.size} doubtful words")
         reviewedPhrases = emptyList()
         resetCorrections()
