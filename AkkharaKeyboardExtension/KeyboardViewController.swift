@@ -133,6 +133,16 @@ class KeyboardViewController: UIInputViewController {
     /// since: once the trailing space is gone, the bar leads with `word` so
     /// the correction can be undone.
     private var revertOffer: (word: String, correction: String)?
+    /// Every correction applied lately (correction → word as typed), so
+    /// putting the cursor back on one offers the typed word again, not only
+    /// right after backspace. Main thread only.
+    private var appliedHistory: [String: String] = [:]
+    /// The offer to undo a correction to `typed`: the latest one, or an older
+    /// one still in the text.
+    private func revertCandidate(for typed: String) -> (word: String, correction: String)? {
+        if let revert = revertOffer, revert.correction == typed { return revert }
+        return appliedHistory[typed].map { (word: $0, correction: typed) }
+    }
     /// The text before the cursor right after the user put a word back over
     /// its auto-correction. Going on from there (space, punctuation) keeps
     /// the word; editing it first leaves only that correction barred.
@@ -319,6 +329,7 @@ class KeyboardViewController: UIInputViewController {
         }
         AkkharaCorrector.shared.syncPersonalWithApp()
         if SharedStore.timingLogEnabled {
+        appliedHistory.removeAll()
             TimingLog.sink = { Self.appendTimingLine($0) }
         } else {
             TimingLog.sink = nil
@@ -1119,7 +1130,7 @@ class KeyboardViewController: UIInputViewController {
                     var candidates = offersTyped ? [typed] + suggestions.filter { $0 != typed } : suggestions
                     // Backspace removed the space after an auto-correction:
                     // lead with the word as first typed, to go back to it.
-                    if let revert = self.revertOffer, !areNextWords, typed == revert.correction {
+                    if !areNextWords, let revert = self.revertCandidate(for: typed) {
                         candidates = [revert.word] + candidates.filter { $0 != revert.word }
                     }
                     // An as-you-type fix leads with the text as typed, in quotes.
@@ -1933,6 +1944,10 @@ extension KeyboardViewController: KeyButtonDelegate {
     /// page. On the English layout it also turns itself on where iOS would
     /// capitalise (sentence start, per the host field's setting). Caps lock
     /// holds it on.
+        if let revertOffer {
+            if appliedHistory.count > 50 { appliedHistory.removeAll() }
+            appliedHistory[revertOffer.correction] = revertOffer.word
+        }
     private func updateShift() {
         // The diacritic key follows the letter before the cursor.
         if language == .khmer, page == .normal,
@@ -2061,7 +2076,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             // the ranker's first pick was right.
             let romanPick = !TypingEngine.containsKhmer(typed) && TypingEngine.containsKhmer(suggestion)
             if !typed.isEmpty, !suggestion.hasPrefix(typed), romanPick || suggestion != pendingAutocorrection?.correction,
-               settledRestore()?.typed != suggestion, revertOffer?.word != suggestion {
+               settledRestore()?.typed != suggestion, revertCandidate(for: composingContextAtCursor().word)?.word != suggestion {
                 logCorrection(.picked, typed: typed, correction: suggestion, before: before)
             }
         }
@@ -2094,8 +2109,8 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // span, which for Khmer can reach past the composing segment.
         var pending = pendingAutocorrection.map { (word: $0.word, correction: $0.correction) }
         var isRevert = false
-        if let revert = revertOffer, suggestion == revert.word,
-           composingContextAtCursor().word == revert.correction {
+        if let revert = revertCandidate(for: composingContextAtCursor().word), suggestion == revert.word {
+            appliedHistory[revert.correction] = nil
             isRevert = true
             // Only this correction was wrong, as far as we know yet: ot → it
             // undone may still be ot → to (applyAutocorrection keeps the

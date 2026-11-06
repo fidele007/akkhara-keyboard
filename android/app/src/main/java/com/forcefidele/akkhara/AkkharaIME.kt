@@ -110,6 +110,11 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private var reverted: Pair<String, String>? = null
     /** The last as-you-type Khmer fix. */
     private var settledRevert: Fix? = null
+    /** Every correction applied lately (correction to word as typed), so the cursor back on one offers the typed word again. */
+    private val appliedHistory = LinkedHashMap<String, String>()
+    /** The latest correction, or an older one the cursor sits at the end of. */
+    private fun revertFor(before: String): Fix? = revertOffer
+        ?: appliedHistory.entries.lastOrNull { before.endsWith(it.key) }?.let { Fix(it.value, it.key) }
     private var lastApplied: String? = null
     private var pickedInRun = mutableListOf<String>()
     private var endsInPickSpace = false
@@ -282,7 +287,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun resetCorrections() {
-        pending = null; revertOffer = null; reverted = null; settledRevert = null
+        pending = null; revertOffer = null; reverted = null; settledRevert = null; appliedHistory.clear()
         lastApplied = null; pickedInRun.clear(); endsInPickSpace = false; areNextWords = false
     }
 
@@ -585,6 +590,10 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         replaceBeforeCursor(result.getInt("replacing"), result.getString("insertion"))
         if (result.optBoolean("learnedKhmer")) pickedInRun += fix.correction
         val next = result.optJSONObject("next") ?: return false
+        revertOffer?.let {
+            if (appliedHistory.size > 50) appliedHistory.clear()
+            appliedHistory[it.correction] = it.word
+        }
         scheduleNextWords(next)
         return true
     }
@@ -651,7 +660,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
 
     private fun suggestionFields(before: String) = JSONObject()
         .put("before", before).put("language", language)
-        .put("revertWord", revertOffer?.word).put("revertCorrection", revertOffer?.correction)
+        .put("revertWord", revertFor(before)?.word).put("revertCorrection", revertFor(before)?.correction)
         .put("settledWord", settledRevert?.word).put("settledCorrection", settledRevert?.correction)
 
     private fun updateSuggestions() {
@@ -740,6 +749,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             settledRevert = null
             return updateSuggestions()
         }
+            revertFor(before())?.let { appliedHistory.remove(it.correction) }
         pending = null
         revertOffer = null
         // A pick for a word the cursor is inside replaces all of it.
