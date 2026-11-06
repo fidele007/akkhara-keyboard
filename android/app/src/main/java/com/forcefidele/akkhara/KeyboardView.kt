@@ -266,8 +266,8 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                 key.special -> colours.special to colours.onSpecial
                 else -> colours.key to colours.text
             }
-            // Pressed keys and the action key go round: Material 3 Expressive's shape morph.
-            val corner = if (down || enter) r.height() / 2 else radius
+            // Only the action key is a pill; pressed keys keep their shape and change colour.
+            val corner = if (enter) r.height() / 2 else radius
             fill.color = background
             if (!key.special && !down) canvas.drawRoundRect(r, corner, corner, shadow.apply { color = background })
             canvas.drawRoundRect(r, corner, corner, fill)
