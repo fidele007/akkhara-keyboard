@@ -131,7 +131,45 @@ final class KeyboardView: UIView {
         }
     }
 
+    struct SwipeSegment { let button: KeyButton; let path: [CGPoint]; let times: [TimeInterval] }
+
+    /// Strokes of fingers that lifted while another carried the word on.
+    private var swipeSegments: [SwipeSegment] = []
+
+    /// A word gesture is in progress on a key other than `button` and a new finger may continue it.
+    func hasJoinableSwipe(besides button: KeyButton) -> Bool {
+        (buttonRows.joined() + retiredButtons).contains { $0 !== button && $0.isJoinableSwipe }
+    }
+
+    func hasSwipe(besides button: KeyButton) -> Bool {
+        (buttonRows.joined() + retiredButtons).contains { $0 !== button && $0.isSwiping }
+    }
+
+    func stashSwipe(_ segment: SwipeSegment) { swipeSegments.append(segment) }
+
+    /// One path from every finger's stroke: the newest finger down steers, so
+    /// each stroke runs only until the next one lands (no zigzag while they overlap).
+    func mergedSwipe(ending last: SwipeSegment) -> (KeyButton, [CGPoint], [TimeInterval], taps: [CGPoint]) {
+        // A finger that only tapped names a letter; it doesn't steer.
+        let pitch = last.button.bounds.width
+        let (strokes, taps) = (swipeSegments + [last]).reduce(into: ([SwipeSegment](), [CGPoint]())) { acc, segment in
+            if let first = segment.path.first, SwipePath.length(of: segment.path) < pitch / 2 { acc.1.append(first) } else { acc.0.append(segment) }
+        }
+        let all = (strokes.isEmpty ? [last] : strokes).sorted { ($0.times.first ?? 0) < ($1.times.first ?? 0) }
+        swipeSegments = []
+        var path: [CGPoint] = [], times: [TimeInterval] = []
+        for (i, segment) in all.enumerated() {
+            let cutoff = i + 1 < all.count ? (all[i + 1].times.first ?? .infinity) : .infinity
+            for (point, time) in zip(segment.path, segment.times) where time < cutoff {
+                path.append(point)
+                times.append(time)
+            }
+        }
+        return (all[0].button, path, times, strokes.isEmpty ? [] : taps)
+    }
+
     func clearSwipeTrail() {
+        swipeSegments = []
         swipeTrail.clear()
         hideMagnifier()
     }

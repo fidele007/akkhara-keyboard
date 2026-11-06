@@ -112,9 +112,10 @@ struct SwipeDecoder {
                 prefix: String = "",
                 suffix: String = "",
                 pauses: [CGPoint] = [],
+                forced: [CGPoint] = [],
                 limit: Int = 6,
                 bigramCount: (String) -> Int = { _ in 0 }) -> [String] {
-        scored(path: path, prefix: prefix, suffix: suffix, pauses: pauses, limit: limit, bigramCount: bigramCount).map(\.word)
+        scored(path: path, prefix: prefix, suffix: suffix, pauses: pauses, forced: forced, limit: limit, bigramCount: bigramCount).map(\.word)
     }
 
     /// `decode` with each word's score (lower is better), so a caller can
@@ -124,10 +125,14 @@ struct SwipeDecoder {
     /// the middle, and only words ending in the suffix are offered ("guess"
     /// from a g-u-e-s swipe plus a tapped "s", where "hues" fits the path as
     /// well).
+    ///
+    /// `forced` is points tapped by a second finger mid-swipe: each names a
+    /// letter the word must contain, unless no word does.
     func scored(path: [CGPoint],
                 prefix: String = "",
                 suffix: String = "",
                 pauses: [CGPoint] = [],
+                forced: [CGPoint] = [],
                 limit: Int = 6,
                 bigramCount: (String) -> Int = { _ in 0 }) -> [(word: String, score: CGFloat)] {
         // A path needs real extent: a tap or a stationary touch is not a swipe.
@@ -164,12 +169,14 @@ struct SwipeDecoder {
             firstKeys = [keys[0]]
             lengths = keys.count + 1 + tail.count ... 24
         }
+        let forcedKeys = Set(forced.compactMap { nearestKeys(to: $0, count: 1).first })
         let candidates = lexicon.candidates(firstKeys: firstKeys, lastKeys: endKeys, lengths: lengths)
             .filter { entry in
                 let word = entry.word.lowercased()
                 if !prefix.isEmpty {
                     guard word.hasPrefix(lowerPrefix), startKeys.contains(Int(entry.keys[typedKeys])) else { return false }
                 }
+                if !forcedKeys.isEmpty, !forcedKeys.allSatisfy({ entry.keys.contains(UInt8($0)) }) { return false }
                 if !suffix.isEmpty {
                     guard entry.keys.count > typedKeys + tail.count,
                           entry.keys.suffix(tail.count).map(Int.init) == tail else { return false }
@@ -206,8 +213,12 @@ struct SwipeDecoder {
         }
 
         var seen = Set<String>()
-        return Array(scored.sorted { $0.score < $1.score }
+        let ranked = Array(scored.sorted { $0.score < $1.score }
             .filter { seen.insert($0.word).inserted }
             .prefix(limit))
+        if ranked.isEmpty, !forcedKeys.isEmpty {
+            return self.scored(path: path, prefix: prefix, suffix: suffix, pauses: pauses, limit: limit, bigramCount: bigramCount)
+        }
+        return ranked
     }
 }

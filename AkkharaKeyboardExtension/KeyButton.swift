@@ -21,7 +21,7 @@ protocol KeyButtonDelegate: AnyObject {
     func keyButton(_ button: KeyButton, didTap key: Key)
     /// A completed swipe, as points in the KEYBOARD's coordinate space.
     /// `times` are when each point was touched (seconds), for where the finger paused.
-    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint], times: [TimeInterval])
+    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint], times: [TimeInterval], taps: [CGPoint])
     /// Undo `text`, which this key already inserted on touch-down or as a
     /// long-press sub-label, because the gesture turned out to be a swipe.
     func keyButton(_ button: KeyButton, didRetract text: String)
@@ -70,7 +70,7 @@ final class KeyButton: UIView {
     private var swipePath: [CGPoint] = []
     private var swipeTimes: [TimeInterval] = []
     private var swipeVerticalPeak: CGFloat = 0
-    private var isSwiping = false
+    private(set) var isSwiping = false
     /// Cached at touch-down; see `KeyButtonDelegate.isSwipeEnabled`.
     private var swipeEnabled = false
     /// A flick seen while swipe typing is on. It commits on touch-up rather
@@ -253,8 +253,11 @@ final class KeyButton: UIView {
             endTouch()
         }
         currentTouch = touch
+        // A finger landing during a real word gesture continues it (Nintype
+        // style) instead of cutting it short as a thumb sliding off a tap.
+        let joining = trailView?.hasJoinableSwipe(besides: self) == true
         // Before this key types anything, so the other key's tap lands first.
-        trailView?.abandonSwipes(besides: self)
+        if !joining { trailView?.abandonSwipes(besides: self) }
         abandonedSwipe = false
         didFireLongPress = false
         didCommitOnDown = false
@@ -276,6 +279,12 @@ final class KeyButton: UIView {
         touchStart = touch.location(in: self)
         swipePath = [touch.location(in: superview)]
         swipeTimes = [touch.timestamp]
+        if joining {
+            swipeEnabled = true
+            isSwiping = true
+            trailView?.extendSwipeTrail(with: swipePath)
+            return
+        }
         setHighlighted(true)
 
         if key.isRepeatable {
@@ -463,6 +472,14 @@ final class KeyButton: UIView {
         alternatesPopup = nil
     }
 
+    /// A word gesture under way that a second finger may carry on: it has
+    /// travelled a few keys, so it is a word rather than a thumb's lift-off slide.
+    var isJoinableSwipe: Bool {
+        guard isSwiping else { return false }
+        let length = zip(swipePath, swipePath.dropFirst()).reduce(0) { $0 + hypot($1.1.x - $1.0.x, $1.1.y - $1.0.y) }
+        return length >= bounds.width * 2
+    }
+
     /// Another finger landed mid-swipe: two-thumb typing, where this thumb
     /// slid as it lifted. Type the key it started on, as a tap, and ignore the
     /// rest of the touch.
@@ -598,11 +615,15 @@ final class KeyButton: UIView {
         }
         if isSwiping {
             trailView?.hideMagnifier()
-            // The lift itself, so a pause before it counts.
-            if let last = swipePath.last { swipePath.append(last); swipeTimes.append(ProcessInfo.processInfo.systemUptime) }
-            let path = swipePath, times = swipeTimes
+            let segment = KeyboardView.SwipeSegment(button: self, path: swipePath, times: swipeTimes)
+            let others = trailView?.hasSwipe(besides: self) == true
             finishTouch(deliverTap: false)
-            delegate?.keyButton(self, didSwipe: path, times: times)
+            // Another finger still swiping: the word isn't over until it lifts too.
+            if others { trailView?.stashSwipe(segment); return }
+            var (first, path, times, taps) = trailView?.mergedSwipe(ending: segment) ?? (self, segment.path, segment.times, [])
+            // The lift itself, so a pause before it counts.
+            if let last = path.last { path.append(last); times.append(ProcessInfo.processInfo.systemUptime) }
+            first.delegate?.keyButton(first, didSwipe: path, times: times, taps: taps)
             return
         }
         if isMovingCursor {

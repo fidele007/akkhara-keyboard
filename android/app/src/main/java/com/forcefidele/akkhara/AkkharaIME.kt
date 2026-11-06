@@ -232,6 +232,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0
         keyboard.subscriptFlicks = Settings.flag(this, Settings.SUBSCRIPT_FLICKS)
         keyboard.swipeEnabled = Settings.flag(this, Settings.SWIPE) && showsSuggestions
+        keyboard.colourfulTrail = Settings.flag(this, Settings.COLOURFUL_TRAIL)
         keyboard.holdDots = Settings.flag(this, Settings.HOLD_DOTS)
         smartAllowed = showsSuggestions && !isAddress
         KhmerFonts.current(this).let { keyboard.khmerTypeface = it; bar.khmerTypeface = it }
@@ -867,14 +868,14 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
 
     // MARK: - Swipes
 
-    override fun onSwipe(path: List<FloatArray>, start: KeyModel) {
+    override fun onSwipe(path: List<FloatArray>, start: KeyModel, taps: List<FloatArray>) {
         val swipable = page == "normal" || (language == "english" && page == "shift")
         if (!Engine.isReady || !swipable) return onKey(start)
         if (emoji != null) closeEmoji()
         val before = before()
         val draft = dictationReview
         val request = JSONObject().put("op", "swipe").put("before", before).put("language", language).put("page", page)
-            .put("capsLocked", capsLocked).put("points", points(path)).put("centres", points(keyboard.keyCentres()))
+            .put("capsLocked", capsLocked).put("points", points(path)).put("forced", points(taps)).put("centres", points(keyboard.keyCentres()))
         emojiQuery?.let { request.put("query", it) }
         val gen = ++generation
         Engine.supersede(gen)

@@ -1460,7 +1460,7 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     /// Decode a finished swipe and commit its best word, with the runners-up
     /// left in the suggestion bar so one tap corrects it.
-    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint], times: [TimeInterval]) {
+    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint], times: [TimeInterval], taps: [CGPoint]) {
         // The swipe already retracted the key it started on; when no word
         // comes out, type that key rather than silently losing it.
         let typeStartKey = { [weak self] in self?.handle(action: button.key.action) }
@@ -1510,9 +1510,9 @@ extension KeyboardViewController: KeyButtonDelegate {
             // "unbelievable"). Spaceless Khmer can't tell a word continued from
             // a new one, so there the better-scoring decode decides; a Latin
             // swipe glued to letters always continues them.
-            let fresh = decoder.scored(path: path, pauses: pauses, bigramCount: bigramCount)
+            let fresh = decoder.scored(path: path, pauses: pauses, forced: taps, bigramCount: bigramCount)
             let prefixed = context.word.isEmpty || searchView != nil ? []
-                : decoder.scored(path: path, prefix: context.word, pauses: pauses, bigramCount: bigramCount)
+                : decoder.scored(path: path, prefix: context.word, pauses: pauses, forced: taps, bigramCount: bigramCount)
             let continues = prefixed.first.map { top in
                 !isKhmer || fresh.first.map { top.score <= $0.score } ?? true
             } ?? false
@@ -1523,7 +1523,7 @@ extension KeyboardViewController: KeyButtonDelegate {
             let words = (continues ? prefixed : fresh).map(\.word).map(finish)
             retry.decode = { suffix in
                 decoder.scored(path: path, prefix: continues ? context.word : "", suffix: suffix,
-                               pauses: pauses, bigramCount: bigramCount).map(\.word).map(finish)
+                               pauses: pauses, forced: taps, bigramCount: bigramCount).map(\.word).map(finish)
             }
             DispatchQueue.main.async {
                 guard let top = words.first else { self.swipeRetry = nil; typeStartKey(); return }

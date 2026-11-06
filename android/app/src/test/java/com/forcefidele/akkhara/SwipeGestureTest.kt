@@ -21,7 +21,7 @@ class SwipeGestureTest {
             override fun onText(text: String) { texts += text }
             override fun onCursorDrag(steps: Int) {}
             override fun onLongPress(key: KeyModel) = false
-            override fun onSwipe(path: List<FloatArray>, start: KeyModel) { swipes += path }
+            override fun onSwipe(path: List<FloatArray>, start: KeyModel, taps: List<FloatArray>) { swipes += path }
         }).apply { swipeEnabled = enabled }
         private val rows = listOf("ឆឹេរតយុិោផ", "ាសដថងហ្កល់", "ឋខចវបនមើ").map { row ->
             row.map { char -> KeyModel(JSONObject().put("label", "$char").put("text", "$char")

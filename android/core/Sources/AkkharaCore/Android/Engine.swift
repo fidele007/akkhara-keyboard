@@ -55,6 +55,7 @@ enum Engine {
         var settledCorrection: String?
         // Swipes and taps, in the keyboard view's pixels.
         var points: [[Double]]?
+        var forced: [[Double]]?
         var centres: [[Double]]?
         var letterCentres: [String: [Double]]?
         var letters: [String]?
@@ -458,12 +459,13 @@ enum Engine {
         // Letters tapped before the swipe start its word; spaceless Khmer
         // lets the better-scoring decode decide.
         let suffix = request.suffix ?? ""
+        let forced = (request.forced ?? []).map(point)
         // Points carry their time as a third value; where the finger paused doubles a letter.
         let times = (request.points ?? []).map { $0.count > 2 ? $0[2] : 0 }
         let pauses = SwipePath.dwells(path, times: times, radius: SwipeDecoder.pitch(of: centres) * 0.3)
-        let fresh = decoder.scored(path: path, suffix: suffix, pauses: pauses, bigramCount: bigramCount)
+        let fresh = decoder.scored(path: path, suffix: suffix, pauses: pauses, forced: forced, bigramCount: bigramCount)
         let prefixed = context.word.isEmpty || request.query != nil ? []
-            : decoder.scored(path: path, prefix: context.word, suffix: suffix, pauses: pauses, bigramCount: bigramCount)
+            : decoder.scored(path: path, prefix: context.word, suffix: suffix, pauses: pauses, forced: forced, bigramCount: bigramCount)
         let continues = prefixed.first.map { top in !isKhmer || fresh.first.map { top.score <= $0.score } ?? true } ?? false
         let words = (continues ? prefixed : fresh).map(\.word).map { word in
             guard shifted else { return word }

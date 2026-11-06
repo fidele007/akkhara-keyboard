@@ -64,7 +64,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         fun onEndDragDelete() {}
         fun onLongPress(key: KeyModel): Boolean
         /** A finished swipe that started on `start`, in this view's pixels. */
-        fun onSwipe(path: List<FloatArray>, start: KeyModel) {}
+        fun onSwipe(path: List<FloatArray>, start: KeyModel, taps: List<FloatArray> = emptyList()) {}
         /** A letter key tapped at (x, y), for the touch model. */
         fun onLetterTap(letter: String, x: Float, y: Float) {}
     }
@@ -80,6 +80,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     /** The language the space bar names. */
     var spaceLabel = ""
     var swipeEnabled = false
+    var colourfulTrail = false
     /** Dots on keys that hold more characters (Settings.HOLD_DOTS). */
     var holdDots = true
     /** How often each letter comes next, for KeyTargeting; null types keys as drawn. */
@@ -127,6 +128,16 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     }
 
     private val touches = mutableMapOf<Int, Touch>()
+
+    /** Strokes of fingers that lifted while another carried the word on. */
+    private val swipeSegments = mutableListOf<Touch>()
+
+    /** A word gesture a new finger may continue (Nintype style): it has travelled a few keys, so it isn't a thumb's lift-off slide. */
+    private fun joinable(touch: Touch): Boolean {
+        if (touch.state != State.SWIPE) return false
+        val length = touch.path.zipWithNext { a, b -> hypot(b[0] - a[0], b[1] - a[1]) }.sum()
+        return length >= touch.key.rect.width() * 2
+    }
 
     fun setGrid(grid: List<List<KeyModel>>) {
         val resized = grid.size != rows.size
@@ -323,8 +334,13 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     /** The swipe's trail: full width at the fingertip, thinning toward where it began. */
     private fun drawTrail(canvas: Canvas, path: List<FloatArray>) {
         trail.color = colours.accent
+        var travelled = 0f
         for (i in 1 until path.size) {
-            trail.strokeWidth = 7 * density * (0.25f + 0.75f * i / path.size)
+            trail.strokeWidth = (if (colourfulTrail) 10 else 7) * density * (0.25f + 0.75f * i / path.size)
+            if (colourfulTrail) {
+                travelled += hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1])
+                trail.color = TRAIL_COLOURS[(travelled / (40 * density)).toInt() % TRAIL_COLOURS.size]
+            }
             canvas.drawLine(path[i - 1][0], path[i - 1][1], path[i][0], path[i][1], trail)
         }
     }
@@ -398,13 +414,22 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 // Rollover: a new finger lands the taps still held, and ends
                 // any swipe (a thumb sliding as the other types).
-                for (other in touches.values) {
-                    if (other.state == State.TAP) finish(other) else if (other.state == State.SWIPE) other.state = State.DONE
+                val joining = touches.values.any { joinable(it) }
+                if (!joining) {
+                    for (other in touches.values) {
+                        if (other.state == State.TAP) finish(other) else if (other.state == State.SWIPE) other.state = State.DONE
+                    }
+                    swipeSegments.clear()
                 }
                 val i = event.actionIndex
                 val key = keyAt(event.getX(i), event.getY(i)) ?: return true
                 val touch = Touch(key, event.getX(i), event.getY(i))
                 touches[event.getPointerId(i)] = touch
+                if (joining) {
+                    touch.state = State.SWIPE
+                    invalidate()
+                    return true
+                }
                 performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 if (key.repeats) {
                     postDelayed(touch.repeat, 400)
@@ -431,6 +456,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                     if (it.state == State.DELETE_DRAG) listener.onEndDragDelete()
                 }
                 touches.clear()
+                swipeSegments.clear()
                 invalidate()
             }
         }
@@ -513,9 +539,28 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         when (touch.state) {
             State.DELETE_DRAG -> listener.onEndDragDelete()
             State.SWIPE -> {
-                // The lift itself, so a pause before it counts.
-                touch.path.lastOrNull()?.let { last -> touch.path += floatArrayOf(last[0], last[1], (android.os.SystemClock.uptimeMillis() - touch.began) / 1000f) }
-                listener.onSwipe(touch.path.toList(), touch.key)
+                // Another finger still swiping: the word isn't over until it lifts too.
+                if (touches.values.any { it.state == State.SWIPE }) {
+                    swipeSegments += touch
+                } else {
+                    // A finger that only tapped names a letter; it doesn't steer.
+                    val (strokes, tapped) = (swipeSegments + touch).partition {
+                        it.path.zipWithNext { a, b -> hypot(b[0] - a[0], b[1] - a[1]) }.sum() >= it.key.rect.width() / 2
+                    }
+                    val all = strokes.ifEmpty { listOf(touch) }.sortedBy { it.began }
+                    val taps = if (strokes.isEmpty()) emptyList() else tapped.map { floatArrayOf(it.x, it.y) }
+                    swipeSegments.clear()
+                    val origin = all[0].began
+                    // The newest finger down steers: each stroke runs only until the next lands.
+                    val path = all.flatMapIndexed { n, t ->
+                        val cutoff = all.getOrNull(n + 1)?.began ?: Long.MAX_VALUE
+                        t.path.filter { t.began + (it[2] * 1000).toLong() < cutoff }
+                            .map { floatArrayOf(it[0], it[1], (t.began - origin) / 1000f + it[2]) }
+                    }.toMutableList()
+                    // The lift itself, so a pause before it counts.
+                    path.lastOrNull()?.let { last -> path += floatArrayOf(last[0], last[1], (android.os.SystemClock.uptimeMillis() - origin) / 1000f) }
+                    listener.onSwipe(path, all[0].key, taps)
+                }
             }
             State.TAP -> {
                 letterOf(touch.key)?.let { listener.onLetterTap(it, touch.x, touch.y) }
@@ -529,6 +574,8 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     }
 
     companion object {
+        /** The colourful swipe trail's colours, one per stretch of travel. */
+        private val TRAIL_COLOURS = intArrayOf(0xFF2196F3.toInt(), 0xFFF44336.toInt(), 0xFF4CAF50.toInt(), 0xFFFFC107.toInt(), 0xFFFF9800.toInt())
         /** LatinRanker.tapSpread: how far taps scatter around a key's centre, in pitches. */
         const val TAP_SPREAD = 0.3f
         /** KeyTargeting.reach: how far past its edge a letter can claim a tap, in pitches. */
