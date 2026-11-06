@@ -99,7 +99,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; color = colours.subText }
     private val radius = 10 * density
     private val icons = mutableMapOf<Int, android.graphics.drawable.Drawable>()
-    private val preferredRowHeight get() = (if (rows.size > 4) 50 else 56) * density
+    private val preferredRowHeight get() = (if (rows.size > 4) 46 else 56) * density
     // System controls can reduce the height offered by the IME window. Keep
     // every row (and its hit targets) inside that space instead of clipping it.
     private val rowHeight get() = if (rows.isEmpty()) 0f else
@@ -252,7 +252,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
         if (rowHeight <= 0) return
         val pressed = touches.values.map { it.key }.toSet()
-        val inset = 3 * density
+        val inset = 2.5f * density
         val vInset = 4 * density
         for (row in rows) for (key in row) {
             val r = RectF(key.rect.left + inset, key.rect.top + vInset, key.rect.right - inset, key.rect.bottom - vInset)
