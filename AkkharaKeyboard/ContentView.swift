@@ -91,9 +91,9 @@ struct ContentView: View {
                         Label("Font", systemImage: "textformat")
                     }
                     NavigationLink {
-                        KeyColorView()
+                        ThemeView()
                     } label: {
-                        Label("Key colour", systemImage: "paintpalette")
+                        Label("Theme", systemImage: "paintpalette")
                     }
                     NavigationLink {
                         TypingSettingsView()

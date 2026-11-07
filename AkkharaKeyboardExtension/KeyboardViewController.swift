@@ -229,9 +229,9 @@ class KeyboardViewController: UIInputViewController {
     private var theme: KeyboardTheme {
         let base = baseTheme
         let style = SharedStore.keyStyle
-        guard SharedStore.keyColor != nil || SharedStore.plateColor != nil || SharedStore.plateColor2 != nil
+        guard SharedStore.themeKeyColor != nil || SharedStore.plateColor != nil || SharedStore.plateColor2 != nil
                 || SharedStore.backgroundImageColor != nil || style != .solid else { return base }
-        return base.custom(keys: SharedStore.keyColor, plate: SharedStore.plateColor, plate2: SharedStore.plateColor2,
+        return base.custom(keys: SharedStore.themeKeyColor, plate: SharedStore.plateColor, plate2: SharedStore.plateColor2,
                            photo: SharedStore.backgroundImageColor, style: style)
     }
 
@@ -241,7 +241,7 @@ class KeyboardViewController: UIInputViewController {
     private var lastAppliedColors: [Int?] = []
     /// What decides how the colours and the photo look; a change rebuilds the keyboard.
     private var colorState: [Int?] {
-        [SharedStore.keyColor, SharedStore.plateColor, SharedStore.plateColor2, SharedStore.backgroundImageColor,
+        [SharedStore.themeKeyColor, SharedStore.plateColor, SharedStore.plateColor2, SharedStore.backgroundImageColor,
          SharedStore.backgroundImageStamp, SharedStore.keyStyle.rawValue]
     }
     private var photoView: UIView?

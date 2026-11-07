@@ -69,8 +69,8 @@ object Settings {
         context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     /** The key colour the user picked, 0xRRGGBB; null keeps the wallpaper-derived one. */
-    const val KEY_COLOR = "keyColor"
-    fun keyColor(context: Context): Int? = prefs(context).takeIf { it.contains(KEY_COLOR) }?.getInt(KEY_COLOR, 0)
+    const val THEME_KEY_COLOR = "themeKeyColor"
+    fun themeKeyColor(context: Context): Int? = prefs(context).takeIf { it.contains(THEME_KEY_COLOR) }?.getInt(THEME_KEY_COLOR, 0)
 
     /** The keyboard background colour the user picked, 0xRRGGBB; null keeps the wallpaper-derived one. */
     const val PLATE_COLOR = "plateColor"
@@ -93,7 +93,7 @@ object Settings {
 
     /** What decides how the colours and the photo look; a change rebuilds the keyboard views. */
     fun looks(context: Context): List<Int?> = listOf(
-        keyColor(context), plateColor(context), plateColor2(context), photoColor(context),
+        themeKeyColor(context), plateColor(context), plateColor2(context), photoColor(context),
         prefs(context).getInt(PHOTO_STAMP, 0), keyStyle(context),
     )
 

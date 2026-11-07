@@ -66,26 +66,26 @@ final class DataBackupTests: XCTestCase {
     /// The look (key and background colours, a gradient, the key style, the background photo) is in the backup and comes back.
     func testThemeAndPhotoSurviveExportThenRestore() throws {
         let url = try XCTUnwrap(SharedStore.backgroundImageURL)
-        let before = (SharedStore.keyColor, SharedStore.plateColor, SharedStore.backgroundImageColor, SharedStore.plateColor2)
+        let before = (SharedStore.themeKeyColor, SharedStore.plateColor, SharedStore.backgroundImageColor, SharedStore.plateColor2)
         let styleBefore = SharedStore.keyStyle
         let photoBefore = try? Data(contentsOf: url)
         defer {
-            (SharedStore.keyColor, SharedStore.plateColor, SharedStore.backgroundImageColor, SharedStore.plateColor2) = before
+            (SharedStore.themeKeyColor, SharedStore.plateColor, SharedStore.backgroundImageColor, SharedStore.plateColor2) = before
             SharedStore.keyStyle = styleBefore
             if let photoBefore { try? photoBefore.write(to: url) } else { try? FileManager.default.removeItem(at: url) }
         }
         let photo = Data("photo".utf8)
         try photo.write(to: url)
-        SharedStore.keyColor = 0x2F80ED; SharedStore.plateColor = 0x14161F
+        SharedStore.themeKeyColor = 0x2F80ED; SharedStore.plateColor = 0x14161F
         SharedStore.backgroundImageColor = 0xE07020; SharedStore.plateColor2 = 0x6FD3F2; SharedStore.keyStyle = .outline
         let backup = try Data(contentsOf: DataBackup.export())
 
-        SharedStore.keyColor = nil; SharedStore.plateColor = nil
+        SharedStore.themeKeyColor = nil; SharedStore.plateColor = nil
         SharedStore.backgroundImageColor = nil; SharedStore.plateColor2 = nil; SharedStore.keyStyle = .solid
         try? FileManager.default.removeItem(at: url)
         try DataBackup.restore(backup)
 
-        XCTAssertEqual(SharedStore.keyColor, 0x2F80ED)
+        XCTAssertEqual(SharedStore.themeKeyColor, 0x2F80ED)
         XCTAssertEqual(SharedStore.plateColor, 0x14161F)
         XCTAssertEqual(SharedStore.backgroundImageColor, 0xE07020)
         XCTAssertEqual(SharedStore.plateColor2, 0x6FD3F2)

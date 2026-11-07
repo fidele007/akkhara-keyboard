@@ -48,7 +48,7 @@ class KeyColours(context: Context) {
     /** Text and icons that sit on the plate follow its colour, not the keys'. */
     val plateText = customPlate?.let(::textOn) ?: scheme.onSurface.toArgb()
     val plateSubText = customPlate?.let { (textOn(it) and 0xFFFFFF) or 0x99000000.toInt() } ?: scheme.onSurfaceVariant.toArgb()
-    private val custom = Settings.keyColor(context)
+    private val custom = Settings.themeKeyColor(context)
     private fun keyFill(argb: Int) = when (style) {
         Settings.STYLE_TRANSLUCENT -> (argb and 0xFFFFFF) or 0x80000000.toInt()
         // Outline keys have no fill (a faint one, so touches land on them).

@@ -44,8 +44,8 @@ struct FontSettingsView: View {
 /// The keyboard's look: a live preview (over the photo, if there is one), ready-made
 /// themes, and a colour for the keys and for the background, which is a colour or a
 /// photo. Stored in the App Group; the keyboard repaints the next time it opens.
-struct KeyColorView: View {
-    @State private var keys = SharedStore.keyColor
+struct ThemeView: View {
+    @State private var keys = SharedStore.themeKeyColor
     @State private var plate = SharedStore.plateColor
     @State private var hasPhoto = SharedStore.backgroundImageColor != nil
     @State private var photo: UIImage?
@@ -72,7 +72,7 @@ struct KeyColorView: View {
     private func picker(_ value: Int?, fallback: Int, set: @escaping (Int?) -> Void) -> Binding<Color> {
         Binding(get: { Self.color(value ?? fallback) }, set: { set(Self.rgb($0)) })
     }
-    private func setKeys(_ value: Int?) { keys = value; SharedStore.keyColor = value }
+    private func setKeys(_ value: Int?) { keys = value; SharedStore.themeKeyColor = value }
     private func setPlate(_ value: Int?) { plate = value; SharedStore.plateColor = value }
     private func setPlate2(_ value: Int?) { plate2 = value; SharedStore.plateColor2 = value }
     private func setStyle(_ value: KeyStyle) { style = value; SharedStore.keyStyle = value }
@@ -95,7 +95,7 @@ struct KeyColorView: View {
         List {
             Section {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 12) {
-                    ForEach(KeyColourPreset.all, id: \.name) { preset in theme(preset) }
+                    ForEach(ThemePreset.all, id: \.name) { preset in theme(preset) }
                 }
                 .padding(.vertical, 4)
             } header: {
@@ -108,14 +108,14 @@ struct KeyColorView: View {
                     Text("Outline").tag(KeyStyle.outline)
                 }
                 .pickerStyle(.segmented)
-                ColorPicker("Colour", selection: picker(keys, fallback: Self.systemKeys, set: setKeys), supportsOpacity: false)
+                ColorPicker("Color", selection: picker(keys, fallback: Self.systemKeys, set: setKeys), supportsOpacity: false)
                 swatches(current: keys, set: setKeys)
             } header: {
                 Text("Keys")
             }
             Section {
                 Picker("Background", selection: backgroundMode) {
-                    Text("Colour").tag(BackgroundMode.colour)
+                    Text("Color").tag(BackgroundMode.colour)
                     Text("Gradient").tag(BackgroundMode.gradient)
                     Text("Image").tag(BackgroundMode.image)
                 }
@@ -132,7 +132,7 @@ struct KeyColorView: View {
                         }
                     }
                 } else {
-                    ColorPicker(plate2 == nil ? "Colour" : "Top", selection: picker(plate, fallback: Self.systemPlate, set: setPlate), supportsOpacity: false)
+                    ColorPicker(plate2 == nil ? "Color" : "Top", selection: picker(plate, fallback: Self.systemPlate, set: setPlate), supportsOpacity: false)
                     swatches(current: plate, set: setPlate)
                     if plate2 != nil {
                         ColorPicker("Bottom", selection: picker(plate2, fallback: Self.systemPlate, set: setPlate2), supportsOpacity: false)
@@ -161,11 +161,11 @@ struct KeyColorView: View {
         .onAppear {
             if hasPhoto, let url = SharedStore.backgroundImageURL { photo = UIImage(contentsOfFile: url.path) }
         }
-        .navigationTitle("Key colour")
+        .navigationTitle("Theme")
         .safeAreaInset(edge: .top, spacing: 0) {
             // Pinned, so the result stays in view while the colour fields and image options are scrolled to.
             VStack(spacing: 4) {
-                preview.accessibilityIdentifier("keyColorPreview")
+                preview.accessibilityIdentifier("themePreview")
                 Text("Changes apply the next time the keyboard opens.").font(.footnote).foregroundStyle(.secondary)
             }
             .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 6)
@@ -220,7 +220,7 @@ struct KeyColorView: View {
     }
 
     /// A ready-made pair of colours: choosing it also drops any photo.
-    private func theme(_ preset: KeyColourPreset) -> some View {
+    private func theme(_ preset: ThemePreset) -> some View {
         let chosen = !hasPhoto && keys == preset.keys && plate == preset.plate && plate2 == preset.plate2 && style == preset.style
         return Button {
             setKeys(preset.keys); setPlate(preset.plate); setPlate2(preset.plate2); setStyle(preset.style); setPhoto(nil)
@@ -446,7 +446,7 @@ struct TypingSettingsView: View {
                         SharedStore.swipeEnabled = value
                     }
                 if swipeEnabled {
-                    Toggle("Colourful trail", isOn: $colourfulTrail)
+                    Toggle("Colorful trail", isOn: $colourfulTrail)
                         .onChange(of: colourfulTrail) { value in
                             SharedStore.colourfulSwipeTrail = value
                         }

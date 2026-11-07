@@ -1,7 +1,7 @@
 import XCTest
 
-/// With `key_key_color` set in the App Group to 0x2F7CED (3112173), the keys are painted blue.
-/// Seed it first: `simctl spawn <dev> defaults write <group plist> key_key_color -int 3112173`.
+/// With `key_theme_key_color` set in the App Group to 0x2F7CED (3112173), the keys are painted blue.
+/// Seed it first: `simctl spawn <dev> defaults write <group plist> key_theme_key_color -int 3112173`.
 final class KeyColorUITests: XCTestCase {
 
     func testKeysTakeThePickedColour() throws {

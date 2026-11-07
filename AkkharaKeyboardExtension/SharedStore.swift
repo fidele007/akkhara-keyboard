@@ -78,13 +78,13 @@ enum SharedStore {
     private static let holdDotsKey = "key_km_hold_dots"
 
     /// The key colour the user picked, as 0xRRGGBB; nil keeps the system look.
-    static var keyColor: Int? {
-        get { defaults?.object(forKey: keyColorKey) as? Int }
+    static var themeKeyColor: Int? {
+        get { defaults?.object(forKey: themeKeyColorKey) as? Int }
         set {
-            if let newValue { defaults?.set(newValue, forKey: keyColorKey) } else { defaults?.removeObject(forKey: keyColorKey) }
+            if let newValue { defaults?.set(newValue, forKey: themeKeyColorKey) } else { defaults?.removeObject(forKey: themeKeyColorKey) }
         }
     }
-    private static let keyColorKey = "key_key_color"
+    private static let themeKeyColorKey = "key_theme_key_color"
 
     /// The keyboard background colour the user picked, as 0xRRGGBB; nil keeps the system look.
     static var plateColor: Int? {

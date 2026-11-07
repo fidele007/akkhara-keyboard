@@ -93,7 +93,7 @@ fun LazyListScope.typingPage(app: SettingsActivity) {
     section(
         rows = listOfNotNull(
             toggle(app, Settings.SWIPE, "Swipe typing"),
-            if (app.flags[Settings.SWIPE] == true) toggle(app, Settings.COLOURFUL_TRAIL, "Colourful trail") else null,
+            if (app.flags[Settings.SWIPE] == true) toggle(app, Settings.COLOURFUL_TRAIL, "Colorful trail") else null,
             if (app.flags[Settings.SWIPE] == true) { { TipRow(Tip.SWIPE, it) } } else null,
         ),
     )
@@ -461,7 +461,7 @@ fun LazyListScope.developerPage(app: SettingsActivity) {
  * The keyboard's look: a live preview (over the photo, if there is one), ready-made themes, and a colour for the
  * keys and for the background, which is a colour or a photo. Applies the next time the keyboard opens.
  */
-fun LazyListScope.keyColourPage(app: SettingsActivity) {
+fun LazyListScope.themePage(app: SettingsActivity) {
     item {
         var keys by app::keyColour
         var plate by app::plateColour
@@ -470,7 +470,7 @@ fun LazyListScope.keyColourPage(app: SettingsActivity) {
         LaunchedEffect(Unit) { app.hasPhoto = Settings.photoColor(app) != null }
         fun save(key: String, value: Int?) =
             Settings.prefs(app).edit().apply { if (value == null) remove(key) else putInt(key, value) }.apply()
-        fun setKeys(value: Int?) { keys = value; save(Settings.KEY_COLOR, value) }
+        fun setKeys(value: Int?) { keys = value; save(Settings.THEME_KEY_COLOR, value) }
         fun setPlate(value: Int?) { plate = value; save(Settings.PLATE_COLOR, value) }
         fun setPlate2(value: Int?) { plate2 = value; save(Settings.PLATE_COLOR_2, value) }
         fun setStyle(value: Int) { style = value; Settings.prefs(app).edit().putInt(Settings.KEY_STYLE, value).apply() }
@@ -516,7 +516,7 @@ fun LazyListScope.keyColourPage(app: SettingsActivity) {
 
             Text(t("Background"), style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.FilterChip(mode == 0, { app.removePhoto(); setPlate2(null) }, { Text(t("Colour")) })
+                androidx.compose.material3.FilterChip(mode == 0, { app.removePhoto(); setPlate2(null) }, { Text(t("Color")) })
                 androidx.compose.material3.FilterChip(mode == 1, { app.removePhoto(); if (plate2 == null) setPlate2(0x2F80ED) }, { Text(t("Gradient")) })
                 androidx.compose.material3.FilterChip(mode == 2, { setPlate2(null); if (!app.hasPhoto) app.choosePhoto() }, { Text(t("Image")) })
             }
@@ -528,7 +528,7 @@ fun LazyListScope.keyColourPage(app: SettingsActivity) {
                     Text(t("Change image"), Modifier.weight(1f))
                 }
             } else {
-                ColourEditor(plate, 0xDFDFE5, ::setPlate, label = if (plate2 != null) "Top" else "Colour")
+                ColourEditor(plate, 0xDFDFE5, ::setPlate, label = if (plate2 != null) "Top" else "Color")
                 if (plate2 != null) ColourEditor(plate2, 0xDFDFE5, ::setPlate2, label = "Bottom")
             }
 
@@ -557,7 +557,7 @@ private fun Modifier.keyShape(key: Int?, style: Int, radius: androidx.compose.ui
 
 /** One colour: a hex field and a row of presets. `current` null is the wallpaper-derived colour, shown as `fallback`. */
 @Composable
-private fun ColourEditor(current: Int?, fallback: Int, set: (Int?) -> Unit, label: String = "Colour") {
+private fun ColourEditor(current: Int?, fallback: Int, set: (Int?) -> Unit, label: String = "Color") {
     val shown = current ?: fallback
     var text by remember(current) { mutableStateOf("%06X".format(shown)) }
     androidx.compose.material3.OutlinedTextField(
@@ -575,7 +575,7 @@ private fun ColourEditor(current: Int?, fallback: Int, set: (Int?) -> Unit, labe
     }
 }
 
-/** Ready-made looks (0xRRGGBB; null keeps the wallpaper-derived colour). Mirrors KeyColourPreset on iOS. */
+/** Ready-made looks (0xRRGGBB; null keeps the wallpaper-derived colour). Mirrors ThemePreset on iOS. */
 private class KeyTheme(val name: String, val keys: Int?, val plate: Int?, val plate2: Int? = null, val style: Int = Settings.STYLE_SOLID)
 private val KEY_THEMES = listOf(
     KeyTheme("Classic", null, null), KeyTheme("Midnight", 0x3A3F5C, 0x14161F), KeyTheme("Ocean", 0x2F80ED, 0xD6E8FF),
@@ -593,7 +593,7 @@ private fun rememberPhoto(app: SettingsActivity) = remember(app.hasPhoto, app.ph
 
 /** The keyboard's look as it will appear; pinned under the app bar while the page scrolls. */
 @Composable
-fun KeyColourPreview(app: SettingsActivity) {
+fun ThemePreview(app: SettingsActivity) {
     val photo = rememberPhoto(app)
     val style = app.keyStyle
     val behind = if (photo != null) Settings.photoColor(app) else app.plateColour2?.let { mix(app.plateColour ?: 0xDFDFE5, it) }

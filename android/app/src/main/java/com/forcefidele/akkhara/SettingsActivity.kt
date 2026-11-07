@@ -108,7 +108,7 @@ import kotlin.concurrent.thread
 class SettingsActivity : ComponentActivity() {
     enum class Setup { OFF, ON, CURRENT }
     enum class Screen(val title: String, val parent: String = "HOME") {
-        HOME("Akkhara Keyboard"), KHMER("Khmer keyboard"), LATIN("Latin keyboard"), FONT("Font"), KEY_COLOUR("Key colour"), TYPING("Typing"),
+        HOME("Akkhara Keyboard"), KHMER("Khmer keyboard"), LATIN("Latin keyboard"), FONT("Font"), THEME("Theme"), TYPING("Typing"),
         LEARNING("Learning & dictionary"), LEARNED("Learned words", "LEARNING"), CUSTOM("Custom dictionary", "LEARNING"),
         LAYOUT_EDIT("Edit layout", "KHMER"),
         CLIPBOARD("Clipboard"), DICTATION("Dictation"), TIPS("Tips"), DEVELOPER("Developer"),
@@ -285,7 +285,7 @@ class SettingsActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         L10n.load(this)
-        keyColour = Settings.keyColor(this); plateColour = Settings.plateColor(this)
+        keyColour = Settings.themeKeyColor(this); plateColour = Settings.plateColor(this)
         plateColour2 = Settings.plateColor2(this); keyStyle = Settings.keyStyle(this)
         Engine.start(this) {
             // Debug builds log the language models' guesses, to check them against tools/neural_lm.
@@ -380,13 +380,13 @@ class SettingsActivity : ComponentActivity() {
                     if (shown == Screen.LAYOUT_EDIT) androidx.compose.material3.TextButton({
                         if (saveDraft()) screen = Screen.KHMER
                     }) { Text(t("Save")) }
-                }, pinned = if (shown == Screen.KEY_COLOUR) ({ KeyColourPreview(this@SettingsActivity) }) else null) {
+                }, pinned = if (shown == Screen.THEME) ({ ThemePreview(this@SettingsActivity) }) else null) {
                     when (shown) {
                         Screen.KHMER -> khmerKeyboardPage(this@SettingsActivity) { screen = it }
                         Screen.LAYOUT_EDIT -> layoutEditorPage(this@SettingsActivity)
                         Screen.LATIN -> latinKeyboardPage(this@SettingsActivity)
                         Screen.FONT -> fontPage(this@SettingsActivity)
-                        Screen.KEY_COLOUR -> keyColourPage(this@SettingsActivity)
+                        Screen.THEME -> themePage(this@SettingsActivity)
                         Screen.CLIPBOARD -> clipboardPage(this@SettingsActivity)
                         Screen.DICTATION -> dictationPage(this@SettingsActivity)
                         Screen.TYPING -> typingPage(this@SettingsActivity)
@@ -421,7 +421,7 @@ class SettingsActivity : ComponentActivity() {
                     { LinkRow(R.drawable.ic_keyboard, "Khmer keyboard", it, subtitle = layout) { go(Screen.KHMER) } },
                     { LinkRow(R.drawable.ic_language, "Latin keyboard", it, subtitle = "$latinLayout · $latin") { go(Screen.LATIN) } },
                     { LinkRow(R.drawable.ic_font_download, "Font", it, subtitle = KhmerFonts.choices[string(Settings.FONT, "system")]) { go(Screen.FONT) } },
-                    { LinkRow(R.drawable.ic_palette, "Key colour", it) { go(Screen.KEY_COLOUR) } },
+                    { LinkRow(R.drawable.ic_palette, "Theme", it) { go(Screen.THEME) } },
                     { LinkRow(R.drawable.ic_text_fields, "Typing", it) { go(Screen.TYPING) } },
                     { LinkRow(R.drawable.ic_menu_book, "Learning & dictionary", it) { go(Screen.LEARNING) } },
                     { LinkRow(R.drawable.ic_content_paste, "Clipboard", it, subtitle = on(Settings.CLIPBOARD)) { go(Screen.CLIPBOARD) } },

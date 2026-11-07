@@ -576,7 +576,7 @@ final class SuggestionBarView: UIView {
         colors.setImage(UIImage(systemName: "paintpalette"), for: .normal)
         colors.tintColor = theme.textOnPlate
         colors.contentEdgeInsets = UIEdgeInsets(top: 4, left: 12, bottom: 4, right: 12)
-        colors.accessibilityLabel = SharedStore.localized("Key colour")
+        colors.accessibilityLabel = SharedStore.localized("Theme")
         colors.accessibilityIdentifier = "paletteButton"
         stack.addArrangedSubview(makeSeparator())
         stack.addArrangedSubview(colors)

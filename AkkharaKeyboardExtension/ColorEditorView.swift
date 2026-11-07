@@ -22,7 +22,7 @@ final class ColorEditorView: UIView {
     private static let systemKeys = 0xFFFFFF, systemPlate = 0xDFDFE5
 
     private let base: KeyboardTheme
-    private var keys = SharedStore.keyColor
+    private var keys = SharedStore.themeKeyColor
     private var plate = SharedStore.plateColor
     private var editingKeys = true
 
@@ -128,7 +128,7 @@ final class ColorEditorView: UIView {
     private var shown: Int { current ?? (editingKeys ? Self.systemKeys : Self.systemPlate) }
 
     private func store(_ value: Int?) {
-        if editingKeys { keys = value; SharedStore.keyColor = value } else { plate = value; SharedStore.plateColor = value }
+        if editingKeys { keys = value; SharedStore.themeKeyColor = value } else { plate = value; SharedStore.plateColor = value }
         refresh()
     }
 
@@ -166,7 +166,7 @@ final class ColorEditorView: UIView {
 
     @objc private func resetTapped() {
         keys = nil; plate = nil
-        SharedStore.keyColor = nil; SharedStore.plateColor = nil
+        SharedStore.themeKeyColor = nil; SharedStore.plateColor = nil
         SharedStore.plateColor2 = nil; SharedStore.keyStyle = .solid
         refresh()
     }

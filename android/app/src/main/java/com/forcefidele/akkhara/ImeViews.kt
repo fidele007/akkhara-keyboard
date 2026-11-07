@@ -173,7 +173,7 @@ class QuickStrip(
         }
         addView(View(context), LayoutParams(0, 1, 1f))
         addView(iconButton(context, R.drawable.ic_palette, colours.plateText, onColours).apply {
-            contentDescription = t("Key colour")
+            contentDescription = t("Theme")
         }, LayoutParams(dp(48), dp(48)))
         addView(iconButton(context, R.drawable.ic_content_paste, colours.plateText, onClipboard).apply {
             contentDescription = t("Clipboard")
@@ -557,7 +557,7 @@ class DictationReview(context: Context, text: String, onCancel: () -> Unit, onIn
  */
 @SuppressLint("ViewConstructor")
 class ColourPanel(context: Context, private val onDone: () -> Unit) : LinearLayout(context) {
-    private var keys = Settings.keyColor(context)
+    private var keys = Settings.themeKeyColor(context)
     private var plate = Settings.plateColor(context)
     private var editingKeys = true
     private val samples = List(6) { TextView(context) }
@@ -587,7 +587,7 @@ class ColourPanel(context: Context, private val onDone: () -> Unit) : LinearLayo
         reset.apply { text = t("Reset"); textSize = 15f; gravity = Gravity.CENTER; setPadding(dp(8), 0, dp(8), 0) }
         reset.tapped {
             keys = null; plate = null
-            Settings.prefs(context).edit().remove(Settings.KEY_COLOR).remove(Settings.PLATE_COLOR).remove(Settings.PLATE_COLOR_2).remove(Settings.KEY_STYLE).apply()
+            Settings.prefs(context).edit().remove(Settings.THEME_KEY_COLOR).remove(Settings.PLATE_COLOR).remove(Settings.PLATE_COLOR_2).remove(Settings.KEY_STYLE).apply()
             refresh()
         }
         done.apply { text = t("Done"); textSize = 16f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setPadding(dp(16), 0, dp(16), 0) }
@@ -634,7 +634,7 @@ class ColourPanel(context: Context, private val onDone: () -> Unit) : LinearLayo
 
     private fun set(value: Int) {
         if (editingKeys) keys = value else plate = value
-        Settings.prefs(context).edit().putInt(if (editingKeys) Settings.KEY_COLOR else Settings.PLATE_COLOR, value).apply()
+        Settings.prefs(context).edit().putInt(if (editingKeys) Settings.THEME_KEY_COLOR else Settings.PLATE_COLOR, value).apply()
         refresh()
     }
 

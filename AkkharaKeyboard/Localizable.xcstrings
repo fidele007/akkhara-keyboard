@@ -23,7 +23,7 @@
         }
       }
     },
-    "Colour of" : {
+    "Color of" : {
       "extractionState" : "manual",
       "localizations" : {
         "km" : {
@@ -34,13 +34,13 @@
         }
       }
     },
-    "Key colour" : {
+    "Theme" : {
       "extractionState" : "manual",
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ពណ៌គ្រាប់ចុច"
+            "value" : "រចនាប័ទ្ម"
           }
         }
       }
@@ -2725,7 +2725,7 @@
         }
       }
     },
-    "Colour" : {
+    "Color" : {
       "extractionState" : "manual",
       "localizations" : {
         "km" : {

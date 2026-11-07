@@ -207,7 +207,7 @@ enum KeyboardLanguage: String {
 /// backdrop: a keyboard extension renders in its own process and cannot sample
 /// the host app's pixels, so a UIVisualEffectView here would blur nothing.
 /// A ready-made pair of key and background colours (0xRRGGBB); nil keeps the system's.
-struct KeyColourPreset {
+struct ThemePreset {
     let name: String
     let keys: Int?
     let plate: Int?
@@ -217,18 +217,18 @@ struct KeyColourPreset {
     var style = KeyStyle.solid
 
     static let all = [
-        KeyColourPreset(name: "Classic", keys: nil, plate: nil),
-        KeyColourPreset(name: "Midnight", keys: 0x3A3F5C, plate: 0x14161F),
-        KeyColourPreset(name: "Ocean", keys: 0x2F80ED, plate: 0xD6E8FF),
-        KeyColourPreset(name: "Forest", keys: 0x27AE60, plate: 0x16301F),
-        KeyColourPreset(name: "Sunset", keys: 0xF2994A, plate: 0x3A1C2B),
-        KeyColourPreset(name: "Rose", keys: 0xFFFFFF, plate: 0xF7C6D0),
-        KeyColourPreset(name: "Lavender", keys: 0xBB6BD9, plate: 0x2A1B3D),
-        KeyColourPreset(name: "Sand", keys: 0xFFF6E0, plate: 0xE8D9B5),
-        KeyColourPreset(name: "Slate", keys: 0x4B5563, plate: 0x1F2937),
-        KeyColourPreset(name: "Dusk", keys: 0xFFFFFF, plate: 0xF2994A, plate2: 0xEB5757, style: .translucent),
-        KeyColourPreset(name: "Lagoon", keys: 0xFFFFFF, plate: 0x2F5BEA, plate2: 0x6FD3F2, style: .translucent),
-        KeyColourPreset(name: "Noir", keys: 0xFFFFFF, plate: 0x000000, style: .outline)
+        ThemePreset(name: "Classic", keys: nil, plate: nil),
+        ThemePreset(name: "Midnight", keys: 0x3A3F5C, plate: 0x14161F),
+        ThemePreset(name: "Ocean", keys: 0x2F80ED, plate: 0xD6E8FF),
+        ThemePreset(name: "Forest", keys: 0x27AE60, plate: 0x16301F),
+        ThemePreset(name: "Sunset", keys: 0xF2994A, plate: 0x3A1C2B),
+        ThemePreset(name: "Rose", keys: 0xFFFFFF, plate: 0xF7C6D0),
+        ThemePreset(name: "Lavender", keys: 0xBB6BD9, plate: 0x2A1B3D),
+        ThemePreset(name: "Sand", keys: 0xFFF6E0, plate: 0xE8D9B5),
+        ThemePreset(name: "Slate", keys: 0x4B5563, plate: 0x1F2937),
+        ThemePreset(name: "Dusk", keys: 0xFFFFFF, plate: 0xF2994A, plate2: 0xEB5757, style: .translucent),
+        ThemePreset(name: "Lagoon", keys: 0xFFFFFF, plate: 0x2F5BEA, plate2: 0x6FD3F2, style: .translucent),
+        ThemePreset(name: "Noir", keys: 0xFFFFFF, plate: 0x000000, style: .outline)
     ]
 }
 
