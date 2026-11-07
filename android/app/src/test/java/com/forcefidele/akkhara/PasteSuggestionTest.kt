@@ -34,15 +34,14 @@ class PasteSuggestionTest {
         assertEquals(2, pastes)
     }
 
-    @Test fun emptySuggestionsShowPasteAndCandidatesTakePriorityWithinALine() {
+    @Test fun pasteShowsOnlyOnANewLine() {
         val bar = bar()
         bar.setPasteOffer("Paste", "unrecognized") {}
         bar.set(emptyList())
-        assertTrue(bar.showsPaste)
-        bar.set(listOf("suggestion"))
         assertFalse(bar.showsPaste)
         assertNull(bar.contentDescription)
-        bar.set(emptyList())
+        bar.setPasteOffer("Paste", "line one\n") {}
+        bar.set(listOf("suggestion"))
         assertTrue(bar.showsPaste)
         bar.setPasteOffer(null, "") {}
         assertFalse(bar.showsPaste)

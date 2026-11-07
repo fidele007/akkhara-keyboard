@@ -75,7 +75,7 @@ class SuggestionBar(
         private set
     private var atLineStart = false
     private var onPaste: (() -> Unit)? = null
-    internal val showsPaste: Boolean get() = pasteLabel != null && (atLineStart || words.isEmpty())
+    internal val showsPaste: Boolean get() = pasteLabel != null && atLineStart
 
     fun setPasteOffer(label: String?, before: String, kind: PasteKind = PasteKind.TEXT,
                      preview: String? = null, onPaste: () -> Unit) {

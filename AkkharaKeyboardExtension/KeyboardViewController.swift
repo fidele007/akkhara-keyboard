@@ -721,6 +721,10 @@ class KeyboardViewController: UIInputViewController {
         // A link copied as plain text: detectPatterns (unlike detectValues,
         // which prompts) only says what the content looks like.
         guard !pasteboard.hasURLs else { return }
+        guard ClipboardHistory.shouldOfferPaste(before: textDocumentProxy.documentContextBeforeInput ?? "") else {
+            suggestionBar.pasteOffer = nil
+            return
+        }
         pasteboard.detectPatterns(for: [\UIPasteboard.DetectedValues.probableWebURL]) { [weak self] result in
             guard case .success(let patterns) = result, !patterns.isEmpty else { return }
             DispatchQueue.main.async {
@@ -732,8 +736,7 @@ class KeyboardViewController: UIInputViewController {
 
     private func refreshClipboardOffer() {
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
-        if ClipboardHistory.shouldOfferPaste(before: before,
-                                             hasSuggestions: !(suggestionBar.displayedSuggestions ?? []).isEmpty),
+        if ClipboardHistory.shouldOfferPaste(before: before),
            emojiView == nil, !isSearchingEmoji, teaching == nil {
             offerClipboardIfNew(allowRepeat: true)
         } else {

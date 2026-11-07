@@ -15,9 +15,9 @@ struct ClipboardItem: Codable, Equatable {
 }
 
 enum ClipboardHistory {
-    /// Reoffer the current copy at a line start or when there are no candidates.
-    static func shouldOfferPaste(before: String, hasSuggestions: Bool) -> Bool {
-        before.isEmpty || before.last?.isNewline == true || !hasSuggestions
+    /// Offer the current copy only at a line start.
+    static func shouldOfferPaste(before: String) -> Bool {
+        before.isEmpty || before.last?.isNewline == true
     }
 
     static let limit = 20
