@@ -1077,7 +1077,12 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         if (!allowed || Dictation.installed(this) == null) return openApp("DICTATION")
         closeEmoji(); closeClipboard(); closeSearch(); showQuick(false)
         val panel = DictationPanel(this, onCancel = ::closeDictation, onDone = ::finishDictation)
-        val listening = LiveDictationSession(this, { text -> panel.show(text) }, { level -> panel.level(level) }, {}, DictationDonation.isOn(this), "keyboard")
+        liveInserted = ""
+        liveStopped = false
+        // Without typo review, each finished phrase goes into the field as it ends, not when dictation stops.
+        val live = !Settings.flag(this, Settings.DICTATION_TYPO_CORRECTION)
+        val listening = LiveDictationSession(this, { text -> panel.show(if (liveInserted.isNotEmpty() && text.startsWith(liveInserted)) text.removePrefix(liveInserted).trimStart() else text) }, { level -> panel.level(level) }, {},
+            DictationDonation.isOn(this), "keyboard", { if (live) insertFinishedPhrases(it) })
         if (!listening.start()) return openApp("DICTATION")
         dictation = panel
         recorder = listening
@@ -1098,7 +1103,24 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             if (heard.text.isEmpty()) return@finish
             reviewedPhrases = listening.heardPhrases()
             if (Settings.flag(this, Settings.DICTATION_TYPO_CORRECTION)) showDictationReview(heard)
-            else { commitDictation(heard.text, heard.text, reviewedPhrases); reviewedPhrases = emptyList() }
+            else {
+                val rest = if (heard.text.startsWith(liveInserted)) heard.text.removePrefix(liveInserted) else heard.text
+                commitDictation(heard.text, heard.text, reviewedPhrases, rest)
+                reviewedPhrases = emptyList()
+            }
+            liveInserted = ""
+        }
+    }
+
+    /** The finished phrases already in the field while dictation goes on, and whether to stop adding them (the cursor moved). */
+    private var liveInserted = ""
+    private var liveStopped = false
+
+    private fun insertFinishedPhrases(committed: String) {
+        if (liveStopped || dictation == null || !committed.startsWith(liveInserted) || committed.length <= liveInserted.length) return
+        if (liveInserted.isNotEmpty() && !before().endsWith(liveInserted.takeLast(8))) {
+            liveStopped = true
+            return Diagnostics.dictation(this, "keyboard", "cursor moved, live insert stopped")
         }
     }
 
@@ -1118,14 +1140,22 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     /** Put dictated text into the field; phrases you fixed in review go to the voice model, if you've allowed that. */
-    private fun commitDictation(edited: String, heard: String, phrases: List<HeardPhrase>) {
+    private fun commitDictation(edited: String, heard: String, phrases: List<HeardPhrase>, typed: String = edited) {
         Diagnostics.dictation(this, "keyboard", "inserted ${edited.length} characters (heard ${heard.length})")
         if (edited.isNotBlank()) {
+        val next = committed.removePrefix(liveInserted)
+        liveInserted = committed
+        typeDictated(next)
+    }
+
+    /** Type dictated text at the cursor, spaced from a word before it. */
+    private fun typeDictated(text: String) {
+        val before = before()
+        startTyping(before)
+        val spaced = before.isNotEmpty() && !before.last().isWhitespace() && before.last().code < 0x1780 && !text.first().isWhitespace()
+        insert(if (spaced) " $text" else text)
             DictationDonation.donate(this, phrases, edited)
-            val before = before()
-            startTyping(before)
-            val spaced = before.isNotEmpty() && !before.last().isWhitespace() && before.last().code < 0x1780
-            insert(if (spaced) " $edited" else edited)
+            if (typed.isNotEmpty()) typeDictated(typed)
         }
         updateShift()
         updateSuggestions()

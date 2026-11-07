@@ -358,6 +358,7 @@ final class KhmerDictation: ObservableObject {
                     if self?.keepSessionAlive == true { DictationLink.loading = false }
                 }
             }
+            DictationLink.committed = ""
             DictationLink.state = .listening
             textWatch = $text.sink { DictationLink.partial = $0 }
         }
@@ -538,6 +539,7 @@ final class KhmerDictation: ObservableObject {
             return text
         }
         session.onText = { [weak self] in self?.heard = $0; self?.text = $0.text }
+        session.onCommitted = { [weak self] in if self?.keepSessionAlive == true { DictationLink.committed = $0 } }
         session.keepsPhrases = keepSessionAlive && DictationDonation.isOn
         session.onDecoding = { [weak self] decoding in
             self?.isTranscribing = decoding

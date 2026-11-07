@@ -21,8 +21,9 @@ class PhraseSessionTest {
         var recording = FloatArray(0)
         val decoded = mutableListOf<Int>()
         val shown = mutableListOf<String>()
+        val committed = mutableListOf<String>()
         val session = PhraseSession({ from -> recording.copyOfRange(minOf(from, recording.size), recording.size) },
-            SpeechPauses::analyze, { audio, done -> decoded += audio.size; done(Transcript("p${decoded.size}")) }, { shown += it }, keepPhrases = true)
+            SpeechPauses::analyze, { audio, done -> decoded += audio.size; done(Transcript("p${decoded.size}")) }, { shown += it }, keepPhrases = true, onCommitted = { committed += it })
         fun hear(audio: FloatArray) { recording += audio; session.tick() }
     }
 
@@ -39,6 +40,14 @@ class PhraseSessionTest {
         var result = ""
         rig.session.finish { result = it.text }
         assertEquals("p2 p3", result)       // nothing new since the last preview: no extra decode
+    }
+
+    @Test fun reportsOnlyFinishedPhrasesAsCommitted() {
+        val rig = Rig()
+        rig.hear(tone(2.0))
+        assertTrue(rig.committed.isEmpty())  // a preview is not final
+        rig.hear(quiet(1.5))
+        assertEquals(listOf("p2"), rig.committed)
     }
 
     @Test fun silenceIsNeverDecoded() {

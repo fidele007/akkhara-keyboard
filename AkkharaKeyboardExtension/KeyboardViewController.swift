@@ -396,6 +396,31 @@ class KeyboardViewController: UIInputViewController {
 
     /// Tells the app which phrases of the last dictation to train on, and as what: only those you
     /// corrected, in review or afterwards in the text, as you left them. Those the model got right
+    /// With typo correction off, the finished phrases already in the field while dictation goes on,
+    /// and whether to stop adding them (the cursor moved): the end then inserts the rest.
+    private var liveInserted = ""
+    private var liveStopped = false
+
+    /// What the panel shows: the words still to go in, not those already in the field.
+    private func notYetInserted(_ text: String) -> String {
+        guard !liveInserted.isEmpty, text.hasPrefix(liveInserted) else { return text }
+        return String(text.dropFirst(liveInserted.count)).trimmingCharacters(in: .whitespaces)
+    }
+
+    private func insertFinishedPhrases() {
+        guard !dictationFinishing, !liveStopped, DictationLink.state == .listening,
+              !SharedStore.dictationTypoCorrection else { return }
+        let committed = DictationLink.committed
+        guard committed.hasPrefix(liveInserted), committed.count > liveInserted.count else { return }
+        if !liveInserted.isEmpty,
+           !(textDocumentProxy.documentContextBeforeInput ?? "").hasSuffix(String(liveInserted.suffix(8))) {
+            liveStopped = true
+            return DictationLink.log("K", "cursor moved, live insert stopped")
+        }
+        let next = String(committed.dropFirst(liveInserted.count))
+        liveInserted = committed
+        insertDictated(next)
+    }
     /// teach it little; those reworded or no longer around the cursor may not match their audio.
     private func sendDonation() {
         guard let (id, phrases, fixed) = donation else { return }
@@ -427,7 +452,7 @@ class KeyboardViewController: UIInputViewController {
             dictationFinishing = true
             dictationGraceUntil = Date().addingTimeInterval(35)
             if dictationPanel == nil { showDictationPanel() }
-            dictationPanel?.update(state: .processing, partial: text)
+            dictationPanel?.update(state: .processing, partial: notYetInserted(text))
             // Cold keyboards may still be building the dictionary. An empty
             // result at that point must not silently skip review.
             AkkharaCorrector.shared.notifyWhenReady { [weak self] in self?.finishPendingDictationReview() }
@@ -444,7 +469,8 @@ class KeyboardViewController: UIInputViewController {
         switch state {
         case .listening, .processing:
             if dictationPanel == nil { showDictationPanel() }
-            dictationPanel?.update(state: dictationFinishing ? .processing : state, partial: DictationLink.partial)
+            insertFinishedPhrases()
+            dictationPanel?.update(state: dictationFinishing ? .processing : state, partial: notYetInserted(DictationLink.partial))
         case .ready, .off:
             // Ready can still be the old state before the app consumes Finish.
             // The result above, or the watchdog's deadline, completes that request.
@@ -471,7 +497,8 @@ class KeyboardViewController: UIInputViewController {
         let doubts = (ordinary + experimental).sorted { $0.range.location < $1.range.location }
         guard !doubts.isEmpty || allowUnready else {
             holdDonation(id, text: text, ends: phraseEnds, fixed: [])
-            insertDictated(text)
+            let rest = text.hasPrefix(liveInserted) ? String(text.dropFirst(liveInserted.count)) : text
+            if liveInserted.isEmpty || !rest.isEmpty { insertDictated(rest) }
             closeDictationPanel()
             return
         }
@@ -517,7 +544,7 @@ class KeyboardViewController: UIInputViewController {
         ])
         dictationPanel = panel
         updateCoveredViews()
-        panel.update(state: DictationLink.state, partial: DictationLink.partial)
+        panel.update(state: DictationLink.state, partial: notYetInserted(DictationLink.partial))
         startDictationWatch()
     }
 
@@ -527,7 +554,7 @@ class KeyboardViewController: UIInputViewController {
         DictationLink.log("K", "finish tapped, state \(DictationLink.state.rawValue)")
         dictationGraceUntil = Date().addingTimeInterval(30)   // the last words are still being read
         dictationFinishing = true
-        dictationPanel?.update(state: .processing, partial: DictationLink.partial)
+        dictationPanel?.update(state: .processing, partial: notYetInserted(DictationLink.partial))
         suggestionBar.setDictationMic(.on)
         DictationLink.send(.finish)
     }
@@ -615,6 +642,8 @@ class KeyboardViewController: UIInputViewController {
     }
 
     /// A panel for an app that was killed, or never answers, must not stay up forever.
+        liveInserted = ""
+        liveStopped = false
     /// Meanwhile the pill's bars follow the app's voice level.
     private func startDictationWatch() {
         levelWatch?.invalidate()

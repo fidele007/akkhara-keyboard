@@ -10,6 +10,35 @@ final class DictationKeyboardUITests: XCTestCase {
                                              CFNotificationName(name as CFString), nil, nil, true)
     }
 
+    /// Without typo correction, a finished phrase is in the field while dictation goes on; finishing adds only the rest.
+    func testFinishedPhraseIsInsertedWhileListening() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-onboardingSeen", "YES", "-fakeDictation",
+                               "-fakeDictationFirstPhrase", "ខ្ញុំចង់ទៅ", "-fakeDictationText", "ផ្សារ"]
+        app.launch()
+        app.buttons["English"].tap()
+        let field = app.textViews["tryOut"]
+        field.tap()
+        let action = app.buttons["suggestionBarAction"]
+        for _ in 0..<4 where !action.waitForExistence(timeout: 2) {
+            let globe = app.buttons["Next keyboard"]
+            if globe.exists { globe.tap() }
+        }
+        XCTAssertTrue(action.waitForExistence(timeout: 5))
+        post("com.forcefidele.akkhara-keyboard.test.listening")
+        let pill = app.buttons["Finish dictation"]
+        XCTAssertTrue(pill.waitForExistence(timeout: 5))
+
+        expectation(for: NSPredicate(format: "value == %@", "ខ្ញុំចង់ទៅ"), evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+        XCTAssertTrue(pill.exists, "still listening")
+        pill.tap()
+        expectation(for: NSPredicate(format: "value == %@", "ខ្ញុំចង់ទៅ ផ្សារ"), evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+        XCTAssertFalse(pill.waitForExistence(timeout: 2))
+    }
+
     func testFinishInsertsTheDictatedText() throws {
         continueAfterFailure = false
         app = XCUIApplication()

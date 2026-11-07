@@ -16,6 +16,8 @@ class PhraseSession(
     private val onText: (String) -> Unit,
     /** Keep each phrase's audio and text (for donation), in the order joined. */
     private val keepPhrases: Boolean = false,
+    /** The text of the finished phrases, each time one ends (just before [onText]). */
+    private val onCommitted: (String) -> Unit = {},
 ) {
     private var committed = Transcript()
     private var preview = Transcript()
@@ -56,6 +58,7 @@ class PhraseSession(
                 consumed += commit
                 decodedSamples = 0
                 analyzedAt = 0
+                onCommitted(committed.text)
             } else {
                 preview = text
                 decodedSamples = piece.size
@@ -104,6 +107,7 @@ class LiveDictationSession(
     private val keepPhrases: Boolean = false,
     /** Who is dictating, for the dictation trace: "app" or "keyboard". */
     private val source: String = "app",
+    private val onCommitted: (String) -> Unit = {},
 ) {
     private val handler = Handler(Looper.getMainLooper())
     private var recorder: Dictation.Recorder? = null
@@ -134,7 +138,7 @@ class LiveDictationSession(
                     done(heard)
                 }
             },
-            { if (!cancelled) onText(it) }, keepPhrases)
+            { if (!cancelled) onText(it) }, keepPhrases, { if (!cancelled) onCommitted(it) })
         handler.postDelayed(tick, 500)
         return true
     }

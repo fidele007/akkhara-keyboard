@@ -11,6 +11,9 @@ final class FakeDictationSession {
     private var tick: Timer?
     /// What the fake app "hears": -fakeDictationText, or a word the dictionary knows.
     static var text: String { UserDefaults.standard.string(forKey: "fakeDictationText") ?? "សួស្តី" }
+    /// -fakeDictationFirstPhrase: a phrase the fake app finishes a second into listening, before the text.
+    static var firstPhrase: String? { UserDefaults.standard.string(forKey: "fakeDictationFirstPhrase") }
+    static var result: String { firstPhrase.map { $0 + " " + text } ?? text }
     /// A character the fake model was unsure of: -fakeDictationUnsure "location,length,instead".
     static var unsure: [DictationLink.Unsure] {
         guard let parts = UserDefaults.standard.string(forKey: "fakeDictationUnsure")?.split(separator: ","), parts.count == 3,
@@ -32,11 +35,18 @@ final class FakeDictationSession {
         DictationLink.state = .off
         observers = [
             DarwinObserver("com.forcefidele.akkhara-keyboard.test.deliver") {
-                DictationLink.deliver(Self.text, unsure: Self.unsure)
+                DictationLink.deliver(Self.result, unsure: Self.unsure)
             },
             DarwinObserver("com.forcefidele.akkhara-keyboard.test.listening") { [self] in
                 DictationLink.heartbeat = Date()
+                DictationLink.committed = ""
                 DictationLink.partial = Self.text
+                if let first = Self.firstPhrase {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                        DictationLink.committed = first
+                        DictationLink.partial = Self.result
+                    }
+                }
                 DictationLink.state = .listening
                 tick = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
                     DictationLink.heartbeat = Date()
@@ -55,7 +65,7 @@ final class FakeDictationSession {
                         SharedStore.defaults?.set(DictationLink.State.ready.rawValue, forKey: "dictation_state")
                         SharedStore.defaults?.synchronize()
                     } else {
-                        DictationLink.deliver(Self.text, unsure: Self.unsure)
+                        DictationLink.deliver(Self.result, unsure: Self.unsure)
                     }
                 }
             },

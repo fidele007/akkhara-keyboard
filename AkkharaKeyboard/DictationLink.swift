@@ -55,6 +55,13 @@ enum DictationLink {
         set { write("dictation_partial", newValue); post(stateNotification) }
     }
 
+    /// The finished phrases of the dictation so far (the part of `partial` that will not change), joined by spaces.
+    /// Not posted on its own: `partial` follows it.
+    static var committed: String {
+        get { read("dictation_committed") as? String ?? "" }
+        set { write("dictation_committed", newValue) }
+    }
+
     /// True while the app is still loading the voice model, so nothing can be heard yet.
     static var loading: Bool {
         get { read("dictation_loading") as? Bool ?? false }

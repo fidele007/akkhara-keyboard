@@ -296,9 +296,13 @@ class DictationPanel(context: Context, onCancel: () -> Unit, onDone: () -> Unit)
         textSize = 22f
         gravity = Gravity.CENTER
         setTextColor(colours.plateText)
-        maxLines = 3
-        ellipsize = TextUtils.TruncateAt.START
-        setPadding(dp(16), dp(8), dp(16), dp(8))
+        // Khmer lines are tall and stack subscripts: no line cap, extra room below the last line.
+        setPadding(dp(16), dp(4), dp(16), dp(12))
+    }
+    /** The words scroll, pinned to the newest, so a long phrase is never clipped. */
+    private val heardScroll = android.widget.ScrollView(context).apply {
+        isVerticalScrollBarEnabled = false
+        addView(heard, android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
     }
     private val meter = View(context).apply { background = pill(colours.accent, dp(100).toFloat()) }
 
@@ -306,8 +310,8 @@ class DictationPanel(context: Context, onCancel: () -> Unit, onDone: () -> Unit)
         orientation = VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
         setBackgroundColor(colours.plate)
-        addView(status, LayoutParams(LayoutParams.MATCH_PARENT, dp(40)).apply { topMargin = dp(8) })
-        addView(heard, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        addView(status, LayoutParams(LayoutParams.MATCH_PARENT, dp(32)).apply { topMargin = dp(4) })
+        addView(heardScroll, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
         addView(meter, LayoutParams(dp(24), dp(8)).apply { bottomMargin = dp(16) })
         addView(LinearLayout(context).apply {
             orientation = HORIZONTAL
@@ -328,7 +332,10 @@ class DictationPanel(context: Context, onCancel: () -> Unit, onDone: () -> Unit)
 
     fun writing() { status.text = t("Writing…") }
 
-    fun show(text: String) { heard.text = text }
+    fun show(text: String) {
+        heard.text = text
+        heardScroll.post { heardScroll.fullScroll(View.FOCUS_DOWN) }
+    }
 
     /** The meter's width follows the voice. */
     fun level(level: Float) {

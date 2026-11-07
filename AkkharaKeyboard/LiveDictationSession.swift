@@ -28,6 +28,8 @@ final class LiveDictationSession {
     private static let minimum = 8_000
 
     var onText: ((Transcript) -> Void)?
+    /// The text of the finished phrases, each time one ends (just before `onText`).
+    var onCommitted: ((String) -> Void)?
     var onDecoding: ((Bool) -> Void)?
     var onError: ((Error) -> Void)?
     private let decode: Decoder
@@ -117,6 +119,7 @@ final class LiveDictationSession {
                     audio.removeFirst(commit)
                     decodedSamples = 0
                     analyzedAt = 0
+                    onCommitted?(committed.text)
                 } else {
                     preview = result
                     decodedSamples = snapshot.count
