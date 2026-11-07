@@ -1,0 +1,47 @@
+# Khmer\troman typed (comma-separated)\tcount. Only spellings seen in Khmer Wikipedia or
+# fineweb2-khm (>= 8 times), minus everyday loanwords (visa, windows, smart, chrome).
+# Applied by merge_brands_km.py; the spellings also go to khmer-keep.txt.
+ហ្គូហ្គល	google	300
+យូធូប	youtube	300
+អ៊ីនស្តាក្រាម	instagram	60
+តេឡេក្រាម	telegram	300
+តេលេក្រាម	telegram	60
+ទិកតុក	tiktok	60
+សាមសុង	samsung	300
+សាំសុង	samsung	60
+តូយ៉ូតា	toyota	300
+ហុងដា	honda	300
+ឡិចស៊ីស	lexus	300
+អាយហ្វូន	iphone	150
+អ៊ែនដ្រយ	android	60
+ហ្សូម	zoom	150
+កូកាកូឡា	cocacola,coca-cola	300
+អ៊ូប័រ	uber	60
+ម៉ៃក្រូសូហ្វ	microsoft	150
+មីក្រូសូហ្វ	microsoft	60
+អាម៉ាហ្សូន	amazon	300
+តេស្លា	tesla	60
+វីឆាត	wechat	60
+ធ្វីតធឺ	twitter	150
+ធ្វីតទ័រ	twitter	60
+ឌីស្នី	disney	60
+នីគី	nike	150
+អាឌីដាស	adidas	60
+ស៊ាវម៉ី	xiaomi	60
+ស៊ាវមី	xiaomi	60
+អូប៉ូ	oppo	60
+វីវ៉ូ	vivo	60
+សូនី	sony	300
+អេស៊ីលីដា	acleda	300
+សែលកាត	cellcard	300
+អេប៊ីអេ	aba	60
+ជីម៉ែល	gmail	60
+យ៉ាហ៊ូ	yahoo	150
+វិគីភីឌា	wikipedia	150
+គីអា	kia	150
+នីសាន់	nissan	150
+នីសាន	nissan	150
+ហ៊ុនដាយ	hyundai	60
+យ៉ាម៉ាហា	yamaha	60
+កាណុង	canon	150
+ប៊ីតខញ	bitcoin	60

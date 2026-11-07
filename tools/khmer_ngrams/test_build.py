@@ -24,3 +24,24 @@ assert list(sentences("ធ្វើអោយ ស្រ្តី", Segmenter({"�
 
 assert strip_wikitext("{{a|{{b}}}}[[ទំព័រ|ផ្សារ]] '''ទៅ'''<ref>x</ref>") == "ផ្សារ ទៅ"
 print("ok")
+
+# Brands join the Khmer rows (raised, romanizations merged) and the word lists.
+import os, sqlite3, tempfile
+import merge_brands_km
+with tempfile.TemporaryDirectory() as d:
+    db_path, words, tsv = (os.path.join(d, n) for n in ("t.sqlite", "w.txt", "b.tsv"))
+    db = sqlite3.connect(db_path)
+    db.execute("CREATE TABLE ngram (keyword TEXT, count INTEGER, gram INTEGER, lang INTEGER, other TEXT)")
+    db.execute("INSERT INTO ngram VALUES ('ហុងដា', 5, 1, 0, 'hongda')")
+    db.commit(); db.close()
+    open(words, "w").write("ក\n")
+    open(tsv, "w").write("# c\nហុងដា\thonda\t300\nសូនី\tsony\t300\n")
+    keep = os.path.join(merge_brands_km.HERE, "khmer-keep.txt")
+    before = open(keep).read()
+    try:
+        assert merge_brands_km.merge(db_path, words, tsv) == (1, 1)
+    finally:
+        open(keep, "w").write(before)
+    rows = {k: (c, o) for k, c, o in sqlite3.connect(db_path).execute("SELECT keyword, count, other FROM ngram")}
+    assert rows == {"ហុងដា": (300, "hongda,honda"), "សូនី": (300, "sony")}, rows
+    assert open(words).read() == "ក\nហុងដា\nសូនី\n"

@@ -264,6 +264,7 @@ def main(argv=None):
     parser.add_argument("--never-predict",
                         help="file of words (one per line), e.g. profanity, that stay in the dictionary "
                              "but are never offered as the next word")
+    parser.add_argument("--brands", help="brands.tsv to merge into the English unigrams after the build")
     parser.add_argument("corpus", nargs="+")
     args = parser.parse_args(argv)
 
@@ -281,6 +282,9 @@ def main(argv=None):
                                      read_word_list(args.never_predict))
     rows = build_rows(ordered, words, forms, total, sentence_count, bigrams, trigrams, args.max_rows)
     write_language(args.db, rows, LANGS[args.lang])
+    if args.brands and args.lang == "en":
+        from merge_brands import merge
+        merge(args.db, args.brands)
     per_gram = Counter(g for _, _, g, _ in rows)
     print(f"{sentence_count:,} sentences, {total:,} words -> "
           f"{per_gram[1]:,} unigrams, {per_gram[2]:,} bigrams, {per_gram[3]:,} trigrams")

@@ -197,3 +197,20 @@ class BuildTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MergeBrandsTests(unittest.TestCase):
+
+    def test_adds_raises_and_cases(self):
+        import merge_brands
+        with tempfile.TemporaryDirectory() as d:
+            db_path, tsv = os.path.join(d, "t.sqlite"), os.path.join(d, "b.tsv")
+            db = sqlite3.connect(db_path)
+            db.execute("CREATE TABLE ngram (keyword TEXT, count INTEGER, gram INTEGER, lang INTEGER, other TEXT)")
+            db.execute("INSERT INTO ngram VALUES ('oppo', 6, 1, 1, '')")
+            db.commit(); db.close()
+            open(tsv, "w").write("# c\nOppo\t20\nShopee\t40\n")
+            self.assertEqual(merge_brands.merge(db_path, tsv), (1, 1))
+            rows = dict((k, (c, o)) for k, c, o in sqlite3.connect(db_path).execute(
+                "SELECT keyword, count, other FROM ngram"))
+            self.assertEqual(rows, {"oppo": (20, "Oppo"), "shopee": (40, "Shopee")})
