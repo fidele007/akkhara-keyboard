@@ -8,6 +8,7 @@ default_platform(:ios)
 APP_ID = "com.forcefidele.akkhara-keyboard"
 EXT_ID = "com.forcefidele.akkhara-keyboard.extension"
 ACTIVITY_ID = "com.forcefidele.akkhara-keyboard.activity"
+PLAY_ID = "com.forcefidele.akkhara.keyboard"
 
 platform :ios do
   before_all do
@@ -73,6 +74,19 @@ end
 platform :android do
   desc "Build the release bundle and upload it to Play internal testing (as a draft)"
   lane :beta do |options|
+    # Bump versionCode to one above the highest on any Play track (or the file's, if higher).
+    json_key = ENV["PLAY_JSON_KEY"] || File.expand_path("~/.config/play/fastlane-supply.json")
+    codes = %w[production beta alpha internal].flat_map do |track|
+      google_play_track_version_codes(package_name: PLAY_ID, track: track, json_key: json_key)
+    rescue StandardError
+      [] # track doesn't exist yet
+    end
+    gradle_file = File.expand_path("../android/app/build.gradle.kts", __dir__)
+    current = File.read(gradle_file)[/versionCode = (\d+)/, 1].to_i
+    next_code = ([current] + codes.map(&:to_i)).max + 1
+    File.write(gradle_file, File.read(gradle_file).sub(/versionCode = \d+/, "versionCode = #{next_code}"))
+    UI.message("versionCode -> #{next_code}")
+
     gradle(project_dir: "android", task: "bundle", build_type: "Release",
            properties: { "org.gradle.java.home" => ENV["JAVA_HOME"] }.compact)
     aab = File.expand_path("../android/app/build/outputs/bundle/release/app-release.aab", __dir__)
@@ -80,8 +94,8 @@ platform :android do
     FileUtils.mkdir_p(sideload)
     FileUtils.cp(aab, File.join(sideload, "Akkhara-Android-release.aab"))
     upload_to_play_store(
-      package_name: "com.forcefidele.akkhara.keyboard",
-      json_key: ENV["PLAY_JSON_KEY"] || File.expand_path("~/.config/play/fastlane-supply.json"),
+      package_name: PLAY_ID,
+      json_key: json_key,
       track: "internal",
       release_status: "draft", # ponytail: Akkhara is a draft app; Play only accepts draft releases until it's published
       aab: aab, skip_upload_apk: true,
