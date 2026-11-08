@@ -143,7 +143,7 @@ extension SwipeDecoder {
                 let ratio = chunkLength / max(lengths[i], keyPitch / 2)
                 if !options.lengthPrune || (b - a == 1 && lengths[i] < 1.6 * keyPitch) || (b - a > 1 && ratio > 0.4 && ratio < 2.5) {
                     let template = SwipePath.resample(points)
-                    let location = weights.location * SwipePath.locationDistance(resampled[i], template) / keyPitch
+                    let location = weights.location * locationCost(resampled[i], template) / keyPitch
                     let shape = b - a > 1 ? SwipePath.locationDistance(normalised[i], SwipePath.normalized(template)) : 0
                     cost = share * (weights.shape * shape + location)
                 }

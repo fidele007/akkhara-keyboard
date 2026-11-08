@@ -49,4 +49,20 @@ final class SwipeMultiFingerBenchmarkTests: XCTestCase {
         print("closing tap top-1: legacy \(legacy), strokes \(winner)")
         XCTAssertGreaterThan(winner, legacy + 0.05, "closing tap not fixed")
     }
+
+    /// Corner-cutting, offset, overshooting swipes: forgiving misses along the heading must keep its gain.
+    func testForgivingMissesAlongTheHeadingHelpsHumanLikeSwipes() throws {
+        let path = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite")
+        let world = try XCTUnwrap(SwipeBenchmark.loadWorld(databasePath: path.path, stride: 60),
+                                  "akkhara.sqlite not readable")
+        var strict = SwipeDecoder.Weights.default; strict.along = 1
+        let decoder = SwipeDecoder(lexicon: world.decoder.lexicon, keyCentres: world.decoder.keyCentres, weights: strict)
+        let before = SwipeBenchmark.World(language: world.language, decoder: decoder, sample: world.sample, words: world.words)
+        let config = [SwipeBenchmark.configs[2]]
+        let old = SwipeBenchmark.run(world: before, scenarios: [.human], configs: config)[0][0]
+        let new = SwipeBenchmark.run(world: world, scenarios: [.human], configs: config)[0][0]
+        XCTAssertGreaterThan(Double(new.top1) / Double(new.total), Double(old.top1) / Double(old.total) + 0.1)
+    }
 }

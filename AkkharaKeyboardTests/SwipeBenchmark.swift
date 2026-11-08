@@ -38,6 +38,9 @@ enum SwipeBenchmark {
         case closingTap
         /// Two letters typed first, the rest swiped by two fingers 150 ms apart (how English is usually swiped).
         case prefixOverlap150
+        /// One finger the way people swipe: corners cut, a steady offset (lower than the
+        /// centres), and an overshoot past the last key, with only light jitter.
+        case human
 
         var name: String {
             switch self {
@@ -50,9 +53,10 @@ enum SwipeBenchmark {
             case .tapMistap: return "swipe + tap (30% off-key)"
             case .closingTap: return "swipe all but last letter, tap it"
             case .prefixOverlap150: return "2 letters typed, 2 fingers swipe rest"
+            case .human: return "1 finger, human-like"
             }
         }
-        var minKeys: Int { self == .threeOverlap150 ? 6 : (self == .prefixOverlap150 ? 7 : (self == .single ? 1 : 4)) }
+        var minKeys: Int { self == .threeOverlap150 ? 6 : (self == .prefixOverlap150 ? 7 : (self == .single ? 1 : (self == .human ? 2 : 4))) }
         /// Letters typed before the swipe.
         var typed: Int { self == .prefixOverlap150 ? 2 : 0 }
     }
@@ -146,6 +150,33 @@ enum SwipeBenchmark {
         return SwipeStroke(points: points, times: times)
     }
 
+    /// See `Scenario.human`.
+    static func humanStroke(_ keys: [Int], centres: [CGPoint], pitch: CGFloat, jitter: inout Jitter) -> SwipeStroke {
+        var unused = jitter
+        let line = stroke(through: keys[...], centres: centres, start: 0, pitch: pitch, noise: 0, jitter: &unused)
+        let raw = line.points, n = raw.count
+        // A moving average over ~0.1 s cuts corners; the window shrinks at the ends so they stay put.
+        var points = (0 ..< n).map { i -> CGPoint in
+            let r = min(3, i, n - 1 - i)
+            let window = raw[(i - r) ... (i + r)]
+            return CGPoint(x: window.map(\.x).reduce(0, +) / CGFloat(window.count),
+                           y: window.map(\.y).reduce(0, +) / CGFloat(window.count))
+        }
+        var times = line.times
+        if n > 1 {
+            let a = raw[n - 2], b = raw[n - 1]
+            let d = max(SwipePath.distance(a, b), 0.001)
+            for k in 1 ... 3 {
+                let step = CGFloat(k) * 0.1 * pitch / d
+                points.append(CGPoint(x: b.x + (b.x - a.x) * step, y: b.y + (b.y - a.y) * step))
+                times.append((times.last ?? 0) + frame)
+            }
+        }
+        let dx = jitter.next() * 0.2 * pitch, dy = (0.1 + jitter.next() * 0.15) * pitch
+        points = points.map { CGPoint(x: $0.x + dx + jitter.next() * 0.08 * pitch, y: $0.y + dy + jitter.next() * 0.08 * pitch) }
+        return SwipeStroke(points: points, times: times)
+    }
+
     static func simulate(_ scenario: Scenario, keys: [Int], decoder: SwipeDecoder, seed: UInt64) -> [SwipeStroke] {
         var jitter = Jitter(state: seed)
         let centres = decoder.keyCentres, pitch = decoder.keyPitch
@@ -157,6 +188,8 @@ enum SwipeBenchmark {
         switch scenario {
         case .single:
             return [go(keys[...], 0)]
+        case .human:
+            return [humanStroke(keys, centres: centres, pitch: pitch, jitter: &jitter)]
         case .twoSeparate, .twoOverlap150, .twoOverlap300:
             let overlap = scenario == .twoOverlap150 ? 0.15 : (scenario == .twoOverlap300 ? 0.30 : -0.05)
             let split = 2 + Int(jitter.unit() * Double(n - 3))           // 2 ... n-2 keys on the first finger

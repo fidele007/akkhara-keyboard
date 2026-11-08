@@ -27,6 +27,13 @@ struct SwipeDecoder {
         /// Pulled toward words that double a letter where the finger paused, and
         /// away from those that don't ("too" over "to" after a pause on o).
         var dwell: CGFloat = 1.0
+        /// How much of a miss along the path's heading counts (1 = all), as
+        /// Nintype stretches keys along the motion. A finger cuts corners and
+        /// overshoots along its heading, rarely across it. 0.2 of 0 ... 1 on
+        /// SwipeBenchmark: human-like Khmer swipes 66 → 82% top-1, English
+        /// about +25 points; the lexicon accuracy test lost 0.6 (two-key
+        /// words). A vertical dead zone (Nintype's 0.3 key) lost everywhere.
+        var along: CGFloat = 0.2
 
         /// Tuned 2026-09-13 against `testAccuracyOverTheShippedKhmerLexicon`:
         /// a 500-word frequency-weighted sample of the real lexicon on the real
@@ -95,6 +102,28 @@ struct SwipeDecoder {
             SwipePath.distance(keyCentres[$0], point) < SwipePath.distance(keyCentres[$1], point)
         }
         return Set(ranked.prefix(count))
+    }
+
+    /// Mean distance between a resampled path and a template, in points,
+    /// forgiving misses along the template's heading (Nintype's `xForgivenLength`).
+    func locationCost(_ path: [CGPoint], _ template: [CGPoint]) -> CGFloat {
+        guard weights.along < 1 else { return SwipePath.locationDistance(path, template) }
+        guard path.count == template.count, !path.isEmpty else { return .greatestFiniteMagnitude }
+        let n = path.count
+        var total: CGFloat = 0
+        for i in 0 ..< n {
+            var dx = path[i].x - template[i].x, dy = path[i].y - template[i].y
+            let a = template[max(i - 1, 0)], b = template[min(i + 1, n - 1)]
+            let hx = b.x - a.x, hy = b.y - a.y, h = (hx * hx + hy * hy).squareRoot()
+            // Where the finger landed and lifted is reliable: only samples between are forgiven.
+            if h > 0, i > 0, i < n - 1 {
+                let ux = hx / h, uy = hy / h, along = dx * ux + dy * uy
+                dx -= (1 - weights.along) * along * ux
+                dy -= (1 - weights.along) * along * uy
+            }
+            total += (dx * dx + dy * dy).squareRoot()
+        }
+        return total / CGFloat(n)
     }
 
     /// Pauses pull toward words that double the paused key's letter and away
@@ -201,7 +230,7 @@ struct SwipeDecoder {
 
         let scored = candidates.map { entry -> (word: String, score: CGFloat) in
             let template = template(for: entry.keys.dropFirst(typedKeys).dropLast(tail.count).map(Int.init))
-            let location = SwipePath.locationDistance(resampled, template) / keyPitch
+            let location = locationCost(resampled, template) / keyPitch
             let shape = SwipePath.locationDistance(normalised, SwipePath.normalized(template))
             // log(1 + n) on both counts: raw frequencies span several orders
             // of magnitude and would otherwise swamp the distance terms, and an
