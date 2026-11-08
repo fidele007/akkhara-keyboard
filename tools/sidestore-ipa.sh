@@ -1,6 +1,8 @@
 #!/bin/bash
 # Build an ad-hoc signed Release .ipa for SideStore (no paid Apple account needed).
 # SideStore re-signs it and keeps the App Group, unlike iloader.
+# BUILD=66 tools/sidestore-ipa.sh sets the build number; SideStore needs a new one to offer an update.
+# Publish with ~/Projects/fidele007.github.io/sidestore/publish.py <ipa> "notes".
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -9,7 +11,7 @@ OUT=build/altstore-ipa
 IPA=$OUT/Akkhara-AltStore.ipa
 
 xcodebuild -scheme Akkhara -configuration Release -destination 'generic/platform=iOS' \
-  -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=NO build
+  -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=NO ${BUILD:+CURRENT_PROJECT_VERSION=$BUILD} build
 
 APP=$(find "$DD/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)
 
