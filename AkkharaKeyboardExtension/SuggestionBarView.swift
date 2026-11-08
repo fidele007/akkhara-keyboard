@@ -235,9 +235,12 @@ final class SuggestionBarView: UIView {
         defer { morphWords(from: before) }
         guard !suggestions.isEmpty else { return }
 
-        for suggestion in suggestions {
+        for (index, suggestion) in suggestions.enumerated() {
             let button = makeButton(suggestion, highlighted: suggestion == highlighted,
                                     quoted: suggestion == quoted)
+            // A hairline between words, left out beside the highlighted word's pill.
+            (button as? CandidateButton)?.showsDivider = index > 0
+                && suggestion != highlighted && suggestions[index - 1] != highlighted
             stack.addArrangedSubview(button)
             // Up to three spread across the bar; more pack at their own
             // width, like the iOS pinyin keyboard's.
@@ -678,7 +681,7 @@ final class SuggestionBarView: UIView {
     // MARK: - Subview factories
 
     private func makeButton(_ title: String, highlighted: Bool = false, quoted: Bool = false) -> UIButton {
-        let button = UIButton(type: .system)
+        let button = CandidateButton(type: .system)
         // The plain title stays set even in the highlighted case: display uses
         // the attributed title, but candidateTapped reads title(for:).
         button.setTitle(title, for: .normal)
@@ -707,9 +710,14 @@ final class SuggestionBarView: UIView {
                 .foregroundColor: theme.textOnPlate
             ]), for: .normal)
         }
+        // A word shrinks to fit its slot; one still too long is clipped at the slot's edges
+        // and centred, like the iOS bar's, rather than an ellipsis hiding the ending.
         button.titleLabel?.adjustsFontSizeToFitWidth = true
-        button.titleLabel?.minimumScaleFactor = 0.7
-        button.contentEdgeInsets = UIEdgeInsets(top: 4, left: 14, bottom: 4, right: 14)
+        button.titleLabel?.minimumScaleFactor = Self.minimumWordScale
+        button.titleLabel?.lineBreakMode = .byClipping
+        button.clipsToBounds = true
+        button.dividerColor = theme.textOnPlate.withAlphaComponent(0.3)
+        button.contentEdgeInsets = UIEdgeInsets(top: 4, left: 12, bottom: 4, right: 12)
         button.setContentHuggingPriority(.defaultLow, for: .horizontal)
         button.addTarget(self, action: #selector(candidateTapped(_:)), for: .touchUpInside)
         // Holding a word offers its other cases and forgetting it; a tap still picks it.
@@ -825,6 +833,7 @@ final class SuggestionBarView: UIView {
     // MARK: - Word morph
 
     private static let candidateTag = 0x5743
+    fileprivate static let minimumWordScale: CGFloat = 0.6
     private var morphViews: [UIView] = []
     private var morphLabels: [UILabel] = []
 
@@ -922,8 +931,10 @@ private struct DrawnWord {
     private let scale: CGFloat, inset: CGFloat
 
     init?(_ label: UILabel?, in bar: UIView) {
+        // A word wider than its slot is clipped there, so it doesn't morph.
         guard let label, let attributed = label.attributedText, attributed.length > 0,
-              label.bounds.width > 0, label.alpha > 0 else { return nil }
+              label.bounds.width > 0, label.alpha > 0,
+              label.bounds.width <= (label.superview?.bounds.width ?? .infinity) else { return nil }
         text = attributed.string
         frame = label.convert(label.bounds, to: bar)
         image = UIGraphicsImageRenderer(bounds: label.bounds).image { label.layer.render(in: $0.cgContext) }
@@ -950,6 +961,32 @@ private struct DrawnWord {
         view.layer.contentsRect = CGRect(x: (lo - frame.minX) / frame.width, y: 0,
                                          width: (hi - lo) / frame.width, height: 1)
         return view
+    }
+}
+
+/// A candidate whose word is wider than the button overflows both sides equally.
+/// It can show a hairline at its leading edge, the iOS bar's separator between words.
+private final class CandidateButton: UIButton {
+    var dividerColor = UIColor.separator { didSet { divider.backgroundColor = dividerColor.cgColor } }
+    var showsDivider = false { didSet { divider.isHidden = !showsDivider } }
+    private let divider = CALayer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        divider.isHidden = true
+        layer.addSublayer(divider)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        divider.backgroundColor = dividerColor.cgColor
+        divider.frame = CGRect(x: 0, y: 10, width: 0.5, height: max(0, bounds.height - 20))
+        guard let label = titleLabel else { return }
+        let width = label.intrinsicContentSize.width * SuggestionBarView.minimumWordScale   // as small as it shrinks
+        if width > label.frame.width {
+            label.frame = CGRect(x: (bounds.width - width) / 2, y: label.frame.minY, width: width, height: label.frame.height)
+        }
     }
 }
 

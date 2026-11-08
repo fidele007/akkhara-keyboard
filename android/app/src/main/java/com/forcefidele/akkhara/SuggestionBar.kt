@@ -183,14 +183,12 @@ class SuggestionBar(
             canvas.clipRect(i * slot, 0f, (i + 1) * slot, height.toFloat())
             canvas.drawText(shown, (i + 0.5f) * slot, height / 2f - (paint.descent() + paint.ascent()) / 2, paint)
             canvas.restoreToCount(save)
-            // Hairlines at a clipped word's edges, so clipped neighbours don't run together.
-            if (paint.measureText(shown) > slot) {
-                divider.color = Color.argb(77, Color.red(colours.plateText), Color.green(colours.plateText), Color.blue(colours.plateText))
-                for (x in floatArrayOf(i * slot, (i + 1) * slot)) {
-                    canvas.drawLine(x, 10 * density, x, height - 10 * density, divider)
-                }
-            }
             paint.textSize = fullSize
+            // A hairline between words, left out beside the highlighted word's pill, like the iOS bar's.
+            if (i > 0 && !chosen && words[i - 1] != highlight) {
+                divider.color = Color.argb(77, Color.red(colours.plateText), Color.green(colours.plateText), Color.blue(colours.plateText))
+                canvas.drawLine(i * slot, 10 * density, i * slot, height - 10 * density, divider)
+            }
         }
     }
 

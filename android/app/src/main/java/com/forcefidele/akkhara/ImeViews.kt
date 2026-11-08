@@ -46,6 +46,9 @@ internal fun keyboardLogo(context: Context, onTap: () -> Unit, onDismiss: () -> 
     setImageResource(R.drawable.logo_mark)
     scaleType = ImageView.ScaleType.FIT_CENTER
     setPadding(dp(8), dp(8), dp(8), dp(8))
+    // Key events (a hardware keyboard, adb) focus the bar's first clickable view, and the
+    // system paints a grey highlight tile over it.
+    defaultFocusHighlightEnabled = false
     contentDescription = t("Quick settings")
     tapped(onTap)
     val slop = ViewConfiguration.get(context).scaledTouchSlop
