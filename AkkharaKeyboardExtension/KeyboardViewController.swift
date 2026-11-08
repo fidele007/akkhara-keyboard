@@ -195,12 +195,18 @@ class KeyboardViewController: UIInputViewController {
         }
     }
     private var swipeRetry: SwipeRetry?
-    /// How long after a swipe a tap still belongs to it, and how close (in key
-    /// pitches) to where the finger lifted. A new word's first letter rarely
-    /// lands on the same spot that fast.
+    /// How long after a swipe a tap or a new swipe still belongs to it: adapts to
+    /// how long this user pauses before continuing a word (SwipePath.mergeWindow).
     /// UI tests tap slowly, so `key_swipe_tap_window` in the App Group can widen it.
     private static var swipeTapWindow: TimeInterval {
-        SharedStore.defaults?.object(forKey: "key_swipe_tap_window") as? Double ?? 0.5
+        if let fixed = SharedStore.defaults?.object(forKey: "key_swipe_tap_window") as? Double { return fixed }
+        return SwipePath.mergeWindow(typicalGap: UserDefaults.standard.object(forKey: mergeGapKey) as? Double ?? SwipePath.startingGap)
+    }
+    private static let mergeGapKey = "swipeMergeGap"
+    /// The user continued a word after pausing `gap` seconds.
+    private static func noteMergeGap(_ gap: TimeInterval) {
+        let typical = UserDefaults.standard.object(forKey: mergeGapKey) as? Double ?? SwipePath.startingGap
+        UserDefaults.standard.set(SwipePath.typicalGap(typical, after: gap), forKey: mergeGapKey)
     }
     /// Nintype merges a touch landing soon after a release whatever its distance (nearness only shortens the time needed); 3 pitches reach the other thumb's side of a word.
     private static let swipeTapReach: CGFloat = 3
@@ -1595,6 +1601,7 @@ extension KeyboardViewController: KeyButtonDelegate {
            startedAt - previous.liftedAt < Self.swipeTapWindow,
            let span = [swiped + " ", swiped].first(where: before.hasSuffix) {
             merged = (previous.strokes, previous.prefix, span)
+            Self.noteMergeGap(startedAt - previous.liftedAt)
         }
         let previousWord = merged == nil ? context.prevTwo : engine.composingContext(before: String(before.dropLast(merged!.span.count))).prevTwo
         let isKhmer = language == .khmer

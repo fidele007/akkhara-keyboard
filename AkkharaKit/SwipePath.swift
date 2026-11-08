@@ -108,6 +108,16 @@ enum SwipePath {
     /// shorter than `minLength` (a finger lifting just after leaving the bar)
     /// are dropped. `crossed` is false when the swipe never reached the bar;
     /// `endsOnSpace` is true when no word followed its last visit.
+    /// How long after a lift a new swipe still continues the word (Nintype's timed
+    /// autospace): the user's typical pause before continuing one, plus 0.25 s,
+    /// at most 0.67 s. The 0.25 s starting pause gives the old fixed 0.5 s.
+    static func mergeWindow(typicalGap: Double) -> Double { min(0.67, max(0, typicalGap) + 0.25) }
+
+    /// `typical` moved a tenth of the way toward a pause the user just made before continuing a word.
+    static func typicalGap(_ typical: Double, after gap: Double) -> Double { typical + (max(0, gap) - typical) * 0.1 }
+
+    static let startingGap = 0.25
+
     typealias Piece = (points: [CGPoint], times: [Double])
 
     static func splitAtSpace(_ points: [CGPoint], times: [Double], space: CGRect, minLength: CGFloat)

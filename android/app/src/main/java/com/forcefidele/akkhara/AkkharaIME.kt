@@ -945,7 +945,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val startedMs = now - ((path.lastOrNull()?.get(2) ?: 0f) * 1000).toLong()
         val prior = swipeRetry
         val span = swipedWord?.let { w -> listOf("$w ", w).firstOrNull { before.endsWith(it) } }
-        val joins = first && prior != null && span != null && prior.strokes.length() > 0 && startedMs - prior.at < SWIPE_TAP_WINDOW
+        val joins = first && prior != null && span != null && prior.strokes.length() > 0 && startedMs - prior.at < swipeTapWindow()
         val strokesNow = if (strokes.isNotEmpty()) strokes else listOf(path)
         val allStrokes = JSONArray()
         if (joins) {
@@ -954,6 +954,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             strokesNow.forEach { st -> allStrokes.put(JSONArray(st.map { p -> JSONArray(listOf(p[0].toDouble(), p[1].toDouble(), p[2] + shift)) })) }
         } else strokesNow.forEach { allStrokes.put(points(it)) }
         val dropped = if (joins) span!!.length else 0
+        if (joins) noteMergeGap((startedMs - prior!!.at) / 1000.0)
         val request = JSONObject().put("op", "swipe").put("before", before.dropLast(dropped)).put("language", language).put("page", page)
             .put("capsLocked", capsLocked).put("points", points(path)).put("forced", points(taps)).put("centres", points(keyboard.keyCentres(aim = 0.5f)))
         // Fingers one after another keep a stroke each, with the taps as soft evidence.
@@ -1006,7 +1007,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val tap = tapAt ?: return false
         val text = key.text ?: return false
         if (!Engine.isReady || text.codePointCount(0, text.length) != 1) return false
-        if (SystemClock.uptimeMillis() - retry.at > SWIPE_TAP_WINDOW) return false
+        if (SystemClock.uptimeMillis() - retry.at > swipeTapWindow()) return false
         if (hypot(tap[0] - retry.end[0], tap[1] - retry.end[1]) > SWIPE_TAP_REACH * keyboard.pitch()) return false
         val before = before()
         if (!before.endsWith("$swiped ") && !before.endsWith(swiped)) return false
@@ -1057,6 +1058,22 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         }
         close()
         return if (crossed) pieces to !wordAfterSpace else null
+    }
+
+    /**
+     * How long after a swipe a tap or a new swipe still belongs to it, in ms: the user's typical pause
+     * before continuing a word + 0.25 s, at most 0.67 s (SwipePath.mergeWindow).
+     */
+    private fun swipeTapWindow(): Long {
+        val gap = getSharedPreferences("swipe", MODE_PRIVATE).getFloat("mergeGap", 0.25f).toDouble()
+        return (minOf(0.67, maxOf(0.0, gap) + 0.25) * 1000).toLong()
+    }
+
+    /** The user continued a word after pausing [gap] seconds (SwipePath.typicalGap). */
+    private fun noteMergeGap(gap: Double) {
+        val prefs = getSharedPreferences("swipe", MODE_PRIVATE)
+        val typical = prefs.getFloat("mergeGap", 0.25f)
+        prefs.edit().putFloat("mergeGap", typical + (maxOf(0.0, gap).toFloat() - typical) * 0.1f).apply()
     }
 
     /** Points as [x, y] or, for a swipe, [x, y, seconds]. */
@@ -1443,7 +1460,6 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
 
     companion object {
         /** How long after a swipe a tap still belongs to it, and how close (in key pitches) to where the finger lifted. */
-        private const val SWIPE_TAP_WINDOW = 500L
         private const val SWIPE_TAP_REACH = 3f
         /** The French layouts' accent keys, merged into the next letter. */
         val DEAD_KEYS = setOf("´", "¨", "^", "`")

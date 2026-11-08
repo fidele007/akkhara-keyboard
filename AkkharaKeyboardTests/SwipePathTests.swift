@@ -121,4 +121,13 @@ final class SwipePathTests: XCTestCase {
         let onBar = SwipePath.splitAtSpace(Array(ending.prefix(3)), times: [0, 1, 2], space: space, minLength: 20)
         XCTAssertTrue(onBar.endsOnSpace)
     }
+
+    func testTheMergeWindowFollowsTheUsersPauseWithinLimits() {
+        XCTAssertEqual(SwipePath.mergeWindow(typicalGap: SwipePath.startingGap), 0.5, accuracy: 1e-9)
+        XCTAssertEqual(SwipePath.mergeWindow(typicalGap: 0.05), 0.3, accuracy: 1e-9)
+        XCTAssertEqual(SwipePath.mergeWindow(typicalGap: 2), 0.67)
+        var typical = SwipePath.startingGap
+        for _ in 0 ..< 50 { typical = SwipePath.typicalGap(typical, after: 0.4) }
+        XCTAssertEqual(typical, 0.4, accuracy: 0.01)
+    }
 }
