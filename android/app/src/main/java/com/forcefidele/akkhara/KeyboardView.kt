@@ -347,7 +347,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         for (i in 1 until path.size) {
             if (colourfulTrail) {
                 // Constant width; each point fades with its age.
-                trail.strokeWidth = 10 * density
+                trail.strokeWidth = 6 * density
                 travelled += hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1])
                 trail.color = TRAIL_COLOURS[(travelled / (40 * density)).toInt() % TRAIL_COLOURS.size]
                 val age = now - began - (path[i - 1][2] * 1000).toLong()

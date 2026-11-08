@@ -457,7 +457,18 @@ enum Engine {
     /// `centres` are every key's, row by row, of the grid on screen.
     private static func swipe(_ request: Request, before: String, language: KeyboardLanguage) -> Any {
         let keys = KeyboardLayouts.grid(language: language, page: .normal).joined()
-        guard let lexicon = SwipeEngine.shared.lexicon(for: language), let all = request.centres,
+        // The lexicons build for seconds after the keyboard's process starts (Android ends it often)
+        // or a layout change drops them: wait for them rather than type only the swipe's first letter.
+        var built = SwipeEngine.shared.lexicon(for: language)
+        if built == nil {
+            SwipeEngine.shared.buildIfNeeded()
+            let deadline = Date().addingTimeInterval(10)
+            while built == nil, Date() < deadline {
+                Thread.sleep(forTimeInterval: 0.05)
+                built = SwipeEngine.shared.lexicon(for: language)
+            }
+        }
+        guard let lexicon = built, let all = request.centres,
               all.count == keys.count, let path = request.points?.map(point) else { return ["words": []] }
         let centres = zip(keys, all).filter { SwipeLexicon.isCharacterKey($0.0) }.map { point($0.1) }
         guard centres.count == lexicon.keyCount else { return ["words": []] }

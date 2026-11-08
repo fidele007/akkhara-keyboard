@@ -52,7 +52,11 @@ final class SwipeEngine {
         let generation = self.generation
         lock.unlock()
 
-        guard let dictionary = AkkharaCorrector.shared.dictionary else { return }
+        guard let dictionary = AkkharaCorrector.shared.dictionary else {
+            // Not stuck "building" forever: the next call tries again.
+            lock.lock(); building = false; lock.unlock()
+            return
+        }
         // Read on the caller's (main) thread, where the layouts are set.
         let khmerGrid = KeyboardLayouts.grid(language: .khmer, page: .normal)
         let latinGrid = KeyboardLayouts.grid(language: .english, page: .normal)

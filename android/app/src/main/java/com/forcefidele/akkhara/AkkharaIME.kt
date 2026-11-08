@@ -198,6 +198,14 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             }
             addView(content, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
+        // The window's root sees every insets change, even ones a parent of the input view consumes
+        // before it reaches inputArea (the system buttons appearing after the first layout).
+        window.window?.decorView?.let { decor ->
+            ViewCompat.setOnApplyWindowInsetsListener(decor) { v, insets ->
+                padForControls(inputArea, insets)
+                ViewCompat.onApplyWindowInsets(v, insets)
+            }
+        }
         return inputArea
     }
 
@@ -213,6 +221,14 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         }
         if (view.paddingLeft != controls.left || view.paddingRight != controls.right || view.paddingBottom != controls.bottom)
             view.setPadding(controls.left, 0, controls.right, controls.bottom)
+    }
+
+    /** The system buttons can be reported only once the window is on screen; check again then. */
+    override fun onWindowShown() {
+        super.onWindowShown()
+        if (!::inputArea.isInitialized) return
+        padForControls(inputArea, null)
+        inputArea.postDelayed({ padForControls(inputArea, null) }, 300)
     }
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {

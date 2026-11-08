@@ -82,7 +82,7 @@ final class SwipeTrailView: UIView {
         context.setLineCap(.round)
         if colourful {
             // ponytail: overlapping round caps double the alpha at joints, faintly; fine at this fade.
-            context.setLineWidth(headWidth * 1.5)
+            context.setLineWidth(6)
             for i in 1..<points.count {
                 let life = 1 - (now - points[i - 1].time) / lifetime
                 context.setAlpha(0.85 * CGFloat(max(life, 0)))
