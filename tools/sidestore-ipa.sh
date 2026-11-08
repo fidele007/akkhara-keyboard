@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build an ad-hoc signed Release .ipa for SideStore (no paid Apple account needed).
 # SideStore re-signs it and keeps the App Group, unlike iloader.
-# BUILD=66 tools/sidestore-ipa.sh sets the build number; SideStore needs a new one to offer an update.
+# publish.py raises the build number past the last published one, so BUILD=N is optional.
 # Publish with ~/Projects/fidele007.github.io/sidestore/publish.py <ipa> "notes".
 set -euo pipefail
 cd "$(dirname "$0")/.."
