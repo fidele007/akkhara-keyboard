@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 
 DD=build/altstore-dd
 OUT=build/altstore-ipa
-IPA=$OUT/Akkhara-AltStore.ipa
+IPA=$OUT/Akkhara-Keyboard-Altstore.ipa
 
 xcodebuild -scheme Akkhara -configuration Release -destination 'generic/platform=iOS' \
   -derivedDataPath "$DD" CODE_SIGNING_ALLOWED=NO ${BUILD:+CURRENT_PROJECT_VERSION=$BUILD} build
@@ -27,4 +27,5 @@ sign "$APP" AkkharaKeyboard/AkkharaKeyboard.entitlements
 rm -rf "$OUT" && mkdir -p "$OUT/Payload"
 cp -R "$APP" "$OUT/Payload/"
 (cd "$OUT" && zip -qry "$(basename "$IPA")" Payload && rm -rf Payload)
+cp "$IPA" ~/Sync/Sideload/ && cmp "$IPA" ~/Sync/Sideload/"$(basename "$IPA")"
 echo "$IPA"

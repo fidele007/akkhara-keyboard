@@ -53,7 +53,7 @@ xcodebuild -scheme Akkhara -configuration Release -sdk iphonesimulator build
 tools/sidestore-ipa.sh
 ```
 
-Builds `build/altstore-ipa/Akkhara-AltStore.ipa` (ad-hoc signed, no paid account needed).
+Builds `build/altstore-ipa/Akkhara-Keyboard-Altstore.ipa` (ad-hoc signed, no paid account needed).
 Open it in SideStore, not iloader, which drops the App Group entitlement.
 
 ## Test
