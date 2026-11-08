@@ -212,7 +212,7 @@ final class SuggestionBarView: UIView {
                         quoting quoted: String? = nil, canTeach: Bool = false) {
         dismissToast()
         if !canTeach { teachHint?.removeFromSuperview() }
-        if displayedSuggestions == suggestions && displayedHighlight == highlighted
+        if !showingSettings && displayedSuggestions == suggestions && displayedHighlight == highlighted
             && displayedQuote == quoted && displayedTeach == canTeach { return }
         showingSettings = false
         updateActionButton()

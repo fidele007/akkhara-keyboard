@@ -431,6 +431,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
 
     /** What every typing key does first (handle(action:)'s preamble). */
     private fun startTyping(before: String) {
+        showQuick(false)   // typing brings back the suggestion bar
         endsInPickSpace = false
         swipedWord = null
         revertOffer = null
