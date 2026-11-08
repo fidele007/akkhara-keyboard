@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
@@ -399,30 +400,15 @@ fun LazyListScope.dictationPage(app: SettingsActivity) {
 }
 
 /** Everything for finding problems, as iOS's Developer page: dictation trace, timing, recorded corrections, swipe log. */
-fun LazyListScope.developerPage(app: SettingsActivity) {
+fun LazyListScope.developerPage(app: SettingsActivity, go: (SettingsActivity.Screen) -> Unit) {
     @Suppress("UNUSED_EXPRESSION") app.diagnosticsVersion
     fun has(name: String) = Diagnostics.exists(app, name)
     fun clear(name: String) { Diagnostics.clear(app, name); app.diagnosticsVersion++ }
-    fun log(title: String, name: String, file: String, footer: String) = section(
-        title, footer = footer,
-        rows = listOfNotNull(
-            { shape ->
-                val lines = Diagnostics.lines(app, name).take(40)
-                Cell(shape) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        if (lines.isEmpty()) Text(t("Nothing logged yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        lines.forEach { Text(it.substringAfter('T').take(8) + " " + it.substringAfter(' ', it), fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
-                    }
-                }
-            },
-            if (has(name)) { shape -> ActionRow("Export $title", shape) { app.exportLog(name, file) } } else null,
-            if (has(name)) { shape -> ActionRow("Clear $title", shape, destructive = true) { clear(name) } } else null,
-        ),
-    )
-    log("Dictation log", Diagnostics.DICTATION, "Akkhara-dictation-log.txt",
-        "What the keyboard and the app did during dictation, to send when dictated text doesn’t land. Times and counts only, never what was said.")
-    log("Swipe log", Diagnostics.SWIPE, "Akkhara-swipe-log.txt",
-        "The last swipes: how many points, how long the decode took, how many candidates. Never the words.")
+    // Each log opens on its own page, as on iOS.
+    section(rows = listOf(
+        { LinkRow(R.drawable.ic_menu_book, "Dictation log", it) { go(SettingsActivity.Screen.DICTATION_LOG) } },
+        { LinkRow(R.drawable.ic_touch_app, "Touch log", it) { go(SettingsActivity.Screen.TOUCH_LOG) } },
+    ))
     section(
         footer = "How long each lookup and neural-model step takes while you type, to find what makes suggestions slow. Type for a while, then export it.",
         rows = listOfNotNull(
@@ -443,9 +429,9 @@ fun LazyListScope.developerPage(app: SettingsActivity) {
     )
     val swipes = Diagnostics.recordedSwipes(app)
     section(
-        footer = "For tuning two-finger swipes: each swipe made with more than one finger, as every finger’s path and timing, the words the keyboard returned, and which one you picked. Contains the words you swiped; never recorded in password, address or number fields. Stays on this device until you export it.",
+        footer = "For tuning swipe typing: each swipe as every finger’s path and timing, the words the keyboard returned, and which one you picked. Contains the words you swiped; never recorded in password, address or number fields. Stays on this device until you export it.",
         rows = listOfNotNull(
-            toggle(app, Settings.RECORD_SWIPES, "Record two-finger swipes"),
+            toggle(app, Settings.RECORD_SWIPES, "Record swipes"),
             if (swipes > 0) { shape -> ActionRow("Export $swipes swipe records", shape) { app.exportLog(Diagnostics.SWIPE_FINGERS, "Akkhara-two-finger-swipes.jsonl") } } else null,
             if (swipes > 0) { shape -> ActionRow("Delete swipe records", shape, destructive = true) { clear(Diagnostics.SWIPE_FINGERS) } } else null,
         ),
@@ -613,4 +599,23 @@ fun ThemePreview(app: SettingsActivity) {
         Text(t("Changes apply the next time the keyboard opens."), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+
+/** One diagnostic log on its own page: its lines, then export and clear. */
+fun LazyListScope.diagnosticLogPage(app: SettingsActivity, title: String, name: String, file: String, footer: String) {
+    @Suppress("UNUSED_EXPRESSION") app.diagnosticsVersion
+    val lines = Diagnostics.lines(app, name).take(200)
+    section(footer = footer, rows = listOf { shape ->
+        Cell(shape) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (lines.isEmpty()) Text(t("Nothing logged yet."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                lines.forEach { Text(it.substringAfter('T').take(8) + " " + it.substringAfter(' ', it), fontFamily = FontFamily.Monospace, fontSize = 11.sp) }
+            }
+        }
+    })
+    if (lines.isNotEmpty()) section(rows = listOf(
+        { shape -> ActionRow("Export $title", shape) { app.exportLog(name, file) } },
+        { shape -> ActionRow("Clear $title", shape, destructive = true) { Diagnostics.clear(app, name); app.diagnosticsVersion++ } },
+    ))
 }

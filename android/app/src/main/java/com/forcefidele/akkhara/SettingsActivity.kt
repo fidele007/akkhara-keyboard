@@ -112,6 +112,7 @@ class SettingsActivity : ComponentActivity() {
         LEARNING("Learning & dictionary"), LEARNED("Learned words", "LEARNING"), CUSTOM("Custom dictionary", "LEARNING"),
         LAYOUT_EDIT("Edit layout", "KHMER"),
         CLIPBOARD("Clipboard"), DICTATION("Dictation"), TIPS("Tips"), DEVELOPER("Developer"),
+        DICTATION_LOG("Dictation log", "DEVELOPER"), TOUCH_LOG("Touch log", "DEVELOPER"),
     }
 
     /** The learned words, loaded from the engine when their page opens. */
@@ -390,7 +391,11 @@ class SettingsActivity : ComponentActivity() {
                         Screen.CLIPBOARD -> clipboardPage(this@SettingsActivity)
                         Screen.DICTATION -> dictationPage(this@SettingsActivity)
                         Screen.TYPING -> typingPage(this@SettingsActivity)
-                        Screen.DEVELOPER -> developerPage(this@SettingsActivity)
+                        Screen.DEVELOPER -> developerPage(this@SettingsActivity) { screen = it }
+                        Screen.DICTATION_LOG -> diagnosticLogPage(this@SettingsActivity, "Dictation log", Diagnostics.DICTATION, "Akkhara-dictation-log.txt",
+                            "What the keyboard and the app did during dictation, to send when dictated text doesn’t land. Times and counts only, never what was said.")
+                        Screen.TOUCH_LOG -> diagnosticLogPage(this@SettingsActivity, "Touch log", Diagnostics.SWIPE, "Akkhara-swipe-log.txt",
+                            "The last swipes: how many points, how long the decode took, how many candidates. Never the words.")
                         Screen.LEARNING -> learningPage(this@SettingsActivity) { screen = it }
                         Screen.LEARNED -> learnedWordsPage(this@SettingsActivity)
                         Screen.CUSTOM -> customDictionaryPage(this@SettingsActivity)
@@ -588,10 +593,16 @@ fun LazyListScope.section(header: String? = null, footer: String? = null,
             style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         else Spacer(Modifier.padding(top = 20.dp))
     }
-    items(rows.size) { i ->
-        val top = if (i == 0) 24.dp else 6.dp
-        val bottom = if (i == rows.lastIndex) 24.dp else 6.dp
-        rows[i](RoundedCornerShape(top, top, bottom, bottom))
+    // One lazy item per section: a row shown or hidden (a tip under a switch) then can't shift the
+    // later sections' items to other indices, where a tap mid-change toggled the wrong switch.
+    if (rows.isNotEmpty()) item {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            rows.forEachIndexed { i, row ->
+                val top = if (i == 0) 24.dp else 6.dp
+                val bottom = if (i == rows.lastIndex) 24.dp else 6.dp
+                row(RoundedCornerShape(top, top, bottom, bottom))
+            }
+        }
     }
     extra?.invoke(this)
     if (footer != null) item {
