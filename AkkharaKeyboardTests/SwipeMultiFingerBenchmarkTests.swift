@@ -22,4 +22,31 @@ final class SwipeMultiFingerBenchmarkTests: XCTestCase {
         XCTAssertGreaterThan(top1(2, winner), top1(2, legacy) + 0.3, "three strokes not fixed")
         XCTAssertGreaterThan(top1(3, winner), top1(3, legacy) + 0.05, "soft taps did not beat forced taps")
     }
+
+    /// English is mostly swiped after typing the first letters; the typed letters must reach the stroke decoder too.
+    func testTypedLettersFollowedByATwoFingerSwipeDecodeFromStrokes() throws {
+        let path = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite")
+        let world = try XCTUnwrap(SwipeBenchmark.loadWorld(databasePath: path.path, language: .english, stride: 60),
+                                  "akkhara.sqlite not readable")
+        let table = SwipeBenchmark.run(world: world, scenarios: [.prefixOverlap150])
+        let legacy = Double(table[0][0].top1) / Double(table[0][0].total)
+        let winner = Double(table[0][2].top1) / Double(table[0][2].total)
+        XCTAssertGreaterThan(winner, legacy + 0.3, "typed letters + two fingers not fixed")
+    }
+
+    /// "lookin" with one finger and a tap on g with the other.
+    func testLastLetterTappedByTheSecondFingerDecodes() throws {
+        let path = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite")
+        let world = try XCTUnwrap(SwipeBenchmark.loadWorld(databasePath: path.path, language: .english, stride: 60),
+                                  "akkhara.sqlite not readable")
+        let table = SwipeBenchmark.run(world: world, scenarios: [.closingTap])
+        let legacy = Double(table[0][0].top1) / Double(table[0][0].total)
+        let winner = Double(table[0][2].top1) / Double(table[0][2].total)
+        print("closing tap top-1: legacy \(legacy), strokes \(winner)")
+        XCTAssertGreaterThan(winner, legacy + 0.05, "closing tap not fixed")
+    }
 }

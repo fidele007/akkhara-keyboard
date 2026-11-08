@@ -36,13 +36,22 @@ struct SwipeMultiOptions {
     var sharedKeyCost: CGFloat = 0.3
     /// Reject chunk/stroke pairs whose lengths disagree wildly.
     var lengthPrune = true
+    /// A stroke's first and last key must be among the keys nearest where it began and ended
+    /// (0 = no limit). Skips most of the split search.
+    var endpointKeys = 8
 }
 
 extension SwipeDecoder {
 
     /// Ranked words for several strokes (ordered or not), best first.
     /// One stroke without soft taps is exactly `scored(path:)`.
+    ///
+    /// `prefix` and `suffix` are letters tapped before and after the swipe, as in
+    /// `scored(path:)`: the strokes trace only the middle, and words are returned
+    /// whole with the prefix as typed.
     func scoredStrokes(_ input: [SwipeStroke],
+                       prefix: String = "",
+                       suffix: String = "",
                        options: SwipeMultiOptions = SwipeMultiOptions(),
                        limit: Int = 6,
                        bigramCount: (String) -> Int = { _ in 0 }) -> [(word: String, score: CGFloat)] {
@@ -50,11 +59,19 @@ extension SwipeDecoder {
             .sorted { ($0.times.first ?? 0) < ($1.times.first ?? 0) }
         let isTap: (SwipeStroke) -> Bool = { $0.points.count < 2 || SwipePath.length(of: $0.points) < keyPitch / 2 }
         let swipes = ordered.filter { !isTap($0) }
-        let taps = ordered.filter(isTap)
+        var taps = ordered.filter(isTap)
         guard !swipes.isEmpty else { return [] }
 
-        if swipes.count == 1 && (!options.softTaps || taps.isEmpty) {
-            return scored(path: swipes[0].points, forced: taps.compactMap(\.points.first), limit: limit, bigramCount: bigramCount)
+        // A tap landing as the last stroke lifts or after (lookin + a finger on g) is the word's
+        // last letter, not one of its letters somewhere.
+        var closing: CGPoint?
+        if options.softTaps, suffix.isEmpty, let end = swipes.compactMap({ $0.times.last }).max(),
+           let at = taps.lastIndex(where: { ($0.times.first ?? 0) >= end - 0.05 }) {
+            closing = taps.remove(at: at).points[0]
+        }
+
+        if swipes.count == 1 && closing == nil && (!options.softTaps || taps.isEmpty) {
+            return scored(path: swipes[0].points, prefix: prefix, suffix: suffix, forced: taps.compactMap(\.points.first), limit: limit, bigramCount: bigramCount)
         }
 
         let m = swipes.count
@@ -62,12 +79,43 @@ extension SwipeDecoder {
               let end = swipes.max(by: { ($0.times.first ?? 0) < ($1.times.first ?? 0) })?.points.last else { return [] }
 
         let hardKeys = options.softTaps ? [] : taps.compactMap { nearestKeys(to: $0.points[0], count: 1).first }
-        let candidates = lexicon.candidates(firstKeys: nearestKeys(to: start, count: 4),
-                                            lastKeys: nearestKeys(to: end, count: 4),
-                                            lengths: m ... 24)
-            .filter { entry in hardKeys.allSatisfy { entry.keys.contains(UInt8($0)) } }
+        let startKeys = nearestKeys(to: start, count: 4)
+        var firstKeys = startKeys
+        var lastKeys = nearestKeys(to: end, count: 4)
+        var shortest = m
+        var tail: [Int] = []
+        if !suffix.isEmpty {
+            guard let keys = lexicon.keySequence(of: suffix.lowercased()) else { return [] }
+            tail = keys
+            lastKeys = [keys[keys.count - 1]]
+            shortest = m + tail.count
+        }
+        let lowerPrefix = prefix.lowercased()
+        var typedKeys = 0
+        if !prefix.isEmpty {
+            // A prefixed word is bucketed by the prefix's first key; the strokes
+            // start on the key after the prefix instead.
+            guard let keys = lexicon.keySequence(of: lowerPrefix), keys.count < 24 else { return [] }
+            typedKeys = keys.count
+            firstKeys = [keys[0]]
+            shortest = typedKeys + m + tail.count
+        }
+        var closeKeys = Set<Int>()
+        if let closing {
+            closeKeys = Set(nearestKeys(to: closing, count: 3))
+            shortest += 1
+        }
+        guard shortest <= 24 else { return [] }
+        let candidates = lexicon.candidates(firstKeys: firstKeys, lastKeys: closing == nil ? lastKeys : closeKeys, lengths: shortest ... 24)
+            .filter { entry in
+                if !prefix.isEmpty {
+                    guard entry.word.lowercased().hasPrefix(lowerPrefix), startKeys.contains(Int(entry.keys[typedKeys])) else { return false }
+                }
+                if !suffix.isEmpty, entry.keys.suffix(tail.count).map(Int.init) != tail { return false }
+                return hardKeys.allSatisfy { entry.keys.contains(UInt8($0)) }
+            }
         guard !candidates.isEmpty else {
-            return options.softTaps ? [] : scored(path: swipes[0].points, limit: limit, bigramCount: bigramCount)
+            return options.softTaps ? [] : scored(path: swipes[0].points, prefix: prefix, suffix: suffix, limit: limit, bigramCount: bigramCount)
         }
 
         // Per-stroke facts that do not depend on the candidate.
@@ -75,8 +123,10 @@ extension SwipeDecoder {
         let normalised = resampled.map { SwipePath.normalized($0) }
         let lengths = swipes.map { SwipePath.length(of: $0.points) }
         let totalLength = max(lengths.reduce(0, +), keyPitch)
+        let strokeStarts = swipes.map { options.endpointKeys > 0 ? nearestKeys(to: $0.points[0], count: options.endpointKeys) : Set(keyCentres.indices) }
+        let strokeEnds = swipes.map { options.endpointKeys > 0 ? nearestKeys(to: $0.points[$0.points.count - 1], count: options.endpointKeys) : Set(keyCentres.indices) }
         let results = candidates.map { entry -> (word: String, score: CGFloat) in
-            let keys = entry.keys.map(Int.init)
+            let keys = entry.keys.dropFirst(typedKeys).dropLast(tail.count + (closing == nil ? 0 : 1)).map(Int.init)
             let n = keys.count
             var chunkCache: [Int: CGFloat] = [:]
 
@@ -87,6 +137,7 @@ extension SwipeDecoder {
                 let chunkLength = SwipePath.length(of: points)
                 let share = max(lengths[i], keyPitch / 2) / totalLength
                 var cost = CGFloat.infinity
+                guard strokeStarts[i].contains(keys[a]), strokeEnds[i].contains(keys[b - 1]) else { chunkCache[id] = cost; return cost }
                 let ratio = chunkLength / max(lengths[i], keyPitch / 2)
                 if !options.lengthPrune || (b - a == 1 && lengths[i] < 1.6 * keyPitch) || (b - a > 1 && ratio > 0.4 && ratio < 2.5) {
                     let template = SwipePath.resample(points)
@@ -114,6 +165,9 @@ extension SwipeDecoder {
                 }
             }
             var total = dp[m][n]
+            if let closing, total.isFinite, let last = entry.keys.last, keyCentres.indices.contains(Int(last)) {
+                total += options.tapWeight * min(SwipePath.distance(closing, keyCentres[Int(last)]) / keyPitch, 3)
+            }
 
             if options.softTaps, total.isFinite, !taps.isEmpty {
                 for tap in taps {
@@ -124,7 +178,10 @@ extension SwipeDecoder {
 
             let frequency = log(1 + CGFloat(entry.count))
             let context = log(1 + CGFloat(bigramCount(entry.word)))
-            return (entry.word, total - weights.frequency * frequency - weights.context * context)
+            // The prefix keeps the case it was typed in.
+            let word = prefix.isEmpty ? entry.word
+                : prefix + String(entry.word.unicodeScalars.dropFirst(prefix.unicodeScalars.count))
+            return (word, total - weights.frequency * frequency - weights.context * context)
         }
 
         var seen = Set<String>()

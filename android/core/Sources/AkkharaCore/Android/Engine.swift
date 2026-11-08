@@ -495,11 +495,15 @@ enum Engine {
         let fingers = (request.strokes ?? []).map { stroke in
             SwipeStroke(points: stroke.map(point), times: stroke.map { $0.count > 2 ? $0[2] : 0 })
         }
-        let fresh = fingers.isEmpty || !suffix.isEmpty
+        // Fingers one after another keep a stroke each, with the taps as soft evidence.
+        let strokes = fingers.isEmpty ? [] : fingers + forced.map { SwipeStroke(points: [$0], times: [0]) }
+        let fresh = strokes.isEmpty
             ? decoder.scored(path: path, suffix: suffix, pauses: pauses, forced: forced, bigramCount: bigramCount)
-            : decoder.scoredStrokes(fingers + forced.map { SwipeStroke(points: [$0], times: [0]) }, bigramCount: bigramCount)
+            : decoder.scoredStrokes(strokes, suffix: suffix, bigramCount: bigramCount)
         let prefixed = context.word.isEmpty || request.query != nil ? []
-            : decoder.scored(path: path, prefix: context.word, suffix: suffix, pauses: pauses, forced: forced, bigramCount: bigramCount)
+            : strokes.isEmpty
+                ? decoder.scored(path: path, prefix: context.word, suffix: suffix, pauses: pauses, forced: forced, bigramCount: bigramCount)
+                : decoder.scoredStrokes(strokes, prefix: context.word, suffix: suffix, bigramCount: bigramCount)
         let continues = prefixed.first.map { top in !isKhmer || fresh.first.map { top.score <= $0.score } ?? true } ?? false
         let words = (continues ? prefixed : fresh).map(\.word).map { word in
             guard shifted else { return word }

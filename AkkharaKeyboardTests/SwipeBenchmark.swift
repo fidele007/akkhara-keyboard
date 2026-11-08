@@ -34,6 +34,10 @@ enum SwipeBenchmark {
         case single
         case twoSeparate, twoOverlap150, twoOverlap300, threeOverlap150
         case tapExact, tapMistap
+        /// One finger swipes all but the last letter, a second finger then taps it (lookin + g).
+        case closingTap
+        /// Two letters typed first, the rest swiped by two fingers 150 ms apart (how English is usually swiped).
+        case prefixOverlap150
 
         var name: String {
             switch self {
@@ -44,9 +48,13 @@ enum SwipeBenchmark {
             case .threeOverlap150: return "3 strokes, 150ms overlap"
             case .tapExact: return "swipe + exact tap"
             case .tapMistap: return "swipe + tap (30% off-key)"
+            case .closingTap: return "swipe all but last letter, tap it"
+            case .prefixOverlap150: return "2 letters typed, 2 fingers swipe rest"
             }
         }
-        var minKeys: Int { self == .threeOverlap150 ? 6 : (self == .single ? 1 : 4) }
+        var minKeys: Int { self == .threeOverlap150 ? 6 : (self == .prefixOverlap150 ? 7 : (self == .single ? 1 : 4)) }
+        /// Letters typed before the swipe.
+        var typed: Int { self == .prefixOverlap150 ? 2 : 0 }
     }
 
     /// Finger jitter as a fraction of key pitch (the existing accuracy test uses 0.25).
@@ -59,20 +67,21 @@ enum SwipeBenchmark {
     // MARK: - Setup
 
     struct World {
+        let language: KeyboardLanguage
         let decoder: SwipeDecoder
         let sample: [[Int]]      // key sequences of the test words
         let words: [String]
     }
 
-    static func loadWorld(databasePath: String, stride step: Int = 8) -> World? {
+    static func loadWorld(databasePath: String, language: KeyboardLanguage = .khmer, stride step: Int = 8) -> World? {
         var db: OpaquePointer?
         guard sqlite3_open_v2(databasePath, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { return nil }
         defer { sqlite3_close(db) }
-        let grid = KeyboardLayouts.grid(language: .khmer, page: .normal)
+        let grid = KeyboardLayouts.grid(language: language, page: .normal)
         var lexicon = SwipeLexicon(grid: grid)
         var ranked: [String] = []
         var stmt: OpaquePointer?
-        let sql = "SELECT keyword, count FROM ngram WHERE gram = 1 AND lang = 0 AND keyword != '<s>' ORDER BY count DESC"
+        let sql = "SELECT keyword, count FROM ngram WHERE gram = 1 AND lang = \(language == .khmer ? 0 : 1) AND keyword != '<s>' ORDER BY count DESC"
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return nil }
         while sqlite3_step(stmt) == SQLITE_ROW {
             guard let raw = sqlite3_column_text(stmt, 0) else { continue }
@@ -81,9 +90,9 @@ enum SwipeBenchmark {
             if ranked.count < 4000, lexicon.keySequence(of: word) != nil { ranked.append(word) }
         }
         sqlite3_finalize(stmt)
-        let decoder = SwipeDecoder(lexicon: lexicon, keyCentres: realCentres(grid, size: CGSize(width: 402, height: 244)))
+        let decoder = SwipeDecoder(lexicon: lexicon, keyCentres: realCentres(grid, size: CGSize(width: 402, height: language == .khmer ? 244 : 216)))
         let picked = Swift.stride(from: 0, to: ranked.count, by: step).map { ranked[$0] }
-        return World(decoder: decoder, sample: picked.map { lexicon.keySequence(of: $0)! }, words: picked)
+        return World(language: language, decoder: decoder, sample: picked.map { lexicon.keySequence(of: $0)! }, words: picked)
     }
 
     static func realCentres(_ grid: KeyboardGrid, size: CGSize) -> [CGPoint] {
@@ -161,6 +170,17 @@ enum SwipeBenchmark {
             // Fingers land in order even when a stroke is shorter than the overlap.
             let s3 = go(keys[b...], max((s2.times.first ?? 0) + 0.04, (s2.times.last ?? 0) - 0.15))
             return [s1, s2, s3]
+        case .prefixOverlap150:
+            let rest = Array(keys.dropFirst(scenario.typed))
+            let split = 2 + Int(jitter.unit() * Double(rest.count - 3))
+            let first = go(rest[..<min(split, rest.count - 1)], 0)
+            return [first, go(rest[min(split, rest.count - 1)...], max(0.04, (first.times.last ?? 0) - 0.15))]
+        case .closingTap:
+            let swipe = go(keys[..<(n - 1)], 0)
+            let p = centres[keys[n - 1]]
+            let tap = SwipeStroke(points: [CGPoint(x: p.x + jitter.next() * 0.2 * pitch, y: p.y + jitter.next() * 0.2 * pitch)],
+                                  times: [(swipe.times.last ?? 0) + 0.12])
+            return [swipe, tap]
         case .tapExact, .tapMistap:
             let swipe = go(keys[...], 0)
             let position = 1 + Int(jitter.unit() * Double(n - 2))        // an interior letter
@@ -178,7 +198,7 @@ enum SwipeBenchmark {
     // MARK: - Decoding strategies
 
     /// What the keyboard does today: one merged path, taps forced into the word.
-    static func legacyDecode(_ strokes: [SwipeStroke], decoder: SwipeDecoder, limit: Int) -> [String] {
+    static func legacyDecode(_ strokes: [SwipeStroke], decoder: SwipeDecoder, prefix: String = "", limit: Int) -> [String] {
         let pitch = decoder.keyPitch
         let ordered = strokes.sorted { ($0.times.first ?? 0) < ($1.times.first ?? 0) }
         let isTap: (SwipeStroke) -> Bool = { SwipePath.length(of: $0.points) < pitch / 2 }
@@ -189,19 +209,19 @@ enum SwipeBenchmark {
             let cutoff = i + 1 < swipes.count ? (swipes[i + 1].times.first ?? .infinity) : .infinity
             for (p, t) in zip(s.points, s.times) where t < cutoff { path.append(p) }
         }
-        return decoder.decode(path: path, forced: taps, limit: limit)
+        return decoder.decode(path: path, prefix: prefix, forced: taps, limit: limit)
     }
 
-    static func decode(_ config: Config, _ strokes: [SwipeStroke], decoder: SwipeDecoder, limit: Int = 3) -> [String] {
-        guard let options = config.options else { return legacyDecode(strokes, decoder: decoder, limit: limit) }
-        return decoder.scoredStrokes(strokes, options: options, limit: limit).map(\.word)
+    static func decode(_ config: Config, _ strokes: [SwipeStroke], decoder: SwipeDecoder, prefix: String = "", limit: Int = 3) -> [String] {
+        guard let options = config.options else { return legacyDecode(strokes, decoder: decoder, prefix: prefix, limit: limit) }
+        return decoder.scoredStrokes(strokes, prefix: prefix, options: options, limit: limit).map(\.word)
     }
 
     // MARK: - Run
 
     struct Result { var top1 = 0, top3 = 0, total = 0, seconds = 0.0 }
 
-    static func run(world: World, scenarios: [Scenario] = Scenario.allCases,
+    static func run(world: World, scenarios: [Scenario] = Scenario.allCases.filter { $0 != .prefixOverlap150 },
                     configs: [Config] = SwipeBenchmark.configs, limitWords: Int? = nil,
                     log: (String) -> Void = { print($0) }) -> [[Result]] {
         var table: [[Result]] = []
@@ -214,7 +234,8 @@ enum SwipeBenchmark {
                 let strokes = simulate(scenario, keys: world.sample[index], decoder: world.decoder, seed: seed)
                 for (c, config) in configs.enumerated() {
                     let began = Date()
-                    let out = decode(config, strokes, decoder: world.decoder)
+                    let prefix = String(world.words[index].unicodeScalars.prefix(scenario.typed))
+                    let out = decode(config, strokes, decoder: world.decoder, prefix: prefix)
                     row[c].seconds += Date().timeIntervalSince(began)
                     row[c].total += 1
                     if out.first == world.words[index] { row[c].top1 += 1 }
