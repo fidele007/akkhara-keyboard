@@ -34,6 +34,11 @@ struct SwipeDecoder {
         /// about +25 points; the lexicon accuracy test lost 0.6 (two-key
         /// words). A vertical dead zone (Nintype's 0.3 key) lost everywhere.
         var along: CGFloat = 0.2
+        // Nintype's other path penalties were tried as extra terms and lost on
+        // human-like swipes at every weight (2026-11-08): length mismatch
+        // (-3 to -13 points), letters the path never came near (-1 to -8, cut
+        // corners look like skips) and revisited keys (-2 to -16). The template
+        // distance already prices what they measure.
 
         /// Tuned 2026-09-13 against `testAccuracyOverTheShippedKhmerLexicon`:
         /// a 500-word frequency-weighted sample of the real lexicon on the real
