@@ -148,6 +148,12 @@ struct SwipeLexicon {
         buckets[bucket, default: []].append(Entry(word: word, keys: keys.map { UInt8($0) }, count: count))
     }
 
+    /// Whether `word` (as spelled) is already in the lexicon.
+    func contains(_ word: String) -> Bool {
+        guard let keys = keySequence(of: word), let first = keys.first, let last = keys.last else { return false }
+        return buckets[Bucket(first: first, last: last, length: keys.count)]?.contains { $0.word == word } ?? false
+    }
+
     // MARK: - Retrieval
 
     /// Every entry whose key sequence starts in `firstKeys`, ends in

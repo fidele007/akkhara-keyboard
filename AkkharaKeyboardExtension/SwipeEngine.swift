@@ -2,7 +2,8 @@
 //  SwipeEngine.swift
 //  AkkharaKeyboardExtension
 //
-//  Feeds the bundled dictionary's unigrams into a SwipeLexicon per language.
+//  Feeds the bundled dictionary's unigrams, the user's learned words and the
+//  custom dictionary into a SwipeLexicon per language.
 //
 //  Glue only: every decision worth testing lives in AkkharaKit/SwipeLexicon,
 //  which this file keeps free of any SQLite dependency. Mirrors
@@ -22,6 +23,10 @@ final class SwipeEngine {
     private var latin: SwipeLexicon?
     /// The Latin languages `latin` holds (or is being built with).
     private var latinLanguages: [LatinLanguage] = []
+    /// SharedStore.customMappingsVersion the lexicons hold.
+    private var mappingsVersion = -1
+    /// What one learned use counts as: the 1000th commonest word's count.
+    private var khmerUnit = 1, latinUnit = 1
     private var building = false
     /// Bumped by `invalidate()`, so a build started for the old layout does
     /// not publish over the new one.
@@ -39,8 +44,9 @@ final class SwipeEngine {
     /// no-op unless they're missing or the Latin languages changed.
     func buildIfNeeded() {
         let languages = SharedStore.latinLanguages
+        let version = SharedStore.customMappingsVersion
         lock.lock()
-        if !building, khmer != nil, latinLanguages != languages {
+        if !building, khmer != nil, latinLanguages != languages || mappingsVersion != version {
             // Rebuilt whole: swipe is opt-in and the language list rarely changes.
             khmer = nil
             latin = nil
@@ -49,6 +55,7 @@ final class SwipeEngine {
         guard !building, khmer == nil else { lock.unlock(); return }
         building = true
         latinLanguages = languages
+        mappingsVersion = version
         let generation = self.generation
         lock.unlock()
 
@@ -66,10 +73,23 @@ final class SwipeEngine {
         DispatchQueue.global(qos: .utility).async { [weak self] in
             guard let self else { return }
 
-            var khmerLexicon = SwipeLexicon(grid: khmerGrid)
+            let corrector = AkkharaCorrector.shared
+            var khmerCounts: [String: Int] = [:]
+            var khmerRanked = 0, khmerUnit = 1
             dictionary.forEachUnigram(lang: AkkharaDictionary.langKhmer) { word, _, count in
-                khmerLexicon.insert(word: word, count: count)
+                khmerCounts[word] = count
+                khmerRanked += 1
+                if khmerRanked == 1000 { khmerUnit = max(count, 1) }
             }
+            // Learned words count a top-1000 word's weight per use, so a word the
+            // user typed is swipeable and outranks rarer look-alikes.
+            for (word, uses) in corrector.personal.wordCounts() { khmerCounts[word, default: 0] += uses * khmerUnit }
+            for mapping in SharedStore.customMappings {
+                let word = mapping.khmer.replacingOccurrences(of: "\u{200B}", with: "")
+                khmerCounts[word, default: 0] += khmerUnit
+            }
+            var khmerLexicon = SwipeLexicon(grid: khmerGrid)
+            for (word, count) in khmerCounts { khmerLexicon.insert(word: word, count: count) }
 
             // Accented letters are the popup alternates of their base keys,
             // so était swipes as e-t-a-i-t. A word two languages share is kept
@@ -77,9 +97,18 @@ final class SwipeEngine {
             // for English's 1512, or "mourning" (the same path) outranks it.
             var latinLexicon = SwipeLexicon(grid: latinGrid)
             var counts: [String: Int] = [:]
+            var latinUnit = 1
             for language in languages {
+                var ranked = 0
                 dictionary.forEachUnigram(lang: language.dbLang) { word, _, count in
                     counts[word] = max(counts[word] ?? 0, count)
+                    ranked += 1
+                    if ranked == 1000 { latinUnit = max(latinUnit, count) }
+                }
+            }
+            for language in languages {
+                for (word, uses) in corrector.latinPersonal[language]?.wordCounts() ?? [:] {
+                    counts[word, default: 0] += uses * latinUnit
                 }
             }
             for (word, count) in counts { latinLexicon.insert(word: word, count: count) }
@@ -88,6 +117,8 @@ final class SwipeEngine {
             if generation == self.generation {
                 self.khmer = khmerLexicon
                 self.latin = latinLexicon
+                self.khmerUnit = khmerUnit
+                self.latinUnit = latinUnit
                 self.building = false
             }
             self.lock.unlock()
@@ -103,5 +134,22 @@ final class SwipeEngine {
         building = false
         generation += 1
         lock.unlock()
+    }
+
+    /// A word the user just learned: swipeable from now on, not from the next build.
+    func learned(_ word: String, khmer isKhmer: Bool) {
+        lock.lock(); defer { lock.unlock() }
+        // In place, so the lexicon's storage is not copied.
+        if isKhmer {
+            if khmer?.contains(word) == false { khmer?.insert(word: word, count: khmerUnit) }
+        } else if latin?.contains(word) == false {
+            latin?.insert(word: word, count: latinUnit)
+        }
+    }
+
+    /// Learned words were forgotten or restored: rebuild from the stores.
+    func rebuild() {
+        invalidate()
+        if SharedStore.swipeEnabled { buildIfNeeded() }
     }
 }

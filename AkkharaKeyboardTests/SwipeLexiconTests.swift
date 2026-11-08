@@ -115,6 +115,14 @@ final class SwipeLexiconTests: XCTestCase {
         XCTAssertEqual(Set(hits.map(\.word)), ["cat", "cot"])
     }
 
+    func testContainsFindsOnlyWordsInserted() {
+        var lexicon = english
+        lexicon.insert(word: "cat", count: 10)
+        XCTAssertTrue(lexicon.contains("cat"))
+        XCTAssertFalse(lexicon.contains("cot"))   // same bucket, different word
+        XCTAssertFalse(lexicon.contains("€"))     // no key for it
+    }
+
     // MARK: - The real lexicon
 
     /// Coverage over the SHIPPED dictionary, not a handful of fixtures.

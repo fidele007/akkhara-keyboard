@@ -254,6 +254,7 @@ final class AkkharaCorrector {
     func learnWord(_ word: String, prevOne: String, prevTwo: String) {
         guard SharedStore.wordLearningEnabled else { return }
         personal.learn(word, prevOne: prevOne, prevTwo: prevTwo)
+        SwipeEngine.shared.learned(word, khmer: true)
         unsavedLearns += 1
         if unsavedLearns >= 10 { savePersonal() }
     }
@@ -295,6 +296,7 @@ final class AkkharaCorrector {
                 ?? contextLanguage(prevOne: one, prevTwo: two, enabled: enabled) ?? enabled.first,
               let store = latinPersonal[language] else { return }
         store.learn(lower, prevOne: one, prevTwo: two)
+        SwipeEngine.shared.learned(lower, khmer: false)
         unsavedLearns += 1
         if unsavedLearns >= 10 { savePersonal() }
     }
@@ -327,6 +329,7 @@ final class AkkharaCorrector {
             UserDefaults.standard.set(requested, forKey: appliedKey)
             personal.removeAll()
             latinPersonal.values.forEach { $0.removeAll() }
+            SwipeEngine.shared.rebuild()
             seenOnce = []
             unsavedLearns = 1
             keptLock.lock()
@@ -379,6 +382,7 @@ final class AkkharaCorrector {
     private func forget(_ removals: [String]) {
         personal.remove(Set(removals))
         latinPersonal.values.forEach { $0.remove(Set(removals.map { $0.lowercased() })) }
+        SwipeEngine.shared.rebuild()
         unsavedLearns = 1
         removals.forEach(UITextChecker.unlearnWord)
         keptLock.lock()
@@ -453,6 +457,7 @@ final class AkkharaCorrector {
         }
         personal.replace(with: Self.loadPersonal())
         for (language, store) in latinPersonal { store.replace(with: Self.loadPersonal(language)) }
+        SwipeEngine.shared.rebuild()
         seenOnce = []
         unsavedLearns = 0
         keptLock.lock()
