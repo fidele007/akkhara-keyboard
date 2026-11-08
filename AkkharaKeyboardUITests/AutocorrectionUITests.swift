@@ -153,6 +153,20 @@ final class AutocorrectionUITests: XCTestCase {
         XCTAssert(failures.isEmpty, failures.joined(separator: "\n"), file: file, line: line)
     }
 
+    /// With French leading the sentence (Ce n'est pas un), the English word
+    /// problem becomes French problème on space: the French dictionary holds
+    /// problem itself (9 uses against 1,993), which must not stop it.
+    /// Needs French enabled in the App Group's key_latin_languages.
+    func testFrenchContextCorrectsAnEnglishLookalike() {
+        openKeyboard()
+        clear()
+        type("ce n")
+        app.keys["123"].tap()
+        app.keys["'"].tap()
+        type("est pas un problem ")
+        XCTAssertEqual(text.trimmingCharacters(in: .whitespaces), "Ce n’est pas un problème")
+    }
+
     private let misspellings = [
         ("How should I tesy", "How should I test"),
         ("How should I test thr", "How should I test the"),

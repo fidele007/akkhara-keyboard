@@ -342,8 +342,11 @@ final class SuggestionProvider {
             // fix the previous word predicts: I disent → didn't (French
             // "they say"), while thank you merci stays, and so does a word
             // better known than the fix (continue a travailler, not trailer).
+            // The lead's dictionary may hold the word itself (French problem,
+            // 9 uses, beside problème, 1,993), which ranks first: look past it.
             let pick = corrector.latinCorrections(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo,
-                                                  isStartSentence: false).first
+                                                  isStartSentence: false)
+                .first { $0.caseInsensitiveCompare(word) != .orderedSame }
             let previous = prevTwo.lowercased()
             if let pick, LatinRanker.plain(pick) == LatinRanker.plain(word) {
                 guess = pick
