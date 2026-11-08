@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Everything for finding problems, in one place: when the app was built, the dictation
-/// trace, and the recorded corrections.
+/// Every log and its export, in one place: when the app was built, then the dictation trace,
+/// the recorded corrections, swipes and touches, and the timing log.
 struct DeveloperView: View {
     let built: String
     @State private var recordCorrections = SharedStore.typingLogEnabled
@@ -11,6 +11,7 @@ struct DeveloperView: View {
     @State private var confirmDeleteRecorded = false
     @State private var recordSwipes = SharedStore.swipeLogEnabled
     @State private var swipesRecorded = 0
+    @State private var touchLines = SharedStore.gestureLog.count
 
     var body: some View {
         List {
@@ -57,7 +58,27 @@ struct DeveloperView: View {
             }
 
             Section {
-                Toggle(isOn: $recordSwipes) { Text(verbatim: "Record two-finger swipes") }
+                NavigationLink {
+                    TouchLogView()
+                } label: {
+                    Label { Text(verbatim: "Touch log") } icon: { Image(systemName: "hand.draw") }
+                }
+                if touchLines > 0 {
+                    ShareLink(item: SharedStore.gestureLog.joined(separator: "\n")) {
+                        Label { Text(verbatim: "Export \(touchLines) touches") } icon: { Image(systemName: "square.and.arrow.up") }
+                    }
+                    Button(role: .destructive) {
+                        SharedStore.gestureLog = []
+                        touchLines = 0
+                    } label: { Text(verbatim: "Clear touch log") }
+                }
+            } footer: {
+                Text(verbatim: "While Swipe typing is on, the keyboard logs your last 200 touches that moved or ended as more than a tap, to diagnose mis-swipes.")
+            }
+            .onAppear { touchLines = SharedStore.gestureLog.count }
+
+            Section {
+                Toggle(isOn: $recordSwipes) { Text(verbatim: "Record swipes") }
                     .onChange(of: recordSwipes) { value in
                         SharedStore.swipeLogEnabled = value
                     }
@@ -71,7 +92,7 @@ struct DeveloperView: View {
                     } label: { Text(verbatim: "Delete swipe records") }
                 }
             } footer: {
-                Text(verbatim: "For tuning two-finger swipes: each swipe made with more than one finger, as every finger’s path and timing, the words the keyboard returned, and which one you picked. Contains the words you swiped; never recorded in password, URL, email or number fields. Stays on this device until you export it. Needs Full Access.")
+                Text(verbatim: "For tuning swipe typing: each swipe as every finger’s path and timing, the words the keyboard returned, and which one you picked. Contains the words you swiped; never recorded in password, URL, email or number fields. Stays on this device until you export it. Needs Full Access.")
             }
             .onAppear {
                 swipesRecorded = SharedStore.swipeLogURL.map { SwipeLog.events(at: $0).count } ?? 0

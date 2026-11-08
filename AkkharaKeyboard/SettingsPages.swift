@@ -466,15 +466,6 @@ struct TypingSettingsView: View {
             } footer: {
                 Text("Drag left from the backspace key to delete; drag back to restore.")
             }
-            Section {
-                NavigationLink("View swipe log") { SwipeLogView() }
-                Button("Copy swipe log") {
-                    UIPasteboard.general.string = SharedStore.gestureLog.joined(separator: "\n")
-                }
-                Button("Clear swipe log", role: .destructive) { SharedStore.gestureLog = [] }
-            } footer: {
-                Text("While Swipe typing is on, the keyboard logs your last 200 swipes to help diagnose mis-swipes.")
-            }
         }
         .navigationTitle("Typing")
     }
@@ -985,7 +976,7 @@ struct TipDemo: View {
 }
 
 /// The extension's recent touch log, newest first.
-struct SwipeLogView: View {
+struct TouchLogView: View {
     @State private var lines = SharedStore.gestureLog.reversed() as [String]
 
     var body: some View {
@@ -998,7 +989,7 @@ struct SwipeLogView: View {
                 Text(line).font(.caption.monospaced())
             }
         }
-        .navigationTitle("Swipe log")
+        .navigationTitle(Text(verbatim: "Touch log"))
         .refreshable { lines = SharedStore.gestureLog.reversed() }
         .toolbar {
             Button("Clear") { SharedStore.gestureLog = []; lines = [] }
