@@ -107,7 +107,7 @@ final class KeyButton: UIView {
     /// When this key's finger landed. Fingers landing within `pairWindow` of each
     /// other are one two-thumb gesture, not rollover typing.
     private(set) var touchBegan: TimeInterval = 0
-    static let pairWindow: TimeInterval = 0.15
+    static let pairWindow: TimeInterval = SwipePath.pairWindow
     /// Tracking with a finger actually still down. `isTracking` alone can outlive its
     /// finger (a touch the button never heard end), and one stale key would stop
     /// every later swipe: others read it as a second finger on the keys.
@@ -829,5 +829,11 @@ final class KeyButton: UIView {
     private func hidePreview() {
         previewLabel?.removeFromSuperview()
         previewLabel = nil
+    }
+
+    /// The bubble and popup live in the keyboard view, not in this key, so a
+    /// key removed mid-touch (a page switch under a swipe) would strand them.
+    override func willMove(toSuperview newSuperview: UIView?) {
+        if newSuperview == nil { hidePreview(); hideAlternates() }
     }
 }

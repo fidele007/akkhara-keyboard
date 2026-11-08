@@ -497,17 +497,30 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                 touches.remove(event.getPointerId(event.actionIndex))?.let { finish(it) }
                 invalidate()
             }
-            MotionEvent.ACTION_CANCEL -> {
-                touches.values.forEach {
-                    removeCallbacks(it.hold); removeCallbacks(it.repeat)
-                    if (it.state == State.DELETE_DRAG) listener.onEndDragDelete()
-                }
-                touches.clear()
-                swipeSegments.clear()
-                invalidate()
-            }
+            MotionEvent.ACTION_CANCEL -> cancelTouches()
         }
         return true
+    }
+
+    private fun cancelTouches() {
+        touches.values.forEach {
+            removeCallbacks(it.hold); removeCallbacks(it.repeat)
+            if (it.state == State.DELETE_DRAG) listener.onEndDragDelete()
+        }
+        touches.clear()
+        swipeSegments.clear()
+        invalidate()
+    }
+
+    /** A keyboard hidden mid-touch gets no ACTION_CANCEL, which left the popup stuck on return. */
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility != VISIBLE) cancelTouches()
+    }
+
+    override fun onDetachedFromWindow() {
+        cancelTouches()
+        super.onDetachedFromWindow()
     }
 
     private fun moved(touch: Touch, dx: Float, dy: Float, x: Float) {
