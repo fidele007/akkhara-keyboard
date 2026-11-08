@@ -1521,7 +1521,44 @@ extension KeyboardViewController: KeyButtonDelegate {
     func keyButton(_ button: KeyButton, didSwipe path: [CGPoint], times: [TimeInterval], taps: [CGPoint], strokes: [SwipeStroke]) {
         // The swipe already retracted the key it started on; when no word
         // comes out, type that key rather than silently losing it.
-        let typeStartKey = { [weak self] in self?.handle(action: button.key.action) }
+        let typeStartKey: () -> Void = { [weak self] in self?.handle(action: button.key.action) }
+        // One finger through the space bar types a word per piece (Nintype's SpaceCompleter).
+        if strokes.isEmpty, taps.isEmpty, emojiView?.isSearching != true, let keyboardView,
+           let space = keyboardView.spaceKeyFrame() {
+            let pitch = SwipeDecoder.pitch(of: keyboardView.characterKeyCentres())
+            let split = SwipePath.splitAtSpace(path, times: times, space: space, minLength: pitch / 2)
+            if split.crossed {
+                if split.pieces.isEmpty { typeStartKey() }
+                swipeWords(split.pieces[...], first: true, endsOnSpace: split.endsOnSpace, button: button, typeStartKey: typeStartKey)
+                return
+            }
+        }
+        decodeSwipe(button, path: path, times: times, taps: taps, strokes: strokes, typeStartKey: typeStartKey)
+    }
+
+    /// Each piece of a swipe cut at the space bar, in turn, a space between words.
+    private func swipeWords(_ pieces: ArraySlice<SwipePath.Piece>, first: Bool, endsOnSpace: Bool,
+                            button: KeyButton, typeStartKey: @escaping () -> Void) {
+        let spaceIfNeeded = { [weak self] in
+            guard let self, let before = self.textDocumentProxy.documentContextBeforeInput,
+                  !before.isEmpty, before.last?.isWhitespace == false else { return }
+            self.handle(action: .space)
+        }
+        guard let piece = pieces.first else {
+            if endsOnSpace { spaceIfNeeded() }
+            return
+        }
+        if !first { spaceIfNeeded() }
+        decodeSwipe(button, path: piece.points, times: piece.times, taps: [], strokes: [],
+                    typeStartKey: first ? typeStartKey : {}, joinable: first) { [weak self] in
+            self?.swipeWords(pieces.dropFirst(), first: false, endsOnSpace: endsOnSpace, button: button, typeStartKey: typeStartKey)
+        }
+    }
+
+    /// `joinable`: the swipe may continue the word swiped just before (timed merge).
+    /// `then` runs on the main thread once the word is in.
+    private func decodeSwipe(_ button: KeyButton, path: [CGPoint], times: [TimeInterval], taps: [CGPoint], strokes: [SwipeStroke],
+                             typeStartKey: @escaping () -> Void, joinable: Bool = true, then: (() -> Void)? = nil) {
         // An emoji search takes the word into its query, not the document.
         let searchView = emojiView?.isSearching == true ? emojiView : nil
         // English shift is the same keys in capitals, so a swipe there (as
@@ -1534,7 +1571,7 @@ extension KeyboardViewController: KeyButtonDelegate {
               let keyboardView,
               // A lexicon built for another layout would index the wrong keys.
               keyboardView.characterKeyCentres().count == lexicon.keyCount
-        else { typeStartKey(); return }
+        else { typeStartKey(); then?(); return }
 
         suggestionBar.pasteOffer = nil
         UIDevice.current.playInputClick()
@@ -1554,7 +1591,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         // timed merge): "look" lifted, "ing" swiped, is "looking", not "look ing".
         let startedAt = strokes.compactMap { $0.times.first }.min() ?? times.first ?? .infinity
         var merged: (strokes: [SwipeStroke], prefix: String, span: String)?
-        if let previous, !previous.strokes.isEmpty, let swiped = swipedWord,
+        if joinable, let previous, !previous.strokes.isEmpty, let swiped = swipedWord,
            startedAt - previous.liftedAt < Self.swipeTapWindow,
            let span = [swiped + " ", swiped].first(where: before.hasSuffix) {
             merged = (previous.strokes, previous.prefix, span)
@@ -1628,6 +1665,7 @@ extension KeyboardViewController: KeyButtonDelegate {
                 self.logQueue.async { SwipeLog.append(event, to: swipeLog.url) }
             }
             DispatchQueue.main.async {
+                defer { then?() }
                 self.loggedSwipe = swipeLog.map { ($0.id, words) }
                 guard let top = words.first else { self.swipeRetry = nil; typeStartKey(); return }
                 if let searchView { searchView.query += top; return }

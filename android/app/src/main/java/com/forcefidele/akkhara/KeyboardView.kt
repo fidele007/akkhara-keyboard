@@ -212,6 +212,9 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         return pitchCache.first
     }
 
+    /** The space bar's bounds, in this view's coordinates. */
+    fun spaceRect(): RectF? = rows.flatten().firstOrNull { it.action == "space" }?.rect
+
     /**
      * Every key's centre, row by row, as the engine's grid lists them (for swipes),
      * each letter key moved [aim] of the way to where the user's taps land (KeyboardView.swift's

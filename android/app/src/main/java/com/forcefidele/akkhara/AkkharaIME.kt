@@ -905,8 +905,36 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     // MARK: - Swipes
 
     override fun onSwipe(path: List<FloatArray>, start: KeyModel, taps: List<FloatArray>, strokes: List<List<FloatArray>>, fingers: Int, turns: Boolean) {
+        // One finger through the space bar types a word per piece (Nintype's SpaceCompleter).
+        val space = keyboard.spaceRect()
+        if (strokes.isEmpty() && taps.isEmpty() && emojiQuery == null && space != null) {
+            val split = splitAtSpace(path, space, keyboard.pitch() / 2)
+            if (split != null) {
+                if (split.first.isEmpty()) onKey(start)
+                return swipeWords(split.first, 0, split.second, start, fingers, turns)
+            }
+        }
+        decodeSwipe(path, start, taps, strokes, fingers, turns)
+    }
+
+    /** Each piece of a swipe cut at the space bar, in turn, a space between words. */
+    private fun swipeWords(pieces: List<List<FloatArray>>, index: Int, endsOnSpace: Boolean, start: KeyModel, fingers: Int, turns: Boolean) {
+        val spaceIfNeeded = { before().let { if (it.isNotEmpty() && !it.last().isWhitespace()) space() } }
+        if (index >= pieces.size) { if (endsOnSpace) spaceIfNeeded(); return }
+        if (index > 0) spaceIfNeeded()
+        decodeSwipe(pieces[index], start, emptyList(), emptyList(), fingers, turns, first = index == 0) {
+            swipeWords(pieces, index + 1, endsOnSpace, start, fingers, turns)
+        }
+    }
+
+    /**
+     * Decode one swipe. A [first] swipe may continue the word swiped just before (timed merge) and
+     * types its start key when no word comes out. [then] runs on the main thread once the word is in.
+     */
+    private fun decodeSwipe(path: List<FloatArray>, start: KeyModel, taps: List<FloatArray>, strokes: List<List<FloatArray>>,
+                            fingers: Int, turns: Boolean, first: Boolean = true, then: (() -> Unit)? = null) {
         val swipable = page == "normal" || (language == "english" && page == "shift")
-        if (!Engine.isReady || !swipable) return onKey(start)
+        if (!Engine.isReady || !swipable) { if (first) onKey(start); then?.invoke(); return }
         if (emoji != null) closeEmoji()
         val before = before()
         val draft = dictationReview
@@ -917,7 +945,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val startedMs = now - ((path.lastOrNull()?.get(2) ?: 0f) * 1000).toLong()
         val prior = swipeRetry
         val span = swipedWord?.let { w -> listOf("$w ", w).firstOrNull { before.endsWith(it) } }
-        val joins = prior != null && span != null && prior.strokes.length() > 0 && startedMs - prior.at < SWIPE_TAP_WINDOW
+        val joins = first && prior != null && span != null && prior.strokes.length() > 0 && startedMs - prior.at < SWIPE_TAP_WINDOW
         val strokesNow = if (strokes.isNotEmpty()) strokes else listOf(path)
         val allStrokes = JSONArray()
         if (joins) {
@@ -941,14 +969,17 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         Engine.background.execute {
             val result = Engine.call(request)
             Diagnostics.swipe(this, "${path.size} points, ${SystemClock.uptimeMillis() - began} ms, ${result.optJSONArray("words")?.length() ?: 0} candidates")
-            Engine.main.post { if (dictationReview === draft) swiped(result, start, before, retry, dropped) }
+            Engine.main.post {
+                if (dictationReview === draft) swiped(result, start, before, retry, dropped, first)
+                then?.invoke()
+            }
         }
     }
 
     /** Commit a swipe's best word, the runners-up in the bar so one tap corrects it. */
-    private fun swiped(result: JSONObject, start: KeyModel, before: String, retry: SwipeRetry, dropped: Int = 0) {
+    private fun swiped(result: JSONObject, start: KeyModel, before: String, retry: SwipeRetry, dropped: Int = 0, first: Boolean = true) {
         val words = result.optJSONArray("words")?.strings().orEmpty()
-        val top = words.firstOrNull() ?: return onKey(start)
+        val top = words.firstOrNull() ?: return if (first) onKey(start) else Unit
         emojiQuery?.let { emojiQuery = it + top; return refreshSearch() }
         if (before() != before) return
         if (dropped > 0) currentInputConnection?.deleteSurroundingText(dropped, 0)
@@ -1004,6 +1035,28 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             }
         }
         return true
+    }
+
+    /**
+     * A swipe cut where the finger dipped into the space bar, as SwipePath.splitAtSpace: the word-length
+     * pieces and whether no word followed the last visit, or null when it never reached the bar.
+     */
+    private fun splitAtSpace(path: List<FloatArray>, space: android.graphics.RectF, minLength: Float): Pair<List<List<FloatArray>>, Boolean>? {
+        val onSpace = { p: FloatArray -> p[0] >= space.left && p[0] <= space.right && p[1] >= space.top + 0.3f * space.height() }
+        val pieces = mutableListOf<List<FloatArray>>()
+        var current = mutableListOf<FloatArray>()
+        var crossed = false
+        var wordAfterSpace = false
+        fun close() {
+            val length = current.zipWithNext { a, b -> hypot(b[0] - a[0], b[1] - a[1]) }.sum()
+            if (current.size > 1 && length >= minLength) { pieces.add(current); wordAfterSpace = crossed }
+            current = mutableListOf()
+        }
+        for (p in path) {
+            if (onSpace(p)) { close(); crossed = true; wordAfterSpace = false } else current.add(p)
+        }
+        close()
+        return if (crossed) pieces to !wordAfterSpace else null
     }
 
     /** Points as [x, y] or, for a swipe, [x, y, seconds]. */

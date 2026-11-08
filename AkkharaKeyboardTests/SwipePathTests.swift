@@ -96,4 +96,29 @@ final class SwipePathTests: XCTestCase {
         XCTAssertEqual(half[0].strength, 0.5, accuracy: 0.01)
         XCTAssertEqual(SwipePath.dwells(points, times: [0, 0.1, 0.5, 0.6], radius: 10).first?.strength, 1)
     }
+
+    func testASwipeThroughTheSpaceBarSplitsIntoWords() {
+        let space = CGRect(x: 100, y: 200, width: 200, height: 50)
+        let a = [CGPoint(x: 0, y: 0), CGPoint(x: 120, y: 100)]
+        let dip = [CGPoint(x: 150, y: 230), CGPoint(x: 160, y: 240)]
+        let b = [CGPoint(x: 200, y: 100), CGPoint(x: 300, y: 0)]
+        let points = a + dip + b
+        let split = SwipePath.splitAtSpace(points, times: points.indices.map(Double.init), space: space, minLength: 20)
+        XCTAssertTrue(split.crossed)
+        XCTAssertFalse(split.endsOnSpace)
+        XCTAssertEqual(split.pieces.map(\.points), [a, b])
+        XCTAssertEqual(split.pieces[1].times, [4, 5])
+    }
+
+    func testGrazingTheSpaceBarIsNoSplitAndEndingOnItIsAWordAndASpace() {
+        let space = CGRect(x: 100, y: 200, width: 200, height: 50)
+        let graze = [CGPoint(x: 0, y: 0), CGPoint(x: 150, y: 205), CGPoint(x: 300, y: 0)]
+        XCTAssertFalse(SwipePath.splitAtSpace(graze, times: [0, 1, 2], space: space, minLength: 20).crossed)
+        let ending = [CGPoint(x: 0, y: 0), CGPoint(x: 120, y: 100), CGPoint(x: 150, y: 240), CGPoint(x: 152, y: 190)]
+        let split = SwipePath.splitAtSpace(ending, times: [0, 1, 2, 3], space: space, minLength: 20)
+        XCTAssertEqual(split.pieces.count, 1)      // the stub after the bar is too short to be a word
+        XCTAssertTrue(split.endsOnSpace)
+        let onBar = SwipePath.splitAtSpace(Array(ending.prefix(3)), times: [0, 1, 2], space: space, minLength: 20)
+        XCTAssertTrue(onBar.endsOnSpace)
+    }
 }

@@ -334,6 +334,11 @@ final class KeyboardView: UIView {
         }
     }
 
+    /// The space bar's frame, in this view's coordinates.
+    func spaceKeyFrame() -> CGRect? {
+        buttonRows.joined().first { $0.key.action == .space }?.frame
+    }
+
     /// The centre of each single-letter key, by its lowercase letter: where
     /// the user aims at it (`touchModel`), or as drawn.
     func letterKeyCentres(drawn: Bool = false) -> [Unicode.Scalar: CGPoint] {

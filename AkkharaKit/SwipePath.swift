@@ -101,6 +101,44 @@ enum SwipePath {
         return found
     }
 
+    /// A swipe cut where the finger dipped into the space bar (Nintype's
+    /// SpaceCompleter): each piece outside it is one word. A point counts as on
+    /// the space bar past the top 30% of its height (or below it), so grazing
+    /// its edge from a bottom-row letter does not split the word. Pieces
+    /// shorter than `minLength` (a finger lifting just after leaving the bar)
+    /// are dropped. `crossed` is false when the swipe never reached the bar;
+    /// `endsOnSpace` is true when no word followed its last visit.
+    typealias Piece = (points: [CGPoint], times: [Double])
+
+    static func splitAtSpace(_ points: [CGPoint], times: [Double], space: CGRect, minLength: CGFloat)
+        -> (pieces: [Piece], endsOnSpace: Bool, crossed: Bool) {
+        let whole: [Piece] = [(points: points, times: times)]
+        guard points.count == times.count, !space.isEmpty else { return (pieces: whole, endsOnSpace: false, crossed: false) }
+        let onSpace = { (p: CGPoint) in p.x >= space.minX && p.x <= space.maxX && p.y >= space.minY + 0.3 * space.height }
+        var pieces: [Piece] = []
+        var current: Piece = (points: [], times: [])
+        var crossed = false, wordAfterSpace = false
+        func close() {
+            if current.points.count > 1, length(of: current.points) >= minLength {
+                pieces.append(current)
+                wordAfterSpace = crossed
+            }
+            current = (points: [], times: [])
+        }
+        for (p, t) in zip(points, times) {
+            if onSpace(p) {
+                close()
+                crossed = true
+                wordAfterSpace = false
+            } else {
+                current.points.append(p); current.times.append(t)
+            }
+        }
+        close()
+        guard crossed else { return (pieces: whole, endsOnSpace: false, crossed: false) }
+        return (pieces: pieces, endsOnSpace: !wordAfterSpace, crossed: true)
+    }
+
     /// Mean point-to-point distance between two equal-length resampled paths,
     /// in whatever coordinate space they were sampled in.
     ///
