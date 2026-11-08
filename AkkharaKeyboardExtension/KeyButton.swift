@@ -44,6 +44,11 @@ protocol KeyButtonDelegate: AnyObject {
     /// Read once per touch rather than per move; the setting lives in the App
     /// Group and must not be hit on every touch event.
     var isSwipeEnabled: Bool { get }
+    /// A swipe just ended and its word is still open to more strokes and taps
+    /// (as in Nintype, where a touch landing soon after joins the word). A key
+    /// pressed now types nothing until it lifts: it may turn out to be part of
+    /// that word rather than a new letter.
+    var swipeMergeOpen: Bool { get }
 }
 
 final class KeyButton: UIView {
@@ -270,6 +275,7 @@ final class KeyButton: UIView {
         // A finger landing during a real word gesture continues it (Nintype
         // style) instead of cutting it short as a thumb sliding off a tap.
         touchBegan = touch.timestamp
+        trailView?.promoteWordLikeSwipes(besides: self)
         let joining = trailView?.hasJoinableSwipe(besides: self) == true
         // Before this key types anything, so the other key's tap lands first.
         if !joining {
@@ -337,7 +343,7 @@ final class KeyButton: UIView {
                         self.showAlternates()
                     }
                 }
-            } else if key.action != .emoji {
+            } else if key.action != .emoji, !(swipeEnabled && delegate?.swipeMergeOpen == true) {
                 // Commit on touch-down. The emoji key stays on touch-up so the
                 // panel isn't laid over the keys under an active touch.
                 didCommitOnDown = true
@@ -498,6 +504,37 @@ final class KeyButton: UIView {
         return length >= bounds.width
     }
 
+    /// Nintype decides tap or stroke when the finger lifts (a tap ends close to
+    /// where it began), not mid-touch at a set distance. A touch that ended
+    /// this far from its start is a stroke however short: its letters ("look",
+    /// which never gets two keys from the "l") go to the decoder, and a stroke
+    /// that decodes to nothing types the key it began on.
+    static let strokeReleaseFactor: CGFloat = 0.8
+
+    private var isCharacterKey: Bool { if case .character = key.action { return true } else { return false } }
+
+    private func promoteAtRelease() {
+        guard !isSwiping, swipeEnabled, isTracking, !abandonedSwipe, key.action != .space, isCharacterKey,
+              alternatesPopup == nil, !didFireLongPress, !isFlickPending, flickText == nil, !isMovingCursor, !isDragDeleting,
+              let first = swipePath.first, let last = swipePath.last, let touch = currentTouch, let container = superview,
+              hypot(last.x - first.x, last.y - first.y) >= bounds.width * Self.strokeReleaseFactor else { return }
+        beginSwipe(at: touch, in: container)
+    }
+
+    /// A second finger is landing and this one has already wandered off its key
+    /// for over a key width (a word's first letters, such as the "look" of
+    /// looking, stay within two keys of the start, short of the swipe threshold):
+    /// it is a word gesture the new finger carries on, not a tap that slid.
+    func promoteIfWordLike() {
+        guard !isSwiping, swipeEnabled, isTracking, !abandonedSwipe, key.action != .space,
+              let touch = currentTouch, let container = superview,
+              !bounds.contains(touch.location(in: self)),
+              SwipePath.length(of: swipePath) >= bounds.width * Self.joinTravelFactor else { return }
+        beginSwipe(at: touch, in: container)
+    }
+
+    static let joinTravelFactor: CGFloat = 1.2
+
     /// Another finger landed mid-swipe: two-thumb typing, where this thumb
     /// slid as it lifted. Type the key it started on, as a tap, and ignore the
     /// rest of the touch.
@@ -631,6 +668,7 @@ final class KeyButton: UIView {
             if let choice { delegate?.keyButton(self, didSelect: choice) }
             return
         }
+        promoteAtRelease()
         if isSwiping {
             trailView?.hideMagnifier()
             let segment = KeyboardView.SwipeSegment(button: self, path: swipePath, times: swipeTimes)

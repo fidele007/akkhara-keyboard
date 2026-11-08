@@ -153,6 +153,11 @@ final class KeyboardView: UIView {
         }
     }
 
+    /// See `KeyButton.promoteIfWordLike`; before the new finger decides whether it joins.
+    func promoteWordLikeSwipes(besides button: KeyButton) {
+        for other in buttonRows.joined() + retiredButtons where other !== button { other.promoteIfWordLike() }
+    }
+
     func hasSwipe(besides button: KeyButton) -> Bool {
         (buttonRows.joined() + retiredButtons).contains { $0 !== button && $0.isSwiping }
     }
@@ -195,18 +200,20 @@ final class KeyboardView: UIView {
         // Fingers that took turns are already one path; fingers one after another
         // keep a stroke each, for the decoder to split the word between.
         var perFinger = turns || all.count < 2 ? [] : all.map { SwipeStroke(points: $0.path, times: $0.times) }
+        var closingTaps: [SwipeStroke] = []
         var forced: [CGPoint] = [], forcedTimes: [TimeInterval] = []
         for tap in taps where !strokes.isEmpty {
             // Landing within a lift's overlap of the last stroke's end still counts as after it.
             if tap.time >= end - 0.15 {
                 while let t = times.last, t >= tap.time { path.removeLast(); times.removeLast() }
                 path.append(tap.point); times.append(tap.time)
-                if var final = perFinger.popLast() {
-                    while let t = final.times.last, t >= tap.time { final.points.removeLast(); final.times.removeLast() }
-                    final.points.append(tap.point); final.times.append(tap.time)
-                    perFinger.append(final)
-                }
+                // The decoder takes it as the word's last letter (see SwipeDecoder.scoredStrokes).
+                closingTaps.append(SwipeStroke(points: [tap.point], times: [tap.time]))
             } else { forced.append(tap.point); forcedTimes.append(tap.time) }
+        }
+        if !closingTaps.isEmpty, !turns {
+            if perFinger.isEmpty { perFinger = all.map { SwipeStroke(points: $0.path, times: $0.times) } }
+            perFinger += closingTaps
         }
         lastSwipeFingers = (all.count + taps.count, turns, forcedTimes)
         return (all[0].button, path, times, forced, perFinger)

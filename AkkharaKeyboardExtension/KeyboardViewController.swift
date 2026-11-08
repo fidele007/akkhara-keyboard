@@ -180,6 +180,12 @@ class KeyboardViewController: UIInputViewController {
         let end: CGPoint
         var at: Date
         var suffix = ""
+        /// Every stroke and tap of the word so far (touch times), and the letters typed before it,
+        /// so a stroke or tap landing soon after can be decoded together with them.
+        var strokes: [SwipeStroke] = []
+        var prefix = ""
+        /// When the finger lifted, in touch-timestamp time.
+        var liftedAt: TimeInterval = 0
         private let lock = NSLock()
         private var decoder: ((String) -> [String])?
         init(end: CGPoint, at: Date) { self.end = end; self.at = at }
@@ -196,7 +202,14 @@ class KeyboardViewController: UIInputViewController {
     private static var swipeTapWindow: TimeInterval {
         SharedStore.defaults?.object(forKey: "key_swipe_tap_window") as? Double ?? 0.5
     }
-    private static let swipeTapReach: CGFloat = 0.9
+    /// Nintype merges a touch landing soon after a release whatever its distance (nearness only shortens the time needed); 3 pitches reach the other thumb's side of a word.
+    private static let swipeTapReach: CGFloat = 3
+
+    /// See `KeyButtonDelegate.swipeMergeOpen`.
+    var swipeMergeOpen: Bool {
+        guard let retry = swipeRetry, !retry.strokes.isEmpty, swipedWord != nil else { return false }
+        return Date().timeIntervalSince(retry.at) < Self.swipeTapWindow
+    }
 
     /// The text around the cursor when a space-bar cursor drag began, and the
     /// cursor's index into it. Read once: the proxy's context lags behind
@@ -316,6 +329,7 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        appliedHistory.removeAll()
         dictationVisible = true
         dictationObserver = DarwinObserver(DictationLink.stateNotification) { [weak self] in self?.dictationChanged() }
         // Our own mic replaces the system dictation button.
@@ -329,7 +343,6 @@ class KeyboardViewController: UIInputViewController {
         }
         AkkharaCorrector.shared.syncPersonalWithApp()
         if SharedStore.timingLogEnabled {
-        appliedHistory.removeAll()
             TimingLog.sink = { Self.appendTimingLine($0) }
         } else {
             TimingLog.sink = nil
@@ -383,19 +396,6 @@ class KeyboardViewController: UIInputViewController {
         let evidence: [DictationReviewEvidence]
     }
     private var pendingDictationReview: PendingDictationReview?
-
-
-    /// The last dictation's phrases as inserted (and which had a word fixed in review), for donation
-    /// once you've moved on and its edits are done.
-    private var donation: (id: String, phrases: [String], fixed: Set<Int>)?
-
-    private func holdDonation(_ id: String, text: String, ends: [Int], fixed: Set<Int>) {
-        guard !ends.isEmpty else { return }
-        donation = (id, DictationLink.phrases(of: text, ends: ends), fixed)
-    }
-
-    /// Tells the app which phrases of the last dictation to train on, and as what: only those you
-    /// corrected, in review or afterwards in the text, as you left them. Those the model got right
     /// With typo correction off, the finished phrases already in the field while dictation goes on,
     /// and whether to stop adding them (the cursor moved): the end then inserts the rest.
     private var liveInserted = ""
@@ -421,6 +421,19 @@ class KeyboardViewController: UIInputViewController {
         liveInserted = committed
         insertDictated(next)
     }
+
+
+    /// The last dictation's phrases as inserted (and which had a word fixed in review), for donation
+    /// once you've moved on and its edits are done.
+    private var donation: (id: String, phrases: [String], fixed: Set<Int>)?
+
+    private func holdDonation(_ id: String, text: String, ends: [Int], fixed: Set<Int>) {
+        guard !ends.isEmpty else { return }
+        donation = (id, DictationLink.phrases(of: text, ends: ends), fixed)
+    }
+
+    /// Tells the app which phrases of the last dictation to train on, and as what: only those you
+    /// corrected, in review or afterwards in the text, as you left them. Those the model got right
     /// teach it little; those reworded or no longer around the cursor may not match their audio.
     private func sendDonation() {
         guard let (id, phrases, fixed) = donation else { return }
@@ -486,7 +499,8 @@ class KeyboardViewController: UIInputViewController {
         let (id, text, unsure, phraseEnds, evidence) = (pending.id, pending.text, pending.unsure, pending.phraseEnds, pending.evidence)
         guard SharedStore.dictationTypoCorrection else {
             holdDonation(id, text: text, ends: phraseEnds, fixed: [])
-            insertDictated(text)
+            let rest = text.hasPrefix(liveInserted) ? String(text.dropFirst(liveInserted.count)) : text
+            if liveInserted.isEmpty || !rest.isEmpty { insertDictated(rest) }
             closeDictationPanel()
             return
         }
@@ -497,8 +511,7 @@ class KeyboardViewController: UIInputViewController {
         let doubts = (ordinary + experimental).sorted { $0.range.location < $1.range.location }
         guard !doubts.isEmpty || allowUnready else {
             holdDonation(id, text: text, ends: phraseEnds, fixed: [])
-            let rest = text.hasPrefix(liveInserted) ? String(text.dropFirst(liveInserted.count)) : text
-            if liveInserted.isEmpty || !rest.isEmpty { insertDictated(rest) }
+            insertDictated(text)
             closeDictationPanel()
             return
         }
@@ -629,6 +642,8 @@ class KeyboardViewController: UIInputViewController {
 
     private func closeDictationPanel() {
         pendingDictationReview = nil
+        liveInserted = ""
+        liveStopped = false
         DictationLink.log("K", "panel closed")
         dropDictationEdit()
         dictationFinishing = false
@@ -642,8 +657,6 @@ class KeyboardViewController: UIInputViewController {
     }
 
     /// A panel for an app that was killed, or never answers, must not stay up forever.
-        liveInserted = ""
-        liveStopped = false
     /// Meanwhile the pill's bars follow the app's voice level.
     private func startDictationWatch() {
         levelWatch?.invalidate()
@@ -708,6 +721,10 @@ class KeyboardViewController: UIInputViewController {
     private func offerClipboardIfNew(allowRepeat: Bool = false) {
         guard hasFullAccess else { return hintFullAccessOnce() }
         let pasteboard = UIPasteboard.general
+        guard ClipboardHistory.shouldOfferPaste(before: textDocumentProxy.documentContextBeforeInput ?? "") else {
+            suggestionBar.pasteOffer = nil
+            return
+        }
         guard pasteboard.hasStrings || pasteboard.hasURLs,
               !pasteboard.contains(pasteboardTypes: Self.privatePasteboardTypes) else {
             suggestionBar.pasteOffer = nil
@@ -721,10 +738,6 @@ class KeyboardViewController: UIInputViewController {
         // A link copied as plain text: detectPatterns (unlike detectValues,
         // which prompts) only says what the content looks like.
         guard !pasteboard.hasURLs else { return }
-        guard ClipboardHistory.shouldOfferPaste(before: textDocumentProxy.documentContextBeforeInput ?? "") else {
-            suggestionBar.pasteOffer = nil
-            return
-        }
         pasteboard.detectPatterns(for: [\UIPasteboard.DetectedValues.probableWebURL]) { [weak self] result in
             guard case .success(let patterns) = result, !patterns.isEmpty else { return }
             DispatchQueue.main.async {
@@ -1525,8 +1538,10 @@ extension KeyboardViewController: KeyButtonDelegate {
 
         suggestionBar.pasteOffer = nil
         UIDevice.current.playInputClick()
+        let previous = swipeRetry
         let retry = SwipeRetry(end: path.last ?? .zero, at: Date())
         swipeRetry = retry
+        retry.liftedAt = ProcessInfo.processInfo.systemUptime
 
         // Everything touching the proxy or the view hierarchy is read here, on
         // the main thread, before any of it crosses to the suggestion queue.
@@ -1535,15 +1550,34 @@ extension KeyboardViewController: KeyButtonDelegate {
         let pauses = SwipePath.dwells(path, times: times, radius: SwipeDecoder.pitch(of: centres) * 0.3)
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
         let context = engine.composingContext(before: before)
-        let previousWord = context.prevTwo
+        // A swipe starting soon after another one's lift continues its word (Nintype's
+        // timed merge): "look" lifted, "ing" swiped, is "looking", not "look ing".
+        let startedAt = strokes.compactMap { $0.times.first }.min() ?? times.first ?? .infinity
+        var merged: (strokes: [SwipeStroke], prefix: String, span: String)?
+        if let previous, !previous.strokes.isEmpty, let swiped = swipedWord,
+           startedAt - previous.liftedAt < Self.swipeTapWindow,
+           let span = [swiped + " ", swiped].first(where: before.hasSuffix) {
+            merged = (previous.strokes, previous.prefix, span)
+        }
+        let previousWord = merged == nil ? context.prevTwo : engine.composingContext(before: String(before.dropLast(merged!.span.count))).prevTwo
         let isKhmer = language == .khmer
         let dictionary = AkkharaCorrector.shared.dictionary
         // More than one finger took part: log how it looked and was decoded (SwipeLog), for tuning.
         let fingers = keyboardView.lastSwipeFingers
         let swipeLog: (url: URL, id: String, language: String, page: String, board: CGSize)? =
-            fingers.count > 1 && SharedStore.swipeLogEnabled && fieldAllowsLogging && searchView == nil
+            SharedStore.swipeLogEnabled && fieldAllowsLogging && searchView == nil
             ? SharedStore.swipeLogURL.map { ($0, SwipeLog.newID(), language.rawValue, shifted ? "shift" : "normal", keyboardView.bounds.size) }
             : nil
+
+        // Strokes and taps with their touch times; a word-so-far swipe keeps them so a later stroke can join.
+        let tapStrokes = taps.enumerated().map {
+            SwipeStroke(points: [$0.element], times: [fingers.tapTimes.indices.contains($0.offset) ? fingers.tapTimes[$0.offset] : 0])
+        }
+        let ownStrokes = strokes.isEmpty ? [SwipeStroke(points: path, times: times)] : strokes + tapStrokes
+        let allStrokes = (merged?.strokes ?? []) + ownStrokes
+        let useStrokes = !strokes.isEmpty || merged != nil
+        let prefixWord = merged?.prefix ?? context.word
+        retry.strokes = allStrokes
 
         suggestionQueue.async { [weak self] in
             guard let self else { return }
@@ -1563,11 +1597,13 @@ extension KeyboardViewController: KeyButtonDelegate {
             // swipe glued to letters always continues them.
             // Fingers one after another keep a stroke each, with the taps as soft
             // evidence; otherwise the one merged path.
-            let fresh = strokes.isEmpty
+            let fresh = !useStrokes
                 ? decoder.scored(path: path, pauses: pauses, forced: taps, bigramCount: bigramCount)
-                : decoder.scoredStrokes(strokes + taps.map { SwipeStroke(points: [$0], times: [0]) }, bigramCount: bigramCount)
-            let prefixed = context.word.isEmpty || searchView != nil ? []
-                : decoder.scored(path: path, prefix: context.word, pauses: pauses, forced: taps, bigramCount: bigramCount)
+                : decoder.scoredStrokes(allStrokes, bigramCount: bigramCount)
+            let prefixed = prefixWord.isEmpty || searchView != nil ? []
+                : !useStrokes
+                    ? decoder.scored(path: path, prefix: prefixWord, pauses: pauses, forced: taps, bigramCount: bigramCount)
+                    : decoder.scoredStrokes(allStrokes, prefix: prefixWord, bigramCount: bigramCount)
             let continues = prefixed.first.map { top in
                 !isKhmer || fresh.first.map { top.score <= $0.score } ?? true
             } ?? false
@@ -1577,8 +1613,11 @@ extension KeyboardViewController: KeyButtonDelegate {
             }
             let words = (continues ? prefixed : fresh).map(\.word).map(finish)
             retry.decode = { suffix in
-                decoder.scored(path: path, prefix: continues ? context.word : "", suffix: suffix,
-                               pauses: pauses, forced: taps, bigramCount: bigramCount).map(\.word).map(finish)
+                (!useStrokes
+                    ? decoder.scored(path: path, prefix: continues ? prefixWord : "", suffix: suffix,
+                                     pauses: pauses, forced: taps, bigramCount: bigramCount)
+                    : decoder.scoredStrokes(allStrokes, prefix: continues ? prefixWord : "", suffix: suffix,
+                                            bigramCount: bigramCount)).map(\.word).map(finish)
             }
             if let swipeLog {
                 let event = SwipeLog.decoded(
@@ -1592,7 +1631,12 @@ extension KeyboardViewController: KeyButtonDelegate {
                 self.loggedSwipe = swipeLog.map { ($0.id, words) }
                 guard let top = words.first else { self.swipeRetry = nil; typeStartKey(); return }
                 if let searchView { searchView.query += top; return }
-                if continues {
+                retry.prefix = continues ? prefixWord : ""
+                if let merged, (self.textDocumentProxy.documentContextBeforeInput ?? "").hasSuffix(merged.span) {
+                    // The stroke joined the word before it: that word is replaced by the one both spell.
+                    self.suggestionsAreNextWords = false
+                    self.commit(suggestion: top, replacing: merged.span, followWithPredictions: false)
+                } else if continues {
                     // The decoded word holds the tapped prefix, so it replaces it.
                     self.suggestionsAreNextWords = false
                     self.commit(suggestion: top, replacing: context.word, followWithPredictions: false)
@@ -1932,6 +1976,10 @@ extension KeyboardViewController: KeyButtonDelegate {
         // Nothing to go back to when the mend changed nothing visible.
         revertOffer = KhmerAutocorrect.looksSame(pending.word, pending.correction)
             ? nil : (pending.word, pending.correction)
+        if let revertOffer {
+            if appliedHistory.count > 50 { appliedHistory.removeAll() }
+            appliedHistory[revertOffer.correction] = revertOffer.word
+        }
         lastApplied = (String(before.dropLast(pending.word.count)) + pending.correction, pending.word)
         logCorrection(.applied, typed: pending.word, correction: pending.correction, before: before)
         // Khmer is written without spaces, so the space that converts a roman
@@ -1976,10 +2024,6 @@ extension KeyboardViewController: KeyButtonDelegate {
     /// page. On the English layout it also turns itself on where iOS would
     /// capitalise (sentence start, per the host field's setting). Caps lock
     /// holds it on.
-        if let revertOffer {
-            if appliedHistory.count > 50 { appliedHistory.removeAll() }
-            appliedHistory[revertOffer.correction] = revertOffer.word
-        }
     private func updateShift() {
         // The diacritic key follows the letter before the cursor.
         if language == .khmer, page == .normal,
