@@ -131,7 +131,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         builtColors = Settings.looks(this)
         keyboard = KeyboardView(this, this)
         bar = SuggestionBar(this, onHold = { showWordMenu(it) },
-            onMore = { extras -> presentWordMenu(extras.map { word -> word to { pick(word) } }) }) { pick(it) }
+            onMore = { extras -> presentWordMenu(extras.map { word -> word to { pick(word) } }) },
+            onExpand = ::toggleMore) { pick(it) }
         // The keys' previews and hold popups draw above the view's top edge.
         keysArea = FrameLayout(this).apply { clipChildren = false; addView(keyboard) }
         language = Settings.prefs(this).getString(Settings.LANGUAGE, "khmer")!!
@@ -430,7 +431,31 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     /** What every typing key does first (handle(action:)'s preamble). */
+    private var morePanel: MorePanel? = null
+
+    /** The chevron: the candidates the bar had no slot for, as a grid over the keys. */
+    private fun toggleMore() {
+        if (morePanel != null) return closeMore()
+        val words = bar.extraWords
+        if (words.isEmpty()) return
+        showQuick(false); closeEmoji(); closeClipboard()
+        val panel = MorePanel(this, words, bar.khmerTypeface) { word -> closeMore(); pick(word) }
+        morePanel = panel
+        bar.expanded = true
+        keysArea.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyboard.height))
+        keyboard.visibility = View.INVISIBLE
+    }
+
+    private fun closeMore() {
+        val panel = morePanel ?: return
+        morePanel = null
+        bar.expanded = false
+        keysArea.removeView(panel)
+        keyboard.visibility = View.VISIBLE
+    }
+
     private fun startTyping(before: String) {
+        closeMore()
         showQuick(false)   // typing brings back the suggestion bar
         endsInPickSpace = false
         swipedWord = null

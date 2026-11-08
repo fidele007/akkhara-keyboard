@@ -28,6 +28,8 @@ class SuggestionBar(
     private val onHold: (String) -> Unit = {},
     /** Sliding up on a word lists the candidates that did not fit the three slots. */
     private val onMore: (List<String>) -> Unit = {},
+    /** The chevron at the bar's end, shown when candidates are left over, opens or closes the panel listing them. */
+    private val onExpand: () -> Unit = {},
     private val onPick: (String) -> Unit,
 ) : View(context) {
     private val density = resources.displayMetrics.density
@@ -37,6 +39,7 @@ class SuggestionBar(
         textSize = 17 * resources.displayMetrics.scaledDensity
     }
     private val pill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val divider = Paint().apply { strokeWidth = 1f }
     enum class PasteKind(val title: String, val icon: Int) {
         TEXT("Text", R.drawable.ic_clipboard_text_badge),
         LINK("Link", R.drawable.ic_clipboard_link_badge),
@@ -64,8 +67,14 @@ class SuggestionBar(
 
     /** The Khmer font chosen in the app; null for the system's. */
     var khmerTypeface: Typeface? = null
+    var expanded = false
+        set(value) { field = value; invalidate() }
+    private val chevron = context.getDrawable(R.drawable.ic_expand_more)!!.mutate()
+    private var pressedMore = false
+    private val moreWidth get() = if (extras.isNotEmpty() && !showsPaste) 40 * density else 0f
     private var words: List<String> = emptyList()
     private var extras: List<String> = emptyList()
+    val extraWords: List<String> get() = extras
     private var downY = 0f
     private var quote: String? = null
     private var highlight: String? = null
@@ -126,6 +135,7 @@ class SuggestionBar(
         this.extras = words.drop(SLOTS)
         this.quote = quote
         this.highlight = highlight
+        if (expanded) onExpand()   // new candidates close the panel of the old ones
         updatePasteAccessibility()
         invalidate()
     }
@@ -140,7 +150,19 @@ class SuggestionBar(
             drawPasteChip(canvas)
             return
         }
-        val slot = width / SLOTS.toFloat()
+        val slot = (width - moreWidth) / SLOTS
+        if (moreWidth > 0) {
+            chevron.setTint(colours.plateText)
+            val size = (24 * density).toInt()
+            val cx = (width - moreWidth / 2).toInt()
+            chevron.setBounds(cx - size / 2, (height - size) / 2, cx + size / 2, (height + size) / 2)
+            val save = canvas.save()
+            if (expanded) canvas.rotate(180f, cx.toFloat(), height / 2f)
+            chevron.draw(canvas)
+            canvas.restoreToCount(save)
+            divider.color = Color.argb(77, Color.red(colours.plateText), Color.green(colours.plateText), Color.blue(colours.plateText))
+            canvas.drawLine(width - moreWidth, 10 * density, width - moreWidth, height - 10 * density, divider)
+        }
         words.forEachIndexed { i, word ->
             // The correction space applies sits in a pill; a pressed word gets one too.
             val chosen = word == highlight
@@ -153,8 +175,22 @@ class SuggestionBar(
             val face = if (khmerTypeface != null && word.any { it in '\u1780'..'\u17FF' }) khmerTypeface!! else Typeface.DEFAULT
             paint.typeface = if (chosen) Typeface.create(face, Typeface.BOLD) else face
             val shown = if (word == quote) "“$word”" else word
-            val text = TextUtils.ellipsize(shown, paint, slot - 20 * density, TextUtils.TruncateAt.MIDDLE).toString()
-            canvas.drawText(text, (i + 0.5f) * slot, height / 2f - (paint.descent() + paint.ascent()) / 2, paint)
+            // A word shrinks to fit its slot; one still too long is centred and clipped at the
+            // slot's edges, like the iOS bar's.
+            val fullSize = paint.textSize
+            paint.textSize = fullSize * (slot - 20 * density).div(paint.measureText(shown)).coerceIn(0.6f, 1f)
+            val save = canvas.save()
+            canvas.clipRect(i * slot, 0f, (i + 1) * slot, height.toFloat())
+            canvas.drawText(shown, (i + 0.5f) * slot, height / 2f - (paint.descent() + paint.ascent()) / 2, paint)
+            canvas.restoreToCount(save)
+            // Hairlines at a clipped word's edges, so clipped neighbours don't run together.
+            if (paint.measureText(shown) > slot) {
+                divider.color = Color.argb(77, Color.red(colours.plateText), Color.green(colours.plateText), Color.blue(colours.plateText))
+                for (x in floatArrayOf(i * slot, (i + 1) * slot)) {
+                    canvas.drawLine(x, 10 * density, x, height - 10 * density, divider)
+                }
+            }
+            paint.textSize = fullSize
         }
     }
 
@@ -245,10 +281,12 @@ class SuggestionBar(
             invalidate()
             return true
         }
-        val index = (event.x / (width / SLOTS.toFloat())).toInt()
+        val index = (event.x / ((width - moreWidth) / SLOTS)).toInt()
+        val inMore = moreWidth > 0 && event.x >= width - moreWidth
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                pressed = if (index < words.size) index else -1
+                pressedMore = inMore
+                pressed = if (!inMore && index < words.size) index else -1
                 downY = event.y
                 removeCallbacks(hold)
                 if (pressed >= 0) postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
@@ -263,6 +301,11 @@ class SuggestionBar(
             }
             MotionEvent.ACTION_UP -> {
                 removeCallbacks(hold)
+                if (pressedMore && inMore) {
+                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    onExpand()
+                }
+                pressedMore = false
                 if (pressed in words.indices) {
                     performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     onPick(words[pressed])

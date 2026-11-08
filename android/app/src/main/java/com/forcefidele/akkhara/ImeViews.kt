@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.text.TextPaint
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -667,5 +668,48 @@ class ColourPanel(context: Context, private val onDone: () -> Unit) : LinearLayo
 
     private companion object {
         val PRESETS = listOf(0xFFFFFF, 0xF2C94C, 0xF2994A, 0xEB5757, 0xBB6BD9, 0x2F80ED, 0x27AE60, 0x333333)
+    }
+}
+
+/**
+ * The candidates the bar had no slot for, in a grid over the keys: grouped by script (the
+ * leading one first, emoji last), equal-width columns fitted to the widest word.
+ */
+class MorePanel(
+    context: Context,
+    words: List<String>,
+    khmerTypeface: Typeface?,
+    private val onPick: (String) -> Unit,
+) : ScrollView(context) {
+    init {
+        val colours = KeyColours(context)
+        setBackgroundColor(colours.plate)
+        fun script(word: String) = when {
+            Character.isEmojiPresentation(word.codePointAt(0)) -> 2
+            word.any { it in '\u1780'..'\u17FF' } -> 0
+            else -> 1
+        }
+        val lead = words.map(::script).firstOrNull { it != 2 } ?: 0
+        val groups = listOf(lead, 1 - lead, 2).map { group -> words.filter { script(it) == group } }.filter { it.isNotEmpty() }
+        val paint = TextPaint().apply { textSize = 17 * resources.displayMetrics.scaledDensity }
+        val widest = words.maxOfOrNull { paint.measureText(it) + dp(24) } ?: 1f
+        val columns = (resources.displayMetrics.widthPixels / widest).toInt().coerceIn(1, 4)
+        val rows = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        for (group in groups) for (chunk in group.chunked(columns)) {
+            rows.addView(LinearLayout(context).apply {
+                repeat(columns) { i ->
+                    val word = chunk.getOrNull(i)
+                    addView(TextView(context).apply {
+                        text = word
+                        textSize = 17f
+                        gravity = Gravity.CENTER
+                        setTextColor(colours.plateText)
+                        if (word != null && khmerTypeface != null && word.any { it in '\u1780'..'\u17FF' }) typeface = khmerTypeface
+                        if (word != null) setOnClickListener { it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); onPick(word) }
+                    }, LinearLayout.LayoutParams(0, dp(48), 1f))
+                }
+            })
+        }
+        addView(rows)
     }
 }
