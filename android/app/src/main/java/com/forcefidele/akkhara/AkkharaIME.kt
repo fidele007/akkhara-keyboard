@@ -68,7 +68,11 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private var loggedSwipe: Pair<String, List<String>>? = null
 
     /** The last swipe, kept just long enough for a tap where the finger lifted to pin the word's last letters ("guess" over "hues"). */
-    private class SwipeRetry(val request: JSONObject, val end: FloatArray, var at: Long, var suffix: String = "")
+    private class SwipeRetry(
+        val request: JSONObject, val end: FloatArray, var at: Long, var suffix: String = "",
+        /** When the first finger landed, and every stroke so far (times from then), so a stroke soon after can join the word. */
+        val startedMs: Long = 0, val strokes: JSONArray = JSONArray(),
+    )
     private var swipeRetry: SwipeRetry? = null
     private var tapAt: FloatArray? = null
     /** A French accent key just typed, to merge into the next letter (´ e → é). */
@@ -106,15 +110,15 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private fun recordsCorrections() = correctable && Settings.flag(this, Settings.RECORD_CORRECTIONS)
     /** Backspace after an auto-correction offers the word as typed. */
     private var revertOffer: Fix? = null
-    /** The word put back over its correction, kept if typing goes on past it. */
-    private var reverted: Pair<String, String>? = null
-    /** The last as-you-type Khmer fix. */
-    private var settledRevert: Fix? = null
     /** Every correction applied lately (correction to word as typed), so the cursor back on one offers the typed word again. */
     private val appliedHistory = LinkedHashMap<String, String>()
     /** The latest correction, or an older one the cursor sits at the end of. */
     private fun revertFor(before: String): Fix? = revertOffer
         ?: appliedHistory.entries.lastOrNull { before.endsWith(it.key) }?.let { Fix(it.value, it.key) }
+    /** The word put back over its correction, kept if typing goes on past it. */
+    private var reverted: Pair<String, String>? = null
+    /** The last as-you-type Khmer fix. */
+    private var settledRevert: Fix? = null
     private var lastApplied: String? = null
     private var pickedInRun = mutableListOf<String>()
     private var endsInPickSpace = false
@@ -602,14 +606,14 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             "log" to recordsCorrections().takeIf { it }, "offered" to if (recordsCorrections()) JSONArray(lastBar) else null,
         )
         revertOffer = if (result.optBoolean("revertable")) Fix(fix.word, fix.correction) else null
-        lastApplied = result.optString("applied")
-        replaceBeforeCursor(result.getInt("replacing"), result.getString("insertion"))
-        if (result.optBoolean("learnedKhmer")) pickedInRun += fix.correction
-        val next = result.optJSONObject("next") ?: return false
         revertOffer?.let {
             if (appliedHistory.size > 50) appliedHistory.clear()
             appliedHistory[it.correction] = it.word
         }
+        lastApplied = result.optString("applied")
+        replaceBeforeCursor(result.getInt("replacing"), result.getString("insertion"))
+        if (result.optBoolean("learnedKhmer")) pickedInRun += fix.correction
+        val next = result.optJSONObject("next") ?: return false
         scheduleNextWords(next)
         return true
     }
@@ -761,11 +765,11 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         if (recordsCorrections()) request.put("log", true).put("offered", JSONArray(lastBar))
         val result = Engine.call(request)
         if (result.optBoolean("undid")) {
+            revertFor(before())?.let { appliedHistory.remove(it.correction) }
             replaceBeforeCursor(result.getInt("replacing"), result.getString("insertion"))
             settledRevert = null
             return updateSuggestions()
         }
-            revertFor(before())?.let { appliedHistory.remove(it.correction) }
         pending = null
         revertOffer = null
         // A pick for a word the cursor is inside replaces all of it.
@@ -906,32 +910,49 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         if (emoji != null) closeEmoji()
         val before = before()
         val draft = dictationReview
-        val request = JSONObject().put("op", "swipe").put("before", before).put("language", language).put("page", page)
+        // A swipe starting soon after another's lift continues its word (Nintype's timed merge):
+        // "look" lifted, "ing" swiped, is "looking", not "look ing". The word so far is taken back out
+        // and every stroke decoded together.
+        val now = SystemClock.uptimeMillis()
+        val startedMs = now - ((path.lastOrNull()?.get(2) ?: 0f) * 1000).toLong()
+        val prior = swipeRetry
+        val span = swipedWord?.let { w -> listOf("$w ", w).firstOrNull { before.endsWith(it) } }
+        val joins = prior != null && span != null && prior.strokes.length() > 0 && startedMs - prior.at < SWIPE_TAP_WINDOW
+        val strokesNow = if (strokes.isNotEmpty()) strokes else listOf(path)
+        val allStrokes = JSONArray()
+        if (joins) {
+            val shift = (startedMs - prior!!.startedMs) / 1000.0
+            for (i in 0 until prior.strokes.length()) allStrokes.put(prior.strokes.getJSONArray(i))
+            strokesNow.forEach { st -> allStrokes.put(JSONArray(st.map { p -> JSONArray(listOf(p[0].toDouble(), p[1].toDouble(), p[2] + shift)) })) }
+        } else strokesNow.forEach { allStrokes.put(points(it)) }
+        val dropped = if (joins) span!!.length else 0
+        val request = JSONObject().put("op", "swipe").put("before", before.dropLast(dropped)).put("language", language).put("page", page)
             .put("capsLocked", capsLocked).put("points", points(path)).put("forced", points(taps)).put("centres", points(keyboard.keyCentres()))
         // Fingers one after another keep a stroke each, with the taps as soft evidence.
-        if (strokes.isNotEmpty()) request.put("strokes", JSONArray(strokes.map { points(it) }))
+        if (strokes.isNotEmpty() || joins) request.put("strokes", allStrokes)
         // More than one finger took part: the engine logs how it looked and was decoded (SwipeLog), for tuning.
-        if (fingers > 1 && correctable && emoji == null && Settings.flag(this, Settings.RECORD_SWIPES))
+        if (correctable && emoji == null && Settings.flag(this, Settings.RECORD_SWIPES))
             request.put("logSwipe", true).put("fingers", fingers).put("turns", turns).put("board", JSONArray(listOf(keyboard.width.toDouble(), keyboard.height.toDouble())))
         emojiQuery?.let { request.put("query", it) }
         val gen = ++generation
         Engine.supersede(gen)
         val began = SystemClock.uptimeMillis()
-        val retry = SwipeRetry(JSONObject(request.toString()), path.last(), began)
+        val retry = SwipeRetry(JSONObject(request.toString()), path.last(), began, startedMs = startedMs, strokes = allStrokes)
         Engine.background.execute {
             val result = Engine.call(request)
             Diagnostics.swipe(this, "${path.size} points, ${SystemClock.uptimeMillis() - began} ms, ${result.optJSONArray("words")?.length() ?: 0} candidates")
-            Engine.main.post { if (dictationReview === draft) swiped(result, start, before, retry) }
+            Engine.main.post { if (dictationReview === draft) swiped(result, start, before, retry, dropped) }
         }
     }
 
     /** Commit a swipe's best word, the runners-up in the bar so one tap corrects it. */
-    private fun swiped(result: JSONObject, start: KeyModel, before: String, retry: SwipeRetry) {
+    private fun swiped(result: JSONObject, start: KeyModel, before: String, retry: SwipeRetry, dropped: Int = 0) {
         val words = result.optJSONArray("words")?.strings().orEmpty()
         val top = words.firstOrNull() ?: return onKey(start)
         emojiQuery?.let { emojiQuery = it + top; return refreshSearch() }
         if (before() != before) return
-        startTyping(before)
+        if (dropped > 0) currentInputConnection?.deleteSurroundingText(dropped, 0)
+        startTyping(before.dropLast(dropped))
         areNextWords = !result.optBoolean("continues")
         pending = null
         pick(top, follow = false)
@@ -1138,6 +1159,17 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             liveStopped = true
             return Diagnostics.dictation(this, "keyboard", "cursor moved, live insert stopped")
         }
+        val next = committed.removePrefix(liveInserted)
+        liveInserted = committed
+        typeDictated(next)
+    }
+
+    /** Type dictated text at the cursor, spaced from a word before it. */
+    private fun typeDictated(text: String) {
+        val before = before()
+        startTyping(before)
+        val spaced = before.isNotEmpty() && !before.last().isWhitespace() && before.last().code < 0x1780 && !text.first().isWhitespace()
+        insert(if (spaced) " $text" else text)
     }
 
     /** The words of the dictation worth a second look: the engine reads the text against the model's unsure characters. */
@@ -1159,17 +1191,6 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private fun commitDictation(edited: String, heard: String, phrases: List<HeardPhrase>, typed: String = edited) {
         Diagnostics.dictation(this, "keyboard", "inserted ${edited.length} characters (heard ${heard.length})")
         if (edited.isNotBlank()) {
-        val next = committed.removePrefix(liveInserted)
-        liveInserted = committed
-        typeDictated(next)
-    }
-
-    /** Type dictated text at the cursor, spaced from a word before it. */
-    private fun typeDictated(text: String) {
-        val before = before()
-        startTyping(before)
-        val spaced = before.isNotEmpty() && !before.last().isWhitespace() && before.last().code < 0x1780 && !text.first().isWhitespace()
-        insert(if (spaced) " $text" else text)
             DictationDonation.donate(this, phrases, edited)
             if (typed.isNotEmpty()) typeDictated(typed)
         }
@@ -1370,7 +1391,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     companion object {
         /** How long after a swipe a tap still belongs to it, and how close (in key pitches) to where the finger lifted. */
         private const val SWIPE_TAP_WINDOW = 500L
-        private const val SWIPE_TAP_REACH = 0.9f
+        private const val SWIPE_TAP_REACH = 3f
         /** The French layouts' accent keys, merged into the next letter. */
         val DEAD_KEYS = setOf("´", "¨", "^", "`")
         /** Punctuation that ends a word and so, like space, applies auto-correction. */

@@ -143,6 +143,17 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         return length >= touch.key.rect.width()
     }
 
+    /** A finger landing while another is over a key width off its key: a word's first letters ("look") stay short of the swipe threshold, so it is a swipe the new finger carries on, not a tap that slid. */
+    private fun promoteIfWordLike(touch: Touch) {
+        if ((touch.state != State.TAP && touch.state != State.FLICK) || !swipeEnabled || touch.key.action != "character") return
+        val last = touch.path.lastOrNull() ?: return
+        val length = touch.path.zipWithNext { a, b -> hypot(b[0] - a[0], b[1] - a[1]) }.sum()
+        if (touch.key.rect.contains(last[0], last[1]) || length < touch.key.rect.width() * 1.2f) return
+        touch.state = State.SWIPE
+        touch.flick = null
+        removeCallbacks(touch.hold)
+    }
+
     fun setGrid(grid: List<List<KeyModel>>) {
         val resized = grid.size != rows.size
         rows = grid
@@ -434,6 +445,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                 // Fingers landing together are one two-thumb swipe (they take turns), not rollover.
                 val now = android.os.SystemClock.uptimeMillis()
                 val together = { t: Touch -> now - t.began <= PAIR_WINDOW_MS }
+                touches.values.forEach(::promoteIfWordLike)
                 val joining = touches.values.any { joinable(it) || (it.state == State.SWIPE && together(it)) }
                 if (!joining) {
                     for (other in touches.values) {
@@ -558,6 +570,13 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     private fun finish(touch: Touch) {
         removeCallbacks(touch.hold)
         removeCallbacks(touch.repeat)
+        // Nintype decides tap or stroke when the finger lifts (a tap ends close to where it began), not
+        // mid-touch at a set distance: a touch that ended this far from its start is a stroke however short
+        // ("look" never gets two keys from the "l"). One that decodes to nothing types its first key.
+        if (touch.state == State.TAP && swipeEnabled && touch.key.action == "character" && touch.path.size > 1) {
+            val last = touch.path.last()
+            if (hypot(last[0] - touch.path[0][0], last[1] - touch.path[0][1]) >= touch.key.rect.width() * STROKE_RELEASE_FACTOR) touch.state = State.SWIPE
+        }
         when (touch.state) {
             State.DELETE_DRAG -> listener.onEndDragDelete()
             State.SWIPE -> {
@@ -593,9 +612,10 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                         val at = (t.began - origin) / 1000f
                         while (path.lastOrNull()?.let { it[2] >= at } == true) path.removeAt(path.lastIndex)
                         path += floatArrayOf(t.x, t.y, at)
-                        perFinger.lastOrNull()?.let { final ->
-                            while (final.lastOrNull()?.let { it[2] >= at } == true) final.removeAt(final.lastIndex)
-                            final += floatArrayOf(t.x, t.y, at)
+                        // The decoder takes it as the word's last letter (SwipeDecoder.scoredStrokes).
+                        if (!turns) {
+                            if (perFinger.isEmpty()) all.forEach { f -> perFinger += f.path.map { floatArrayOf(it[0], it[1], (f.began - origin) / 1000f + it[2]) }.toMutableList() }
+                            perFinger += mutableListOf(floatArrayOf(t.x, t.y, at))
                         }
                     }
                     val taps = early.map { floatArrayOf(it.x, it.y, (it.began - origin) / 1000f) }
@@ -617,6 +637,8 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
 
     companion object {
         private const val TRAIL_LIFE_MS = 1500L
+        /** KeyButton.strokeReleaseFactor: a touch ending this many key widths from where it began is a stroke. */
+        private const val STROKE_RELEASE_FACTOR = 0.8f
         /** Fingers landing within this of each other are one two-thumb swipe, not rollover typing. */
         private const val PAIR_WINDOW_MS = 150L
         /** The colourful swipe trail's colours, one per stretch of travel. */
