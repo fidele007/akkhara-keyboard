@@ -117,7 +117,7 @@ final class SwipeDecoderTests: XCTestCase {
         let path = decoder.template(for: keys)
         XCTAssertEqual(decoder.decode(path: path).first, "to")
         let o = decoder.keyCentres[keys[1]]
-        XCTAssertEqual(decoder.decode(path: path, pauses: [o]).first, "too")
+        XCTAssertEqual(decoder.decode(path: path, pauses: [SwipeDwell(point: o, strength: 1)]).first, "too")
     }
 
     func testAPauseOffTheDoubledKeyChangesNothing() {
@@ -126,7 +126,31 @@ final class SwipeDecoderTests: XCTestCase {
         let path = decoder.template(for: keys)
         // Pausing on t asks for "tt", which no word has: both lose alike and the order holds.
         let t = decoder.keyCentres[keys[0]]
-        XCTAssertEqual(decoder.decode(path: path, pauses: [t]).first, "to")
+        XCTAssertEqual(decoder.decode(path: path, pauses: [SwipeDwell(point: t, strength: 1)]).first, "to")
+    }
+
+    func testAWeakPauseOutweighsOnlyACloseCall() {
+        let keys = makeDecoder(words: [("to", 1)]).lexicon.keySequence(of: "to")!
+        // Close call: a weak pause tips it. Big frequency gap: only a sure pause does.
+        let close = makeDecoder(words: [("to", 12), ("too", 10)])
+        let o = close.keyCentres[keys[1]]
+        let path = close.template(for: keys)
+        XCTAssertEqual(close.decode(path: path, pauses: [SwipeDwell(point: o, strength: 0.3)]).first, "too")
+        let far = makeDecoder(words: [("to", 5000), ("too", 10)])
+        XCTAssertEqual(far.decode(path: path, pauses: [SwipeDwell(point: o, strength: 0.05)]).first, "to")
+    }
+
+    func testAPauseInOneOfSeveralFingersDoublesItsLetter() {
+        // "look" in two strokes, l-o then o-k, with the second finger resting on o. Sharing o
+        // costs "lok" a little, so only a much commoner "lok" wins without the pause.
+        let decoder = makeDecoder(words: [("lok", 50_000), ("look", 10)])
+        let keys = decoder.lexicon.keySequence(of: "lok")!
+        let l = decoder.keyCentres[keys[0]], o = decoder.keyCentres[keys[1]], k = decoder.keyCentres[keys[2]]
+        let first = SwipeStroke(points: [l, o], times: [0, 0.1])
+        let plain = SwipeStroke(points: [o, k], times: [0.15, 0.25])
+        let paused = SwipeStroke(points: [o, o, k], times: [0.15, 0.5, 0.6])
+        XCTAssertEqual(decoder.scoredStrokes([first, plain]).first?.word, "lok")
+        XCTAssertEqual(decoder.scoredStrokes([first, paused]).first?.word, "look")
     }
 
     func testAPrefixNoWordStartsWithDecodesToNothing() {

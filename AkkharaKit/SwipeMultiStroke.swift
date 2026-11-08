@@ -61,6 +61,8 @@ extension SwipeDecoder {
         let swipes = ordered.filter { !isTap($0) }
         var taps = ordered.filter(isTap)
         guard !swipes.isEmpty else { return [] }
+        // Where any finger paused, for doubled letters, as in `scored(path:)`.
+        let pauses = swipes.flatMap { SwipePath.dwells($0.points, times: $0.times, radius: keyPitch * 0.3) }
 
         // A tap landing as the last stroke lifts or after (lookin + a finger on g) is the word's
         // last letter, not one of its letters somewhere.
@@ -71,7 +73,7 @@ extension SwipeDecoder {
         }
 
         if swipes.count == 1 && closing == nil && (!options.softTaps || taps.isEmpty) {
-            return scored(path: swipes[0].points, prefix: prefix, suffix: suffix, forced: taps.compactMap(\.points.first), limit: limit, bigramCount: bigramCount)
+            return scored(path: swipes[0].points, prefix: prefix, suffix: suffix, pauses: pauses, forced: taps.compactMap(\.points.first), limit: limit, bigramCount: bigramCount)
         }
 
         let m = swipes.count
@@ -115,7 +117,7 @@ extension SwipeDecoder {
                 return hardKeys.allSatisfy { entry.keys.contains(UInt8($0)) }
             }
         guard !candidates.isEmpty else {
-            return options.softTaps ? [] : scored(path: swipes[0].points, prefix: prefix, suffix: suffix, limit: limit, bigramCount: bigramCount)
+            return options.softTaps ? [] : scored(path: swipes[0].points, prefix: prefix, suffix: suffix, pauses: pauses, limit: limit, bigramCount: bigramCount)
         }
 
         // Per-stroke facts that do not depend on the candidate.
@@ -181,7 +183,7 @@ extension SwipeDecoder {
             // The prefix keeps the case it was typed in.
             let word = prefix.isEmpty ? entry.word
                 : prefix + String(entry.word.unicodeScalars.dropFirst(prefix.unicodeScalars.count))
-            return (word, total - weights.frequency * frequency - weights.context * context)
+            return (word, total - weights.frequency * frequency - weights.context * context + dwellCost(keys: entry.keys, pauses: pauses))
         }
 
         var seen = Set<String>()

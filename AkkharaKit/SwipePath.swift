@@ -75,17 +75,24 @@ enum SwipePath {
     }
 
     /// Where the finger paused: a run of samples that stays within `radius` of where
-    /// it started for at least `minimum` seconds. A stationary finger sends no touch
+    /// it started for longer than `from` seconds. A stationary finger sends no touch
     /// events at all, so a pause is often just a long gap between two samples.
-    static func dwells(_ points: [CGPoint], times: [Double], radius: CGFloat, minimum: Double = 0.28) -> [CGPoint] {
+    ///
+    /// Strength grows linearly from 0 at `from` to 1 at `full`, so a longer pause
+    /// is surer evidence of a doubled letter (Nintype's dwell is continuous too).
+    /// `from` sits above the 0.17 s a finger lingered on a plain corner ("cow") in
+    /// recorded device swipes; `full` is the old hard threshold.
+    static func dwells(_ points: [CGPoint], times: [Double], radius: CGFloat,
+                       from: Double = 0.12, full: Double = 0.28) -> [SwipeDwell] {
         guard points.count == times.count, points.count > 1 else { return [] }
-        var found: [CGPoint] = []
+        var found: [SwipeDwell] = []
         var start = 0
         while start < points.count - 1 {
             var end = start
             while end + 1 < points.count, distance(points[start], points[end + 1]) <= radius { end += 1 }
-            if end > start, times[end] - times[start] >= minimum {
-                found.append(points[start])
+            let held = times[end] - times[start]
+            if end > start, held > from {
+                found.append(SwipeDwell(point: points[start], strength: CGFloat(min(1, (held - from) / (full - from)))))
                 start = end + 1
             } else {
                 start += 1
@@ -124,4 +131,10 @@ enum SwipePath {
     static func shapeDistance(_ a: [CGPoint], _ b: [CGPoint]) -> CGFloat {
         locationDistance(normalized(a), normalized(b))
     }
+}
+
+/// A place the finger paused, and how sure that pause is (0 ... 1).
+struct SwipeDwell: Equatable {
+    var point: CGPoint
+    var strength: CGFloat
 }

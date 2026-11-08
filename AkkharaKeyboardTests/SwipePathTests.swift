@@ -73,7 +73,7 @@ final class SwipePathTests: XCTestCase {
         // Moving, then 0.4 s within 3 points, then moving again.
         let points = [CGPoint(x: 0, y: 0), CGPoint(x: 40, y: 0), CGPoint(x: 41, y: 1), CGPoint(x: 80, y: 0)]
         let times = [0.0, 0.1, 0.5, 0.6]
-        XCTAssertEqual(SwipePath.dwells(points, times: times, radius: 10), [CGPoint(x: 40, y: 0)])
+        XCTAssertEqual(SwipePath.dwells(points, times: times, radius: 10), [SwipeDwell(point: CGPoint(x: 40, y: 0), strength: 1)])
     }
 
     func testDwellsIgnoreAFastSwipeAndMismatchedInput() {
@@ -84,6 +84,16 @@ final class SwipePathTests: XCTestCase {
 
     func testDwellsCountAPauseBeforeLiftingToo() {
         let points = [CGPoint(x: 0, y: 0), CGPoint(x: 40, y: 0), CGPoint(x: 40, y: 0)]
-        XCTAssertEqual(SwipePath.dwells(points, times: [0, 0.1, 0.6], radius: 10), [CGPoint(x: 40, y: 0)])
+        XCTAssertEqual(SwipePath.dwells(points, times: [0, 0.1, 0.6], radius: 10), [SwipeDwell(point: CGPoint(x: 40, y: 0), strength: 1)])
+    }
+
+    func testDwellStrengthGrowsWithThePause() {
+        let points = [CGPoint(x: 0, y: 0), CGPoint(x: 40, y: 0), CGPoint(x: 40, y: 0), CGPoint(x: 80, y: 0)]
+        // A corner-length linger is ignored; 0.2 s is half sure; 0.28 s and up is sure.
+        XCTAssertEqual(SwipePath.dwells(points, times: [0, 0.1, 0.2, 0.3], radius: 10), [])
+        let half = SwipePath.dwells(points, times: [0, 0.1, 0.3, 0.4], radius: 10)
+        XCTAssertEqual(half.count, 1)
+        XCTAssertEqual(half[0].strength, 0.5, accuracy: 0.01)
+        XCTAssertEqual(SwipePath.dwells(points, times: [0, 0.1, 0.5, 0.6], radius: 10).first?.strength, 1)
     }
 }

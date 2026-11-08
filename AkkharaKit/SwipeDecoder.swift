@@ -97,6 +97,21 @@ struct SwipeDecoder {
         return Set(ranked.prefix(count))
     }
 
+    /// Pauses pull toward words that double the paused key's letter and away
+    /// from words that double nothing paused on, each by the pause's strength.
+    func dwellCost(keys: [UInt8], pauses: [SwipeDwell]) -> CGFloat {
+        guard !pauses.isEmpty else { return 0 }
+        let repeats = Set(zip(keys, keys.dropFirst()).filter { $0 == $1 }.map { Int($0.0) })
+        var matched: CGFloat = 0, strongest: CGFloat = 0
+        for pause in pauses {
+            strongest = max(strongest, pause.strength)
+            if let key = nearestKeys(to: pause.point, count: 1).first, repeats.contains(key) {
+                matched = max(matched, pause.strength)
+            }
+        }
+        return weights.dwell * (matched > 0 ? -matched : strongest)
+    }
+
     // MARK: - Decoding
 
     /// Ranked words for a finger path, best first.
@@ -111,7 +126,7 @@ struct SwipeDecoder {
     func decode(path: [CGPoint],
                 prefix: String = "",
                 suffix: String = "",
-                pauses: [CGPoint] = [],
+                pauses: [SwipeDwell] = [],
                 forced: [CGPoint] = [],
                 limit: Int = 6,
                 bigramCount: (String) -> Int = { _ in 0 }) -> [String] {
@@ -131,7 +146,7 @@ struct SwipeDecoder {
     func scored(path: [CGPoint],
                 prefix: String = "",
                 suffix: String = "",
-                pauses: [CGPoint] = [],
+                pauses: [SwipeDwell] = [],
                 forced: [CGPoint] = [],
                 limit: Int = 6,
                 bigramCount: (String) -> Int = { _ in 0 }) -> [(word: String, score: CGFloat)] {
@@ -184,9 +199,6 @@ struct SwipeDecoder {
                 return true
             }
 
-        // Keys the finger paused on: a pause on a key says its letter is typed twice.
-        let pausedKeys = Set(pauses.compactMap { nearestKeys(to: $0, count: 1).first })
-
         let scored = candidates.map { entry -> (word: String, score: CGFloat) in
             let template = template(for: entry.keys.dropFirst(typedKeys).dropLast(tail.count).map(Int.init))
             let location = SwipePath.locationDistance(resampled, template) / keyPitch
@@ -199,11 +211,7 @@ struct SwipeDecoder {
             // The prefix keeps the case it was typed in.
             let word = prefix.isEmpty ? entry.word
                 : prefix + String(entry.word.unicodeScalars.dropFirst(prefix.unicodeScalars.count))
-            var doubled: CGFloat = 0
-            if !pausedKeys.isEmpty {
-                let repeats = Set(zip(entry.keys, entry.keys.dropFirst()).filter { $0 == $1 }.map { Int($0.0) })
-                doubled = repeats.isDisjoint(with: pausedKeys) ? weights.dwell : -weights.dwell
-            }
+            let doubled = dwellCost(keys: entry.keys, pauses: pauses)
             return (word,
                     weights.shape * shape
                     + weights.location * location
