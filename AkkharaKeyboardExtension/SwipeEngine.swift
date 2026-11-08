@@ -149,7 +149,10 @@ final class SwipeEngine {
 
     /// Learned words were forgotten or restored: rebuild from the stores.
     func rebuild() {
+        lock.lock()
+        let inUse = khmer != nil || building
+        lock.unlock()
         invalidate()
-        if SharedStore.swipeEnabled { buildIfNeeded() }
+        if inUse { buildIfNeeded() }
     }
 }
