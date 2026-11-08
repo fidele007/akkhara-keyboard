@@ -318,10 +318,20 @@ final class KeyboardView: UIView {
     /// key index to the decoder. Both filter with
     /// `SwipeLexicon.isCharacterKey(_:)` for exactly that reason; do not
     /// replace either with a local predicate.
-    func characterKeyCentres() -> [CGPoint] {
-        buttonRows.flatMap { $0 }
-            .filter { SwipeLexicon.isCharacterKey($0.key) }
-            .map(\.center)
+    ///
+    /// `aim` moves each letter key that share of the way to where the user's
+    /// taps land on it (`touchModel`). Swipes use half: on SwipeBenchmark it
+    /// gained 3 - 8 points top-1 when swipes land like taps and cost nothing
+    /// when they land on the drawn centres (full strength cost up to 3).
+    func characterKeyCentres(aim: CGFloat = 0) -> [CGPoint] {
+        let buttons = buttonRows.flatMap { $0 }.filter { SwipeLexicon.isCharacterKey($0.key) }
+        guard aim > 0, !touchModel.offsets.isEmpty else { return buttons.map(\.center) }
+        let pitch = SwipeDecoder.pitch(of: buttons.map(\.center))
+        return buttons.map { button in
+            guard let letter = letter(of: button) else { return button.center }
+            let shift = touchModel.shift(of: letter, pitch: pitch)
+            return CGPoint(x: button.center.x + aim * shift.dx, y: button.center.y + aim * shift.dy)
+        }
     }
 
     /// The centre of each single-letter key, by its lowercase letter: where

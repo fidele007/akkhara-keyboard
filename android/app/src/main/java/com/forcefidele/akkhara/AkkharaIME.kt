@@ -927,7 +927,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         } else strokesNow.forEach { allStrokes.put(points(it)) }
         val dropped = if (joins) span!!.length else 0
         val request = JSONObject().put("op", "swipe").put("before", before.dropLast(dropped)).put("language", language).put("page", page)
-            .put("capsLocked", capsLocked).put("points", points(path)).put("forced", points(taps)).put("centres", points(keyboard.keyCentres()))
+            .put("capsLocked", capsLocked).put("points", points(path)).put("forced", points(taps)).put("centres", points(keyboard.keyCentres(aim = 0.5f)))
         // Fingers one after another keep a stroke each, with the taps as soft evidence.
         if (strokes.isNotEmpty() || joins) request.put("strokes", allStrokes)
         // More than one finger took part: the engine logs how it looked and was decoded (SwipeLog), for tuning.

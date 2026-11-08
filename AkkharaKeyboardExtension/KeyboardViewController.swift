@@ -1545,7 +1545,7 @@ extension KeyboardViewController: KeyButtonDelegate {
 
         // Everything touching the proxy or the view hierarchy is read here, on
         // the main thread, before any of it crosses to the suggestion queue.
-        let centres = keyboardView.characterKeyCentres()
+        let centres = keyboardView.characterKeyCentres(aim: 0.5)
         // Where the finger paused (more than ~a third of a key from where it was), for doubled letters.
         let pauses = SwipePath.dwells(path, times: times, radius: SwipeDecoder.pitch(of: centres) * 0.3)
         let before = textDocumentProxy.documentContextBeforeInput ?? ""

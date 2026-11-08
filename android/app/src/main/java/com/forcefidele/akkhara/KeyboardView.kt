@@ -212,8 +212,18 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         return pitchCache.first
     }
 
-    /** Every key's centre, row by row, as the engine's grid lists them (for swipes). */
-    fun keyCentres(): List<FloatArray> = rows.flatten().map { floatArrayOf(it.rect.centerX(), it.rect.centerY()) }
+    /**
+     * Every key's centre, row by row, as the engine's grid lists them (for swipes),
+     * each letter key moved [aim] of the way to where the user's taps land (KeyboardView.swift's
+     * characterKeyCentres: swipes use half).
+     */
+    fun keyCentres(aim: Float = 0f): List<FloatArray> {
+        val pitch = pitch()
+        return rows.flatten().map { key ->
+            val shift = if (aim > 0f) letterOf(key)?.let { touchShifts[it] } else null
+            floatArrayOf(key.rect.centerX() + (shift?.get(0) ?: 0f) * pitch * aim, key.rect.centerY() + (shift?.get(1) ?: 0f) * pitch * aim)
+        }
+    }
 
     /** Each letter key's centre: where the user aims at it, or as drawn. */
     fun letterCentres(drawn: Boolean = false): Map<String, FloatArray> {
