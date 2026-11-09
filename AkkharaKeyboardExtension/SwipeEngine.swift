@@ -28,6 +28,8 @@ final class SwipeEngine {
     /// What one learned use counts as: the 1000th commonest word's count.
     private var khmerUnit = 1, latinUnit = 1
     private var building = false
+    /// NintypeDecoder's tries (see NTTrieCache): built on first use, rebuilt behind a learned word, dropped with the lexicon.
+    private let trieCache = NTTrieCache()
     /// Bumped by `invalidate()`, so a build started for the old layout does
     /// not publish over the new one.
     private var generation = 0
@@ -40,6 +42,19 @@ final class SwipeEngine {
         return language == .khmer ? khmer : latin
     }
 
+    /// The Nintype-style engine's trie for a language, or nil while the lexicon is still building.
+    /// Built on the calling (suggestion) queue the first time.
+    func trie(for language: KeyboardLanguage) -> NTTrie? {
+        let isKhmer = language == .khmer
+        return trieCache.trie(isKhmer: isKhmer) { [self] in
+            lock.lock(); defer { lock.unlock() }
+            return (isKhmer ? khmer : latin)?.entries
+        }
+    }
+
+    /// The Nintype-style engine is off: give its memory back.
+    func dropTries() { trieCache.removeAll() }
+
     /// Build both lexicons off the main thread. Safe to call repeatedly: a
     /// no-op unless they're missing or the Latin languages changed.
     func buildIfNeeded() {
@@ -50,6 +65,7 @@ final class SwipeEngine {
             // Rebuilt whole: swipe is opt-in and the language list rarely changes.
             khmer = nil
             latin = nil
+            trieCache.reset()
             generation += 1
         }
         guard !building, khmer == nil else { lock.unlock(); return }
@@ -117,6 +133,7 @@ final class SwipeEngine {
             if generation == self.generation {
                 self.khmer = khmerLexicon
                 self.latin = latinLexicon
+                self.trieCache.reset()
                 self.khmerUnit = khmerUnit
                 self.latinUnit = latinUnit
                 self.building = false
@@ -131,6 +148,7 @@ final class SwipeEngine {
         lock.lock()
         khmer = nil
         latin = nil
+        trieCache.reset()
         building = false
         generation += 1
         lock.unlock()
@@ -141,9 +159,10 @@ final class SwipeEngine {
         lock.lock(); defer { lock.unlock() }
         // In place, so the lexicon's storage is not copied.
         if isKhmer {
-            if khmer?.contains(word) == false { khmer?.insert(word: word, count: khmerUnit) }
+            if khmer?.contains(word) == false { khmer?.insert(word: word, count: khmerUnit); trieCache.markStale(isKhmer: true) }
         } else if latin?.contains(word) == false {
             latin?.insert(word: word, count: latinUnit)
+            trieCache.markStale(isKhmer: false)
         }
     }
 

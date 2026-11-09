@@ -64,15 +64,15 @@ extension SwipeDecoder {
         // Where any finger paused, for doubled letters, as in `scored(path:)`.
         let pauses = swipes.flatMap { SwipePath.dwells($0.points, times: $0.times, radius: keyPitch * 0.3) }
 
-        // A tap landing as the last stroke lifts or after (lookin + a finger on g) is the word's
-        // last letter, not one of its letters somewhere.
-        var closing: CGPoint?
-        if options.softTaps, suffix.isEmpty, let end = swipes.compactMap({ $0.times.last }).max(),
-           let at = taps.lastIndex(where: { ($0.times.first ?? 0) >= end - 0.05 }) {
-            closing = taps.remove(at: at).points[0]
+        // Taps landing as the last stroke lifts or after (lookin + a finger on g; impo, rta, then n, t)
+        // are the word's last letters in landing order, not letters somewhere in it.
+        var closing: [CGPoint] = []
+        if options.softTaps, suffix.isEmpty, let end = swipes.compactMap({ $0.times.last }).max() {
+            closing = taps.filter { ($0.times.first ?? 0) >= end - 0.05 }.map { $0.points[0] }
+            taps.removeAll { ($0.times.first ?? 0) >= end - 0.05 }
         }
 
-        if swipes.count == 1 && closing == nil && (!options.softTaps || taps.isEmpty) {
+        if swipes.count == 1 && closing.isEmpty && (!options.softTaps || taps.isEmpty) {
             return scored(path: swipes[0].points, prefix: prefix, suffix: suffix, pauses: pauses, forced: taps.compactMap(\.points.first), limit: limit, bigramCount: bigramCount)
         }
 
@@ -103,12 +103,12 @@ extension SwipeDecoder {
             shortest = typedKeys + m + tail.count
         }
         var closeKeys = Set<Int>()
-        if let closing {
-            closeKeys = Set(nearestKeys(to: closing, count: 3))
-            shortest += 1
+        if let last = closing.last {
+            closeKeys = Set(nearestKeys(to: last, count: 3))
+            shortest += closing.count
         }
         guard shortest <= 24 else { return [] }
-        let candidates = lexicon.candidates(firstKeys: firstKeys, lastKeys: closing == nil ? lastKeys : closeKeys, lengths: shortest ... 24)
+        let candidates = lexicon.candidates(firstKeys: firstKeys, lastKeys: closing.isEmpty ? lastKeys : closeKeys, lengths: shortest ... 24)
             .filter { entry in
                 if !prefix.isEmpty {
                     guard entry.word.lowercased().hasPrefix(lowerPrefix), startKeys.contains(Int(entry.keys[typedKeys])) else { return false }
@@ -128,7 +128,7 @@ extension SwipeDecoder {
         let strokeStarts = swipes.map { options.endpointKeys > 0 ? nearestKeys(to: $0.points[0], count: options.endpointKeys) : Set(keyCentres.indices) }
         let strokeEnds = swipes.map { options.endpointKeys > 0 ? nearestKeys(to: $0.points[$0.points.count - 1], count: options.endpointKeys) : Set(keyCentres.indices) }
         let results = candidates.map { entry -> (word: String, score: CGFloat) in
-            let keys = entry.keys.dropFirst(typedKeys).dropLast(tail.count + (closing == nil ? 0 : 1)).map(Int.init)
+            let keys = entry.keys.dropFirst(typedKeys).dropLast(tail.count + closing.count).map(Int.init)
             let n = keys.count
             var chunkCache: [Int: CGFloat] = [:]
 
@@ -167,8 +167,10 @@ extension SwipeDecoder {
                 }
             }
             var total = dp[m][n]
-            if let closing, total.isFinite, let last = entry.keys.last, keyCentres.indices.contains(Int(last)) {
-                total += options.tapWeight * min(SwipePath.distance(closing, keyCentres[Int(last)]) / keyPitch, 3)
+            if total.isFinite {
+                for (tap, key) in zip(closing, entry.keys.suffix(closing.count)) where keyCentres.indices.contains(Int(key)) {
+                    total += options.tapWeight * min(SwipePath.distance(tap, keyCentres[Int(key)]) / keyPitch, 3)
+                }
             }
 
             if options.softTaps, total.isFinite, !taps.isEmpty {
@@ -190,5 +192,4 @@ extension SwipeDecoder {
         return Array(results.filter { $0.score.isFinite }.sorted { $0.score < $1.score }
             .filter { seen.insert($0.word).inserted }.prefix(limit))
     }
-
 }

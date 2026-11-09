@@ -5,6 +5,7 @@
 //  The QuickPath-style ink trail drawn under the finger while swipe typing:
 //  full width at the fingertip, tapering to nothing as each point ages, so the
 //  tail chases the finger and, after lift, shrinks back into the last point.
+//  Each finger has its own trail: two thumbs never draw a line between them.
 //
 
 import UIKit
@@ -23,9 +24,13 @@ final class SwipeTrailView: UIView {
     private let palette: [UIColor] = [.systemBlue, .systemRed, .systemGreen, .systemYellow, .systemOrange]
     private let colourSpan: CGFloat = 40
     private var colourful = false
-    private var travelled: CGFloat = 0
 
-    private var points: [(point: CGPoint, time: CFTimeInterval, distance: CGFloat)] = []
+    private struct Stroke {
+        var points: [(point: CGPoint, time: CFTimeInterval, distance: CGFloat)] = []
+        var travelled: CGFloat = 0
+    }
+    /// One stroke per finger, keyed by the key that finger touched down on.
+    private var strokes: [ObjectIdentifier: Stroke] = [:]
     private var displayLink: CADisplayLink?
 
     override init(frame: CGRect) {
@@ -38,20 +43,19 @@ final class SwipeTrailView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    /// Extend the trail. Points already in the trail keep ageing, so there is
+    /// Extend `finger`'s trail. Points already in a trail keep ageing, so there is
     /// no explicit "end": once the finger lifts the trail drains by itself.
-    func add(_ newPoints: [CGPoint]) {
+    func add(_ newPoints: [CGPoint], finger: ObjectIdentifier) {
         let now = CACurrentMediaTime()
-        if points.isEmpty {
-            travelled = 0
-            colourful = SharedStore.colourfulSwipeTrail
-        }
-        var last = points.last?.point
+        if strokes.isEmpty { colourful = SharedStore.colourfulSwipeTrail }
+        var stroke = strokes[finger] ?? Stroke()
+        var last = stroke.points.last?.point
         for point in newPoints {
-            if let last { travelled += hypot(point.x - last.x, point.y - last.y) }
+            if let last { stroke.travelled += hypot(point.x - last.x, point.y - last.y) }
             last = point
-            points.append((point, now, travelled))
+            stroke.points.append((point, now, stroke.travelled))
         }
+        strokes[finger] = stroke
         guard displayLink == nil else { return }
         // The link retains its target; `tick` invalidates it once the trail
         // has drained, which breaks the cycle.
@@ -60,16 +64,19 @@ final class SwipeTrailView: UIView {
         displayLink = link
     }
 
-    /// Drop the trail at once (the swipe was cancelled, not finished).
+    /// Drop every trail at once (the swipe was cancelled, not finished).
     func clear() {
-        points = []
+        strokes = [:]
         tick()
     }
 
     @objc private func tick() {
         let now = CACurrentMediaTime()
-        points.removeAll { now - $0.time >= lifetime }
-        if points.isEmpty {
+        for key in Array(strokes.keys) {
+            strokes[key]?.points.removeAll { now - $0.time >= lifetime }
+            if strokes[key]?.points.isEmpty == true { strokes[key] = nil }
+        }
+        if strokes.isEmpty {
             displayLink?.invalidate()
             displayLink = nil
         }
@@ -77,19 +84,22 @@ final class SwipeTrailView: UIView {
     }
 
     override func draw(_ rect: CGRect) {
-        guard points.count > 1, let context = UIGraphicsGetCurrentContext() else { return }
+        guard let context = UIGraphicsGetCurrentContext() else { return }
         let now = CACurrentMediaTime()
         context.setLineCap(.round)
         if colourful {
             // ponytail: overlapping round caps double the alpha at joints, faintly; fine at this fade.
             context.setLineWidth(6)
-            for i in 1..<points.count {
-                let life = 1 - (now - points[i - 1].time) / lifetime
-                context.setAlpha(0.85 * CGFloat(max(life, 0)))
-                context.setStrokeColor(palette[Int(points[i].distance / colourSpan) % palette.count].cgColor)
-                context.move(to: points[i - 1].point)
-                context.addLine(to: points[i].point)
-                context.strokePath()
+            for stroke in strokes.values where stroke.points.count > 1 {
+                let points = stroke.points
+                for i in 1..<points.count {
+                    let life = 1 - (now - points[i - 1].time) / lifetime
+                    context.setAlpha(0.85 * CGFloat(max(life, 0)))
+                    context.setStrokeColor(palette[Int(points[i].distance / colourSpan) % palette.count].cgColor)
+                    context.move(to: points[i - 1].point)
+                    context.addLine(to: points[i].point)
+                    context.strokePath()
+                }
             }
             return
         }
@@ -98,12 +108,15 @@ final class SwipeTrailView: UIView {
         context.setAlpha(colour.cgColor.alpha)
         context.beginTransparencyLayer(auxiliaryInfo: nil)
         context.setStrokeColor(colour.withAlphaComponent(1).cgColor)
-        for i in 1..<points.count {
-            let life = 1 - (now - points[i - 1].time) / lifetime
-            context.setLineWidth(headWidth * CGFloat(max(life, 0)))
-            context.move(to: points[i - 1].point)
-            context.addLine(to: points[i].point)
-            context.strokePath()
+        for stroke in strokes.values where stroke.points.count > 1 {
+            let points = stroke.points
+            for i in 1..<points.count {
+                let life = 1 - (now - points[i - 1].time) / lifetime
+                context.setLineWidth(headWidth * CGFloat(max(life, 0)))
+                context.move(to: points[i - 1].point)
+                context.addLine(to: points[i].point)
+                context.strokePath()
+            }
         }
         context.endTransparencyLayer()
     }

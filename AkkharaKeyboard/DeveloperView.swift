@@ -11,6 +11,7 @@ struct DeveloperView: View {
     @State private var confirmDeleteRecorded = false
     @State private var recordSwipes = SharedStore.swipeLogEnabled
     @State private var swipesRecorded = 0
+    @State private var swipeEngine = SharedStore.swipeEngine
     @State private var touchLines = SharedStore.gestureLog.count
 
     var body: some View {
@@ -76,6 +77,18 @@ struct DeveloperView: View {
                 Text(verbatim: "While Swipe typing is on, the keyboard logs your last 200 touches that moved or ended as more than a tap, to diagnose mis-swipes.")
             }
             .onAppear { touchLines = SharedStore.gestureLog.count }
+
+            Section {
+                Picker(selection: $swipeEngine) {
+                    Text(verbatim: "Current").tag(SwipeEngineChoice.current)
+                    Text(verbatim: "Nintype-style").tag(SwipeEngineChoice.nintype)
+                } label: { Text(verbatim: "Swipe engine") }
+                    .onChange(of: swipeEngine) { value in
+                        SharedStore.swipeEngine = value
+                    }
+            } footer: {
+                Text(verbatim: "Nintype-style reads every touch, taps included, on one timeline and searches the dictionary like Nintype. Experimental: Current stays the default. Applies to the next swipe.")
+            }
 
             Section {
                 Toggle(isOn: $recordSwipes) { Text(verbatim: "Record swipes") }

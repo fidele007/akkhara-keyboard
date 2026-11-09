@@ -1524,7 +1524,7 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     /// Decode a finished swipe and commit its best word, with the runners-up
     /// left in the suggestion bar so one tap corrects it.
-    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint], times: [TimeInterval], taps: [CGPoint], strokes: [SwipeStroke]) {
+    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint], times: [TimeInterval], taps: [CGPoint], strokes: [SwipeStroke], touches: [SwipeStroke]) {
         // The swipe already retracted the key it started on; when no word
         // comes out, type that key rather than silently losing it.
         let typeStartKey: () -> Void = { [weak self] in self?.handle(action: button.key.action) }
@@ -1539,7 +1539,7 @@ extension KeyboardViewController: KeyButtonDelegate {
                 return
             }
         }
-        decodeSwipe(button, path: path, times: times, taps: taps, strokes: strokes, typeStartKey: typeStartKey)
+        decodeSwipe(button, path: path, times: times, taps: taps, strokes: strokes, touches: touches, typeStartKey: typeStartKey)
     }
 
     /// Each piece of a swipe cut at the space bar, in turn, a space between words.
@@ -1556,6 +1556,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         }
         if !first { spaceIfNeeded() }
         decodeSwipe(button, path: piece.points, times: piece.times, taps: [], strokes: [],
+                    touches: [SwipeStroke(points: piece.points, times: piece.times)],
                     typeStartKey: first ? typeStartKey : {}, joinable: first) { [weak self] in
             self?.swipeWords(pieces.dropFirst(), first: false, endsOnSpace: endsOnSpace, button: button, typeStartKey: typeStartKey)
         }
@@ -1563,7 +1564,7 @@ extension KeyboardViewController: KeyButtonDelegate {
 
     /// `joinable`: the swipe may continue the word swiped just before (timed merge).
     /// `then` runs on the main thread once the word is in.
-    private func decodeSwipe(_ button: KeyButton, path: [CGPoint], times: [TimeInterval], taps: [CGPoint], strokes: [SwipeStroke],
+    private func decodeSwipe(_ button: KeyButton, path: [CGPoint], times: [TimeInterval], taps: [CGPoint], strokes: [SwipeStroke], touches: [SwipeStroke],
                              typeStartKey: @escaping () -> Void, joinable: Bool = true, then: (() -> Void)? = nil) {
         // An emoji search takes the word into its query, not the document.
         let searchView = emojiView?.isSearching == true ? emojiView : nil
@@ -1605,6 +1606,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         }
         let previousWord = merged == nil ? context.prevTwo : engine.composingContext(before: String(before.dropLast(merged!.span.count))).prevTwo
         let isKhmer = language == .khmer
+        let swipeLanguage = language
         let dictionary = AkkharaCorrector.shared.dictionary
         // More than one finger took part: log how it looked and was decoded (SwipeLog), for tuning.
         let fingers = keyboardView.lastSwipeFingers
@@ -1617,7 +1619,11 @@ extension KeyboardViewController: KeyButtonDelegate {
         let tapStrokes = taps.enumerated().map {
             SwipeStroke(points: [$0.element], times: [fingers.tapTimes.indices.contains($0.offset) ? fingers.tapTimes[$0.offset] : 0])
         }
-        let ownStrokes = strokes.isEmpty ? [SwipeStroke(points: path, times: times)] : strokes + tapStrokes
+        // The Nintype-style engine reads every touch as it was; the Current one the strokes and taps cut for it.
+        let engineChoice = SharedStore.swipeEngine
+        if engineChoice == .current { SwipeEngine.shared.dropTries() }
+        let ownStrokes = engineChoice == .nintype && !touches.isEmpty ? touches
+            : strokes.isEmpty ? [SwipeStroke(points: path, times: times)] : strokes + tapStrokes
         let allStrokes = (merged?.strokes ?? []) + ownStrokes
         let useStrokes = !strokes.isEmpty || merged != nil
         let prefixWord = merged?.prefix ?? context.word
@@ -1630,6 +1636,9 @@ extension KeyboardViewController: KeyButtonDelegate {
                 : self.suggestionProvider.latinLanguages(prevOne: context.prevOne, prevTwo: context.prevTwo)
                     .first?.dbLang ?? AkkharaDictionary.langEnglish
             let decoder = SwipeDecoder(lexicon: lexicon, keyCentres: centres)
+            let nintype = engineChoice == .nintype
+                ? SwipeEngine.shared.trie(for: swipeLanguage).map { NintypeDecoder(lexicon: lexicon, keyCentres: centres, trie: $0) }
+                : nil
             let bigramCount: (String) -> Int = { candidate in
                 guard !previousWord.isEmpty, previousWord != "<s>" else { return 0 }
                 return dictionary?.counts(for: ["\(previousWord) \(candidate)"],
@@ -1641,10 +1650,12 @@ extension KeyboardViewController: KeyButtonDelegate {
             // swipe glued to letters always continues them.
             // Fingers one after another keep a stroke each, with the taps as soft
             // evidence; otherwise the one merged path.
-            let fresh = !useStrokes
+            let fresh = nintype != nil ? nintype!.scored(touches: allStrokes, bigramCount: bigramCount)
+                : !useStrokes
                 ? decoder.scored(path: path, pauses: pauses, forced: taps, bigramCount: bigramCount)
                 : decoder.scoredStrokes(allStrokes, bigramCount: bigramCount)
             let prefixed = prefixWord.isEmpty || searchView != nil ? []
+                : nintype != nil ? nintype!.scored(touches: allStrokes, prefix: prefixWord, bigramCount: bigramCount)
                 : !useStrokes
                     ? decoder.scored(path: path, prefix: prefixWord, pauses: pauses, forced: taps, bigramCount: bigramCount)
                     : decoder.scoredStrokes(allStrokes, prefix: prefixWord, bigramCount: bigramCount)
@@ -1657,7 +1668,9 @@ extension KeyboardViewController: KeyButtonDelegate {
             }
             let words = (continues ? prefixed : fresh).map(\.word).map(finish)
             retry.decode = { suffix in
-                (!useStrokes
+                (nintype != nil
+                    ? nintype!.scored(touches: allStrokes, prefix: continues ? prefixWord : "", suffix: suffix, bigramCount: bigramCount)
+                    : !useStrokes
                     ? decoder.scored(path: path, prefix: continues ? prefixWord : "", suffix: suffix,
                                      pauses: pauses, forced: taps, bigramCount: bigramCount)
                     : decoder.scoredStrokes(allStrokes, prefix: continues ? prefixWord : "", suffix: suffix,

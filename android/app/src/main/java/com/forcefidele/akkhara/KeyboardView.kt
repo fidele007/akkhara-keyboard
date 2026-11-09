@@ -68,7 +68,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         /** `strokes` is each finger's own stroke when several fingers swiped one word one after
          *  another (empty otherwise); `path` has them cut where the next finger landed. */
         fun onSwipe(path: List<FloatArray>, start: KeyModel, taps: List<FloatArray> = emptyList(), strokes: List<List<FloatArray>> = emptyList(),
-                    fingers: Int = 1, turns: Boolean = false) {}
+                    fingers: Int = 1, turns: Boolean = false, touches: List<List<FloatArray>> = emptyList()) {}
         /** A letter key tapped at (x, y), for the touch model. */
         fun onLetterTap(letter: String, x: Float, y: Float) {}
     }
@@ -357,9 +357,11 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                 drawSwipePreview(canvas, touch.path)
             } else drawBubble(canvas, touch)
         }
-        fading?.let { (path, began) ->
-            if (SystemClock.uptimeMillis() - began - (path.last()[2] * 1000).toLong() >= TRAIL_LIFE_MS) fading = null
-            else { drawTrail(canvas, path, began); postInvalidateOnAnimation() }
+        if (fading.isNotEmpty()) {
+            val now = SystemClock.uptimeMillis()
+            fading = fading.filter { (path, began) -> now - began - (path.last()[2] * 1000).toLong() < TRAIL_LIFE_MS }
+            fading.forEach { (path, began) -> drawTrail(canvas, path, began) }
+            if (fading.isNotEmpty()) postInvalidateOnAnimation()
         }
     }
 
@@ -401,8 +403,8 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         canvas.drawText(text, box.centerX(), box.centerY() - (labelPaint.descent() + labelPaint.ascent()) / 2, labelPaint)
     }
 
-    /** A lifted colourful trail, left to fade: its points and when its touch began. */
-    private var fading: Pair<List<FloatArray>, Long>? = null
+    /** The lifted colourful trails, left to fade, one per finger: its points and when its touch began. */
+    private var fading: List<Pair<List<FloatArray>, Long>> = emptyList()
     private val trail = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; alpha = 200 }
 
     /** The preview above a pressed letter, or the hold popup. */
@@ -466,7 +468,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                         if (other.state == State.TAP) finish(other) else if (other.state == State.SWIPE) other.state = State.DONE
                     }
                     swipeSegments.clear()
-                    fading = null // a new swipe wipes the fading one
+                    fading = emptyList() // a new swipe wipes the fading ones
                 }
                 val i = event.actionIndex
                 val key = keyAt(event.getX(i), event.getY(i)) ?: return true
@@ -616,7 +618,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                     }
                     val all = strokes.ifEmpty { listOf(touch) }.sortedBy { it.began }
                     swipeSegments.clear()
-                    if (colourfulTrail) { fading = touch.path to touch.began; invalidate() }
+                    if (colourfulTrail) { fading = all.filter { it.path.isNotEmpty() }.map { it.path to it.began }; invalidate() }
                     val origin = all[0].began
                     val turns = all.size > 1 && all.all { it.began - origin <= PAIR_WINDOW_MS }
                     // Fingers down together take turns: samples interleave by time. Otherwise the
@@ -647,7 +649,10 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                     val taps = early.map { floatArrayOf(it.x, it.y, (it.began - origin) / 1000f) }
                     // The lift itself, so a pause before it counts.
                     path.lastOrNull()?.let { last -> path += floatArrayOf(last[0], last[1], (android.os.SystemClock.uptimeMillis() - origin) / 1000f) }
-                    listener.onSwipe(path, all[0].key, taps, perFinger, all.size + tapped.size, turns)
+                    // Every touch as it was, for the Nintype-style engine: strokes, then taps, nothing cut or merged.
+                    val touchStrokes = all.map { t -> t.path.map { floatArrayOf(it[0], it[1], (t.began - origin) / 1000f + it[2]) } } +
+                        (if (strokes.isEmpty()) emptyList() else tapped).map { t -> listOf(floatArrayOf(t.x, t.y, (t.began - origin) / 1000f)) }
+                    listener.onSwipe(path, all[0].key, taps, perFinger, all.size + tapped.size, turns, touchStrokes)
                 }
             }
             State.TAP -> {

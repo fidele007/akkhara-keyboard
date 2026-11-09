@@ -24,7 +24,8 @@ protocol KeyButtonDelegate: AnyObject {
     /// `strokes` is each finger's own stroke when several fingers swiped one
     /// word one after another (empty otherwise): decoding them separately keeps
     /// what `path`, the strokes cut where the next finger landed, throws away.
-    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint], times: [TimeInterval], taps: [CGPoint], strokes: [SwipeStroke])
+    /// `touches` is every finger's stroke and every tap, untouched, for the Nintype-style engine.
+    func keyButton(_ button: KeyButton, didSwipe path: [CGPoint], times: [TimeInterval], taps: [CGPoint], strokes: [SwipeStroke], touches: [SwipeStroke])
     /// Undo `text`, which this key already inserted on touch-down or as a
     /// long-press sub-label, because the gesture turned out to be a swipe.
     func keyButton(_ button: KeyButton, didRetract text: String)
@@ -107,7 +108,7 @@ final class KeyButton: UIView {
     /// When this key's finger landed. Fingers landing within `pairWindow` of each
     /// other are one two-thumb gesture, not rollover typing.
     private(set) var touchBegan: TimeInterval = 0
-    static let pairWindow: TimeInterval = SwipePath.pairWindow
+    static let pairWindow: TimeInterval = 0.15
     /// Tracking with a finger actually still down. `isTracking` alone can outlive its
     /// finger (a touch the button never heard end), and one stale key would stop
     /// every later swipe: others read it as a second finger on the keys.
@@ -306,7 +307,7 @@ final class KeyButton: UIView {
         if joining {
             swipeEnabled = true
             isSwiping = true
-            trailView?.extendSwipeTrail(with: swipePath)
+            trailView?.extendSwipeTrail(with: swipePath, from: self)
             return
         }
         setHighlighted(true)
@@ -376,7 +377,7 @@ final class KeyButton: UIView {
             // Coalesced touches fill in the samples between frames, so a fast
             // stroke draws as a curve rather than a polyline.
             let samples = event?.coalescedTouches(for: touch) ?? [touch]
-            trailView?.extendSwipeTrail(with: samples.map { $0.location(in: container) })
+            trailView?.extendSwipeTrail(with: samples.map { $0.location(in: container) }, from: self)
             return
         }
         if let popup = alternatesPopup {
@@ -580,7 +581,7 @@ final class KeyButton: UIView {
             delegate?.keyButton(self, didRetract: inserted)
             retracted = true
         }
-        trailView?.extendSwipeTrail(with: swipePath)
+        trailView?.extendSwipeTrail(with: swipePath, from: self)
     }
 
     private var trailView: KeyboardView? { superview as? KeyboardView }
@@ -676,10 +677,11 @@ final class KeyButton: UIView {
             finishTouch(deliverTap: false)
             // Another finger still swiping: the word isn't over until it lifts too.
             if others { trailView?.stashSwipe(segment); return }
-            var (first, path, times, taps, strokes) = trailView?.mergedSwipe(ending: segment) ?? (self, segment.path, segment.times, [], [])
+            var (first, path, times, taps, strokes, touches) = trailView?.mergedSwipe(ending: segment)
+                ?? (self, segment.path, segment.times, [], [], [SwipeStroke(points: segment.path, times: segment.times)])
             // The lift itself, so a pause before it counts.
             if let last = path.last { path.append(last); times.append(ProcessInfo.processInfo.systemUptime) }
-            first.delegate?.keyButton(first, didSwipe: path, times: times, taps: taps, strokes: strokes)
+            first.delegate?.keyButton(first, didSwipe: path, times: times, taps: taps, strokes: strokes, touches: touches)
             return
         }
         if isMovingCursor {

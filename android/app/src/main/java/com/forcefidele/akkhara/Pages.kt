@@ -427,6 +427,10 @@ fun LazyListScope.developerPage(app: SettingsActivity, go: (SettingsActivity.Scr
             if (recorded > 0) { shape -> ActionRow("Delete recorded corrections", shape, destructive = true) { app.confirmDeleteRecorded = true } } else null,
         ),
     )
+    section(
+        footer = "Nintype-style reads every touch, taps included, on one timeline and searches the dictionary like Nintype. Experimental: off, swipes use the Current decoder. Applies to the next swipe.",
+        rows = listOf(toggle(app, Settings.NINTYPE_SWIPES, "Nintype-style swipe engine")),
+    )
     val swipes = Diagnostics.recordedSwipes(app)
     section(
         footer = "For tuning swipe typing: each swipe as every finger’s path and timing, the words the keyboard returned, and which one you picked. Contains the words you swiped; never recorded in password, address or number fields. Stays on this device until you export it.",

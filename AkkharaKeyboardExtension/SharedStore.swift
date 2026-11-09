@@ -279,6 +279,14 @@ enum SharedStore {
     }
     private static let swipeLogKey = "key_swipe_log"
 
+    /// "Swipe engine": the Current decoder, or the Nintype-style one that reads every touch (NintypeDecoder).
+    /// Read per swipe, so a change applies at once.
+    static var swipeEngine: SwipeEngineChoice {
+        get { defaults?.synchronize(); return defaults?.string(forKey: swipeEngineKey).flatMap(SwipeEngineChoice.init) ?? .current }
+        set { defaults?.set(newValue.rawValue, forKey: swipeEngineKey); defaults?.synchronize() }
+    }
+    private static let swipeEngineKey = "key_swipe_engine"
+
     static var swipeLogURL: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)?
             .appendingPathComponent("swipe-log.jsonl")

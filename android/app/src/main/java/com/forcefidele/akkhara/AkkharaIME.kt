@@ -930,7 +930,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
 
     // MARK: - Swipes
 
-    override fun onSwipe(path: List<FloatArray>, start: KeyModel, taps: List<FloatArray>, strokes: List<List<FloatArray>>, fingers: Int, turns: Boolean) {
+    override fun onSwipe(path: List<FloatArray>, start: KeyModel, taps: List<FloatArray>, strokes: List<List<FloatArray>>, fingers: Int, turns: Boolean, touches: List<List<FloatArray>>) {
         // One finger through the space bar types a word per piece (Nintype's SpaceCompleter).
         val space = keyboard.spaceRect()
         if (strokes.isEmpty() && taps.isEmpty() && emojiQuery == null && space != null) {
@@ -940,7 +940,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
                 return swipeWords(split.first, 0, split.second, start, fingers, turns)
             }
         }
-        decodeSwipe(path, start, taps, strokes, fingers, turns)
+        decodeSwipe(path, start, taps, strokes, fingers, turns, touches = touches)
     }
 
     /** Each piece of a swipe cut at the space bar, in turn, a space between words. */
@@ -958,7 +958,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
      * types its start key when no word comes out. [then] runs on the main thread once the word is in.
      */
     private fun decodeSwipe(path: List<FloatArray>, start: KeyModel, taps: List<FloatArray>, strokes: List<List<FloatArray>>,
-                            fingers: Int, turns: Boolean, first: Boolean = true, then: (() -> Unit)? = null) {
+                            fingers: Int, turns: Boolean, first: Boolean = true, touches: List<List<FloatArray>> = emptyList(), then: (() -> Unit)? = null) {
         val swipable = page == "normal" || (language == "english" && page == "shift")
         if (!Engine.isReady || !swipable) { if (first) onKey(start); then?.invoke(); return }
         if (emoji != null) closeEmoji()
@@ -972,7 +972,9 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val prior = swipeRetry
         val span = swipedWord?.let { w -> listOf("$w ", w).firstOrNull { before.endsWith(it) } }
         val joins = first && prior != null && span != null && prior.strokes.length() > 0 && startedMs - prior.at < swipeTapWindow()
-        val strokesNow = if (strokes.isNotEmpty()) strokes else listOf(path)
+        // The Nintype-style engine reads every touch as it was; the Current one the strokes and taps cut for it.
+        val nintype = touches.isNotEmpty() && Settings.flag(this, Settings.NINTYPE_SWIPES)
+        val strokesNow = if (nintype) touches else if (strokes.isNotEmpty()) strokes else listOf(path)
         val allStrokes = JSONArray()
         if (joins) {
             val shift = (startedMs - prior!!.startedMs) / 1000.0
@@ -984,7 +986,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val request = JSONObject().put("op", "swipe").put("before", before.dropLast(dropped)).put("language", language).put("page", page)
             .put("capsLocked", capsLocked).put("points", points(path)).put("forced", points(taps)).put("centres", points(keyboard.keyCentres(aim = 0.5f)))
         // Fingers one after another keep a stroke each, with the taps as soft evidence.
-        if (strokes.isNotEmpty() || joins) request.put("strokes", allStrokes)
+        if (strokes.isNotEmpty() || joins || nintype) request.put("strokes", allStrokes)
+        if (nintype) request.put("engine", "nintype")
         // More than one finger took part: the engine logs how it looked and was decoded (SwipeLog), for tuning.
         if (correctable && emoji == null && Settings.flag(this, Settings.RECORD_SWIPES))
             request.put("logSwipe", true).put("fingers", fingers).put("turns", turns).put("board", JSONArray(listOf(keyboard.width.toDouble(), keyboard.height.toDouble())))

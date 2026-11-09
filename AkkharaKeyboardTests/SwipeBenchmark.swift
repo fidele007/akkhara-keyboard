@@ -14,6 +14,8 @@ enum SwipeBenchmark {
         /// nil = legacy: merge strokes into one path (cut where the next
         /// finger lands) and force tapped keys, exactly as the keyboard does.
         let options: SwipeMultiOptions?
+        /// Decode with NintypeDecoder (every touch on one timeline) instead of the Current decoder.
+        var nintype = false
     }
 
     /// The strategies compared. Variants tried and rejected on this benchmark
@@ -28,11 +30,16 @@ enum SwipeBenchmark {
         ]
     }()
 
+    /// The Current engine's best strategy against the Nintype-style engine, for the old-vs-new report.
+    static let engineConfigs = [configs[2], Config(name: "Nintype-style", options: nil, nintype: true)]
+
     // MARK: - Scenarios
 
     enum Scenario: CaseIterable {
         case single
         case twoSeparate, twoOverlap150, twoOverlap300, threeOverlap150
+        /// Right thumb swipes the first letters, left swipes the next while the right is still lifting, then the right taps the next letter and the left the last ("important": impo, rta, n, t).
+        case swipeSwipeTapTap
         case tapExact, tapMistap
         /// One finger swipes all but the last letter, a second finger then taps it (lookin + g).
         case closingTap
@@ -49,6 +56,7 @@ enum SwipeBenchmark {
             case .twoOverlap150: return "2 fingers, 150ms overlap"
             case .twoOverlap300: return "2 fingers, 300ms overlap"
             case .threeOverlap150: return "3 strokes, 150ms overlap"
+            case .swipeSwipeTapTap: return "swipe, swipe, tap, tap"
             case .tapExact: return "swipe + exact tap"
             case .tapMistap: return "swipe + tap (30% off-key)"
             case .closingTap: return "swipe all but last letter, tap it"
@@ -56,7 +64,7 @@ enum SwipeBenchmark {
             case .human: return "1 finger, human-like"
             }
         }
-        var minKeys: Int { self == .threeOverlap150 ? 6 : (self == .prefixOverlap150 ? 7 : (self == .single ? 1 : (self == .human ? 2 : 4))) }
+        var minKeys: Int { self == .threeOverlap150 ? 6 : (self == .prefixOverlap150 || self == .swipeSwipeTapTap ? 7 : (self == .single ? 1 : (self == .human ? 2 : 4))) }
         /// Letters typed before the swipe.
         var typed: Int { self == .prefixOverlap150 ? 2 : 0 }
     }
@@ -196,6 +204,16 @@ enum SwipeBenchmark {
             let first = go(keys[..<min(split, n - 1)], 0)
             let end = first.times.last ?? 0
             return [first, go(keys[min(split, n - 1)...], max(0.04, end - overlap))]
+        case .swipeSwipeTapTap:
+            let cut = max(2, (n - 2) / 2)
+            let first = go(keys[..<cut], 0)
+            let second = go(keys[cut ..< (n - 2)], max(0.04, (first.times.last ?? 0) - 0.1))
+            func tap(_ key: Int, at time: Double) -> SwipeStroke {
+                let p = centres[key]
+                return SwipeStroke(points: [CGPoint(x: p.x + jitter.next() * 0.2 * pitch, y: p.y + jitter.next() * 0.2 * pitch)], times: [time])
+            }
+            let end = second.times.last ?? 0
+            return [first, second, tap(keys[n - 2], at: end - 0.05 + jitter.unit() * 0.1), tap(keys[n - 1], at: end + 0.1 + jitter.unit() * 0.1)]
         case .threeOverlap150:
             let a = n / 3, b = 2 * n / 3
             let s1 = go(keys[..<a], 0)
@@ -245,7 +263,9 @@ enum SwipeBenchmark {
         return decoder.decode(path: path, prefix: prefix, forced: taps, limit: limit)
     }
 
-    static func decode(_ config: Config, _ strokes: [SwipeStroke], decoder: SwipeDecoder, prefix: String = "", limit: Int = 3) -> [String] {
+    static func decode(_ config: Config, _ strokes: [SwipeStroke], decoder: SwipeDecoder, nintype: NintypeDecoder? = nil,
+                       prefix: String = "", limit: Int = 3) -> [String] {
+        if config.nintype, let nintype { return nintype.scored(touches: strokes, prefix: prefix, limit: limit).map(\.word) }
         guard let options = config.options else { return legacyDecode(strokes, decoder: decoder, prefix: prefix, limit: limit) }
         return decoder.scoredStrokes(strokes, prefix: prefix, options: options, limit: limit).map(\.word)
     }
@@ -258,6 +278,8 @@ enum SwipeBenchmark {
                     configs: [Config] = SwipeBenchmark.configs, limitWords: Int? = nil,
                     log: (String) -> Void = { print($0) }) -> [[Result]] {
         var table: [[Result]] = []
+        // The trie is built once per run, not per decode.
+        let nintype = configs.contains { $0.nintype } ? NintypeDecoder(lexicon: world.decoder.lexicon, keyCentres: world.decoder.keyCentres) : nil
         for scenario in scenarios {
             var row = Array(repeating: Result(), count: configs.count)
             var seed: UInt64 = 20261106
@@ -268,7 +290,7 @@ enum SwipeBenchmark {
                 for (c, config) in configs.enumerated() {
                     let began = Date()
                     let prefix = String(world.words[index].unicodeScalars.prefix(scenario.typed))
-                    let out = decode(config, strokes, decoder: world.decoder, prefix: prefix)
+                    let out = decode(config, strokes, decoder: world.decoder, nintype: nintype, prefix: prefix)
                     row[c].seconds += Date().timeIntervalSince(began)
                     row[c].total += 1
                     if out.first == world.words[index] { row[c].top1 += 1 }

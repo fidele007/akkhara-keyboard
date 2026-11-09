@@ -89,13 +89,13 @@ final class KeyboardView: UIView {
     /// Drawn over the keys while swipe typing; never hit-tested.
     private let swipeTrail = SwipeTrailView()
 
-    /// Extend the swipe trail, in this view's coordinate space.
-    func extendSwipeTrail(with points: [CGPoint]) {
+    /// Extend `button`'s finger's swipe trail, in this view's coordinate space.
+    func extendSwipeTrail(with points: [CGPoint], from button: KeyButton) {
         if swipeTrail.superview == nil { addSubview(swipeTrail) }
         // zPosition, not subview order: a page switch re-adds the keys, and
         // the fading trail outlives the swipe that made it.
         swipeTrail.layer.zPosition = 1
-        swipeTrail.add(points)
+        swipeTrail.add(points, finger: ObjectIdentifier(button))
         if let last = points.last { updateMagnifier(at: last) }
     }
 
@@ -170,7 +170,7 @@ final class KeyboardView: UIView {
     /// whether they took turns; for SwipeLog.
     private(set) var lastSwipeFingers = (count: 1, turns: false, tapTimes: [TimeInterval]())
 
-    func mergedSwipe(ending last: SwipeSegment) -> (KeyButton, [CGPoint], [TimeInterval], taps: [CGPoint], strokes: [SwipeStroke]) {
+    func mergedSwipe(ending last: SwipeSegment) -> (KeyButton, [CGPoint], [TimeInterval], taps: [CGPoint], strokes: [SwipeStroke], touches: [SwipeStroke]) {
         // A finger that only tapped names a letter; it doesn't steer.
         let pitch = last.button.bounds.width
         let (strokes, taps) = (swipeSegments + [last]).reduce(into: ([SwipeSegment](), [(point: CGPoint, time: TimeInterval)]())) { acc, segment in
@@ -216,7 +216,10 @@ final class KeyboardView: UIView {
             perFinger += closingTaps
         }
         lastSwipeFingers = (all.count + taps.count, turns, forcedTimes)
-        return (all[0].button, path, times, forced, perFinger)
+        // Every touch as it was, for the Nintype-style engine: strokes, then taps, nothing cut or merged.
+        let touches = all.map { SwipeStroke(points: $0.path, times: $0.times) }
+            + taps.map { SwipeStroke(points: [$0.point], times: [$0.time]) }
+        return (all[0].button, path, times, forced, perFinger, touches)
     }
 
     func clearSwipeTrail() {

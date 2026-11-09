@@ -58,6 +58,8 @@ enum Engine {
         var forced: [[Double]]?
         /// Each finger's own stroke ([x, y, seconds] points) when several fingers swiped one word in turn.
         var strokes: [[[Double]]]?
+        /// "nintype": decode `strokes` (every touch, taps as one-point strokes) with NintypeDecoder; otherwise the Current decoder.
+        var engine: String?
         /// "Record two-finger swipes" is on and more than one finger swiped: log this decode (SwipeLog).
         var logSwipe: Bool?
         /// logSwipePick: the logged swipe's id and where the picked word was in its answer.
@@ -497,10 +499,15 @@ enum Engine {
         }
         // Fingers one after another keep a stroke each, with the taps as soft evidence.
         let strokes = fingers.isEmpty ? [] : fingers + forced.map { SwipeStroke(points: [$0], times: [0]) }
-        let fresh = strokes.isEmpty
+        let nintype = request.engine == "nintype" && !fingers.isEmpty
+            ? SwipeEngine.shared.trie(for: language).map { NintypeDecoder(lexicon: lexicon, keyCentres: centres, trie: $0) }
+            : nil
+        let fresh = nintype.map { $0.scored(touches: fingers, suffix: suffix, bigramCount: bigramCount) }
+            ?? (strokes.isEmpty
             ? decoder.scored(path: path, suffix: suffix, pauses: pauses, forced: forced, bigramCount: bigramCount)
-            : decoder.scoredStrokes(strokes, suffix: suffix, bigramCount: bigramCount)
+            : decoder.scoredStrokes(strokes, suffix: suffix, bigramCount: bigramCount))
         let prefixed = context.word.isEmpty || request.query != nil ? []
+            : nintype != nil ? nintype!.scored(touches: fingers, prefix: context.word, suffix: suffix, bigramCount: bigramCount)
             : strokes.isEmpty
                 ? decoder.scored(path: path, prefix: context.word, suffix: suffix, pauses: pauses, forced: forced, bigramCount: bigramCount)
                 : decoder.scoredStrokes(strokes, prefix: context.word, suffix: suffix, bigramCount: bigramCount)
