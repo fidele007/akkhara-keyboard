@@ -20,9 +20,16 @@ final class SwipeTrailView: UIView {
     private let headWidth: CGFloat = 9
     private let colour = UIColor.systemBlue.withAlphaComponent(0.55)
 
-    /// Hue steps along the path, one colour per `colourSpan` points of travel.
-    private let palette: [UIColor] = [.systemBlue, .systemRed, .systemGreen, .systemYellow, .systemOrange]
-    private let colourSpan: CGFloat = 40
+    /// Colours the path blends through, one per `colourSpan` points of travel (same as Android).
+    private let palette: [(r: CGFloat, g: CGFloat, b: CGFloat)] = [
+        (33, 150, 243), (244, 67, 54), (76, 175, 80), (255, 193, 7), (255, 152, 0)].map { ($0.0 / 255, $0.1 / 255, $0.2 / 255) }
+    private let colourSpan: CGFloat = 56
+
+    private func colour(at distance: CGFloat) -> UIColor {
+        let f = distance / colourSpan, i = Int(f) % palette.count, t = f - floor(f)
+        let a = palette[i], b = palette[(i + 1) % palette.count]
+        return UIColor(red: a.r + (b.r - a.r) * t, green: a.g + (b.g - a.g) * t, blue: a.b + (b.b - a.b) * t, alpha: 1)
+    }
     private var colourful = false
 
     private struct Stroke {
@@ -88,17 +95,23 @@ final class SwipeTrailView: UIView {
         let now = CACurrentMediaTime()
         context.setLineCap(.round)
         if colourful {
-            // ponytail: overlapping round caps double the alpha at joints, faintly; fine at this fade.
-            context.setLineWidth(6)
+            // Full width at the fingertip, thinning with age; alpha only drops over the last
+            // third of a point's life, since fading earlier makes the round caps show as beads.
             for stroke in strokes.values where stroke.points.count > 1 {
                 let points = stroke.points
                 for i in 1..<points.count {
-                    let life = 1 - (now - points[i - 1].time) / lifetime
-                    context.setAlpha(0.85 * CGFloat(max(life, 0)))
-                    context.setStrokeColor(palette[Int(points[i].distance / colourSpan) % palette.count].cgColor)
+                    let life = CGFloat(max(1 - (now - points[i - 1].time) / lifetime, 0))
+                    context.setLineWidth(3 + 6 * life)
+                    context.setAlpha(0.95 * min(1, life * 3))
+                    context.setStrokeColor(colour(at: points[i].distance).cgColor)
                     context.move(to: points[i - 1].point)
                     context.addLine(to: points[i].point)
                     context.strokePath()
+                }
+                if let head = points.last, now - head.time < 0.1 {
+                    context.setAlpha(0.35)
+                    context.setFillColor(colour(at: head.distance).cgColor)
+                    context.fillEllipse(in: CGRect(x: head.point.x - 12, y: head.point.y - 12, width: 24, height: 24))
                 }
             }
             return

@@ -372,18 +372,32 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         val now = SystemClock.uptimeMillis()
         for (i in 1 until path.size) {
             if (colourfulTrail) {
-                // Constant width; each point fades with its age.
-                trail.strokeWidth = 6 * density
+                // Full width at the fingertip, thinning with age; alpha only drops over the last
+                // third of a point's life, since fading earlier makes the round caps show as beads.
                 travelled += hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1])
-                trail.color = TRAIL_COLOURS[(travelled / (40 * density)).toInt() % TRAIL_COLOURS.size]
-                val age = now - began - (path[i - 1][2] * 1000).toLong()
-                trail.alpha = (217 * (1 - age.toFloat() / TRAIL_LIFE_MS)).toInt().coerceIn(0, 217)
+                trail.color = blendTrail(travelled / (56 * density))
+                val life = (1 - (now - began - (path[i - 1][2] * 1000).toLong()).toFloat() / TRAIL_LIFE_MS).coerceIn(0f, 1f)
+                trail.strokeWidth = (3 + 6 * life) * density
+                trail.alpha = (242 * minOf(1f, life * 3)).toInt()
             } else {
                 trail.strokeWidth = 7 * density * (0.25f + 0.75f * i / path.size)
             }
             canvas.drawLine(path[i - 1][0], path[i - 1][1], path[i][0], path[i][1], trail)
         }
         trail.alpha = 200
+        if (colourfulTrail && path.size > 1 && now - began - (path.last()[2] * 1000).toLong() < 100) {
+            glow.color = blendTrail(travelled / (56 * density))
+            glow.alpha = 90
+            canvas.drawCircle(path.last()[0], path.last()[1], 12 * density, glow)
+        }
+    }
+
+    private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    /** The trail colour `f` palette steps along, blended between neighbouring colours. */
+    private fun blendTrail(f: Float): Int {
+        val i = f.toInt() % TRAIL_COLOURS.size
+        return androidx.core.graphics.ColorUtils.blendARGB(TRAIL_COLOURS[i], TRAIL_COLOURS[(i + 1) % TRAIL_COLOURS.size], f - f.toInt())
     }
 
     /** The letter under the fingertip, popped up above it like a tapped key's bubble, so it can be read mid-swipe. */
