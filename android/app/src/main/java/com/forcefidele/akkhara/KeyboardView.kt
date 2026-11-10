@@ -367,29 +367,57 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
 
     /** The swipe's trail: full width at the fingertip, thinning toward where it began. */
     private fun drawTrail(canvas: Canvas, path: List<FloatArray>, began: Long) {
+        if (colourfulTrail && path.size > 1) return drawRibbon(canvas, path, began)
         trail.color = colours.accent
-        var travelled = 0f
-        val now = SystemClock.uptimeMillis()
         for (i in 1 until path.size) {
-            if (colourfulTrail) {
-                // Full width at the fingertip, thinning with age; alpha only drops over the last
-                // third of a point's life, since fading earlier makes the round caps show as beads.
-                travelled += hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1])
-                trail.color = blendTrail(travelled / (56 * density))
-                val life = (1 - (now - began - (path[i - 1][2] * 1000).toLong()).toFloat() / TRAIL_LIFE_MS).coerceIn(0f, 1f)
-                trail.strokeWidth = (3 + 6 * life) * density
-                trail.alpha = (242 * minOf(1f, life * 3)).toInt()
-            } else {
-                trail.strokeWidth = 7 * density * (0.25f + 0.75f * i / path.size)
-            }
+            trail.strokeWidth = 7 * density * (0.25f + 0.75f * i / path.size)
             canvas.drawLine(path[i - 1][0], path[i - 1][1], path[i][0], path[i][1], trail)
         }
         trail.alpha = 200
-        if (colourfulTrail && path.size > 1 && now - began - (path.last()[2] * 1000).toLong() < 100) {
-            glow.color = blendTrail(travelled / (56 * density))
-            glow.alpha = 90
-            canvas.drawCircle(path.last()[0], path.last()[1], 12 * density, glow)
+    }
+
+    /**
+     * The colourful trail: one opaque ribbon through a Catmull-Rom curve of the touch samples, thick at
+     * the fingertip and thinning to nothing with age (so no alpha, and no beads where the round caps
+     * overlap), over two soft halos that are each composited once. Colours drift toward the head.
+     */
+    private fun drawRibbon(canvas: Canvas, path: List<FloatArray>, began: Long) {
+        val now = SystemClock.uptimeMillis()
+        val dist = FloatArray(path.size)
+        for (i in 1 until path.size) dist[i] = dist[i - 1] + hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1])
+        fun life(i: Int) = (1 - (now - began - (path[i][2] * 1000).toLong()).toFloat() / TRAIL_LIFE_MS).coerceIn(0f, 1f)
+        val s = ArrayList<FloatArray>() // x, y, life, distance
+        for (i in 1 until path.size) {
+            val p0 = path[maxOf(i - 2, 0)]; val p1 = path[i - 1]; val p2 = path[i]; val p3 = path[minOf(i + 1, path.size - 1)]
+            val steps = (hypot(p2[0] - p1[0], p2[1] - p1[1]) / (3 * density)).toInt().coerceIn(1, 8)
+            for (k in 0 until steps) {
+                val t = k / steps.toFloat()
+                fun axis(a: Float, b: Float, c: Float, d: Float) =
+                    0.5f * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t)
+                s.add(floatArrayOf(axis(p0[0], p1[0], p2[0], p3[0]), axis(p0[1], p1[1], p2[1], p3[1]),
+                    life(i - 1) + (life(i) - life(i - 1)) * t, dist[i - 1] + (dist[i] - dist[i - 1]) * t))
+            }
         }
+        s.add(floatArrayOf(path.last()[0], path.last()[1], life(path.size - 1), dist.last()))
+        val phase = now * 0.04f * density
+        for ((extra, alpha) in listOf(14f to 26, 7f to 46, 0f to 255)) {
+            if (alpha < 255) canvas.saveLayerAlpha(null, alpha)
+            for (i in 1 until s.size) {
+                if (s[i][2] <= 0.01f) continue
+                trail.strokeWidth = (extra + 10 * s[i][2]) * density
+                trail.color = blendTrail((s[i][3] + phase) / (56 * density))
+                canvas.drawLine(s[i - 1][0], s[i - 1][1], s[i][0], s[i][1], trail)
+            }
+            if (alpha < 255) canvas.restore()
+        }
+        val head = s.last()
+        if (head[2] > 0.9f) {
+            glow.color = blendTrail((head[3] + phase) / (56 * density))
+            glow.alpha = 90
+            canvas.drawCircle(head[0], head[1], 12 * density, glow)
+        }
+        trail.alpha = 200
+        if (head[2] > 0f) postInvalidateOnAnimation() // keeps the colours drifting while the finger rests
     }
 
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
