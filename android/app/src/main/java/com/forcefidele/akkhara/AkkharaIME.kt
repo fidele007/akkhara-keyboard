@@ -181,10 +181,11 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             // separately from the navigation bar. Query both; their insets overlap
             // and must be combined by maximum (getInsets), rather than added.
             ViewCompat.setOnApplyWindowInsetsListener(this) { view, insets -> padForControls(view, insets); insets }
-            // The first dispatch can arrive before the system buttons are reported
-            // (they only showed up once a layout change, like opening quick settings,
-            // dispatched again), so re-check from the root insets after each layout.
-            addOnLayoutChangeListener { view, _, _, _, _, _, _, _, _ -> padForControls(view, null) }
+            // Some devices (Samsung) report the system buttons without dispatching insets
+            // to the keyboard, so it stayed under them until a layout change (opening quick
+            // settings). Re-check from the root insets before every frame. Never cancel the
+            // frame: cancelling the window's first draw left the keyboard invisible.
+            viewTreeObserver.addOnPreDrawListener { padForControls(this, null); true }
             // A view rebuilt after the window is up may miss the first dispatch.
             addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: View) { ViewCompat.requestApplyInsets(v) }
@@ -233,7 +234,6 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         super.onWindowShown()
         if (!::inputArea.isInitialized) return
         padForControls(inputArea, null)
-        inputArea.postDelayed({ padForControls(inputArea, null) }, 300)
     }
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
