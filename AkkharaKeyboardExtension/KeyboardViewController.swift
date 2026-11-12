@@ -292,6 +292,10 @@ class KeyboardViewController: UIInputViewController {
             registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in
                 self.rebuildIfAppearanceChanged()
             }
+            // Docking or floating the iPad keyboard swaps the full and phone layouts.
+            registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (self: Self, _) in
+                if self.isTablet != KeyboardLayouts.isTablet { self.reloadGrid() }
+            }
         }
         requestSupplementaryLexicon { [weak self] lexicon in
             guard let self else { return }
@@ -335,6 +339,8 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        // needsInputModeSwitchKey is only known once the view is about to show.
+        if needsInputModeSwitchKey != KeyboardLayouts.showsGlobe || isTablet != KeyboardLayouts.isTablet { reloadGrid() }
         appliedHistory.removeAll()
         dictationVisible = true
         dictationObserver = DarwinObserver(DictationLink.stateNotification) { [weak self] in self?.dictationChanged() }
@@ -848,6 +854,12 @@ class KeyboardViewController: UIInputViewController {
         return true
     }
 
+    /// The docked iPad keyboard, laid out like the system's full-size one
+    /// (the floating keyboard is compact and keeps the phone layout).
+    private var isTablet: Bool {
+        traitCollection.userInterfaceIdiom == .pad && traitCollection.horizontalSizeClass != .compact
+    }
+
     /// Rows in the grid on screen; the keyboard height follows it.
     private var gridRowCount = 4
 
@@ -857,7 +869,8 @@ class KeyboardViewController: UIInputViewController {
         // resize the keyboard. Sized per row of the page on screen, so a digit
         // row adds height and a page without one is not stretched to fill it.
         let portrait = UIScreen.main.bounds.height > UIScreen.main.bounds.width
-        let row: CGFloat = portrait ? 54 : 44.5
+        // The iPad's keys are taller, as on its system keyboard.
+        let row: CGFloat = isTablet ? (portrait ? 62 : 84) : portrait ? 54 : 44.5
         return CGFloat(gridRowCount) * row
     }
 
@@ -920,6 +933,10 @@ class KeyboardViewController: UIInputViewController {
         let view = KeyboardView(theme: theme)
         view.delegate = self
         view.nextLetterCounts = { [weak self] in self?.nextLetterCounts() }
+        // The system's handler: tap for the next keyboard, hold for the list.
+        view.configureGlobe = { [weak self] control in
+            control.addTarget(self, action: #selector(UIInputViewController.handleInputModeList(from:with:)), for: .allTouchEvents)
+        }
         view.touchModel = AkkharaCorrector.shared.touchModel
         view.translatesAutoresizingMaskIntoConstraints = false
         let grid = currentGrid()   // also refreshes lastReturnKeyType
@@ -962,13 +979,17 @@ class KeyboardViewController: UIInputViewController {
     /// Cache key for the current layout; must change whenever the grid's
     /// content would (the return-key label varies with the host field).
     private func gridCacheKey() -> String {
-        "\(language)-\(page)-\(isCapsLocked)-\(lastReturnKeyType.rawValue)-\(KeyboardFont.current.rawValue)-\(diacriticMark)"
+        "\(isTablet)-\(SharedStore.splitKeyboard)-\(needsInputModeSwitchKey)-\(language)-\(page)-\(isCapsLocked)-\(lastReturnKeyType.rawValue)-\(KeyboardFont.current.rawValue)-\(diacriticMark)"
     }
 
     /// The grid for the current language/page, with the return key relabelled
     /// to the host field's action (Search, Go, …) like Android's handleEnter
     /// IME-action dispatch.
     private func currentGrid() -> KeyboardGrid {
+        KeyboardLayouts.isTablet = isTablet
+        KeyboardLayouts.showsGlobe = needsInputModeSwitchKey
+        KeyboardLayouts.isSplit = SharedStore.splitKeyboard
+        KeyButton.tabletStyle = isTablet
         var grid = KeyboardLayouts.grid(language: language, page: page)
         diacriticMark = TypingRules.diacriticMark(before: textDocumentProxy.documentContextBeforeInput ?? "")
         if language == .khmer, page == .normal, diacriticMark != "៉" {
@@ -1348,6 +1369,13 @@ class KeyboardViewController: UIInputViewController {
 // MARK: - Key handling
 
 extension KeyboardViewController: KeyButtonDelegate {
+
+    func keyButtonDidHold(_ button: KeyButton) {
+        guard button.key.action == .dismissKeyboard else { return }
+        SharedStore.splitKeyboard.toggle()
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        reloadGrid()
+    }
 
     func keyButton(_ button: KeyButton, didTap key: Key) {
         lastKeyTapAt = Date()
@@ -1945,6 +1973,16 @@ extension KeyboardViewController: KeyButtonDelegate {
 
         case .emoji:
             showEmoji()
+
+        case .nextKeyboard:
+            advanceToNextInputMode()
+
+        case .dismissKeyboard:
+            dismissKeyboard()
+
+        case .toggleSplit:
+            SharedStore.splitKeyboard.toggle()
+            reloadGrid()
         }
     }
 

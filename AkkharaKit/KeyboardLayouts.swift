@@ -50,7 +50,127 @@ enum KeyboardLayouts {
 
     // MARK: - Layout resolution
 
+    /// Set by the keyboard: lay pages out like the iPad's full-size keyboard.
+    static var isTablet = false
+    /// Set by the keyboard when the system wants a key for the next keyboard.
+    static var showsGlobe = false
+    /// Set by the keyboard: the tablet layout in two halves (hold the hide key).
+    static var isSplit = false
+    /// Set on Android, whose navigation bar already hides the keyboard: the
+    /// tablet's last key splits and joins the keyboard instead.
+    static var splitKey = false
+
     static func grid(language: KeyboardLanguage, page: KeyboardPage) -> KeyboardGrid {
+        let grid = phoneGrid(language: language, page: page)
+        if page == .number { return grid }
+        if isTablet { return isSplit ? split(tablet(grid)) : tablet(grid) }
+        guard showsGlobe, var bottom = grid.last,
+              let space = bottom.firstIndex(where: { $0.action == .space }) else { return grid }
+        bottom[space].width -= 11
+        bottom.insert(fn(.nextKeyboard, icon: "globe", w: 11), at: 1)
+        return grid.dropLast() + [bottom]
+    }
+
+    /// The iPad's arrangement of a phone page: delete ends the top row, return
+    /// the home row, shift sits at both ends of the last letter row, and the
+    /// bottom row gains the globe and a hide key. Only function keys move, so
+    /// the character keys keep their order (swipe's key indices).
+    static func tablet(_ grid: KeyboardGrid) -> KeyboardGrid {
+        guard grid.count >= 3, var bottom = grid.last,
+              let delete = grid.joined().first(where: { $0.action == .backspace }),
+              let enter = bottom.first(where: { $0.action == .enter }) else { return grid }
+        bottom.removeAll { $0.action == .enter }
+        var rows = grid.dropLast().map { row in
+            row.filter { $0.action != .backspace }.map { key -> Key in
+                var key = key
+                key.gapBefore = 0
+                key.gapAfter = 0
+                return key
+            }
+        }
+        let shiftRow = rows.count - 1, homeRow = rows.count - 2
+        // The Latin letter pages: digits pulled down from the top row and
+        // , and . beside M, as on the iPad and Gboard.
+        if rows[0].count == 10, rows[0].allSatisfy({ $0.label.count == 1 && $0.label.first!.isASCII && $0.label.first!.isLetter }) {
+            for (k, digit) in zip(rows[0].indices, "1234567890") { rows[0][k].subLabel = String(digit) }
+            var comma = l(","), period = l(".")
+            comma.subLabel = "!"
+            period.subLabel = "?"
+            rows[shiftRow] += [comma, period]
+        }
+        let unit = rows[0].first { !$0.isSpecial }?.width ?? 10
+        func characters(_ row: KeyRow) -> CGFloat { row.filter { !$0.isSpecial }.reduce(0) { $0 + $1.width } }
+        // Function keys in letter widths, as the iPad draws them: delete 1.4,
+        // return 1.8, each shift 1.6. The letters take the rest of the widest
+        // row; shorter rows are centred (KeyboardView), which staggers them.
+        let deleteWidth: CGFloat = 1.4, enterWidth: CGFloat = 1.8, shiftWidth: CGFloat = 1.6
+        func extra(_ r: Int) -> CGFloat {
+            r == 0 ? deleteWidth : r == homeRow ? enterWidth : r == shiftRow ? 2 * shiftWidth : 0
+        }
+        let scale = 100 / rows.indices.map { characters(rows[$0]) + extra($0) * unit }.max()!
+        let u = unit * scale
+        func sized(_ key: Key, _ width: CGFloat) -> Key {
+            var key = key
+            key.width = u * width
+            return key
+        }
+        for r in rows.indices {
+            for k in rows[r].indices where !rows[r][k].isSpecial { rows[r][k].width *= scale }
+        }
+        rows[0].append(sized(delete, deleteWidth))
+        if homeRow > 0 { rows[homeRow].append(sized(enter, enterWidth)) }
+        if let first = rows[shiftRow].first, first.isSpecial {
+            rows[shiftRow][0].width = u * shiftWidth
+            rows[shiftRow].append(sized(first, shiftWidth))
+        }
+        bottom = bottom.map { key in
+            var key = key
+            key.width = key.action == .space ? 0 : [.symbols, .alphabet].contains(key.action) ? u * 1.4 : u
+            return key
+        }
+        if showsGlobe { bottom.insert(fn(.nextKeyboard, icon: "globe", w: u), at: 0) }
+        bottom.append(splitKey ? fn(.toggleSplit, icon: "rectangle.split.2x1", w: u)
+                               : fn(.dismissKeyboard, icon: "keyboard.chevron.compact.down", w: u))
+        if let space = bottom.firstIndex(where: { $0.action == .space }) {
+            bottom[space].width = 100 - bottom.reduce(0) { $0 + $1.width }
+        }
+        return rows + [bottom]
+    }
+
+    /// `grid` in two halves with `gap` (a percentage of the width) between,
+    /// for thumbs on a large screen: each row breaks at its middle, the bottom
+    /// row in the middle of the space bar, which becomes one bar per half.
+    /// Keys keep their order, so swipe still reads them in the same order.
+    static func split(_ grid: KeyboardGrid, gap: CGFloat = 24) -> KeyboardGrid {
+        let scale = (100 - gap) / 100
+        return grid.map { row in
+            var row = row
+            var breakAt: Int?
+            if let space = row.firstIndex(where: { $0.action == .space }) {
+                var half = row[space]
+                half.width /= 2
+                row.replaceSubrange(space...space, with: [half, half])
+                breakAt = space + 1
+            }
+            // KeyboardView centres a short row; lay it out across the full width instead.
+            let margin = (100 - row.reduce(0) { $0 + $1.gapBefore + $1.width + $1.gapAfter }) / 2
+            var x = margin
+            for i in row.indices {
+                x += row[i].gapBefore
+                if breakAt == nil, x + row[i].width / 2 > 50 { breakAt = i }
+                x += row[i].width + row[i].gapAfter
+            }
+            return row.enumerated().map { i, key in
+                var key = key
+                key.width *= scale
+                key.gapBefore = (key.gapBefore + (i == 0 ? margin : 0)) * scale + (i == breakAt ? gap : 0)
+                key.gapAfter *= scale
+                return key
+            }
+        }
+    }
+
+    private static func phoneGrid(language: KeyboardLanguage, page: KeyboardPage) -> KeyboardGrid {
         switch page {
         case .number:
             return numberGrid(language)

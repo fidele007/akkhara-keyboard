@@ -77,6 +77,12 @@ enum SharedStore {
     }
     private static let holdDotsKey = "key_km_hold_dots"
 
+    /// The iPad keyboard in two halves; held hide key toggles it.
+    static var splitKeyboard: Bool {
+        get { defaults?.bool(forKey: "key_split_keyboard") ?? false }
+        set { defaults?.set(newValue, forKey: "key_split_keyboard") }
+    }
+
     /// The key colour the user picked, as 0xRRGGBB; nil keeps the system look.
     static var themeKeyColor: Int? {
         get { defaults?.object(forKey: themeKeyColorKey) as? Int }

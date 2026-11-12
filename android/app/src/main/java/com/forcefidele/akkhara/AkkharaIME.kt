@@ -382,6 +382,12 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
                 updateSuggestions()
             }
             "emoji" -> { closeSearch(); closeClipboard(); showEmoji() }
+            "dismissKeyboard" -> requestHideSelf(0)
+            "toggleSplit" -> {
+                val prefs = Settings.prefs(this)
+                prefs.edit().putBoolean(Settings.SPLIT_KEYBOARD, !prefs.getBoolean(Settings.SPLIT_KEYBOARD, false)).apply()
+                reloadGrid()
+            }
         }
     }
 
@@ -818,7 +824,9 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private fun reloadGrid() {
         if (!::keyboard.isInitialized) return
         val before = if (language == "khmer" && page == "normal") before() else ""
-        val reply = Engine.call("grid", "language" to language, "page" to page, "before" to before)
+        val reply = Engine.call("grid", "language" to language, "page" to page, "before" to before,
+            "tablet" to (resources.configuration.smallestScreenWidthDp >= 600),
+            "split" to Settings.prefs(this).getBoolean(Settings.SPLIT_KEYBOARD, false))
         val json = reply.optJSONArray("list")?.toString() ?: return
         keyboard.capsLocked = capsLocked
         keyboard.spaceLabel = if (language == "khmer") "ខ្មែរ" else "English"

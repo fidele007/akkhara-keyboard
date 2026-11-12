@@ -314,4 +314,28 @@ final class KeyboardLayoutTests: XCTestCase {
         XCTAssertEqual(Levenshtein.distance(ka, oo, table: Levenshtein.table(khmerLayout: .nida)), 1)
         XCTAssertEqual(Levenshtein.distance(ka, oo, table: Levenshtein.table(khmerLayout: .khmerlang)), 2)
     }
+
+    /// The tablet pages move function keys and add , and .; swipe must still
+    /// read the same letters in the same order, and every row must fit.
+    func testTabletKeepsSwipeKeysAndFits() {
+        defer { KeyboardLayouts.isTablet = false; KeyboardLayouts.isSplit = false }
+        for language in [KeyboardLanguage.english, .khmer] {
+            for split in [false, true] {
+                let phone = KeyboardLayouts.grid(language: language, page: .normal)
+                KeyboardLayouts.isTablet = true
+                KeyboardLayouts.isSplit = split
+                let tablet = KeyboardLayouts.grid(language: language, page: .normal)
+                KeyboardLayouts.isTablet = false
+                XCTAssertEqual(SwipeLexicon.characterKeys(in: tablet).map(\.label),
+                               SwipeLexicon.characterKeys(in: phone).map(\.label))
+                for row in tablet {
+                    XCTAssertLessThanOrEqual(row.reduce(0) { $0 + $1.gapBefore + $1.width + $1.gapAfter }, 100.01)
+                }
+                if language == .english {
+                    XCTAssertTrue(tablet.joined().contains { $0.label == "," && $0.subLabel == "!" })
+                    XCTAssertEqual(tablet[0].first?.subLabel, "1")
+                }
+            }
+        }
+    }
 }

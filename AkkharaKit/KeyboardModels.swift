@@ -34,12 +34,16 @@ enum KeyAction: Equatable {
     case alphabet
     /// Toggle between Khmer and English layouts (the swap key).
     case modeChange
-    /// Open the emoji panel. Switching to the next system keyboard is handled
-    /// by iOS itself: it overlays its own switcher on the keyboard whenever
-    /// more than one keyboard is enabled
-    /// (`UIInputViewController.needsInputModeSwitchKey`), so this key is free
-    /// to do something else.
+    /// Open the emoji panel.
     case emoji
+    /// The globe: the next system keyboard, or the list when held. Only shown
+    /// when the system asks for one (`needsInputModeSwitchKey`: iPad, and
+    /// iPhones with a home button).
+    case nextKeyboard
+    /// Hide the keyboard (the iPad's bottom-right key).
+    case dismissKeyboard
+    /// Split or join the tablet keyboard (Android's bottom-right key).
+    case toggleSplit
     /// Insert a space.
     case space
     /// Insert a newline / perform the return action.

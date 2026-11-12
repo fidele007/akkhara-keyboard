@@ -39,6 +39,7 @@ object Settings {
     /** The user's own Khmer layouts, as the engine's KhmerLayout JSON. */
     const val CUSTOM_LAYOUTS = "customLayouts"
     const val HOLD_DOTS = "holdDots"
+    const val SPLIT_KEYBOARD = "splitKeyboard"
     /** The mic on the keyboard. */
     const val DICTATION = "dictation"
     /** Offer names from the contacts; off until the user allows it. */

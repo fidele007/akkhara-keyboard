@@ -18,8 +18,12 @@ final class KeyboardView: UIView {
     // Half-gaps, applied as an inset on each side of a key's cell. Measured off
     // the iOS 26 iPhone keyboard: 7.4pt between keys horizontally, 11pt between
     // rows.
-    private let keyGapX: CGFloat = 3.7
-    private let keyGapY: CGFloat = 5.5
+    // The iPad keyboard's gaps are wider (measured ~13pt both ways).
+    private var keyGapX: CGFloat { bounds.width > 600 ? 6.5 : 3.7 }
+    private var keyGapY: CGFloat { bounds.width > 600 ? 6.5 : 5.5 }
+
+    /// Hands the globe key's control to the controller, for the system's handler.
+    var configureGlobe: ((UIControl) -> Void)?
 
     init(theme: KeyboardTheme) {
         self.theme = theme
@@ -62,6 +66,7 @@ final class KeyboardView: UIView {
                 row.map { key -> KeyButton in
                     let button = KeyButton(key: key, theme: theme)
                     button.delegate = delegate
+                    if let globe = button.globeControl { configureGlobe?(globe) }
                     addSubview(button)
                     return button
                 }

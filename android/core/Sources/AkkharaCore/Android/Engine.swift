@@ -82,6 +82,8 @@ enum Engine {
         var smart: Bool?
         var deadKey: String?
         var periodShortcut: Bool?
+        var tablet: Bool?
+        var split: Bool?
         /// Characters of dictated `text` the voice model was unsure of: location, length (UTF-16).
         var unsure: [[Int]]?
         var reviewEvidence: [DictationReviewEvidence]?
@@ -136,6 +138,9 @@ enum Engine {
             }
             // The diacritic key follows the letter before the cursor.
             let mark = TypingRules.diacriticMark(before: before)
+            if let tablet = request.tablet { KeyboardLayouts.isTablet = tablet }
+            if let split = request.split { KeyboardLayouts.isSplit = split }
+            KeyboardLayouts.splitKey = true
             return KeyboardLayouts.grid(language: language, page: page).map { row in
                 row.map { (language == .khmer && page == .normal ? TypingRules.adaptingDiacritic($0, to: mark) : $0).json }
             }
@@ -734,6 +739,9 @@ extension Key {
         case .emoji: out["action"] = "emoji"
         case .space: out["action"] = "space"
         case .enter: out["action"] = "enter"
+        case .nextKeyboard: out["action"] = "nextKeyboard"
+        case .dismissKeyboard: out["action"] = "dismissKeyboard"
+        case .toggleSplit: out["action"] = "toggleSplit"
         }
         return out
     }

@@ -50,6 +50,8 @@ protocol KeyButtonDelegate: AnyObject {
     /// pressed now types nothing until it lifts: it may turn out to be part of
     /// that word rather than a new letter.
     var swipeMergeOpen: Bool { get }
+    /// The hide key was held (it splits or joins the tablet keyboard).
+    func keyButtonDidHold(_ button: KeyButton)
 }
 
 final class KeyButton: UIView {
@@ -68,6 +70,9 @@ final class KeyButton: UIView {
     private let moreDot = UIView()
     /// SharedStore.holdDotsEnabled, read once per keyboard build.
     static var showsHoldDots = true
+    /// The iPad's full-size keycaps: rounder, the hint centred above the
+    /// letter, and function keys labelled in their outer bottom corner.
+    static var tabletStyle = false
 
     private var longPressTimer: Timer?
     private var repeatDelayTimer: Timer?
@@ -122,7 +127,18 @@ final class KeyButton: UIView {
         self.theme = theme
         super.init(frame: .zero)
         setupView()
+        if key.action == .nextKeyboard {
+            // Takes the globe's touches for UIInputViewController.handleInputModeList.
+            let control = UIControl(frame: bounds)
+            control.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            control.isAccessibilityElement = false
+            addSubview(control)
+            globeControl = control
+        }
     }
+
+    /// The globe key's touch surface; see `KeyboardView.configureGlobe`.
+    private(set) var globeControl: UIControl?
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
@@ -212,19 +228,40 @@ final class KeyButton: UIView {
         // Measured off iOS 26: a 41.7pt-tall key carries a ~7pt radius. Kept as
         // a ratio so the shorter landscape key stays in proportion, capped so a
         // tall Khmer key doesn't drift toward a pill.
-        layer.cornerRadius = min(bounds.height * 0.168, 10)
+        // The iPad's taller keys keep the ratio (~12pt at 74pt).
+        layer.cornerRadius = min(bounds.height * 0.168, Self.tabletStyle ? 13 : 10)
+        // Function keys sit in the corner nearest the keyboard's edge, as on the iPad.
+        let corner = Self.tabletStyle && key.isSpecial && key.action != .space
+        let towardRight = (superview.map { frame.midX > $0.bounds.midX }) ?? false
         layer.borderWidth = theme.keyBorder != nil && !isPlain ? 1.5 : 0
         layer.borderColor = theme.keyBorder?.cgColor
 
         if key.icon != nil {
-            let side = min(bounds.width, bounds.height) * 0.5
-            iconView.frame = CGRect(x: (bounds.width - side) / 2,
-                                    y: (bounds.height - side) / 2,
-                                    width: side, height: side)
+            let side = min(min(bounds.width, bounds.height) * (corner ? 0.36 : 0.5), 26)
+            let inset = bounds.height * 0.16
+            iconView.frame = corner
+                ? CGRect(x: towardRight ? bounds.width - side - inset : inset,
+                         y: bounds.height - side - inset, width: side, height: side)
+                : CGRect(x: (bounds.width - side) / 2, y: (bounds.height - side) / 2,
+                         width: side, height: side)
         } else {
-            let baseSize = min(bounds.height * 0.42, 24) * key.fontScale
+            // Khmer letters (scale 1) grow into the iPad's taller keys; Latin ones are already scaled up.
+            let cap: CGFloat = Self.tabletStyle && key.fontScale == 1 && !key.isSpecial ? 28 : 24
+            let baseSize = min(bounds.height * 0.42, cap) * key.fontScale
             mainLabel.font = KeyboardFont.current.font(for: key.label, size: max(11, baseSize))
-            if key.subLabel != nil {
+            if corner {
+                let inset = bounds.height * 0.14
+                mainLabel.textAlignment = towardRight ? .right : .left
+                mainLabel.frame = CGRect(x: inset, y: bounds.height * 0.45,
+                                         width: bounds.width - 2 * inset, height: bounds.height * 0.55 - inset * 0.6)
+            } else if key.subLabel != nil, Self.tabletStyle {
+                // The iPad's hint: centred, small and grey above the letter.
+                mainLabel.frame = CGRect(x: 0, y: bounds.height * 0.3,
+                                         width: bounds.width, height: bounds.height * 0.62)
+                subLabel.frame = CGRect(x: 0, y: bounds.height * 0.08,
+                                        width: bounds.width, height: bounds.height * 0.3)
+                subLabel.font = KeyboardFont.current.font(for: key.subLabel!, size: 13)
+            } else if key.subLabel != nil {
                 // Main label sits slightly lower; sub-label pinned top-right.
                 mainLabel.frame = CGRect(x: 0, y: bounds.height * 0.18,
                                          width: bounds.width, height: bounds.height * 0.72)
@@ -252,6 +289,9 @@ final class KeyButton: UIView {
         case .enter: return SharedStore.localized("Return")
         case .emoji: return SharedStore.localized("Emoji")
         case .modeChange: return SharedStore.localized("Next Layout")
+        case .nextKeyboard: return SharedStore.localized("Next keyboard")
+        case .dismissKeyboard: return SharedStore.localized("Hide keyboard")
+        case .toggleSplit: return SharedStore.localized("Split keyboard")
         default: return key.label.isEmpty ? (key.icon ?? "") : key.label
         }
     }
@@ -324,6 +364,13 @@ final class KeyButton: UIView {
                     guard let self else { return }
                     self.delegate?.keyButton(self, didTap: self.key)
                 }
+            }
+        } else if key.action == .dismissKeyboard {
+            // Hides on lift; holding splits or joins the keyboard instead.
+            longPressTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
+                guard let self else { return }
+                self.didFireLongPress = true
+                self.delegate?.keyButtonDidHold(self)
             }
         } else if key.action == .space {
             // Types on touch-up; holding still hands the touch to the cursor.

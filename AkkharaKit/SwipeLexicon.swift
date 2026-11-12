@@ -63,6 +63,9 @@ struct SwipeLexicon {
     /// signs away from the ់ key they are swiped through.
     static func isCharacterKey(_ key: Key) -> Bool {
         guard case .character = key.action else { return false }
+        // The tablet's , and . keys (KeyboardLayouts.tablet) end words, not
+        // part of them; left out, they leave every other key's index as it was.
+        guard key.label != ",", key.label != "." else { return false }
         return key.label.unicodeScalars.first?.properties.numericType != .decimal
     }
 
