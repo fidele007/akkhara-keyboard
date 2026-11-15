@@ -46,7 +46,7 @@ class KeyboardDictationEmulatorTest {
         val prefs = Settings.prefs(context)
         val old = prefs.all
         prefs.edit().putString(Settings.APP_LANGUAGE, "en").putString(Settings.LANGUAGE, "khmer")
-            .putBoolean(Settings.DICTATION, true).commit()
+            .putBoolean(Settings.DICTATION, true).putBoolean(Settings.DICTATION_TYPO_CORRECTION, true).commit()
         val input = File(context.filesDir, "dictation-test.wav")
         val previous = input.takeIf { it.exists() }?.readBytes()
         val fixture = File(context.getExternalFilesDir("parity"), "speech.wav")
@@ -119,7 +119,7 @@ class KeyboardDictationEmulatorTest {
         val prefs = Settings.prefs(context)
         val old = prefs.all
         prefs.edit().putString(Settings.APP_LANGUAGE, "en").putString(Settings.LANGUAGE, "khmer")
-            .putBoolean(Settings.DICTATION, true).putBoolean(Settings.DONATE_DICTATIONS, true).commit()
+            .putBoolean(Settings.DICTATION, true).putBoolean(Settings.DICTATION_TYPO_CORRECTION, true).putBoolean(Settings.DONATE_DICTATIONS, true).commit()
         DictationDonation.keyOverride = "test-key"
         val sent = java.util.Collections.synchronizedList(mutableListOf<org.json.JSONObject>())
         DictationDonation.transport = { _, _, meta, _ -> sent += org.json.JSONObject(java.net.URLDecoder.decode(meta, "UTF-8")); 200 }
