@@ -1229,7 +1229,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         // Without typo review, each finished phrase goes into the field as it ends, not when dictation stops.
         val live = !Settings.flag(this, Settings.DICTATION_TYPO_CORRECTION)
         val listening = LiveDictationSession(this, { text -> panel.show(if (liveInserted.isNotEmpty() && text.startsWith(liveInserted)) text.removePrefix(liveInserted).trimStart() else text) }, { level -> panel.level(level) }, {},
-            DictationDonation.isOn(this), "keyboard", { if (live) insertFinishedPhrases(it) })
+            DictationDonation.isOn(this), "keyboard", { if (live) insertFinishedPhrases(it.removeSuffix("។")) })
         if (!listening.start()) return openApp("DICTATION")
         dictation = panel
         recorder = listening
@@ -1243,7 +1243,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val panel = dictation ?: return
         recorder = null
         panel.writing()
-        listening.finish { heard ->
+        listening.finish { raw ->
+            val heard = raw.copy(text = raw.text.removeSuffix("។"))   // no closing stop on a short phrase; double space types one
             // A cancelled recording or another host must never receive a late result.
             if (dictation !== panel) return@finish
             closeDictation()

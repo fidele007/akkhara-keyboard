@@ -504,7 +504,10 @@ final class KhmerDictation: ObservableObject {
         phrases = []
         var end = -1
         let ends = kept.map { end += 1 + ($0.text as NSString).length; return end }
-        let id = DictationLink.deliver(text, unsure: heard.text == text ? heard.unsure : [], phraseEnds: ends,
+        // No closing stop on a short phrase (double space types one); a stop between phrases stays.
+        let sent = text.hasSuffix("។") ? String(text.dropLast()) : text
+        let length = (sent as NSString).length
+        let id = DictationLink.deliver(sent, unsure: heard.text == text ? heard.unsure : [], phraseEnds: ends.map { min($0, length) },
                                       reviewEvidence: heard.text == text ? heard.reviewEvidence : [])
         if !kept.isEmpty { DictationDonation.hold(id, phrases: kept.map(\.audio)) }
     }
@@ -539,7 +542,7 @@ final class KhmerDictation: ObservableObject {
             return text
         }
         session.onText = { [weak self] in self?.heard = $0; self?.text = $0.text }
-        session.onCommitted = { [weak self] in if self?.keepSessionAlive == true { DictationLink.committed = $0 } }
+        session.onCommitted = { [weak self] in if self?.keepSessionAlive == true { DictationLink.committed = $0.hasSuffix("។") ? String($0.dropLast()) : $0 } }
         session.keepsPhrases = keepSessionAlive && DictationDonation.isOn
         session.onDecoding = { [weak self] decoding in
             self?.isTranscribing = decoding
