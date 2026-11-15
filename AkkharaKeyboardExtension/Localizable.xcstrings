@@ -177,6 +177,17 @@
         }
       }
     },
+    "Paste from clipboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "km": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "បិទភ្ជាប់ពីក្ដារតម្បៀតខ្ទាស់"
+          }
+        }
+      }
+    },
     "More Suggestions": {
       "extractionState": "manual",
       "localizations": {

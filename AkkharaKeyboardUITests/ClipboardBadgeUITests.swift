@@ -8,6 +8,8 @@ final class ClipboardBadgeUITests: XCTestCase {
             throw XCTSkip("Set TEST_RUNNER_CLIPBOARD_BADGE_VISUAL=1 to capture the clipboard badges")
         }
         continueAfterFailure = false
+        // Run with TEST_RUNNER_CLIPBOARD_BADGE_LANG=km after setting appLanguage=km in the App Group.
+        let pasteLabel = ProcessInfo.processInfo.environment["CLIPBOARD_BADGE_LANG"] == "km" ? "បិទភ្ជាប់" : "Paste"
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.launch()
         let general = settings.staticTexts["General"]
@@ -43,7 +45,7 @@ final class ClipboardBadgeUITests: XCTestCase {
             globe.tap()
         }
         XCTAssertTrue(ours.exists)
-        let paste = app.buttons["Paste"].firstMatch
+        let paste = app.buttons[pasteLabel].firstMatch
         XCTAssertTrue(paste.waitForExistence(timeout: 10), "Paste requires Full Access for Akkhara")
         Thread.sleep(forTimeInterval: 1)
         let text = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -53,11 +55,20 @@ final class ClipboardBadgeUITests: XCTestCase {
 
         UIPasteboard.general.url = URL(string: "https://example.com/akkhara")!
         // The extension observes pasteboard metadata and switches to the link badge.
-        XCTAssertTrue(app.buttons["Paste"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons[pasteLabel].firstMatch.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 2)
         let link = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         link.name = "clipboard-link-badge"
         link.lifetime = .keepAlways
         add(link)
+
+        // Mid-sentence, the copy waits in the last free slot beside the suggestions.
+        field.typeText("bypass ")
+        XCTAssertTrue(app.buttons[pasteLabel].firstMatch.waitForExistence(timeout: 5), "Inline paste chip missing")
+        Thread.sleep(forTimeInterval: 1)
+        let inline = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        inline.name = "clipboard-inline-chip"
+        inline.lifetime = .keepAlways
+        add(inline)
     }
 }

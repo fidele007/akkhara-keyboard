@@ -167,7 +167,7 @@ final class SuggestionBarView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         scrollView.layoutIfNeeded()   // size the stack before measuring it
-        let overflows = displayedSuggestions != nil && pasteOffer == nil
+        let overflows = displayedSuggestions != nil && (pasteOffer == nil || pasteInline)
             && stack.frame.width > scrollView.bounds.width + 1
         moreButton.isHidden = !overflows && morePanel == nil
         if overflows, morePanel == nil, let suggestions = displayedSuggestions {
@@ -195,11 +195,23 @@ final class SuggestionBarView: UIView {
     var pasteOffer: PasteOffer? {
         didSet {
             dismissToast()   // the controller clears this on every user action
-            guard pasteOffer != oldValue, !showingSettings else { return }
-            let suggestions = displayedSuggestions ?? [], highlight = displayedHighlight
-            displayedSuggestions = nil   // defeat setSuggestions' no-change skip
-            setSuggestions(suggestions, highlighting: highlight, quoting: displayedQuote, canTeach: displayedTeach)
+            if pasteOffer != oldValue { rebuildForPaste() }
         }
+    }
+
+    /// A fresh copy mid-sentence: the chip takes the first free of the three slots
+    /// beside the candidates, only while a slot is free, instead of replacing them.
+    var pasteInline = false {
+        didSet { if pasteInline != oldValue, pasteOffer != nil { rebuildForPaste() } }
+    }
+
+    private var pasteChipShown = false
+
+    private func rebuildForPaste() {
+        guard !showingSettings else { return }
+        let suggestions = displayedSuggestions ?? [], highlight = displayedHighlight
+        displayedSuggestions = nil   // defeat setSuggestions' no-change skip
+        setSuggestions(suggestions, highlighting: highlight, quoting: displayedQuote, canTeach: displayedTeach)
     }
 
     /// Replace the displayed candidates. Typing closes the settings strip
@@ -225,12 +237,14 @@ final class SuggestionBarView: UIView {
         clearStack()
 
         // The candidates stay stored and come back once the chip is dismissed.
-        if let pasteOffer {
-            let chip = makePasteChip(pasteOffer)
+        let inlineChip = pasteInline && (1..<3).contains(suggestions.count) && !canTeach ? pasteOffer : nil
+        if let pasteOffer, !pasteInline || (suggestions.isEmpty && !canTeach) {
+            let chip = makePasteChip(pasteOffer, compact: false)
             stack.addArrangedSubview(chip)
             chip.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor).isActive = true
             return
         }
+        if inlineChip == nil { pasteChipShown = false }
         // Morph each slot's word into its new one, as the iOS keyboard does.
         defer { morphWords(from: before) }
         guard !suggestions.isEmpty else { return }
@@ -245,12 +259,18 @@ final class SuggestionBarView: UIView {
             // Up to three spread across the bar; more pack at their own
             // width, like the iOS pinyin keyboard's.
             if suggestions.count <= 3 {
+                let slots = inlineChip == nil ? suggestions.count : 3
                 let spread = button.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor,
-                                                           multiplier: 1 / CGFloat(suggestions.count),
-                                                           constant: canTeach ? -Self.teachWidth / CGFloat(suggestions.count) : 0)
+                                                           multiplier: 1 / CGFloat(slots),
+                                                           constant: canTeach ? -Self.teachWidth / CGFloat(slots) : 0)
                 spread.priority = .defaultHigh
                 spread.isActive = true
             }
+        }
+        if let inlineChip {
+            let chip = makePasteChip(inlineChip, compact: true)
+            stack.addArrangedSubview(chip)
+            chip.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor, multiplier: 1 / 3).isActive = true
         }
         if canTeach {
             let plus = makeTeachButton()
@@ -456,7 +476,7 @@ final class SuggestionBarView: UIView {
         let label = UILabel()
         label.text = text
         label.textColor = .label
-        label.font = .systemFont(ofSize: 13)
+        label.font = KeyboardFont.current.font(for: text, size: 13)
         label.numberOfLines = 2
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.8
@@ -618,7 +638,7 @@ final class SuggestionBarView: UIView {
         let label = PaddedLabel()
         label.text = text
         label.numberOfLines = 0
-        label.font = .systemFont(ofSize: 14, weight: .medium)
+        label.font = KeyboardFont.current.font(for: text, size: 14, weight: .medium)
         label.textColor = .label
         label.backgroundColor = .secondarySystemBackground
         label.layer.cornerRadius = 12
@@ -758,18 +778,29 @@ final class SuggestionBarView: UIView {
 
     /// A capsule centred in the bar: Akkhara keycap badge, bold "Text"/"Link"
     /// title and a "Paste from clipboard" subtitle. Pops in with a spring.
-    private func makePasteChip(_ offer: PasteOffer) -> UIView {
+    private func makePasteChip(_ offer: PasteOffer, compact: Bool) -> UIView {
         let isLink = offer == .link
-        var config = UIButton.Configuration.filled()
-        config.image = UIImage(named: isLink ? "ClipboardLinkBadge" : "ClipboardTextBadge")?
+        let title = SharedStore.localized(isLink ? "Link" : "Text")
+        // Khmer lines are taller, so its type is slightly smaller.
+        let khmer = title.unicodeScalars.contains(where: \.isKhmer)
+        let subtitle = SharedStore.localized(compact ? "Paste" : "Paste from clipboard")
+        let titleFont = KeyboardFont.current.font(for: title, size: khmer ? 14 : 15, weight: .semibold)
+        let subtitleFont = KeyboardFont.current.font(for: subtitle, size: khmer ? 10 : 11, weight: .medium)
+        let chipHeight = Self.tileSize + 2 * Self.tileInset
+        let badge = UIImage(named: isLink ? "ClipboardLinkBadge" : "ClipboardTextBadge")?
             .withRenderingMode(.alwaysOriginal)
-        config.imagePadding = 10
-        config.titleAlignment = .leading
-        config.titlePadding = 0
-        config.attributedTitle = AttributedString(SharedStore.localized(isLink ? "Link" : "Text"), attributes: AttributeContainer([
-            .font: UIFont.systemFont(ofSize: 15, weight: .semibold), .foregroundColor: theme.textOnPlate]))
-        config.attributedSubtitle = AttributedString("Paste from clipboard", attributes: AttributeContainer([
-            .font: UIFont.systemFont(ofSize: 11, weight: .medium), .foregroundColor: theme.subTextOnPlate]))
+        var config = UIButton.Configuration.filled()
+        if !khmer {
+            config.image = badge
+            config.imagePadding = 10
+            config.titleAlignment = .leading
+            config.titlePadding = 0
+            config.titleLineBreakMode = .byTruncatingTail // the compact chip wrapped "Text" into "Te / xt"
+            config.attributedTitle = AttributedString(title, attributes: AttributeContainer([
+                .font: titleFont, .foregroundColor: theme.textOnPlate]))
+            config.attributedSubtitle = AttributedString(subtitle, attributes: AttributeContainer([
+                .font: subtitleFont, .foregroundColor: theme.subTextOnPlate]))
+        }
         config.baseBackgroundColor = theme.keyBackground
         // Keep the badge and chip spacing consistent with the Android paste chip.
         config.cornerStyle = .fixed
@@ -792,21 +823,62 @@ final class SuggestionBarView: UIView {
         button.layer.shadowOffset = CGSize(width: 0, height: 1)
         button.accessibilityLabel = SharedStore.localized("Paste")
         button.translatesAutoresizingMaskIntoConstraints = false
+        if khmer {
+            // Khmer fonts carry tall line boxes that a button's own title layout can't tighten:
+            // lay the badge and two fixed-height lines out by hand, letting glyphs overhang.
+            func line(_ text: String, _ font: UIFont, _ colour: UIColor) -> UILabel {
+                let label = UILabel()
+                label.text = text
+                label.font = font
+                label.textColor = colour
+                label.lineBreakMode = .byTruncatingTail
+                label.heightAnchor.constraint(equalToConstant: ceil(font.pointSize * 1.3)).isActive = true
+                return label
+            }
+            let lines = UIStackView(arrangedSubviews: [line(title, titleFont, theme.textOnPlate),
+                                                       line(subtitle, subtitleFont, theme.subTextOnPlate)])
+            lines.axis = .vertical
+            lines.alignment = .leading
+            let badgeView = UIImageView(image: badge)
+            badgeView.widthAnchor.constraint(equalToConstant: Self.tileSize).isActive = true
+            badgeView.heightAnchor.constraint(equalToConstant: Self.tileSize).isActive = true
+            let row = UIStackView(arrangedSubviews: [badgeView, lines])
+            row.spacing = 10
+            row.alignment = .center
+            row.isUserInteractionEnabled = false
+            row.translatesAutoresizingMaskIntoConstraints = false
+            button.addSubview(row)
+            NSLayoutConstraint.activate([
+                row.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: Self.tileInset),
+                row.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -16),
+                row.centerYAnchor.constraint(equalTo: button.centerYAnchor)
+            ])
+        }
 
         let container = UIView()
         container.addSubview(button)
         NSLayoutConstraint.activate([
             button.centerXAnchor.constraint(equalTo: container.centerXAnchor),
             button.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-            button.heightAnchor.constraint(equalToConstant: Self.tileSize + 2 * Self.tileInset)
+            button.heightAnchor.constraint(equalToConstant: chipHeight),
+            button.leadingAnchor.constraint(greaterThanOrEqualTo: container.leadingAnchor, constant: 4),
+            button.trailingAnchor.constraint(lessThanOrEqualTo: container.trailingAnchor, constant: -4)
         ])
-        button.alpha = 0
-        button.transform = CGAffineTransform(scaleX: 0.8, y: 0.8)
-        UIView.animate(withDuration: 0.45, delay: 0, usingSpringWithDamping: 0.65,
-                       initialSpringVelocity: 0.5) {
-            button.alpha = 1
-            button.transform = .identity
+        // Beside candidates the chip fills its slot, like the words around it.
+        if compact {
+            button.widthAnchor.constraint(equalTo: container.widthAnchor, constant: -8).isActive = true
         }
+        // Pop in once; later rebuilds, as the candidates change, keep it still.
+        if !pasteChipShown {
+            button.alpha = 0
+            button.transform = CGAffineTransform(scaleX: 0.8, y: 0.8)
+            UIView.animate(withDuration: 0.45, delay: 0, usingSpringWithDamping: 0.65,
+                           initialSpringVelocity: 0.5) {
+                button.alpha = 1
+                button.transform = .identity
+            }
+        }
+        pasteChipShown = true
         return container
     }
 

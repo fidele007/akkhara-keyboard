@@ -79,7 +79,7 @@ final class ColorEditorView: UIView {
         for (index, name) in ["Red", "Green", "Blue"].enumerated() {
             let label = UILabel()
             label.text = SharedStore.localized(name)
-            label.font = .systemFont(ofSize: 14)
+            label.font = KeyboardFont.current.font(for: label.text ?? "", size: 14)
             label.widthAnchor.constraint(equalToConstant: 58).isActive = true
             let slider = UISlider()
             slider.minimumValue = 0
@@ -95,7 +95,7 @@ final class ColorEditorView: UIView {
         resetButton.setTitle(SharedStore.localized("Reset"), for: .normal)
         resetButton.addTarget(self, action: #selector(resetTapped), for: .touchUpInside)
         doneButton.setTitle(SharedStore.localized("Done"), for: .normal)
-        doneButton.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
+        doneButton.titleLabel?.font = KeyboardFont.current.font(for: doneButton.title(for: .normal) ?? "", size: 17, weight: .semibold)
         doneButton.accessibilityIdentifier = "colorEditorDone"
         doneButton.addTarget(self, action: #selector(doneTapped), for: .touchUpInside)
         let buttons = UIStackView(arrangedSubviews: [resetButton, UIView(), doneButton])

@@ -196,8 +196,10 @@ class PasteSuggestionVisualTest {
             onMain { heading.text = "5 · Same copy pasted twice" }
             capture("05-repeated-paste")
 
-            state("6 · Paste when there are no suggestions", "42", InputType.TYPE_CLASS_NUMBER)
-            await("A nonempty field without suggestions must offer Paste") { text() == "42" && pasteNode() != null }
+            // A copy already pasted is not offered mid-line again; a fresh one takes the free slot.
+            onMain { clipboard.setPrimaryClip(ClipData.newPlainText("Test copy", "$copied, again")) }
+            state("6 · A fresh copy beside the suggestions", "42", InputType.TYPE_CLASS_NUMBER)
+            await("A fresh copy must take a free slot mid-line") { text() == "42" && pasteNode() != null }
             capture("06-no-suggestions")
 
             state("7 · Copied links paste unchanged", "")

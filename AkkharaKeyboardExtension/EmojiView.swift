@@ -81,7 +81,7 @@ final class EmojiView: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         queryLabel.textColor = theme.textOnPlate
         // The end of a long query stays in view, next to the caret.
         queryLabel.lineBreakMode = .byTruncatingHead
-        placeholderLabel.font = .systemFont(ofSize: 17)
+        placeholderLabel.font = KeyboardFont.current.font(for: SharedStore.localized("Search Emoji"), size: 17)
         placeholderLabel.textColor = theme.subTextOnPlate
         placeholderLabel.text = SharedStore.localized("Search Emoji")
         placeholderLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)

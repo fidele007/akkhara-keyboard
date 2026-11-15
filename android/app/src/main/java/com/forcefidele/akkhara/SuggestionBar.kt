@@ -47,12 +47,8 @@ class SuggestionBar(
     }
     private var pasteKind = PasteKind.TEXT
     private val chipBounds = RectF()
-    private val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val chipPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = 15 * resources.displayMetrics.scaledDensity
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-    }
-    private val subtitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = 11 * resources.displayMetrics.scaledDensity
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
     private val pasteIcons = PasteKind.entries.associateWith { kind ->
@@ -84,10 +80,15 @@ class SuggestionBar(
         private set
     private var atLineStart = false
     private var onPaste: (() -> Unit)? = null
+    private var pasteInline = false
+    private var pressedPaste = false
     internal val showsPaste: Boolean get() = pasteLabel != null && atLineStart
+    /** A fresh copy takes the first free slot, right after the suggestions, while one is free, so it never displaces a suggestion. */
+    internal val showsInlinePaste: Boolean get() = pasteLabel != null && !atLineStart && pasteInline && words.size < SLOTS
 
     fun setPasteOffer(label: String?, before: String, kind: PasteKind = PasteKind.TEXT,
-                     preview: String? = null, onPaste: () -> Unit) {
+                     preview: String? = null, inline: Boolean = false, onPaste: () -> Unit) {
+        pasteInline = inline
         pasteLabel = label
         pastePreview = if (label == null) null else preview?.take(512)?.replace(PREVIEW_SPACES, " ")?.trim()?.takeIf { it.isNotEmpty() }
         pasteKind = kind
@@ -98,9 +99,10 @@ class SuggestionBar(
     }
 
     private fun updatePasteAccessibility() {
-        if (showsPaste != wasShowingPaste) {
+        val offered = showsPaste || showsInlinePaste
+        if (offered != wasShowingPaste) {
             revealAnimator?.cancel()
-            if (showsPaste && ValueAnimator.areAnimatorsEnabled()) {
+            if (offered && ValueAnimator.areAnimatorsEnabled()) {
                 revealAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
                     duration = 450
                     interpolator = OvershootInterpolator(1.5f)
@@ -108,24 +110,24 @@ class SuggestionBar(
                     start()
                 }
             } else reveal = 1f
-            wasShowingPaste = showsPaste
+            wasShowingPaste = offered
         }
-        isClickable = showsPaste
-        contentDescription = if (showsPaste) pasteLabel else null
-        importantForAccessibility = if (showsPaste) IMPORTANT_FOR_ACCESSIBILITY_YES else IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        isClickable = offered
+        contentDescription = if (offered) pasteLabel else null
+        importantForAccessibility = if (offered) IMPORTANT_FOR_ACCESSIBILITY_YES else IMPORTANT_FOR_ACCESSIBILITY_AUTO
     }
 
     override fun getAccessibilityClassName(): CharSequence =
-        if (showsPaste) android.widget.Button::class.java.name else super.getAccessibilityClassName()
+        if (showsPaste || showsInlinePaste) android.widget.Button::class.java.name else super.getAccessibilityClassName()
 
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
         super.onInitializeAccessibilityNodeInfo(info)
-        if (showsPaste) info.text = pastePreview
+        if (showsPaste || showsInlinePaste) info.text = pastePreview
     }
 
     override fun performClick(): Boolean {
         super.performClick()
-        if (!showsPaste) return false
+        if (!showsPaste && !showsInlinePaste) return false
         onPaste?.invoke()
         return true
     }
@@ -147,10 +149,15 @@ class SuggestionBar(
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(colours.plate)
         if (showsPaste) {
-            drawPasteChip(canvas)
+            drawPasteChip(canvas, 8 * density, width - 8 * density)
             return
         }
         val slot = (width - moreWidth) / SLOTS
+        // Alone, the chip gets the bar's width like the line-start one; beside suggestions, one slot.
+        if (showsInlinePaste) {
+            if (words.isEmpty()) drawPasteChip(canvas, 8 * density, width - 8 * density)
+            else drawPasteChip(canvas, words.size * slot + 4 * density, (words.size + 1) * slot - 4 * density)
+        }
         if (moreWidth > 0) {
             chevron.setTint(colours.plateText)
             val size = (24 * density).toInt()
@@ -193,13 +200,15 @@ class SuggestionBar(
     }
 
     /** Akkhara watercolor-style badges in a compact chip with a copied-content preview. */
-    private fun drawPasteChip(canvas: Canvas) {
-        val title = t(pasteKind.title)
-        val subtitle = pastePreview ?: t("Paste from clipboard")
-        val textWidth = maxOf(titlePaint.measureText(title), subtitlePaint.measureText(subtitle))
-        val chipWidth = minOf(width - 16 * density, 260 * density, textWidth + 58 * density).coerceAtLeast(0f)
-        chipBounds.set((width - chipWidth) / 2, height / 2f - 18 * density,
-            (width + chipWidth) / 2, height / 2f + 18 * density)
+    private fun drawPasteChip(canvas: Canvas, left: Float, right: Float) {
+        val label = pastePreview ?: t(pasteKind.title)
+        // The chosen Khmer font for Khmer text, the usual chip face otherwise.
+        chipPaint.typeface = khmerTypeface?.takeIf { label.any { it in '\u1780'..'\u17FF' } }
+            ?: Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        val chipWidth = minOf(right - left, 200 * density, chipPaint.measureText(label) + 58 * density).coerceAtLeast(0f)
+        val centre = (left + right) / 2
+        chipBounds.set(centre - chipWidth / 2, height / 2f - 18 * density,
+            centre + chipWidth / 2, height / 2f + 18 * density)
         val save = canvas.save()
         val scale = (0.8f + 0.2f * reveal) * pressScale
         canvas.scale(scale, scale, chipBounds.centerX(), chipBounds.centerY())
@@ -222,18 +231,11 @@ class SuggestionBar(
         icon.draw(canvas)
         val textLeft = tile.right + 10 * density
         val available = (chipBounds.right - 16 * density - textLeft).coerceAtLeast(0f)
-        titlePaint.color = colours.text
-        subtitlePaint.color = colours.subText
-        titlePaint.alpha = alpha
-        subtitlePaint.alpha = alpha
-        val titleMetrics = titlePaint.fontMetrics
-        val subtitleMetrics = subtitlePaint.fontMetrics
-        val totalHeight = titleMetrics.descent - titleMetrics.ascent + subtitleMetrics.descent - subtitleMetrics.ascent
-        val titleBaseline = chipBounds.centerY() - totalHeight / 2 - titleMetrics.ascent
-        canvas.drawText(TextUtils.ellipsize(title, titlePaint, available, TextUtils.TruncateAt.END).toString(),
-            textLeft, titleBaseline, titlePaint)
-        canvas.drawText(TextUtils.ellipsize(subtitle, subtitlePaint, available, TextUtils.TruncateAt.END).toString(),
-            textLeft, titleBaseline + titleMetrics.descent - subtitleMetrics.ascent, subtitlePaint)
+        chipPaint.color = colours.text
+        chipPaint.alpha = alpha
+        val metrics = chipPaint.fontMetrics
+        canvas.drawText(TextUtils.ellipsize(label, chipPaint, available, TextUtils.TruncateAt.END).toString(),
+            textLeft, chipBounds.centerY() - (metrics.ascent + metrics.descent) / 2, chipPaint)
         canvas.restoreToCount(save)
     }
 
@@ -283,6 +285,7 @@ class SuggestionBar(
         val inMore = moreWidth > 0 && event.x >= width - moreWidth
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                pressedPaste = showsInlinePaste && if (words.isEmpty()) event.x in chipBounds.left..chipBounds.right else index == words.size
                 pressedMore = inMore
                 pressed = if (!inMore && index < words.size) index else -1
                 downY = event.y
@@ -304,13 +307,18 @@ class SuggestionBar(
                     onExpand()
                 }
                 pressedMore = false
+                if (pressedPaste && (words.isEmpty() || index == words.size)) {
+                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    performClick()
+                }
+                pressedPaste = false
                 if (pressed in words.indices) {
                     performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     onPick(words[pressed])
                 }
                 pressed = -1
             }
-            MotionEvent.ACTION_CANCEL -> { pressed = -1; removeCallbacks(hold) }
+            MotionEvent.ACTION_CANCEL -> { pressed = -1; pressedPaste = false; removeCallbacks(hold) }
         }
         invalidate()
         return true

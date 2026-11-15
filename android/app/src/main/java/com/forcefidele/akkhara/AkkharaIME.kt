@@ -82,6 +82,9 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private var clipListener: ClipboardManager.OnPrimaryClipChangedListener? = null
     private var clipboardActive = false
     private var latestClips: List<ClipboardContent> = emptyList()
+    /** A copy is offered beside the suggestions until it is pasted or two more words are typed. */
+    private var inlinePasteDismissed = false
+    private var inlineBaseWords = -1
     private var smartAllowed = true
     /** A password field: no mic. */
     private var isPrivate = false
@@ -1397,6 +1400,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private fun recordClip() {
         if (!clipboardActive) return
         val current = currentClips()
+        if (current != latestClips) { inlinePasteDismissed = false; inlineBaseWords = -1 }
         latestClips = current
         refreshPasteOffer(before())
         if (Settings.flag(this, Settings.CLIPBOARD)) {
@@ -1424,8 +1428,11 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
                 SuggestionBar.PasteKind.LINK else SuggestionBar.PasteKind.TEXT
             null -> SuggestionBar.PasteKind.TEXT
         }
+        val wordCount = before.split(Regex("\\s+")).count { it.isNotEmpty() }
+        if (inlineBaseWords < 0) inlineBaseWords = wordCount
+        if (wordCount >= inlineBaseWords + 2) inlinePasteDismissed = true
         bar.setPasteOffer(if (isPrivate || emoji != null || emojiQuery != null) null else label, before, kind,
-            preview = (item as? ClipboardContent.Text)?.value) {
+            preview = (item as? ClipboardContent.Text)?.value, inline = !inlinePasteDismissed) {
             // Fetch on tap so a changed/cleared clipboard can never paste a stale offer.
             if (item != null && item in currentClips()) pasteClipboard(item)
             else recordClip()
@@ -1433,6 +1440,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun pasteClipboard(item: ClipboardContent) {
+        inlinePasteDismissed = true
         when (item) {
             is ClipboardContent.Text -> { startTyping(before()); insert(item.value); updateSuggestions() }
             is ClipboardContent.Image -> {

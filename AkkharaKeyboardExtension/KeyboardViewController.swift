@@ -732,6 +732,10 @@ class KeyboardViewController: UIInputViewController {
     /// Tracks the initial offer; line starts and empty bars can offer it again.
     /// Static: the extension process outlives each presentation.
     private static var offeredClipboardChange = -1
+    /// A copy is offered beside the suggestions until it is pasted or two more words are typed.
+    private static var inlineChange = -1
+    private static var inlineBaseWords = 0
+    private static var inlineDismissed = false
 
     /// Offer a paste chip for a new copy or an idle suggestion bar. Needs Full Access; without
     /// it the keyboard can't see the pasteboard at all. `has…` and
@@ -740,10 +744,22 @@ class KeyboardViewController: UIInputViewController {
     private func offerClipboardIfNew(allowRepeat: Bool = false) {
         guard hasFullAccess else { return hintFullAccessOnce() }
         let pasteboard = UIPasteboard.general
-        guard ClipboardHistory.shouldOfferPaste(before: textDocumentProxy.documentContextBeforeInput ?? "") else {
-            suggestionBar.pasteOffer = nil
-            return
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        let inline = !ClipboardHistory.shouldOfferPaste(before: before)
+        if inline {
+            let words = before.split(whereSeparator: \.isWhitespace).count
+            if Self.inlineChange != pasteboard.changeCount {
+                Self.inlineChange = pasteboard.changeCount
+                Self.inlineBaseWords = words
+                Self.inlineDismissed = false
+            }
+            if words >= Self.inlineBaseWords + 2 { Self.inlineDismissed = true }
+            if Self.inlineDismissed {
+                suggestionBar.pasteOffer = nil
+                return
+            }
         }
+        suggestionBar.pasteInline = inline
         guard pasteboard.hasStrings || pasteboard.hasURLs,
               !pasteboard.contains(pasteboardTypes: Self.privatePasteboardTypes) else {
             suggestionBar.pasteOffer = nil
@@ -753,10 +769,13 @@ class KeyboardViewController: UIInputViewController {
         if pasteboard.changeCount == Self.offeredClipboardChange, suggestionBar.pasteOffer != nil { return }
         let change = pasteboard.changeCount
         Self.offeredClipboardChange = change
-        suggestionBar.pasteOffer = pasteboard.hasURLs ? .link : .text
+        // Apps often attach a URL to ordinary text, so a URL type alone isn't proof:
+        // read the string (iOS asks once) and call it a link only if it is nothing else.
+        let isLink = pasteboard.hasURLs && (!pasteboard.hasStrings || Self.isSingleLink(pasteboard.string))
+        suggestionBar.pasteOffer = isLink ? .link : .text
         // A link copied as plain text: detectPatterns (unlike detectValues,
         // which prompts) only says what the content looks like.
-        guard !pasteboard.hasURLs else { return }
+        guard !isLink else { return }
         pasteboard.detectPatterns(for: [\UIPasteboard.DetectedValues.probableWebURL]) { [weak self] result in
             guard case .success(let patterns) = result, !patterns.isEmpty else { return }
             DispatchQueue.main.async {
@@ -766,10 +785,17 @@ class KeyboardViewController: UIInputViewController {
         }
     }
 
+    /// The whole string is one web address, with no other words around it.
+    private static func isSingleLink(_ text: String?) -> Bool {
+        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
+              !text.contains(where: \.isWhitespace),
+              let match = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+                .firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return false }
+        return match.range.length == (text as NSString).length
+    }
+
     private func refreshClipboardOffer() {
-        let before = textDocumentProxy.documentContextBeforeInput ?? ""
-        if ClipboardHistory.shouldOfferPaste(before: before),
-           emojiView == nil, !isSearchingEmoji, teaching == nil {
+        if emojiView == nil, !isSearchingEmoji, teaching == nil {
             offerClipboardIfNew(allowRepeat: true)
         } else {
             suggestionBar.pasteOffer = nil
@@ -1755,7 +1781,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         let proxy = textDocumentProxy
         // Typing dismisses the clipboard chip, like the system keyboard.
         // Return keeps it: it adds no word, so the bar has nothing to replace it.
-        if action != .enter { suggestionBar.pasteOffer = nil }
+        if action != .enter, !suggestionBar.pasteInline { suggestionBar.pasteOffer = nil }
         // System key click (respects the user's "Keyboard Clicks" setting).
         UIDevice.current.playInputClick()
 
@@ -2333,6 +2359,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
 
     func suggestionBarDidPasteClipboard(_ bar: SuggestionBarView) {
         bar.pasteOffer = nil
+        Self.inlineDismissed = true
         let pasteboard = UIPasteboard.general
         guard let text = pasteboard.string ?? pasteboard.url?.absoluteString, !text.isEmpty else { return }
         UIDevice.current.playInputClick()

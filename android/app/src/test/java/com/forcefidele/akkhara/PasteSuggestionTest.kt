@@ -94,4 +94,32 @@ class PasteSuggestionTest {
         bar.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY), 0)
         assertTrue(bar.measuredHeight >= 48)
     }
+
+    @Test fun freshCopyTakesTheFirstFreeSlotMidSentence() {
+        var pastes = 0
+        val bar = bar { fail("Paste must not select a word") }
+        bar.set(listOf("hello", "world"))
+        bar.setPasteOffer("Paste", "typing", inline = true) { pastes++ }
+        assertTrue(bar.showsInlinePaste)
+        assertFalse(bar.showsPaste)
+        bar.measure(View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.EXACTLY), 0)
+        bar.layout(0, 0, bar.measuredWidth, bar.measuredHeight)
+        bar.draw(Canvas(Bitmap.createBitmap(bar.width, bar.height, Bitmap.Config.ARGB_8888)))
+        fun tap(x: Float) {
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                val event = MotionEvent.obtain(0, 0, action, x, bar.height / 2f, 0)
+                bar.onTouchEvent(event)
+                event.recycle()
+            }
+        }
+        tap(bar.width * 0.2f)
+        assertEquals(0, pastes)
+        tap(bar.width * 0.8f)
+        assertEquals(1, pastes)
+        bar.set(listOf("a", "b", "c"))
+        assertFalse(bar.showsInlinePaste)
+        bar.set(listOf("a"))
+        bar.setPasteOffer("Paste", "typing", inline = false) {}
+        assertFalse(bar.showsInlinePaste)
+    }
 }

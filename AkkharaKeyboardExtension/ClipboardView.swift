@@ -40,7 +40,7 @@ final class ClipboardView: UIView {
 
         emptyLabel.text = SharedStore.localized("Text you copy while this keyboard is open shows here. Add snippets in the Akkhara Keyboard app.")
         emptyLabel.textColor = theme.subTextOnPlate
-        emptyLabel.font = .systemFont(ofSize: 14)
+        emptyLabel.font = KeyboardFont.current.font(for: emptyLabel.text ?? "", size: 14)
         emptyLabel.numberOfLines = 0
         emptyLabel.textAlignment = .center
 
@@ -50,7 +50,7 @@ final class ClipboardView: UIView {
         })
         hintButton.setTitle(hint, for: .normal)
         hintButton.setTitleColor(theme.subTextOnPlate, for: .normal)
-        hintButton.titleLabel?.font = .systemFont(ofSize: 12)
+        hintButton.titleLabel?.font = KeyboardFont.current.font(for: hint, size: 12)
         hintButton.titleLabel?.numberOfLines = 2
         hintButton.titleLabel?.adjustsFontSizeToFitWidth = true
         hintButton.titleLabel?.minimumScaleFactor = 0.8
