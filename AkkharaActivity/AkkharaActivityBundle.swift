@@ -3,8 +3,8 @@
 //  AkkharaActivity
 //
 //  Draws the dictation Live Activity (DictationActivity.swift), like Superwhisper's:
-//  the logo and a dot in the Dynamic Island (orange while on, red while listening),
-//  "On" and ⏻ when it opens.
+//  the logo and a dot in the Dynamic Island (green while ready, orange while listening);
+//  opened, a Trip.com-style panel: state pill, detail, elapsed time and ⏻.
 //
 
 import ActivityKit
@@ -19,30 +19,27 @@ struct AkkharaActivityBundle: WidgetBundle {
 struct DictationLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: DictationActivityAttributes.self) { context in
-            HStack(spacing: 12) {
-                logo
-                Text(context.attributes.onText).font(.headline)
-                dot(context)
-                Spacer()
-                power(context)
-            }
-            .padding(.horizontal, 20).padding(.vertical, 14)
-            .activityBackgroundTint(.black)
-            .activitySystemActionForegroundColor(.white)
-            .foregroundStyle(.white)
+            DictationPanel.lockScreen(context.attributes, listening: context.state.listening, logo: Image("ActivityLogo"))
+                .activityBackgroundTint(.black)
+                .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 8) {
                         logo
-                        Text(context.attributes.onText).font(.headline).lineLimit(1).fixedSize()
+                        Text("Akkhara").font(.headline)
                     }
-                    .padding(.leading, 6).frame(maxHeight: .infinity)
-                    // Khmer "recording" is wider than the space beside the camera.
-                    .dynamicIsland(verticalPlacement: .belowIfTooWide)
+                    .padding(.leading, 6)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    power(context).padding(.trailing, 6)
+                    DictationPanel.pill(context.attributes, listening: context.state.listening).padding(.trailing, 6)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if !context.state.listening { Text(context.attributes.detail).font(.subheadline) }
+                        DictationPanel.tiles(context.attributes)
+                    }
+                    .padding(.horizontal, 6).foregroundStyle(.white)
                 }
             } compactLeading: {
                 logo
@@ -58,20 +55,8 @@ struct DictationLiveActivity: Widget {
         Image("ActivityLogo").resizable().scaledToFit().frame(width: 24, height: 24)
     }
 
-    /// Orange while the microphone is held, red while listening.
+    /// Green while the microphone is held and waiting, orange while listening.
     private func dot(_ context: ActivityViewContext<DictationActivityAttributes>) -> some View {
-        Circle().fill(context.state.listening ? Color.red : .orange).frame(width: 8, height: 8)
-    }
-
-    private func power(_ context: ActivityViewContext<DictationActivityAttributes>) -> some View {
-        Button(intent: EndDictationIntent()) {
-            Image(systemName: "power")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(.orange)
-                .frame(width: 50, height: 50)
-                .background(Color.orange.opacity(0.22), in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(context.attributes.endLabel)
+        Circle().fill(context.state.listening ? Color.orange : Color(red: 0.2, green: 0.6, blue: 0.5)).frame(width: 8, height: 8)
     }
 }

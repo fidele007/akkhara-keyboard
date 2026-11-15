@@ -269,6 +269,13 @@ class KeyboardViewController: UIInputViewController {
         inputView = ClickingInputView(frame: .zero, inputViewStyle: .keyboard)
     }
 
+    /// The extension is killed (the keyboard falls back to the system's) when it
+    /// outgrows its memory limit; the swipe tries are the biggest thing to give back.
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        SwipeEngine.shared.dropTries()
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         KeyboardFont.current = KeyboardFont(rawValue: SharedStore.keyboardFontRaw) ?? .system
@@ -1895,7 +1902,7 @@ extension KeyboardViewController: KeyButtonDelegate {
             let before = proxy.documentContextBeforeInput ?? ""
             let shortcut = language == .english ? SharedStore.periodShortcutEnabled : SharedStore.khanShortcutEnabled
             if shortcut, TypingRules.isPeriodShortcut(before: before) {
-                replaceBeforeCursor(scalarCount: 1, with: language == .english ? ". " : "។ ")
+                replaceBeforeCursor(scalarCount: 1, with: TypingRules.periodMark(before: before, khmerKeyboard: language != .english))
                 updateSuggestions()
             } else if !applyAutocorrection(then: " ") {
                 updateSuggestions()

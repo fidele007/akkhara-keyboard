@@ -152,7 +152,7 @@ enum Engine {
             // Then a French accent key merged into its letter (´ e → é), and Smart Punctuation.
             let shortcut: (replacing: Int, with: String)? = text == " "
                 ? request.periodShortcut != false && TypingRules.isPeriodShortcut(before: before)
-                    ? (1, language == .english ? ". " : "។ ") : nil
+                    ? (1, TypingRules.periodMark(before: before, khmerKeyboard: language != .english)) : nil
                 : language == .khmer ? TypingRules.khmerShortcut(text, before: before)
                     ?? (request.smart == true ? TypingRules.smartPunctuation(text, before: before, quotes: true, dashes: true) : nil)
                 : request.deadKey.flatMap(\.first).flatMap { accent in

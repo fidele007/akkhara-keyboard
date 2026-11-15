@@ -1295,8 +1295,14 @@ final class AkkharaCorrector {
                 return nil
             }
         }
+        if ranked.first?.match == .exact,
+           (UserDefaults.standard.dictionary(forKey: Self.confirmedPicksKey) as? [String: Int])?["\(roman)|\(candidate)"] ?? 0 >= 2 {
+            return candidate
+        }
         return RomanRanker.isSafeAutoCommit(ranked) ? candidate : nil
     }
+
+    private static let confirmedPicksKey = "confirmedRomanPicks"
 
     /// A roman word as the roman tables spell it: lowercase, without the
     /// apostrophes some write between syllables (k'nhom → knhom).
@@ -1356,8 +1362,16 @@ final class AkkharaCorrector {
         stateLock.lock()
         let trees = treeSet
         stateLock.unlock()
-        guard let trees, trees.customRoman[lower] == nil,
-              !trees.romanRanker.words(spelledBy: lower).contains(khmer) else { return }
+        guard let trees, trees.customRoman[lower] == nil else { return }
+        // A stored spelling (tov → ទៅ): count the pick; twice and Space converts it
+        // even where the ranking is close (romanAutoCommit).
+        if trees.romanRanker.words(spelledBy: lower).contains(khmer) {
+            let key = "\(lower)|\(khmer)"
+            var picks = UserDefaults.standard.dictionary(forKey: Self.confirmedPicksKey) as? [String: Int] ?? [:]
+            picks[key, default: 0] += 1
+            UserDefaults.standard.set(picks, forKey: Self.confirmedPicksKey)
+            return
+        }
         keptLock.lock()
         learnedSpellings[lower, default: [:]][khmer, default: 0] += 1
         let spellings = learnedSpellings

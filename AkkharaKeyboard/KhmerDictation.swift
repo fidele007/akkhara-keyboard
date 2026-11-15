@@ -620,7 +620,10 @@ final class KhmerDictation: ObservableObject {
         guard #available(iOS 17.0, *) else { return }
         EndDictationIntent.onEnd = { [weak self] in self?.endSession() }
         endActivities()
-        let attributes = DictationActivityAttributes(onText: SharedStore.localized("On"), endLabel: SharedStore.localized("Turn dictation off"))
+        let attributes = DictationActivityAttributes(
+            readyText: SharedStore.localized("Ready"), listeningText: SharedStore.localized("Listening…"),
+            detail: SharedStore.localized("Tap the mic on the keyboard to dictate"),
+            endLabel: SharedStore.localized("Turn dictation off"))
         _ = try? Activity.request(attributes: attributes, content: .init(state: .init(listening: isRecording), staleDate: nil))
     }
 

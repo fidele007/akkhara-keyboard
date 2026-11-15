@@ -60,8 +60,16 @@ enum TypingRules {
     /// caller picks "." or "។").
     static func isPeriodShortcut(before: String) -> Bool {
         guard before.last == " " else { return false }
-        let previous = before.dropLast().last
-        return previous?.isLetter == true || previous?.isNumber == true
+        guard let previous = before.dropLast().last else { return false }
+        // Khmer words often end in a dependent vowel or sign (ទៅ, ខ្ញុំ), which isn't a letter.
+        return previous.isLetter || previous.isNumber || previous.unicodeScalars.last.map(isKhmer) == true
+    }
+
+    private static func isKhmer(_ s: Unicode.Scalar) -> Bool { (0x1780...0x17FF).contains(s.value) && !((0x17D4...0x17DA).contains(s.value) && s.value != 0x17D7) }
+
+    /// The full stop to type: "។" after Khmer text (even on the Latin keyboard), else ".".
+    static func periodMark(before: String, khmerKeyboard: Bool) -> String {
+        khmerKeyboard || before.dropLast().last?.unicodeScalars.last.map(isKhmer) == true ? "។ " : ". "
     }
 
     /// iOS's Smart Punctuation for a key about to be typed: straight quotes

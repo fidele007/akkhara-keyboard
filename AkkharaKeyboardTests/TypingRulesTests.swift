@@ -226,4 +226,11 @@ final class TypingRulesTests: XCTestCase {
                        "a different pick starts the count again")
         XCTAssertTrue(TypingRules.learnsRealWordPick("form", as: "for", pickedOnce: &pickedOnce))
     }
+
+    func testKhmerFullStop() {
+        XCTAssertTrue(TypingRules.isPeriodShortcut(before: "ខ្ញុំទៅ "), "a word ending in a dependent vowel")
+        XCTAssertEqual(TypingRules.periodMark(before: "ខ្ញុំទៅ ", khmerKeyboard: false), "។ ")
+        XCTAssertEqual(TypingRules.periodMark(before: "hello ", khmerKeyboard: false), ". ")
+        XCTAssertEqual(TypingRules.periodMark(before: "hello ", khmerKeyboard: true), "។ ")
+    }
 }

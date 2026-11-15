@@ -348,7 +348,7 @@ struct DictationDemo: View {
             Capsule().fill(.black).frame(width: 110, height: 32)
             HStack(spacing: 10) {
                 Image("TipLogo").resizable().scaledToFit().frame(width: 26, height: 26)
-                Text("On").font(.headline).foregroundStyle(.white)
+                Text("Ready").font(.headline).foregroundStyle(.white)
                 Spacer()
                 Image(systemName: "power").font(.system(size: 18, weight: .semibold)).foregroundStyle(.orange)
                     .frame(width: 44, height: 44)

@@ -1967,7 +1967,7 @@
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "កំពុងស្តាប់…"
+            "value" : "កំពុងស្ដាប់"
           }
         }
       }
@@ -2392,12 +2392,22 @@
         }
       }
     },
-    "On" : {
+    "Tap the mic on the keyboard to dictate" : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ចាំថតសំឡេង"
+            "value" : "ចុចរូបមេក្រូលើក្ដារចុចដើម្បីសរសេរតាមអាន"
+          }
+        }
+      }
+    },
+    "Ready" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "រួចរាល់"
           }
         }
       }
@@ -2567,7 +2577,7 @@
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "បិទការថតសំឡេង"
+            "value" : "បិទការសរសេរតាមអាន"
           }
         }
       }
