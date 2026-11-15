@@ -19,7 +19,7 @@ android {
         applicationId = "com.forcefidele.akkhara.keyboard"
         minSdk = 28
         targetSdk = 36
-        versionCode = 10
+        versionCode = 15
         versionName = "0.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Stamp the APK at build time, independently of when it is installed.
@@ -39,8 +39,9 @@ android {
 
     buildTypes {
         // Shrunk in debug too: Compose's unshrunk code is 30 MB, too much for a test device's space.
+        // Instrumented tests call internals R8 renames or drops: run them with -PnoMinify.
         debug {
-            isMinifyEnabled = true
+            isMinifyEnabled = !project.hasProperty("noMinify")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         release {
