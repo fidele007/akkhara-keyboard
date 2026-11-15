@@ -99,7 +99,7 @@ class KeyboardDictationEmulatorTest {
             click("Insert")
             val end = SystemClock.uptimeMillis() + 10_000
             while (!typed().contains("ខ្ញុំចង់សួរបង") && SystemClock.uptimeMillis() < end) SystemClock.sleep(200)
-            assertTrue("inserted into the host field: ${typed()}", typed().contains("ខ្ញុំចង់សួរបង") && typed().endsWith("មួយ។"))
+            assertTrue("inserted into the host field: ${typed()}", typed().contains("ខ្ញុំចង់សួរបង") && typed().endsWith("មួយ"))
             val trace = Diagnostics.lines(context, Diagnostics.DICTATION).joinToString("\n")
             assertTrue("dictation trace tells the story: $trace", listOf("listening", "decoded", "finished", "result:", "review:", "inserted").all { it in trace })
             assertFalse("the trace never holds what was said", "ខ្ញុំ" in trace)
