@@ -430,7 +430,8 @@ class KeyboardViewController: UIInputViewController {
     /// What the panel shows: the words still to go in, not those already in the field.
     private func notYetInserted(_ text: String) -> String {
         guard !liveInserted.isEmpty, text.hasPrefix(liveInserted) else { return text }
-        return String(text.dropFirst(liveInserted.count)).trimmingCharacters(in: .whitespaces)
+        let rest = String(text.dropFirst(liveInserted.count)).trimmingCharacters(in: .whitespaces)
+        return rest == "។" ? "" : rest  // the closing stop is never inserted
     }
 
     private func insertFinishedPhrases() {

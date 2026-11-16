@@ -1234,7 +1234,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         liveStopped = false
         // Without typo review, each finished phrase goes into the field as it ends, not when dictation stops.
         val live = !Settings.flag(this, Settings.DICTATION_TYPO_CORRECTION)
-        val listening = LiveDictationSession(this, { text -> panel.show(if (liveInserted.isNotEmpty() && text.startsWith(liveInserted)) text.removePrefix(liveInserted).trimStart() else text) }, { level -> panel.level(level) }, {},
+        val listening = LiveDictationSession(this, { text -> panel.show(if (liveInserted.isNotEmpty() && text.startsWith(liveInserted)) text.removePrefix(liveInserted).trimStart().takeUnless { it == "។" } ?: "" else text) }, { level -> panel.level(level) }, {},
             DictationDonation.isOn(this), "keyboard", { if (live) insertFinishedPhrases(it.removeSuffix("។")) })
         if (!listening.start()) return openApp("DICTATION")
         dictation = panel
