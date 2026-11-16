@@ -136,12 +136,19 @@ class KeyboardViewController: UIInputViewController {
     /// Every correction applied lately (correction → word as typed), so
     /// putting the cursor back on one offers the typed word again, not only
     /// right after backspace. Main thread only.
-    private var appliedHistory: [String: String] = [:]
+    /// Oldest first, at most `appliedLimit` (a few KB): the oldest drops, never all at once.
+    private var appliedHistory: [(correction: String, word: String)] = []
+    private static let appliedLimit = 64
+    private func rememberApplied(word: String, correction: String) {
+        appliedHistory.removeAll { $0.correction == correction }
+        appliedHistory.append((correction, word))
+        if appliedHistory.count > Self.appliedLimit { appliedHistory.removeFirst() }
+    }
     /// The offer to undo a correction to `typed`: the latest one, or an older
     /// one still in the text.
     private func revertCandidate(for typed: String) -> (word: String, correction: String)? {
         if let revert = revertOffer, revert.correction == typed { return revert }
-        return appliedHistory[typed].map { (word: $0, correction: typed) }
+        return appliedHistory.last { $0.correction == typed }.map { (word: $0.word, correction: typed) }
     }
     /// The text before the cursor right after the user put a word back over
     /// its auto-correction. Going on from there (space, punctuation) keeps
@@ -1291,6 +1298,7 @@ class KeyboardViewController: UIInputViewController {
                 guard self.textDocumentProxy.documentContextBeforeInput == before else { return }
                 self.replaceBeforeCursor(scalarCount: fix.word.unicodeScalars.count, with: fix.correction)
                 self.settledRevert = fix
+                if !KhmerAutocorrect.looksSame(fix.word, fix.correction) { self.rememberApplied(word: fix.word, correction: fix.correction) }
                 self.logCorrection(.applied, typed: fix.word, correction: fix.correction, before: before, asYouType: true)
                 self.updateSuggestions()
             }
@@ -2106,8 +2114,7 @@ extension KeyboardViewController: KeyButtonDelegate {
         revertOffer = KhmerAutocorrect.looksSame(pending.word, pending.correction)
             ? nil : (pending.word, pending.correction)
         if let revertOffer {
-            if appliedHistory.count > 50 { appliedHistory.removeAll() }
-            appliedHistory[revertOffer.correction] = revertOffer.word
+            rememberApplied(word: revertOffer.word, correction: revertOffer.correction)
         }
         lastApplied = (String(before.dropLast(pending.word.count)) + pending.correction, pending.word)
         logCorrection(.applied, typed: pending.word, correction: pending.correction, before: before)
@@ -2315,7 +2322,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         var pending = pendingAutocorrection.map { (word: $0.word, correction: $0.correction) }
         var isRevert = false
         if let revert = revertCandidate(for: composingContextAtCursor().word), suggestion == revert.word {
-            appliedHistory[revert.correction] = nil
+            appliedHistory.removeAll { $0.correction == revert.correction }
             isRevert = true
             // Only this correction was wrong, as far as we know yet: ot → it
             // undone may still be ot → to (applyAutocorrection keeps the

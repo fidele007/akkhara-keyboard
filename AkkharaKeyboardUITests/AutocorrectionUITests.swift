@@ -262,6 +262,25 @@ final class AutocorrectionUITests: XCTestCase {
     /// Undo an auto-correction (Delete, then the word as typed in the bar):
     /// only that correction is barred. Going on with the word keeps it;
     /// editing it instead leaves it a misspelling.
+    /// Putting the cursor back on a corrected word in the middle of a phrase offers the word as typed.
+    func testCursorOnAnEarlierCorrectedWordOffersTheOriginal() {
+        forgetLearnedWords()
+        openKeyboard()
+        clear()
+        type("Today nov CM ")
+        let corrected = text
+        XCTAssertTrue(corrected.hasPrefix("Today no "), "nov should be corrected to no first: \(corrected)")
+        let field = app.textViews["tryOut"]
+        var offered = false
+        for step in stride(from: 0.04, through: 0.7, by: 0.03) {
+            field.coordinate(withNormalizedOffset: CGVector(dx: step, dy: 0.1)).tap()
+            Thread.sleep(forTimeInterval: 0.6)
+            let bar = app.buttons.matching(NSPredicate(format: "label CONTAINS 'nov' OR label IN {'no','one','now','not'}")).allElementsBoundByIndex.map(\.label)
+            if bar.contains(where: { $0.contains("nov") }) { offered = true; break }
+        }
+        XCTAssertTrue(offered, "no original nov in the bar")
+    }
+
     func testUndoingACorrectionBarsItAndGoingOnKeepsTheWord() {
         forgetLearnedWords()
         openKeyboard()

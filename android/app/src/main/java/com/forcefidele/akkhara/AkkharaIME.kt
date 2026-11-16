@@ -115,6 +115,12 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private var revertOffer: Fix? = null
     /** Every correction applied lately (correction to word as typed), so the cursor back on one offers the typed word again. */
     private val appliedHistory = LinkedHashMap<String, String>()
+    /** Newest last; at most 64 (a few KB), the oldest drops, never all at once. */
+    private fun rememberApplied(word: String, correction: String) {
+        appliedHistory.remove(correction)
+        appliedHistory[correction] = word
+        if (appliedHistory.size > 64) appliedHistory.remove(appliedHistory.keys.first())
+    }
     /** The latest correction, or an older one the cursor sits at the end of. */
     private fun revertFor(before: String): Fix? = revertOffer
         ?: appliedHistory.entries.lastOrNull { before.endsWith(it.key) }?.let { Fix(it.value, it.key) }
@@ -642,8 +648,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         )
         revertOffer = if (result.optBoolean("revertable")) Fix(fix.word, fix.correction) else null
         revertOffer?.let {
-            if (appliedHistory.size > 50) appliedHistory.clear()
-            appliedHistory[it.correction] = it.word
+            rememberApplied(it.word, it.correction)
         }
         lastApplied = result.optString("applied")
         replaceBeforeCursor(result.getInt("replacing"), result.getString("insertion"))
@@ -674,6 +679,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
                 if (dictationReview !== draft || before() != before) return@post
                 replaceBeforeCursor(fix.getString("word").codePointCount(0, fix.getString("word").length), fix.getString("correction"))
                 settledRevert = Fix(fix.getString("word"), fix.getString("correction"))
+                if (fix.getString("word") != fix.getString("correction")) rememberApplied(fix.getString("word"), fix.getString("correction"))
                 if (recordsCorrections()) Engine.call(JSONObject().put("op", "logCorrection").put("kind", "applied").put("log", true)
                     .put("typed", fix.getString("word")).put("correction", fix.getString("correction")).put("before", before).put("asYouType", true))
                 updateSuggestions()
