@@ -141,7 +141,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         keyboard = KeyboardView(this, this)
         bar = SuggestionBar(this, onHold = { showWordMenu(it) },
             onMore = { extras -> presentWordMenu(extras.map { word -> word to { pick(word) } }) },
-            onExpand = ::toggleMore) { pick(it) }
+            onExpand = ::toggleMore, onTeach = ::startTeaching) { pick(it) }
         // The keys' previews and hold popups draw above the view's top edge.
         keysArea = FrameLayout(this).apply { clipChildren = false; addView(keyboard) }
         language = Settings.prefs(this).getString(Settings.LANGUAGE, "khmer")!!
@@ -308,6 +308,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         CrashReports.mark(this, "Keyboard: finishing input view (framework)")
         super.onFinishInputView(finishingInput)
         dragDeleted = null
+        leaveTeaching()
         CrashReports.mark(this, "Keyboard: stopping dictation")
         closeDictation()
         stopWatchingClipboard()
@@ -361,6 +362,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     // MARK: - Keys
 
     override fun onKey(key: KeyModel) {
+        if (handleTeaching(key.action)) return
         if (key.action == "character" && swipeSuffix(key)) return
         when (key.action) {
             "character" -> type(key.text ?: return)
@@ -454,7 +456,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val words = bar.extraWords
         if (words.isEmpty()) return
         showQuick(false); closeEmoji(); closeClipboard()
-        val panel = MorePanel(this, words, bar.khmerTypeface) { word -> closeMore(); pick(word) }
+        val panel = MorePanel(this, words, bar.khmerTypeface, onTeach = if (bar.canTeach) ({ closeMore(); startTeaching() }) else null) { word -> closeMore(); pick(word) }
         morePanel = panel
         bar.expanded = true
         keysArea.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyboard.height))
@@ -481,6 +483,11 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun type(text: String) {
+        teaching?.let { teach ->
+            teach.khmer += text
+            if (page == "shift" && !capsLocked) { page = "normal"; reloadGrid() }
+            return showTeaching()
+        }
         emojiQuery?.let { query ->
             emojiQuery = query + text
             refreshSearch()
@@ -728,7 +735,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val before = before()
         requested = before
         refreshPasteOffer(before)
-        if (!Engine.isReady || !showsSuggestions || emoji != null) return
+        if (!Engine.isReady || !showsSuggestions || emoji != null || teaching != null) return
         // The cursor inside a word: suggest, but correct nothing.
         val midWord = after().firstOrNull()?.let { !isBoundary(it.code) } == true && lastIsWordLetter(before)
         val gen = ++generation
@@ -746,21 +753,26 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun show(gen: Long, before: String, result: JSONObject) {
-        if (gen != generation || !result.optBoolean("current")) return
+        if (gen != generation || !result.optBoolean("current") || teaching != null) return
         areNextWords = result.optBoolean("nextWords")
         pending = result.optJSONObject("autocorrection")?.let { Pending(it.getString("word"), it.getString("correction"), before) }
         val words = result.optJSONArray("bar")?.strings().orEmpty()
         lastBar = words
         val quote = result.optString("quote").ifEmpty { null }
         val highlight = result.optString("highlight").ifEmpty { null }
-        bar.set(words, quote, highlight)
+        val typed = result.optString("typed")
+        // A roman word can be taught even when Khmer is on offer: the one wanted may not be among the candidates.
+        val canTeach = !areNextWords && typed.length >= 2 && typed.all { (it.code < 128 && it.isLetter()) || it == '\'' || it == '’' }
+            && language == "english" && Settings.flag(this, Settings.ROMAN_CORRECTION) && Settings.flag(this, Settings.WORD_LEARNING)
+            && correctable && emoji == null
+        bar.set(words, quote, highlight, canTeach)
+        if (canTeach) showTeachHintOnce()
         // The system spell checker adds its guesses for a misspelt English word, as UITextChecker does on iOS.
         // Only in a field the keyboard would correct anyway (never a password, address or number): the word goes to the checker's app.
-        val typed = result.optString("typed")
         if (language == "english" && !areNextWords && correctable && typed.length >= 2 && typed.all { it.isLetter() || it == '\'' }) {
             spellChecker.guesses(typed, java.util.Locale.ENGLISH) { guesses ->
                 val extra = guesses.filter { it !in words }.take(3)
-                if (gen == generation && extra.isNotEmpty()) bar.set(words + extra, quote, highlight)
+                if (gen == generation && extra.isNotEmpty()) bar.set(words + extra, quote, highlight, canTeach)
             }
         }
     }
@@ -786,6 +798,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun pick(word: String, follow: Boolean = true) {
+        teaching?.let { teach -> return if (word == teach.khmer) acceptTeaching() else endTeaching() }
         if (!Engine.isReady) return
         val ic = inputConnection() ?: return
         // A pick after a swipe replaces the swiped word.
@@ -826,6 +839,91 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         refreshPasteOffer(before())
         if (!follow) return
         result.optJSONObject("next")?.let(::scheduleNextWords) ?: updateSuggestions()
+    }
+
+    // MARK: - Teaching a roman word
+
+    /** While the user types the Khmer for a roman word the bar had none for: the roman word stays in the field until accepted. */
+    private class Teaching(val roman: String, var khmer: String = "")
+    private var teaching: Teaching? = null
+    /** Teaching switches to Khmer without saving it; the language to return to. */
+    private var languageBeforeTeaching: String? = null
+
+    private fun startTeaching() {
+        val word = before().takeLastWhile { (it.code < 128 && it.isLetter()) || it == '\'' || it == '’' }
+        if (teaching != null || emoji != null || word.isEmpty() || !Engine.isReady) return
+        closeMore()
+        teaching = Teaching(word.lowercase())
+        languageBeforeTeaching = language
+        language = "khmer"
+        page = "normal"
+        reloadGrid()
+        showTeaching()
+    }
+
+    private fun showTeaching() {
+        val teach = teaching ?: return
+        if (teach.khmer.isEmpty()) bar.showMessage(t("Type the Khmer for “%s”").format(teach.roman)) { endTeaching() }
+        // Like an auto-correction: the roman word to keep, then the Khmer to use.
+        else bar.set(listOf(teach.roman, teach.khmer), quote = teach.roman, highlight = teach.khmer)
+    }
+
+    /** While teaching, Space or Return accepts the Khmer typed and Backspace on nothing cancels. Returns whether the key was taken. */
+    private fun handleTeaching(action: String): Boolean {
+        val teach = teaching ?: return false
+        when (action) {
+            "space", "enter" -> acceptTeaching()
+            "backspace" -> {
+                if (teach.khmer.isEmpty()) return true.also { endTeaching() }
+                // One mark at a time, so a Khmer vowel can be retyped.
+                teach.khmer = teach.khmer.substring(0, teach.khmer.offsetByCodePoints(teach.khmer.length, -1))
+                showTeaching()
+            }
+            "modeChange" -> {
+                language = if (language == "khmer") "english" else "khmer"
+                page = "normal"
+                reloadGrid()
+            }
+            "emoji" -> { endTeaching(); return false }
+            else -> return false
+        }
+        return true
+    }
+
+    /** Replace the roman word with the Khmer typed for it, and remember the pair. */
+    private fun acceptTeaching() {
+        val teach = teaching ?: return
+        leaveTeaching()
+        val word = before().takeLastWhile { (it.code < 128 && it.isLetter()) || it == '\'' || it == '’' }
+        if (teach.khmer.isEmpty() || word.lowercase() != teach.roman) return updateSuggestions()
+        Engine.call("teach", "word" to teach.roman, "text" to teach.khmer).optJSONArray("list")?.let {
+            Settings.prefs(this).edit().putString(Settings.CUSTOM_MAPPINGS, it.toString()).apply()
+        }
+        areNextWords = false
+        pending = null
+        pick(teach.khmer)
+    }
+
+    private fun endTeaching() {
+        leaveTeaching()
+        updateSuggestions()
+    }
+
+    private fun leaveTeaching() {
+        teaching = null
+        val back = languageBeforeTeaching ?: return
+        languageBeforeTeaching = null
+        language = back
+        page = "normal"
+        reloadGrid()
+        updateShift()
+    }
+
+    private fun showTeachHintOnce() {
+        val prefs = Settings.prefs(this)
+        if (prefs.getBoolean("teach_hint_seen", false)) return
+        prefs.edit().putBoolean("teach_hint_seen", true).apply()
+        Toast.makeText(this, t("Not the word you want? Tap + to type the Khmer"), Toast.LENGTH_LONG).show()
     }
 
     // MARK: - Pages
@@ -976,7 +1074,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
      */
     private fun decodeSwipe(path: List<FloatArray>, start: KeyModel, taps: List<FloatArray>, strokes: List<List<FloatArray>>,
                             fingers: Int, turns: Boolean, first: Boolean = true, touches: List<List<FloatArray>> = emptyList(), then: (() -> Unit)? = null) {
-        val swipable = page == "normal" || (language == "english" && page == "shift")
+        val swipable = teaching == null && (page == "normal" || (language == "english" && page == "shift"))
         if (!Engine.isReady || !swipable) { if (first) onKey(start); then?.invoke(); return }
         if (emoji != null) closeEmoji()
         val before = before()

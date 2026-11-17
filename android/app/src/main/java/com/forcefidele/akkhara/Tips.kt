@@ -68,6 +68,15 @@ enum class Tip(val text: String, val icon: Int) {
     SWIPE("Swipe to type a word. Tap a suggestion to correct it.", R.drawable.ic_touch_app),
     LOGO("Tap the Akkhara logo for quick settings.", R.drawable.ic_settings),
     EMOJI_SEARCH("Tap Search in the emoji panel to find an emoji.", R.drawable.ic_search),
+    TEACH("Tap + to type the Khmer for a roman word the bar doesn't know. It remembers it.", R.drawable.ic_add),
+    PASTE("After you copy text, tap Paste.", R.drawable.ic_content_paste),
+    HIDE_KEYBOARD("Swipe down on the logo to hide the keyboard.", R.drawable.ic_keyboard),
+    KHMERISM_STOP("ំ and ់ sit beside the space bar. Flick ំ down to type ។.", R.drawable.ic_arrow_downward),
+    KHMERISM_DIGIT("Flick a top-row letter down to type its digit, such as ១ on ហ.", R.drawable.ic_arrow_downward),
+    KHMERISM_DIACRITIC("Hold ៉ to get the mark that suits the letter before it, such as ៏ after ក.", R.drawable.ic_touch_app);
+
+    /** The three tips written for the Khmerism layout, which they draw whatever layout is in use (iOS: TipDemo.layout). */
+    val isKhmerism get() = this == KHMERISM_STOP || this == KHMERISM_DIGIT || this == KHMERISM_DIACRITIC
 }
 
 /** A tip, collapsed by default: a long list of looping demos is hard to scan. */
@@ -102,8 +111,8 @@ fun clock(period: Int): Float {
     return p
 }
 
-fun engineGrid(language: String, page: String, before: String = ""): List<List<KeyModel>> =
-    Engine.call("grid", "language" to language, "page" to page, "before" to before).optJSONArray("list")?.let(::gridOf).orEmpty()
+fun engineGrid(language: String, page: String, before: String = "", layout: String? = null): List<List<KeyModel>> =
+    Engine.call("grid", "language" to language, "page" to page, "before" to before, "word" to layout).optJSONArray("list")?.let(::gridOf).orEmpty()
 
 /** The engine's key grid JSON (rows of Key.json) as keys. */
 fun gridOf(rows: JSONArray): List<List<KeyModel>> =
@@ -118,15 +127,17 @@ fun TipDemo(tip: Tip) {
     fun within(a: Float, b: Float) = p >= a && p < b
     val language = when (tip) {
         Tip.SWITCH_LANGUAGE -> if (p < 0.45f) "khmer" else "english"
-        Tip.SPACE_SLIDE, Tip.ROMAN, Tip.LOGO, Tip.EMOJI_SEARCH -> "english"
+        Tip.TEACH -> if (p < 0.4f) "english" else "khmer"
+        Tip.SPACE_SLIDE, Tip.ROMAN, Tip.LOGO, Tip.EMOJI_SEARCH, Tip.PASTE, Tip.HIDE_KEYBOARD -> "english"
         else -> "khmer"
     }
     val page = if (tip == Tip.KHNHOM) "shift" else "normal"
-    val before = if (tip == Tip.DIACRITIC && p >= 0.15f) "ក" else ""
-    val grid = remember(language, page, before) { engineGrid(language, page, before) }
+    val markTip = tip == Tip.DIACRITIC || tip == Tip.KHMERISM_DIACRITIC
+    val before = if (markTip && p >= 0.15f) "ក" else ""
+    val layout = if (tip.isKhmerism) "Khmerism" else null
+    val grid = remember(language, page, before, layout) { engineGrid(language, page, before, layout) }
     val adaptedMark = remember(tip) {
-        if (tip == Tip.DIACRITIC) engineGrid("khmer", "normal", "ក").flatten()
-            .firstOrNull { "៏" in it.held } else null
+        if (markTip) engineGrid("khmer", "normal", "ក", layout).flatten().firstOrNull { "៏" in it.held } else null
     }
 
     val pressed: (KeyModel) -> Boolean = when (tip) {
@@ -135,11 +146,13 @@ fun TipDemo(tip: Tip) {
         Tip.SPACE_SLIDE -> { key -> within(0.1f, 0.9f) && key.action == "space" }
         Tip.FLICK -> { key -> within(0.2f, 0.7f) && key.text == "រ" }
         Tip.FLICK_DOWN -> { key -> within(0.2f, 0.7f) && key.text == "ក" }
-        Tip.DIACRITIC -> { key -> (within(0.05f, 0.15f) && key.text == "ក") || (within(0.3f, 0.8f) && adaptedMark != null && key.text == adaptedMark.text) }
+        Tip.KHMERISM_STOP -> { key -> within(0.2f, 0.7f) && key.text == "ំ" }
+        Tip.KHMERISM_DIGIT -> { key -> within(0.2f, 0.7f) && key.text == "ហ" }
+        Tip.DIACRITIC, Tip.KHMERISM_DIACRITIC -> { key -> (within(0.05f, 0.15f) && key.text == "ក") || (within(0.3f, 0.8f) && adaptedMark != null && key.text == adaptedMark.text) }
         Tip.DOUBLE_VOWEL -> { key -> (within(0.05f, 0.15f) && key.text == "ក") || ((within(0.3f, 0.4f) || within(0.5f, 0.6f)) && key.text == "ា") }
         Tip.KHNHOM -> { key -> (within(0.15f, 0.3f) && key.text == "ញ") || (within(0.45f, 0.6f) && key.text == "ំ") }
         Tip.DOUBLE_STOP -> { key -> (within(0.15f, 0.25f) || within(0.35f, 0.45f)) && key.text == "។" }
-        Tip.SWIPE, Tip.LOGO -> { _ -> false }
+        Tip.SWIPE, Tip.LOGO, Tip.TEACH, Tip.PASTE, Tip.HIDE_KEYBOARD -> { _ -> false }
         Tip.EMOJI_SEARCH -> {
             val t = 3 * seg(0.1f, 0.5f)
             val letter = "cat"[minOf(t.toInt(), 2)].toString();
@@ -154,7 +167,7 @@ fun TipDemo(tip: Tip) {
     val finger = when (tip) {
         Tip.SPACE_SLIDE -> Offset(-50 * seg(0.25f, 0.8f), 0f)
         Tip.FLICK -> Offset(0f, -26 * seg(0.3f, 0.55f))
-        Tip.FLICK_DOWN -> Offset(0f, 26 * seg(0.3f, 0.55f))
+        Tip.FLICK_DOWN, Tip.KHMERISM_STOP, Tip.KHMERISM_DIGIT -> Offset(0f, 26 * seg(0.3f, 0.55f))
         else -> Offset.Zero
     }
 
@@ -176,19 +189,24 @@ fun TipDemo(tip: Tip) {
                 }
                 Tip.FLICK -> Line(if (p > 0.65f) "្រ" else "")
                 Tip.FLICK_DOWN -> Line(if (p > 0.65f) grid.char("ក")?.sub ?: "គ" else "")
-                Tip.DIACRITIC -> {
+                Tip.DIACRITIC, Tip.KHMERISM_DIACRITIC -> {
                     Line(if (p < 0.05f) "" else if (p < 0.8f) "ក" else "ក៏")
                 }
+                Tip.KHMERISM_STOP -> Line(if (p > 0.65f) "ទៅ។" else "ទៅ")
+                Tip.KHMERISM_DIGIT -> Line(if (p > 0.65f) "១" else "")
+                Tip.PASTE, Tip.HIDE_KEYBOARD -> Line("")
                 Tip.DOUBLE_VOWEL -> Line(if (p < 0.05f) "" else if (p < 0.3f) "ក" else if (p < 0.5f) "កា" else "កាំ")
                 Tip.KHNHOM -> Line(if (p < 0.15f) "" else if (p < 0.45f) "ញ" else "ខ្ញុំ")
                 Tip.DOUBLE_STOP -> Line(if (p < 0.15f) "" else if (p < 0.35f) "។" else "៕")
                 Tip.ROMAN -> Line(if (p < 0.6f) "sneha".take(kotlin.math.ceil(5 * seg(0.05f, 0.45f)).toInt()) else "ស្នេហា")
                 Tip.SWIPE -> Line(if (p < 0.65f) "" else "ខ្មែរ")
                 Tip.LOGO -> Line(t("Quick settings"))
+                Tip.TEACH -> Line(if (p < 0.4f) "" else if (p < 0.7f) "kdam → ក្ដា" else "kdam → ក្ដាម")
                 Tip.EMOJI_SEARCH -> Line(if (p > 0.75f) "🐈" else "")
             }
         }
         DemoStrip(tip, p)
+        Box(Modifier.graphicsLayer { if (tip == Tip.HIDE_KEYBOARD) alpha = if (p < 0.85f) 1 - seg(0.55f, 0.75f) else seg(0.85f, 1f) }) {
         GridPreview(grid, pressed, finger,
             if (tip == Tip.SWIPE && within(0.1f, 0.65f)) listOf("ខ", "ម", "ែ", "រ") to seg(0.1f, 0.6f) else null,
             if (language == "khmer") "ខ្មែរ" else "English",
@@ -197,6 +215,7 @@ fun TipDemo(tip: Tip) {
                 Tip.DIACRITIC -> adaptedMark?.let { HoldPreview(it, "៏", seg(0.5f, 0.65f)) }
                 else -> null
             } else null)
+        }
     }
 }
 
@@ -217,6 +236,11 @@ private fun DemoStrip(tip: Tip, p: Float) {
                 Image(painterResource(R.drawable.logo_mark), null, Modifier.size(26.dp).graphicsLayer {
                     val down = tip == Tip.LOGO && p >= 0.2f && p < 0.3f
                     scaleX = if (down) 0.85f else 1f; scaleY = scaleX
+                    // The logo follows the finger down, as the real one does.
+                    if (tip == Tip.HIDE_KEYBOARD) {
+                        val drop = 30 * ((p - 0.2f) / 0.35f).coerceIn(0f, 1f)
+                        translationY = drop * density; alpha = (1 - drop / 60).coerceAtLeast(0.3f)
+                    }
                 })
                 if (tip == Tip.LOGO && p >= 0.2f && p < 0.3f)
                     Box(Modifier.size(28.dp).background(colors.onSurface.copy(alpha = 0.25f), CircleShape))
@@ -230,10 +254,18 @@ private fun DemoStrip(tip: Tip, p: Float) {
                 Box(Modifier.weight(1f))
                 Icon(painterResource(R.drawable.ic_content_paste), null, Modifier.size(22.dp), tint = colors.onSurface)
                 Icon(painterResource(R.drawable.ic_settings), null, Modifier.padding(start = 8.dp).size(22.dp), tint = colors.onSurface)
+            } else if (tip == Tip.PASTE && p < 0.45f) {
+                Row(Modifier.weight(1f).padding(horizontal = 8.dp).background(colors.surfaceBright, RoundedCornerShape(12.dp))
+                    .graphicsLayer { val down = p >= 0.3f && p < 0.4f; scaleX = if (down) 0.95f else 1f; scaleY = scaleX }
+                    .padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Image(painterResource(R.drawable.ic_clipboard_text_badge), null, Modifier.size(28.dp))
+                    Text(t("Text"), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.labelLarge)
+                }
             } else {
                 val words = when (tip) {
                     Tip.ROMAN -> if (p >= 0.45f && p < 0.6f) listOf("sneha", "ស្នេហា", "ស្នេហ៍") else listOf("the", "to", "that")
                     Tip.SWIPE -> if (p >= 0.65f) listOf("ខ្មែរ", "ខ្មែរយើង", "ខ្មែរណា") else listOf("", "", "")
+                    Tip.TEACH -> if (p < 0.4f) listOf("kdam", "kdams") else listOf("", "")
                     else -> listOf("", "", "")
                 }
                 words.forEachIndexed { i, word ->
@@ -243,6 +275,8 @@ private fun DemoStrip(tip: Tip, p: Float) {
                         Text(word, Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1)
                     }
                 }
+                if (tip == Tip.TEACH && p < 0.4f) Icon(painterResource(R.drawable.ic_add), null,
+                    Modifier.size(if (p >= 0.25f && p < 0.35f) 18.dp else 22.dp), tint = colors.onSurface)
                 Icon(painterResource(R.drawable.ic_mic), null, Modifier.size(22.dp), tint = colors.onSurface)
             }
         }

@@ -141,7 +141,12 @@ enum Engine {
             if let tablet = request.tablet { KeyboardLayouts.isTablet = tablet }
             if let split = request.split { KeyboardLayouts.isSplit = split }
             KeyboardLayouts.splitKey = true
-            return KeyboardLayouts.grid(language: language, page: page).map { row in
+            // A named Khmer layout (the Khmerism tips draw Khmerism whatever the user's layout is).
+            let named = language == .khmer && (page == .normal || page == .shift)
+                ? (KhmerLayout.builtIns + SharedStore.settings.customLayouts).first { $0.name == request.word } : nil
+            let rows = named.map { KeyboardLayouts.khmerAlphabet($0, shifted: page == .shift) }
+                ?? KeyboardLayouts.grid(language: language, page: page)
+            return rows.map { row in
                 row.map { (language == .khmer && page == .normal ? TypingRules.adaptingDiacritic($0, to: mark) : $0).json }
             }
 
@@ -290,6 +295,11 @@ enum Engine {
         case "keep":
             AkkharaCorrector.shared.keep(request.word ?? "")
             return [:]
+
+        case "teach":
+            // The Khmer the user typed for a roman word: the custom mappings it leaves, for Kotlin to keep.
+            AkkharaCorrector.shared.teach(roman: request.word ?? "", khmer: request.text ?? "")
+            return SharedStore.customMappings.map { ["khmer": $0.khmer, "roman": $0.roman] }
 
         case "save":
             AkkharaCorrector.shared.savePersonal()

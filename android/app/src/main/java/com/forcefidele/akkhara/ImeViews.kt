@@ -166,14 +166,17 @@ class QuickStrip(
         removeAllViews()
         addView(keyboardLogo(context, onClose, onDismiss), LayoutParams(dp(48), dp(48)))
         val prefs = Settings.prefs(context)
-        chip("a→ក", Settings.flag(context, Settings.ROMAN_CORRECTION)) {
+        chip("a→ក", Settings.flag(context, Settings.ROMAN_CORRECTION), "Roman → ខ្មែរ") {
             prefs.edit().putBoolean(Settings.ROMAN_CORRECTION, !Settings.flag(context, Settings.ROMAN_CORRECTION)).apply()
         }
         val enabled = Settings.latinLanguages(context)
-        for (code in Settings.latinLanguageNames.keys) chip(code.uppercase(), code in enabled) {
+        for (code in Settings.latinLanguageNames.keys) chip(code.uppercase(), code in enabled, Settings.latinLanguageNames.getValue(code)) {
             val now = Settings.latinLanguages(context)
             val next = if (code in now) now - code else now + code
             prefs.edit().putString(Settings.LATIN_LANGUAGES, next.joinToString(",")).apply()
+        }
+        chip("abc", Settings.flag(context, Settings.AUTO_CORRECTION), "Auto-Correct", underlined = true) {
+            prefs.edit().putBoolean(Settings.AUTO_CORRECTION, !Settings.flag(context, Settings.AUTO_CORRECTION)).apply()
         }
         addView(View(context), LayoutParams(0, 1, 1f))
         addView(iconButton(context, R.drawable.ic_palette, colours.plateText, onColours).apply {
@@ -185,14 +188,20 @@ class QuickStrip(
         addView(iconButton(context, R.drawable.ic_settings, colours.plateText, onSettings), LayoutParams(dp(48), dp(48)))
     }
 
-    private fun chip(label: String, on: Boolean, toggle: () -> Unit) = addView(TextView(context).apply {
+    /** A toggle; a brief toast says what it just did, as on iOS. [name] is what the toast and TalkBack call it. */
+    private fun chip(label: String, on: Boolean, name: String, underlined: Boolean = false, toggle: () -> Unit) = addView(TextView(context).apply {
         text = label
+        contentDescription = t(name)
+        if (underlined) paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
         textSize = 15f
         gravity = Gravity.CENTER
         setPadding(dp(14), 0, dp(14), 0)
         setTextColor(if (on) colours.onPressed else colours.plateText)
         background = if (on) pill(colours.pressed, dp(100).toFloat()) else null
-        tapped { toggle(); onChanged(); refresh() }
+        tapped {
+            toggle(); onChanged(); refresh()
+            android.widget.Toast.makeText(context, "${t(name)}: ${t(if (on) "Off" else "On")}", android.widget.Toast.LENGTH_SHORT).show()
+        }
     }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(36)).apply { marginEnd = dp(4) })
 }
 
@@ -682,6 +691,8 @@ class MorePanel(
     context: Context,
     words: List<String>,
     khmerTypeface: Typeface?,
+    /** The plus ending the list ("none of these"): type the Khmer for the roman word. Null: no plus. */
+    onTeach: (() -> Unit)? = null,
     private val onPick: (String) -> Unit,
 ) : ScrollView(context) {
     init {
@@ -693,15 +704,20 @@ class MorePanel(
             else -> 1
         }
         val lead = words.map(::script).firstOrNull { it != 2 } ?: 0
-        val groups = listOf(lead, 1 - lead, 2).map { group -> words.filter { script(it) == group } }.filter { it.isNotEmpty() }
+        // A null cell is the plus.
+        val sorted = listOf(lead, 1 - lead, 2).map<Int, List<String?>> { group -> words.filter { script(it) == group } }
+            .filter { it.isNotEmpty() }
+        val groups = if (onTeach == null) sorted
+            else if (sorted.isEmpty()) listOf(listOf(null)) else sorted.dropLast(1) + listOf(sorted.last() + null)
         val paint = TextPaint().apply { textSize = 17 * resources.displayMetrics.scaledDensity }
-        val widest = words.maxOfOrNull { paint.measureText(it) + dp(24) } ?: 1f
+        val widest = words.maxOfOrNull { paint.measureText(it) + dp(24) } ?: dp(72).toFloat()
         val columns = (resources.displayMetrics.widthPixels / widest).toInt().coerceIn(1, 4)
         val rows = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         for (group in groups) for (chunk in group.chunked(columns)) {
             rows.addView(LinearLayout(context).apply {
                 repeat(columns) { i ->
                     val word = chunk.getOrNull(i)
+                    val isPlus = chunk.size > i && word == null
                     addView(TextView(context).apply {
                         text = word
                         textSize = 17f
@@ -709,6 +725,12 @@ class MorePanel(
                         setTextColor(colours.plateText)
                         if (word != null && khmerTypeface != null && word.any { it in '\u1780'..'\u17FF' }) typeface = khmerTypeface
                         if (word != null) setOnClickListener { it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); onPick(word) }
+                        if (isPlus) {
+                            text = "+"
+                            textSize = 26f
+                            contentDescription = t("Type the Khmer word")
+                            setOnClickListener { it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); onTeach?.invoke() }
+                        }
                     }, LinearLayout.LayoutParams(0, dp(48), 1f))
                 }
             })

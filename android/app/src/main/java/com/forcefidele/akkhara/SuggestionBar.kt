@@ -30,6 +30,8 @@ class SuggestionBar(
     private val onMore: (List<String>) -> Unit = {},
     /** The chevron at the bar's end, shown when candidates are left over, opens or closes the panel listing them. */
     private val onExpand: () -> Unit = {},
+    /** The plus after the candidates: the user wants to type the Khmer for the roman word herself. */
+    private val onTeach: () -> Unit = {},
     private val onPick: (String) -> Unit,
 ) : View(context) {
     private val density = resources.displayMetrics.density
@@ -68,6 +70,16 @@ class SuggestionBar(
     private val chevron = context.getDrawable(R.drawable.ic_expand_more)!!.mutate()
     private var pressedMore = false
     private val moreWidth get() = if (extras.isNotEmpty() && !showsPaste) 40 * density else 0f
+    /** The plus trails the candidates, ahead of the chevron (iOS: SuggestionBarView.setSuggestions canTeach). */
+    var canTeach = false
+        private set
+    private val teachWidth get() = if (canTeach && !showsPaste && message == null) 44 * density else 0f
+    private val slotWidth get() = (width - moreWidth - teachWidth) / SLOTS
+    private val plus = context.getDrawable(R.drawable.ic_add)!!.mutate()
+    private var pressedTeach = false
+    /** A line standing in for the candidates (iOS: showMessage); a tap on it calls [onMessageTap]. */
+    private var message: String? = null
+    private var onMessageTap: (() -> Unit)? = null
     private var words: List<String> = emptyList()
     private var extras: List<String> = emptyList()
     val extraWords: List<String> get() = extras
@@ -84,7 +96,7 @@ class SuggestionBar(
     private var pressedPaste = false
     internal val showsPaste: Boolean get() = pasteLabel != null && atLineStart
     /** A fresh copy takes the first free slot, right after the suggestions, while one is free, so it never displaces a suggestion. */
-    internal val showsInlinePaste: Boolean get() = pasteLabel != null && !atLineStart && pasteInline && words.size < SLOTS
+    internal val showsInlinePaste: Boolean get() = pasteLabel != null && !atLineStart && pasteInline && words.size < SLOTS && !canTeach
 
     fun setPasteOffer(label: String?, before: String, kind: PasteKind = PasteKind.TEXT,
                      preview: String? = null, inline: Boolean = false, onPaste: () -> Unit) {
@@ -132,7 +144,17 @@ class SuggestionBar(
         return true
     }
 
-    fun set(words: List<String>, quote: String? = null, highlight: String? = null) {
+    fun showMessage(text: String, onTap: () -> Unit) {
+        message = text
+        onMessageTap = onTap
+        words = emptyList(); extras = emptyList(); canTeach = false
+        if (expanded) onExpand()
+        invalidate()
+    }
+
+    fun set(words: List<String>, quote: String? = null, highlight: String? = null, canTeach: Boolean = false) {
+        message = null
+        this.canTeach = canTeach
         this.words = words.take(SLOTS)
         this.extras = words.drop(SLOTS)
         this.quote = quote
@@ -152,7 +174,29 @@ class SuggestionBar(
             drawPasteChip(canvas, 8 * density, width - 8 * density)
             return
         }
-        val slot = (width - moreWidth) / SLOTS
+        message?.let { text ->
+            paint.color = colours.plateText
+            paint.typeface = khmerTypeface?.takeIf { text.any { it in '\u1780'..'\u17FF' } } ?: Typeface.DEFAULT
+            val fullSize = paint.textSize
+            paint.textSize = fullSize * (width - 24 * density).div(paint.measureText(text)).coerceIn(0.6f, 1f)
+            canvas.drawText(text, width / 2f, height / 2f - (paint.descent() + paint.ascent()) / 2, paint)
+            paint.textSize = fullSize
+            return
+        }
+        val slot = slotWidth
+        if (teachWidth > 0) {
+            val left = width - moreWidth - teachWidth
+            val size = (24 * density).toInt()
+            val cx = (left + teachWidth / 2).toInt()
+            if (pressedTeach) {
+                pill.color = colours.pressed
+                canvas.drawRoundRect(left + 4 * density, 5 * density, left + teachWidth - 4 * density, height - 5 * density,
+                    height / 2f, height / 2f, pill)
+            }
+            plus.setTint(if (pressedTeach) colours.onPressed else colours.plateText)
+            plus.setBounds(cx - size / 2, (height - size) / 2, cx + size / 2, (height + size) / 2)
+            plus.draw(canvas)
+        }
         // Alone, the chip gets the bar's width like the line-start one; beside suggestions, one slot.
         if (showsInlinePaste) {
             if (words.isEmpty()) drawPasteChip(canvas, 8 * density, width - 8 * density)
@@ -281,13 +325,22 @@ class SuggestionBar(
             invalidate()
             return true
         }
-        val index = (event.x / ((width - moreWidth) / SLOTS)).toInt()
+        if (message != null) {
+            if (event.actionMasked == MotionEvent.ACTION_UP) {
+                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                onMessageTap?.invoke()
+            }
+            return true
+        }
+        val index = (event.x / slotWidth).toInt()
         val inMore = moreWidth > 0 && event.x >= width - moreWidth
+        val inTeach = teachWidth > 0 && !inMore && event.x >= width - moreWidth - teachWidth
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                pressedTeach = inTeach
                 pressedPaste = showsInlinePaste && if (words.isEmpty()) event.x in chipBounds.left..chipBounds.right else index == words.size
                 pressedMore = inMore
-                pressed = if (!inMore && index < words.size) index else -1
+                pressed = if (!inMore && !inTeach && index < words.size) index else -1
                 downY = event.y
                 removeCallbacks(hold)
                 if (pressed >= 0) postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
@@ -299,6 +352,7 @@ class SuggestionBar(
                     performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     onMore(extras)
                 } else if (index != pressed) { pressed = -1; removeCallbacks(hold) }
+                if (pressedTeach && !inTeach) pressedTeach = false
             }
             MotionEvent.ACTION_UP -> {
                 removeCallbacks(hold)
@@ -307,6 +361,11 @@ class SuggestionBar(
                     onExpand()
                 }
                 pressedMore = false
+                if (pressedTeach && inTeach) {
+                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                    onTeach()
+                }
+                pressedTeach = false
                 if (pressedPaste && (words.isEmpty() || index == words.size)) {
                     performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                     performClick()
@@ -318,7 +377,7 @@ class SuggestionBar(
                 }
                 pressed = -1
             }
-            MotionEvent.ACTION_CANCEL -> { pressed = -1; pressedPaste = false; removeCallbacks(hold) }
+            MotionEvent.ACTION_CANCEL -> { pressed = -1; pressedPaste = false; pressedTeach = false; removeCallbacks(hold) }
         }
         invalidate()
         return true

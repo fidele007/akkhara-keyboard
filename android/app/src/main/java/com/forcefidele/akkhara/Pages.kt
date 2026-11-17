@@ -326,8 +326,10 @@ fun LazyListScope.tipsPage() {
     section("Both keyboards", rows = listOf(Tip.SWITCH_LANGUAGE, Tip.LONG_PRESS, Tip.SPACE_SLIDE, Tip.SWIPE).map { tip -> { TipRow(tip, it) } })
     section("Khmer keyboard", rows = listOf(Tip.FLICK, Tip.FLICK_DOWN, Tip.DIACRITIC, Tip.DOUBLE_VOWEL, Tip.KHNHOM, Tip.DOUBLE_STOP)
         .map { tip -> { TipRow(tip, it) } })
-    section("Latin keyboard", rows = listOf<@Composable (Shape) -> Unit>({ TipRow(Tip.ROMAN, it) }))
-    section("Suggestion bar", rows = listOf<@Composable (Shape) -> Unit>({ TipRow(Tip.LOGO, it) }, { TipRow(Tip.EMOJI_SEARCH, it) }))
+    section("Khmerism layout", rows = listOf(Tip.KHMERISM_STOP, Tip.KHMERISM_DIGIT, Tip.KHMERISM_DIACRITIC).map { tip -> { TipRow(tip, it) } })
+    section("Latin keyboard", rows = listOf<@Composable (Shape) -> Unit>({ TipRow(Tip.ROMAN, it) }, { TipRow(Tip.TEACH, it) }))
+    section("Suggestion bar", rows = listOf<@Composable (Shape) -> Unit>({ TipRow(Tip.LOGO, it) }, { TipRow(Tip.PASTE, it) },
+        { TipRow(Tip.HIDE_KEYBOARD, it) }, { TipRow(Tip.EMOJI_SEARCH, it) }))
 }
 
 /** Dictation: the mic on the keyboard, the microphone, and the voice model it needs (iOS: VoiceModelCard). */
