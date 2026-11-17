@@ -111,6 +111,7 @@ def segment(text, whole=True):
                 best[j] = candidate
     return best[len(text)][1]
 
+inflected = {}  # keyword → {emoji: rank} for emoji whose name has the keyword inflected
 pieces = {}  # keyword → {emoji: rank}, for the words of Khmer phrases
 # keyword → {emoji: (not preferred, not named, not in name, name words, keywords, index)}
 keywords = {}
@@ -128,6 +129,13 @@ for path in sys.argv[1:]:
     for cp, terms in words.items():
         name = names.get(cp, "")
         name_words = re.split(r"[^\w]+", name)
+        # "kiss" also offers 😗 😙 😚, named "kissing face" (the name's first word inflected: -s, -es, -ing).
+        if path == sys.argv[1]:
+            for word in name_words[:1]:
+                for ending in ("s", "es", "ing"):
+                    for stem in {word.removesuffix(ending), word.removesuffix(ending) + "e"}:
+                        if word.endswith(ending) and stem.isalpha() and len(stem) >= 4 and stem != name:
+                            inflected.setdefault(stem, {})[order[cp][1]] = (True, True, False) + (len(name_words), len(terms), order[cp][0], False)
         for term in set(terms) | {name}:
             # Single words only: the bar matches the word being typed.
             if (not term or re.search(r"\s", term) or not any(c.isalpha() for c in term)
@@ -150,6 +158,11 @@ for term in sorted(keywords.keys() | pieces.keys()):
     own = keywords.get(term, {})
     ranks = {**pieces.get(term, {}), **own}
     ranked = sorted(ranks, key=lambda e: (e not in own, ranks[e]))
+    # Emoji the word is preferred for or names, then those whose name inflects it, then the rest.
+    extra = {e: r for e, r in inflected.get(term, {}).items() if e in own}
+    if extra:
+        lead = lambda e: e in own and (not own[e][0] or not own[e][1])
+        ranked = sorted(ranks, key=lambda e: (not lead(e), e not in extra, ranks[e]))
     keep = False
     if own:
         ranked_own = sorted(own, key=own.get)
