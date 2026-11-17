@@ -699,7 +699,7 @@ class MorePanel(
         val colours = KeyColours(context)
         setBackgroundColor(colours.plate)
         fun script(word: String) = when {
-            Character.isEmojiPresentation(word.codePointAt(0)) -> 2
+            android.icu.lang.UCharacter.hasBinaryProperty(word.codePointAt(0), android.icu.lang.UProperty.EMOJI_PRESENTATION) -> 2
             word.any { it in '\u1780'..'\u17FF' } -> 0
             else -> 1
         }

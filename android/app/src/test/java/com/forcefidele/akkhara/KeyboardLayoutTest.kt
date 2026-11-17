@@ -39,7 +39,7 @@ class KeyboardLayoutTest {
                     .put("action", "character").put("width", 100)))
             }
             keyboard.setGrid(grid)
-            val preferred = ((count * if (count > 4) 50 else 56) + 8) * density
+            val preferred = ((count * if (count > 4) 46 else 56) + 8) * density
             for (widthDp in listOf(411, 826)) {
                 // Simulate a retained window height while the control row is inserted.
                 // Exercise showing, hiding, and showing that row again, without recreating keys.

@@ -97,7 +97,8 @@ class PasteSuggestionTest {
 
     @Test fun freshCopyTakesTheFirstFreeSlotMidSentence() {
         var pastes = 0
-        val bar = bar { fail("Paste must not select a word") }
+        val picked = mutableListOf<String>()
+        val bar = bar { picked += it }
         bar.set(listOf("hello", "world"))
         bar.setPasteOffer("Paste", "typing", inline = true) { pastes++ }
         assertTrue(bar.showsInlinePaste)
@@ -112,10 +113,13 @@ class PasteSuggestionTest {
                 event.recycle()
             }
         }
+        // A word keeps its slot; the chip sits in the free one after the words and only it pastes.
         tap(bar.width * 0.2f)
         assertEquals(0, pastes)
+        assertEquals(listOf("hello"), picked)
         tap(bar.width * 0.8f)
         assertEquals(1, pastes)
+        assertEquals("Paste must not select a word", listOf("hello"), picked)
         bar.set(listOf("a", "b", "c"))
         assertFalse(bar.showsInlinePaste)
         bar.set(listOf("a"))
