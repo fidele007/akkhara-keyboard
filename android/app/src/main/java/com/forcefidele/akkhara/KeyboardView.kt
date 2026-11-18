@@ -122,6 +122,8 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         var popupIndex = 0
         var dragged = 0
         val began = android.os.SystemClock.uptimeMillis()
+        /** Uptime ms when the finger lifted (0 until then). */
+        var lifted = 0L
         val path = mutableListOf(floatArrayOf(x, y, 0f))
         val hold = Runnable { held(this) }
         val repeat: Runnable = object : Runnable {
@@ -543,7 +545,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                 moved(touch, event.getX(i) - touch.x, event.getY(i) - touch.y, event.getX(i))
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
-                touches.remove(event.getPointerId(event.actionIndex))?.let { finish(it) }
+                touches.remove(event.getPointerId(event.actionIndex))?.let { it.lifted = event.eventTime; finish(it) }
                 invalidate()
             }
             MotionEvent.ACTION_CANCEL -> cancelTouches()
@@ -696,9 +698,14 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                     val taps = early.map { floatArrayOf(it.x, it.y, (it.began - origin) / 1000f) }
                     // The lift itself, so a pause before it counts.
                     path.lastOrNull()?.let { last -> path += floatArrayOf(last[0], last[1], (android.os.SystemClock.uptimeMillis() - origin) / 1000f) }
-                    // Every touch as it was, for the Nintype-style engine: strokes, then taps, nothing cut or merged.
-                    val touchStrokes = all.map { t -> t.path.map { floatArrayOf(it[0], it[1], (t.began - origin) / 1000f + it[2]) } } +
-                        (if (strokes.isEmpty()) emptyList() else tapped).map { t -> listOf(floatArrayOf(t.x, t.y, (t.began - origin) / 1000f)) }
+                    // Every touch as it was, for the Nintype-style engine: strokes, then taps, nothing cut or merged,
+                    // each with its lift so the engine sees how long the finger rested (the samples stop at its last move).
+                    fun asTouch(t: Touch): List<FloatArray> {
+                        val pts = t.path.map { floatArrayOf(it[0], it[1], (t.began - origin) / 1000f + it[2]) }
+                        val lifted = ((t.lifted.takeIf { it > 0 } ?: t.began) - origin) / 1000f
+                        return if (lifted > pts.last()[2]) pts + floatArrayOf(pts.last()[0], pts.last()[1], lifted) else pts
+                    }
+                    val touchStrokes = all.map(::asTouch) + (if (strokes.isEmpty()) emptyList() else tapped).map(::asTouch)
                     listener.onSwipe(path, all[0].key, taps, perFinger, all.size + tapped.size, turns, touchStrokes)
                 }
             }

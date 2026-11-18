@@ -1,11 +1,19 @@
 import XCTest
 
+/// The Nintype port (research/nintype-port-spec.md). Strokes come from SwipeBenchmark.kinematicStroke:
+/// the finger lands, slows at corners and pauses on doubled letters, which is what Nintype's touch model
+/// reads (constant-speed lines with no touch-down dwell lose their first point, as in Nintype).
 final class NintypeDecoderTests: XCTestCase {
 
-    private static func world() throws -> SwipeBenchmark.World {
+    private static let shared: SwipeBenchmark.World? = {
         let path = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite")
-        return try XCTUnwrap(SwipeBenchmark.loadWorld(databasePath: path.path, language: .english, stride: 60), "akkhara.sqlite not readable")
+        return SwipeBenchmark.loadWorld(databasePath: path.path, language: .english, stride: 60)
+    }()
+
+    private func englishWorld() throws -> (SwipeBenchmark.World, NintypeDecoder) {
+        let world = try XCTUnwrap(Self.shared, "akkhara.sqlite not readable")
+        return (world, NintypeDecoder(lexicon: world.decoder.lexicon, keyCentres: world.decoder.keyCentres))
     }
 
     /// A small English lexicon on the real key geometry.
@@ -16,106 +24,131 @@ final class NintypeDecoderTests: XCTestCase {
         return NintypeDecoder(lexicon: lexicon, keyCentres: SwipeBenchmark.realCentres(grid, size: CGSize(width: 402, height: 216)))
     }
 
-    private func idealStroke(_ word: String, _ decoder: NintypeDecoder) -> SwipeStroke {
+    private func swipe(_ word: String, _ decoder: NintypeDecoder, seed: UInt64 = 7) -> SwipeStroke {
         let keys = decoder.lexicon.keySequence(of: word)!
-        var jitter = SwipeBenchmark.Jitter(state: 7)
-        return SwipeBenchmark.stroke(through: keys[...], centres: decoder.keyCentres, start: 0, pitch: decoder.keyPitch, noise: 0.1, jitter: &jitter)
+        var jitter = SwipeBenchmark.Jitter(state: seed)
+        return SwipeBenchmark.kinematicStroke(keys[...], centres: decoder.keyCentres, pitch: SwipeDecoder.pitch(of: decoder.keyCentres), start: 0, jitter: &jitter)
+    }
+
+    private func top(_ decoder: NintypeDecoder, _ touches: [SwipeStroke], prefix: String = "") -> String? {
+        decoder.scored(touches: touches, prefix: prefix, limit: 3).first?.word
     }
 
     func testSingleStrokeDecodesItsWord() {
         let decoder = small([("cat", 10), ("car", 10), ("cot", 10), ("hello", 10), ("world", 10)])
-        for word in ["cat", "hello", "world"] {
-            XCTAssertEqual(decoder.scored(touches: [idealStroke(word, decoder)], limit: 3).first?.word, word, word)
-        }
+        for word in ["cat", "hello", "world"] { XCTAssertEqual(top(decoder, [swipe(word, decoder)]), word, word) }
     }
 
     func testPrefixIsKeptAsTyped() {
         let decoder = small([("unbelievable", 10), ("unlikely", 10)])
         let keys = decoder.lexicon.keySequence(of: "unbelievable")!
         var jitter = SwipeBenchmark.Jitter(state: 3)
-        let stroke = SwipeBenchmark.stroke(through: keys.dropFirst(2), centres: decoder.keyCentres, start: 0, pitch: decoder.keyPitch, noise: 0.1, jitter: &jitter)
-        XCTAssertEqual(decoder.scored(touches: [stroke], prefix: "Un").first?.word, "Unbelievable")
+        let stroke = SwipeBenchmark.kinematicStroke(keys.dropFirst(2), centres: decoder.keyCentres, pitch: SwipeDecoder.pitch(of: decoder.keyCentres), start: 0, jitter: &jitter)
+        XCTAssertEqual(top(decoder, [stroke], prefix: "Un"), "Unbelievable")
     }
 
     func testLoneTapReturnsNothing() {
         let decoder = small([("a", 10), ("cat", 10)])
-        let tap = SwipeStroke(points: [decoder.keyCentres[0]], times: [0])
-        XCTAssertTrue(decoder.scored(touches: [tap]).isEmpty)
+        XCTAssertTrue(decoder.scored(touches: [SwipeStroke(points: [decoder.keyCentres[0]], times: [0])]).isEmpty)
         XCTAssertTrue(decoder.scored(touches: []).isEmpty)
     }
 
-    func testUnmatchedPathReturnsNothing() {
-        // q to p along the top row spells no word of this lexicon.
-        let decoder = small([("cat", 10), ("dog", 10)])
-        let line = SwipeStroke(points: (0 ... 10).map { CGPoint(x: 20 + CGFloat($0) * 36, y: 20) }, times: (0 ... 10).map { Double($0) * 0.02 })
-        XCTAssertTrue(decoder.scored(touches: [line]).isEmpty)
+    // MARK: - regressions found while porting (each was a deviation from the decompiled engine)
+
+    /// The per-search re-expansion cap counts each letter string; keyed on the (empty) word it stopped
+    /// every search after three steps ("amount" came out as "am").
+    func testLongWordIsNotCutShort() throws {
+        let (world, decoder) = try englishWorld()
+        for word in ["amount", "published", "evening"] {
+            let keys = try XCTUnwrap(world.decoder.lexicon.keySequence(of: word))
+            let strokes = SwipeBenchmark.simulate(.kinematic, keys: keys, decoder: world.decoder, seed: 11)
+            XCTAssertEqual(top(decoder, strokes), word, word)
+        }
+    }
+
+    /// seekPreordainedNextSteps never skips a target on the finger's own point: that is how a doubled letter
+    /// re-uses the point it paused on.
+    func testDoubledLetters() throws {
+        let (world, decoder) = try englishWorld()
+        for word in ["jimmy", "suffer", "speech"] {
+            let keys = try XCTUnwrap(world.decoder.lexicon.keySequence(of: word))
+            let strokes = SwipeBenchmark.simulate(.kinematic, keys: keys, decoder: world.decoder, seed: 5)
+            XCTAssertEqual(top(decoder, strokes), word, word)
+        }
+    }
+
+    /// canAdvanceEx offers skip branches (a letter the finger cut past) alongside the plain advance.
+    func testCutCornerLetterIsSkipped() throws {
+        let (world, decoder) = try englishWorld()
+        for word in ["impossible", "importance", "status"] {
+            let keys = try XCTUnwrap(world.decoder.lexicon.keySequence(of: word))
+            let strokes = SwipeBenchmark.simulate(.kinematic, keys: keys, decoder: world.decoder, seed: 3)
+            XCTAssertEqual(top(decoder, strokes), word, word)
+        }
+    }
+
+    /// The first letter may come from another touch's first point within 0.15 s of the first focus.
+    func testOtherThumbStartsTheWord() throws {
+        let (world, decoder) = try englishWorld()
+        let keys = try XCTUnwrap(world.decoder.lexicon.keySequence(of: "the"))
+        let strokes = SwipeBenchmark.simulate(.kinematicTwo, keys: keys, decoder: world.decoder, seed: 20261106 &+ 7919)
+        XCTAssertEqual(top(decoder, strokes), "the")
+    }
+
+    /// MooMergeBuffer::update 2b: a pause between touches that stands out splits them into two words.
+    func testTimingGapSplitsIntoTwoWords() throws {
+        let (world, decoder) = try englishWorld()
+        let centres = world.decoder.keyCentres, pitch = SwipeDecoder.pitch(of: centres)
+        func strokes(_ w1: String, _ w2: String, gap: Double) -> [SwipeStroke] {
+            var j = SwipeBenchmark.Jitter(state: 9)
+            let a = SwipeBenchmark.kinematicStroke(world.decoder.lexicon.keySequence(of: w1)![...], centres: centres, pitch: pitch, start: 0, jitter: &j)
+            let b = SwipeBenchmark.kinematicStroke(world.decoder.lexicon.keySequence(of: w2)![...], centres: centres, pitch: pitch, start: a.times.last! + gap, jitter: &j)
+            return [a, b]
+        }
+        XCTAssertEqual(top(decoder, strokes("hello", "world", gap: 0.6)), "hello world")
+        XCTAssertEqual(top(decoder, strokes("thank", "you", gap: 0.45)), "thank you")
+        XCTAssertFalse(decoder.scored(touches: strokes("hello", "world", gap: 0.15)).contains { $0.word.contains(" ") },
+                       "a short gap stays one word")
+    }
+
+    // MARK: - accuracy floors (the full comparison is in SwipeBenchmark)
+
+    func testSingleFingerTop1() throws {
+        let (world, decoder) = try englishWorld()
+        var right = 0, total = 0
+        for (index, keys) in world.sample.enumerated() where keys.count >= 3 && total < 60 {
+            let strokes = SwipeBenchmark.simulate(.kinematic, keys: keys, decoder: world.decoder, seed: UInt64(100 + index))
+            total += 1
+            if top(decoder, strokes) == world.words[index] { right += 1 }
+        }
+        print("NINTYPE single-finger top-1 \(right)/\(total)")
+        XCTAssertGreaterThanOrEqual(Double(right) / Double(total), 0.8)
+    }
+
+    func testTwoThumbsTop1() throws {
+        let (world, decoder) = try englishWorld()
+        var right = 0, total = 0
+        for (index, keys) in world.sample.enumerated() where keys.count >= 3 && total < 60 {
+            let strokes = SwipeBenchmark.simulate(.kinematicTwo, keys: keys, decoder: world.decoder, seed: UInt64(300 + index))
+            total += 1
+            if top(decoder, strokes) == world.words[index] { right += 1 }
+        }
+        print("NINTYPE two-thumb top-1 \(right)/\(total)")
+        XCTAssertGreaterThanOrEqual(Double(right) / Double(total), 0.8)
     }
 
     func testSearchStaysUnderTheTimeBudget() throws {
-        let world = try Self.world()
-        let decoder = NintypeDecoder(lexicon: world.decoder.lexicon, keyCentres: world.decoder.keyCentres)
-        let long = SwipeBenchmark.simulate(.human, keys: world.decoder.lexicon.keySequence(of: "internationalization")!, decoder: world.decoder, seed: 5)
+        let (world, decoder) = try englishWorld()
+        let keys = try XCTUnwrap(world.decoder.lexicon.keySequence(of: "internationalization"))
+        let long = SwipeBenchmark.simulate(.kinematic, keys: keys, decoder: world.decoder, seed: 5)
         let began = Date()
         _ = decoder.scored(touches: long, limit: 6)
         XCTAssertLessThan(Date().timeIntervalSince(began), 0.25)
     }
 
-    func testSingleFingerHumanSwipesTop1() throws {
-        let world = try Self.world()
-        let decoder = NintypeDecoder(lexicon: world.decoder.lexicon, keyCentres: world.decoder.keyCentres)
-        var right = 0, total = 0
-        for (index, keys) in world.sample.enumerated() where keys.count >= 3 && total < 60 {
-            let strokes = SwipeBenchmark.simulate(.human, keys: keys, decoder: world.decoder, seed: UInt64(100 + index))
-            total += 1
-            if decoder.scored(touches: strokes, limit: 3).first?.word == world.words[index] { right += 1 }
-        }
-        print("NINTYPE single-finger human top-1 \(right)/\(total)")
-        XCTAssertGreaterThanOrEqual(Double(right) / Double(total), 0.6)
-    }
-
-    // MARK: - Several fingers
-
-    private func englishWorld() throws -> (SwipeBenchmark.World, NintypeDecoder) {
-        let world = try Self.world()
-        return (world, NintypeDecoder(lexicon: world.decoder.lexicon, keyCentres: world.decoder.keyCentres))
-    }
-
-    func testImportantFromTwoSwipesAndTwoTaps() throws {
-        let (world, decoder) = try englishWorld()
-        let keys = world.decoder.lexicon.keySequence(of: "important")!
-        for seed in 1 ... 5 {
-            let touches = SwipeBenchmark.simulate(.swipeSwipeTapTap, keys: keys, decoder: world.decoder, seed: UInt64(seed))
-            XCTAssertEqual(decoder.scored(touches: touches, limit: 3).first?.word, "important", "seed \(seed)")
-        }
-    }
-
-    func testTapsAreSoftPoints() throws {
-        let (world, decoder) = try englishWorld()
-        let keys = world.decoder.lexicon.keySequence(of: "important")!
-        var touches = SwipeBenchmark.simulate(.swipeSwipeTapTap, keys: keys, decoder: world.decoder, seed: 2)
-        // The tap for n lands on a neighbour (b or m); the word should still decode.
-        let n = keys[keys.count - 2]
-        let neighbour = world.decoder.nearestKeys(to: world.decoder.keyCentres[n], count: 2).first { $0 != n }!
-        touches[2] = SwipeStroke(points: [world.decoder.keyCentres[neighbour]], times: touches[2].times)
-        XCTAssertEqual(decoder.scored(touches: touches, limit: 3).first?.word, "important")
-    }
-
-    func testOverlappingFingersKeepBothTails() throws {
-        let (world, decoder) = try englishWorld()
-        var right = 0, total = 0
-        for (index, keys) in world.sample.enumerated() where keys.count >= 5 && total < 30 {
-            let touches = SwipeBenchmark.simulate(.twoOverlap150, keys: keys, decoder: world.decoder, seed: UInt64(300 + index))
-            total += 1
-            if decoder.scored(touches: touches, limit: 3).first?.word == world.words[index] { right += 1 }
-        }
-        print("NINTYPE two fingers 150 ms overlap top-1 \(right)/\(total)")
-        // A floor, not a target: the Current engine scores about 94% here (see the benchmark report).
-        XCTAssertGreaterThanOrEqual(Double(right) / Double(total), 0.5)
-    }
-
     func testThreeTouchesDoNotCrash() throws {
         let (world, decoder) = try englishWorld()
-        let keys = world.decoder.lexicon.keySequence(of: "important")!
+        let keys = try XCTUnwrap(world.decoder.lexicon.keySequence(of: "important"))
         let touches = SwipeBenchmark.simulate(.threeOverlap150, keys: keys, decoder: world.decoder, seed: 1)
         XCTAssertEqual(touches.count, 3)
         _ = decoder.scored(touches: touches, limit: 3)

@@ -1103,6 +1103,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         // Fingers one after another keep a stroke each, with the taps as soft evidence.
         if (strokes.isNotEmpty() || joins || nintype) request.put("strokes", allStrokes)
         if (nintype) request.put("engine", "nintype")
+            .put("mergeGap", getSharedPreferences("swipe", MODE_PRIVATE).getFloat("mergeGap", 0.25f).toDouble())
         // More than one finger took part: the engine logs how it looked and was decoded (SwipeLog), for tuning.
         if (correctable && emoji == null && Settings.flag(this, Settings.RECORD_SWIPES))
             request.put("logSwipe", true).put("fingers", fingers).put("turns", turns).put("board", JSONArray(listOf(keyboard.width.toDouble(), keyboard.height.toDouble())))

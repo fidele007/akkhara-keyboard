@@ -28,8 +28,8 @@ final class SwipeEngine {
     /// What one learned use counts as: the 1000th commonest word's count.
     private var khmerUnit = 1, latinUnit = 1
     private var building = false
-    /// NintypeDecoder's tries (see NTTrieCache): built on first use, rebuilt behind a learned word, dropped with the lexicon.
-    private let trieCache = NTTrieCache()
+    /// NintypeDecoder's tries (see NinTrieCache): built on first use, rebuilt behind a learned word, dropped with the lexicon.
+    private let trieCache = NinTrieCache()
     /// Bumped by `invalidate()`, so a build started for the old layout does
     /// not publish over the new one.
     private var generation = 0
@@ -44,7 +44,7 @@ final class SwipeEngine {
 
     /// The Nintype-style engine's trie for a language, or nil while the lexicon is still building.
     /// Built on the calling (suggestion) queue the first time.
-    func trie(for language: KeyboardLanguage) -> NTTrie? {
+    func trie(for language: KeyboardLanguage) -> NinTrie? {
         let isKhmer = language == .khmer
         return trieCache.trie(isKhmer: isKhmer) { [self] in
             lock.lock(); defer { lock.unlock() }

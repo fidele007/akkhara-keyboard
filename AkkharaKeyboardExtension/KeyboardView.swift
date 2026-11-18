@@ -145,7 +145,16 @@ final class KeyboardView: UIView {
         }
     }
 
-    struct SwipeSegment { let button: KeyButton; let path: [CGPoint]; let times: [TimeInterval] }
+    struct SwipeSegment {
+        let button: KeyButton; let path: [CGPoint]; let times: [TimeInterval]
+        /// When the finger lifted (the samples stop at its last move, so a rest before lifting is otherwise lost).
+        let lifted: TimeInterval
+        /// The touch as it was, lift included, for the Nintype engine (it reads how long the finger rested).
+        var touch: SwipeStroke {
+            guard let last = path.last, let end = times.last, lifted > end else { return SwipeStroke(points: path, times: times) }
+            return SwipeStroke(points: path + [last], times: times + [lifted])
+        }
+    }
 
     /// Strokes of fingers that lifted while another carried the word on.
     private var swipeSegments: [SwipeSegment] = []
@@ -178,8 +187,9 @@ final class KeyboardView: UIView {
     func mergedSwipe(ending last: SwipeSegment) -> (KeyButton, [CGPoint], [TimeInterval], taps: [CGPoint], strokes: [SwipeStroke], touches: [SwipeStroke]) {
         // A finger that only tapped names a letter; it doesn't steer.
         let pitch = last.button.bounds.width
+        var tapSegments: [SwipeSegment] = []
         let (strokes, taps) = (swipeSegments + [last]).reduce(into: ([SwipeSegment](), [(point: CGPoint, time: TimeInterval)]())) { acc, segment in
-            if let first = segment.path.first, let time = segment.times.first, SwipePath.length(of: segment.path) < pitch / 2 { acc.1.append((first, time)) } else { acc.0.append(segment) }
+            if let first = segment.path.first, let time = segment.times.first, SwipePath.length(of: segment.path) < pitch / 2 { acc.1.append((first, time)); tapSegments.append(segment) } else { acc.0.append(segment) }
         }
         let all = (strokes.isEmpty ? [last] : strokes).sorted { ($0.times.first ?? 0) < ($1.times.first ?? 0) }
         swipeSegments = []
@@ -222,8 +232,8 @@ final class KeyboardView: UIView {
         }
         lastSwipeFingers = (all.count + taps.count, turns, forcedTimes)
         // Every touch as it was, for the Nintype-style engine: strokes, then taps, nothing cut or merged.
-        let touches = all.map { SwipeStroke(points: $0.path, times: $0.times) }
-            + taps.map { SwipeStroke(points: [$0.point], times: [$0.time]) }
+        // Each with its lift, taps included, so the engine sees how long each finger rested.
+        let touches = all.map(\.touch) + (strokes.isEmpty ? [] : tapSegments.map(\.touch))   // a lone short touch is already `all`
         return (all[0].button, path, times, forced, perFinger, touches)
     }
 

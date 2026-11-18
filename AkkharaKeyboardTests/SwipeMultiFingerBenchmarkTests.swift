@@ -86,14 +86,18 @@ final class SwipeMultiFingerBenchmarkTests: XCTestCase {
         let log: (String) -> Void = { print("ENGINES " + $0) }
         let english = try XCTUnwrap(SwipeBenchmark.loadWorld(databasePath: path.path, language: .english, stride: 60), "akkhara.sqlite not readable")
         let scenarios: [SwipeBenchmark.Scenario] = [.single, .human, .twoOverlap150, .twoOverlap300, .threeOverlap150,
-                                                    .tapExact, .tapMistap, .closingTap, .prefixOverlap150, .swipeSwipeTapTap]
+                                                    .tapExact, .tapMistap, .closingTap, .prefixOverlap150, .swipeSwipeTapTap,
+                                                    .kinematic, .kinematicTwo, .kinematicSwipeSwipeTapTap]
         log("=== English")
         let table = SwipeBenchmark.run(world: english, scenarios: scenarios, configs: SwipeBenchmark.engineConfigs, log: log)
         let khmer = try XCTUnwrap(SwipeBenchmark.loadWorld(databasePath: path.path, language: .khmer, stride: 60), "akkhara.sqlite not readable")
         log("=== Khmer")
         _ = SwipeBenchmark.run(world: khmer, scenarios: [.single, .human, .twoOverlap150, .closingTap], configs: SwipeBenchmark.engineConfigs, log: log)
-        // A floor, not a win: the Current engine is tuned on this benchmark and scores 100% here (see the ENGINES table).
-        let last = table[scenarios.firstIndex(of: .swipeSwipeTapTap)!]
-        XCTAssertGreaterThanOrEqual(Double(last[1].top1) / Double(last[1].total), 0.4, "Nintype-style regressed on swipe, swipe, tap, tap")
+        // Floors, not wins. The Nintype port reads touches the way Nintype does (a landing dwell, slowing at
+        // corners), so it is held to the real-hand scenarios; the constant-speed ones are for the Current engine.
+        for (scenario, floor) in [(SwipeBenchmark.Scenario.kinematic, 0.8), (.kinematicTwo, 0.8), (.kinematicSwipeSwipeTapTap, 0.4)] {
+            let row = table[scenarios.firstIndex(of: scenario)!][1]
+            XCTAssertGreaterThanOrEqual(Double(row.top1) / Double(row.total), floor, "Nintype-style regressed on \(scenario.name)")
+        }
     }
 }

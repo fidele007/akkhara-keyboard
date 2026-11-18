@@ -1,5 +1,5 @@
 //
-//  NTTrieCache.swift
+//  NinTrieCache.swift
 //  AkkharaKit
 //
 //  The tries NintypeDecoder searches, one per language, built from a lexicon on
@@ -11,9 +11,9 @@
 
 import Foundation
 
-final class NTTrieCache {
+final class NinTrieCache {
     private let lock = NSLock()
-    private var tries: [Bool: NTTrie] = [:]
+    private var tries: [Bool: NinTrie] = [:]
     /// Bumped by `markStale`; the value a trie was built at says whether it is behind.
     private var changes: [Bool: Int] = [:]
     private var builtAt: [Bool: Int] = [:]
@@ -23,7 +23,7 @@ final class NTTrieCache {
 
     /// The trie for a language, nil when `entries` has no lexicon yet. A missing trie is built on
     /// the calling thread; a stale one is returned at once while a rebuild runs on another.
-    func trie(isKhmer: Bool, entries: @escaping () -> [SwipeLexicon.Entry]?) -> NTTrie? {
+    func trie(isKhmer: Bool, entries: @escaping () -> [SwipeLexicon.Entry]?) -> NinTrie? {
         lock.lock()
         if let cached = tries[isKhmer] {
             let stale = builtAt[isKhmer] != changes[isKhmer, default: 0]
@@ -40,11 +40,11 @@ final class NTTrieCache {
         return build(isKhmer, entries)
     }
 
-    private func build(_ isKhmer: Bool, _ entries: () -> [SwipeLexicon.Entry]?) -> NTTrie? {
+    private func build(_ isKhmer: Bool, _ entries: () -> [SwipeLexicon.Entry]?) -> NinTrie? {
         lock.lock()
         let epoch = self.epoch, mark = changes[isKhmer, default: 0]
         lock.unlock()
-        let built = entries().map { NTTrie(entries: $0) }
+        let built = entries().map { NinTrie(entries: $0) }
         lock.lock()
         rebuilding.remove(isKhmer)
         if let built, epoch == self.epoch {

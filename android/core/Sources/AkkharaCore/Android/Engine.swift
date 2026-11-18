@@ -60,6 +60,8 @@ enum Engine {
         var strokes: [[[Double]]]?
         /// "nintype": decode `strokes` (every touch, taps as one-point strokes) with NintypeDecoder; otherwise the Current decoder.
         var engine: String?
+        /// With "nintype": the user's typical pause before continuing a word (s), Nintype's autospace time f T.
+        var mergeGap: Double?
         /// "Record two-finger swipes" is on and more than one finger swiped: log this decode (SwipeLog).
         var logSwipe: Bool?
         /// logSwipePick: the logged swipe's id and where the picked word was in its answer.
@@ -515,7 +517,11 @@ enum Engine {
         // Fingers one after another keep a stroke each, with the taps as soft evidence.
         let strokes = fingers.isEmpty ? [] : fingers + forced.map { SwipeStroke(points: [$0], times: [0]) }
         let nintype = request.engine == "nintype" && !fingers.isEmpty
-            ? SwipeEngine.shared.trie(for: language).map { NintypeDecoder(lexicon: lexicon, keyCentres: centres, trie: $0) }
+            ? SwipeEngine.shared.trie(for: language).map { trie -> NintypeDecoder in
+                var d = NintypeDecoder(lexicon: lexicon, keyCentres: centres, trie: trie, density: 1)   // view pixels already
+                d.params.autospaceDelay = Float(max(0.1, request.mergeGap ?? SwipePath.startingGap))
+                return d
+            }
             : nil
         let fresh = nintype.map { $0.scored(touches: fingers, suffix: suffix, bigramCount: bigramCount) }
             ?? (strokes.isEmpty

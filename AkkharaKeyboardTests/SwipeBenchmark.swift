@@ -48,6 +48,15 @@ enum SwipeBenchmark {
         /// One finger the way people swipe: corners cut, a steady offset (lower than the
         /// centres), and an overshoot past the last key, with only light jitter.
         case human
+        /// One finger with real-hand kinematics: a short rest on touch-down and before lift, a smooth path
+        /// through aim points near each key that slows at corners, Fitts-like timing between keys, 120 Hz.
+        case kinematic
+        /// The same hands on two thumbs: the first thumb swipes the first half, the second starts the rest
+        /// 120 ms before the first lifts.
+        case kinematicTwo
+        /// swipeSwipeTapTap with real hands: two kinematic swipes overlapping 100 ms, then two taps that
+        /// rest on their keys (a landing, ~0.1 s) instead of one-sample points.
+        case kinematicSwipeSwipeTapTap
 
         var name: String {
             switch self {
@@ -62,9 +71,12 @@ enum SwipeBenchmark {
             case .closingTap: return "swipe all but last letter, tap it"
             case .prefixOverlap150: return "2 letters typed, 2 fingers swipe rest"
             case .human: return "1 finger, human-like"
+            case .kinematic: return "1 finger, real-hand timing"
+            case .kinematicTwo: return "2 thumbs, real-hand timing"
+            case .kinematicSwipeSwipeTapTap: return "swipe, swipe, tap, tap, real-hand timing"
             }
         }
-        var minKeys: Int { self == .threeOverlap150 ? 6 : (self == .prefixOverlap150 || self == .swipeSwipeTapTap ? 7 : (self == .single ? 1 : (self == .human ? 2 : 4))) }
+        var minKeys: Int { self == .threeOverlap150 ? 6 : (self == .prefixOverlap150 || self == .swipeSwipeTapTap || self == .kinematicSwipeSwipeTapTap ? 7 : (self == .single ? 1 : (self == .human || self == .kinematic ? 2 : 4))) }
         /// Letters typed before the swipe.
         var typed: Int { self == .prefixOverlap150 ? 2 : 0 }
     }
@@ -185,6 +197,62 @@ enum SwipeBenchmark {
         return SwipeStroke(points: points, times: times)
     }
 
+    /// See `Scenario.kinematic`: cubic Hermite through aim points, velocity at a key along the chord of its
+    /// neighbours scaled by cos(turn / 2) (a finger slows at corners), zero at both ends.
+    static func kinematicStroke(_ keys: ArraySlice<Int>, centres: [CGPoint], pitch: CGFloat, start: Double, jitter: inout Jitter) -> SwipeStroke {
+        let bias = CGPoint(x: jitter.next() * 0.1 * pitch, y: (0.08 + jitter.next() * 0.08) * pitch)
+        var nodes = keys.map { k -> CGPoint in
+            CGPoint(x: centres[k].x + bias.x + jitter.next() * 0.15 * pitch, y: centres[k].y + bias.y + jitter.next() * 0.12 * pitch)
+        }
+        // A doubled letter is one aim point with a pause.
+        var pauses = [Double](repeating: 0, count: nodes.count)
+        var i = 1, k = keys.startIndex + 1
+        while k < keys.endIndex {
+            if keys[k] == keys[k - 1] { nodes.remove(at: i); pauses.remove(at: i); pauses[i - 1] += 0.13 } else { i += 1 }
+            k += 1
+        }
+        let rate = 1.0 / 120
+        var points: [CGPoint] = [], times: [Double] = []
+        var t = start
+        func emit(_ p: CGPoint) { points.append(CGPoint(x: p.x + jitter.next() * 0.008 * pitch, y: p.y + jitter.next() * 0.008 * pitch)); times.append(t); t += rate }
+        let rest0 = 0.07 + jitter.unit() * 0.04
+        for _ in 0 ..< Int(rest0 / rate) { emit(nodes[0]) }
+        if nodes.count == 1 {
+            for _ in 0 ..< Int(0.05 / rate) { emit(nodes[0]) }
+            return SwipeStroke(points: points, times: times)
+        }
+        let durations = (0 ..< nodes.count - 1).map { j -> Double in
+            let d = Double(SwipePath.distance(nodes[j], nodes[j + 1]) / pitch)
+            return 0.075 + 0.055 * log2(1 + d)
+        }
+        let velocity = (0 ..< nodes.count).map { j -> CGVector in
+            guard j > 0, j < nodes.count - 1, pauses[j] == 0 else { return .zero }
+            let a = nodes[j - 1], b = nodes[j], c = nodes[j + 1]
+            let u1 = CGVector(dx: b.x - a.x, dy: b.y - a.y), u2 = CGVector(dx: c.x - b.x, dy: c.y - b.y)
+            let l1 = max(hypot(u1.dx, u1.dy), 0.001), l2 = max(hypot(u2.dx, u2.dy), 0.001)
+            let cosTurn = (u1.dx * u2.dx + u1.dy * u2.dy) / (l1 * l2)
+            let g = max(0, sqrt((1 + cosTurn) / 2))
+            let T = durations[j - 1] + durations[j]
+            return CGVector(dx: (c.x - a.x) / CGFloat(T) * g, dy: (c.y - a.y) / CGFloat(T) * g)
+        }
+        for j in 0 ..< nodes.count - 1 {
+            let T = durations[j], p0 = nodes[j], p1 = nodes[j + 1], v0 = velocity[j], v1 = velocity[j + 1]
+            var tau = 0.0
+            while tau < T {
+                let s = tau / T, s2 = s * s, s3 = s2 * s
+                let h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + s, h01 = -2 * s3 + 3 * s2, h11 = s3 - s2
+                let x = CGFloat(h00) * p0.x + CGFloat(h10 * T) * v0.dx + CGFloat(h01) * p1.x + CGFloat(h11 * T) * v1.dx
+                let y = CGFloat(h00) * p0.y + CGFloat(h10 * T) * v0.dy + CGFloat(h01) * p1.y + CGFloat(h11 * T) * v1.dy
+                emit(CGPoint(x: x, y: y))
+                tau += rate
+            }
+            for _ in 0 ..< Int(pauses[j + 1] / rate) { emit(p1) }
+        }
+        let rest1 = 0.05 + jitter.unit() * 0.04
+        for _ in 0 ..< max(1, Int(rest1 / rate)) { emit(nodes[nodes.count - 1]) }
+        return SwipeStroke(points: points, times: times)
+    }
+
     static func simulate(_ scenario: Scenario, keys: [Int], decoder: SwipeDecoder, seed: UInt64) -> [SwipeStroke] {
         var jitter = Jitter(state: seed)
         let centres = decoder.keyCentres, pitch = decoder.keyPitch
@@ -198,6 +266,13 @@ enum SwipeBenchmark {
             return [go(keys[...], 0)]
         case .human:
             return [humanStroke(keys, centres: centres, pitch: pitch, jitter: &jitter)]
+        case .kinematic:
+            return [kinematicStroke(keys[...], centres: centres, pitch: pitch, start: 0, jitter: &jitter)]
+        case .kinematicTwo:
+            let split = max(1, min(n - 1, n / 2))
+            let first = kinematicStroke(keys[..<split], centres: centres, pitch: pitch, start: 0, jitter: &jitter)
+            let second = kinematicStroke(keys[split...], centres: centres, pitch: pitch, start: (first.times.last ?? 0) - 0.12, jitter: &jitter)
+            return [first, second]
         case .twoSeparate, .twoOverlap150, .twoOverlap300:
             let overlap = scenario == .twoOverlap150 ? 0.15 : (scenario == .twoOverlap300 ? 0.30 : -0.05)
             let split = 2 + Int(jitter.unit() * Double(n - 3))           // 2 ... n-2 keys on the first finger
@@ -214,6 +289,15 @@ enum SwipeBenchmark {
             }
             let end = second.times.last ?? 0
             return [first, second, tap(keys[n - 2], at: end - 0.05 + jitter.unit() * 0.1), tap(keys[n - 1], at: end + 0.1 + jitter.unit() * 0.1)]
+        case .kinematicSwipeSwipeTapTap:
+            let cut = max(2, (n - 2) / 2)
+            func k(_ slice: ArraySlice<Int>, _ start: Double) -> SwipeStroke {
+                kinematicStroke(slice, centres: centres, pitch: pitch, start: start, jitter: &jitter)
+            }
+            let first = k(keys[..<cut], 0)
+            let second = k(keys[cut ..< (n - 2)], max(0.04, (first.times.last ?? 0) - 0.1))
+            let end = second.times.last ?? 0
+            return [first, second, k(keys[(n - 2) ..< (n - 1)], end - 0.05 + jitter.unit() * 0.1), k(keys[(n - 1)...], end + 0.15 + jitter.unit() * 0.1)]
         case .threeOverlap150:
             let a = n / 3, b = 2 * n / 3
             let s1 = go(keys[..<a], 0)

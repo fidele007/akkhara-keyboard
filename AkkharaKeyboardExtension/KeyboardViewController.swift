@@ -1677,6 +1677,9 @@ extension KeyboardViewController: KeyButtonDelegate {
         let previousWord = merged == nil ? context.prevTwo : engine.composingContext(before: String(before.dropLast(merged!.span.count))).prevTwo
         let isKhmer = language == .khmer
         let swipeLanguage = language
+        let displayScale = view.traitCollection.displayScale > 0 ? view.traitCollection.displayScale : 3
+        // Nintype's autospace time f T is this user's typical pause before continuing a word (see swipeTapWindow).
+        let typicalGap = UserDefaults.standard.object(forKey: Self.mergeGapKey) as? Double ?? SwipePath.startingGap
         let dictionary = AkkharaCorrector.shared.dictionary
         // More than one finger took part: log how it looked and was decoded (SwipeLog), for tuning.
         let fingers = keyboardView.lastSwipeFingers
@@ -1707,7 +1710,11 @@ extension KeyboardViewController: KeyButtonDelegate {
                     .first?.dbLang ?? AkkharaDictionary.langEnglish
             let decoder = SwipeDecoder(lexicon: lexicon, keyCentres: centres)
             let nintype = engineChoice == .nintype
-                ? SwipeEngine.shared.trie(for: swipeLanguage).map { NintypeDecoder(lexicon: lexicon, keyCentres: centres, trie: $0) }
+                ? SwipeEngine.shared.trie(for: swipeLanguage).map { trie -> NintypeDecoder in
+                    var d = NintypeDecoder(lexicon: lexicon, keyCentres: centres, trie: trie, density: displayScale)
+                    d.params.autospaceDelay = Float(max(0.1, typicalGap))
+                    return d
+                }
                 : nil
             let bigramCount: (String) -> Int = { candidate in
                 guard !previousWord.isEmpty, previousWord != "<s>" else { return 0 }

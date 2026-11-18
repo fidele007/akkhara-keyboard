@@ -2,10 +2,11 @@
 //  NintypeDecoder.swift
 //  AkkharaKit
 //
-//  The Nintype-style engine: every touch, taps included, becomes points on one
-//  shared timeline, and a best-first search over a trie of the lexicon's key
-//  sequences finds the words they spell. A second engine beside SwipeDecoder
-//  (the Current one), chosen in Developer settings; same result shape.
+//  The Nintype engine, ported from NinKeyboard 1.9993 (iOS, arm64) with the Android libgl2jni.so
+//  as a cross-check (research/nintype-port-spec.md, research/nintype-port-ledger.tsv). Every touch
+//  of one word is replayed the way Nintype receives it: record() on down and on each move cut into
+//  4 px steps, update() on a 60 Hz frame clock, markReleased() on lift; then PathSearch decodes
+//  the word. Chosen in Developer settings ("Swipe engine"); same result shape as SwipeDecoder.
 //
 
 #if canImport(CoreGraphics)
@@ -21,92 +22,187 @@ enum SwipeEngineChoice: String {
 struct NintypeDecoder {
     let lexicon: SwipeLexicon
     let keyCentres: [CGPoint]
-    let keyPitch: CGFloat
-    let trie: NTTrie
-    private let boardWidth: CGFloat
+    let trie: NinTrie
+    let board: NinBoard
+    var params = NinSearchParams()
 
-    /// How strongly a word's prior counts against the path (the prior is raised to this).
-    /// ponytail: tuned by hand on the benchmark; Nintype multiplies its byte prior in directly.
-    var priorWeight = 0.25
-    var beamWidth = 64
-
-    /// `trie` is built from the lexicon when not given; the keyboard passes a cached one,
-    /// since a decoder is made for every swipe.
-    init(lexicon: SwipeLexicon, keyCentres: [CGPoint], trie: NTTrie? = nil) {
+    /// `density`: screen pixels per point (UIScreen scale on iOS, display density on Android);
+    /// Nintype's pixel constants (44 px radius, 4 px steps, 900 px/s) are device pixels.
+    init(lexicon: SwipeLexicon, keyCentres: [CGPoint], trie: NinTrie? = nil, density: CGFloat = 3) {
         self.lexicon = lexicon
         self.keyCentres = keyCentres
-        keyPitch = SwipeDecoder.pitch(of: keyCentres)
-        self.trie = trie ?? NTTrie(entries: lexicon.entries)
-        boardWidth = (keyCentres.map(\.x).max() ?? 0) + (keyCentres.map(\.x).min() ?? 0)
+        self.trie = trie ?? NinTrie(entries: lexicon.entries)
+        board = NinBoard(keyCentres: keyCentres, density: density)
     }
 
     /// Ranked words for every touch of one word (swipes and one-point taps), best first, lower
-    /// score better. `prefix` is letters tapped before; the returned words hold it as typed.
-    /// `suffix` is letters tapped after, which need no evidence.
+    /// score better. `prefix`: letters already typed before (the search starts at their trie node);
+    /// `suffix`: letters tapped after (words must end with them).
     func scored(touches input: [SwipeStroke], prefix: String = "", suffix: String = "", limit: Int = 6,
                 bigramCount: (String) -> Int = { _ in 0 }) -> [(word: String, score: CGFloat)] {
-        let touches = input.filter { !$0.points.isEmpty }.enumerated().map { NTTouch(stroke: $1, id: $0) }
-        guard !touches.isEmpty else { return [] }
-        if touches.count == 1, touches[0].isSimpleTap(keyPitch: keyPitch) { return [] }
-
-        var start = NTTrie.root
-        var lowerPrefix = ""
+        let strokes = input.filter { !$0.points.isEmpty }.sorted { ($0.times.first ?? 0) < ($1.times.first ?? 0) }
+        guard !strokes.isEmpty else { return [] }
+        let touches = NintypeDecoder.replay(strokes, board: board)
+        if touches.count == 1, touches[0].points.count <= 1, touches[0].isSimpleTap() { return [] }
+        var prefixKeys: [Int] = []
         if !prefix.isEmpty {
-            lowerPrefix = prefix.lowercased()
-            guard let keys = lexicon.keySequence(of: lowerPrefix) else { return [] }
-            for key in keys {
-                guard let child = trie.children(of: start).first(where: { Int($0.key) == key }) else { return [] }
-                start = child.node
-            }
+            guard let keys = lexicon.keySequence(of: prefix.lowercased()) else { return [] }
+            prefixKeys = keys
         }
-        var tail: [Int] = []
+        var suffixKeys: [Int] = []
         if !suffix.isEmpty {
             guard let keys = lexicon.keySequence(of: suffix.lowercased()) else { return [] }
-            tail = keys
+            suffixKeys = keys
         }
-
-        var search = NTSearch(trie: trie, keyCentres: keyCentres, keyPitch: keyPitch, evidence: evidence(of: touches))
-        search.beamWidth = beamWidth
-        let lowerSuffix = suffix.lowercased()
-        var best: [String: CGFloat] = [:]
-        for hit in search.run(from: start, tail: tail) {
-            let lower = hit.word.lowercased()
-            guard lower.hasPrefix(lowerPrefix), lower.hasSuffix(lowerSuffix) else { continue }
-            let prior = max(0.01, min(1, log(1 + Double(hit.count)) / log(1 + Double(trie.maxCount))))
-            let context = log(1 + Double(bigramCount(hit.word)))
-            let final = hit.score * pow(min(1, prior * (1 + 0.15 * context)), priorWeight)
-            let word = prefix.isEmpty ? hit.word : prefix + String(hit.word.unicodeScalars.dropFirst(prefix.unicodeScalars.count))
-            let score = CGFloat(-log(max(final, 1e-12)))
-            if score < best[word] ?? .infinity { best[word] = score }
+        let found = withoutActuallyEscaping(bigramCount) { count -> [(String, Float)] in
+            func search(_ ts: [NinTouch], prefix: [Int], suffix: [Int], bigram: Bool) -> [NinPath] {
+                let s = NinSearch(board: board, trie: trie, touches: ts, params: params)
+                s.prefixKeys = prefix
+                s.suffixKeys = suffix
+                if bigram { s.bigramCount = count }
+                defer { s.bigramCount = { _ in 0 } }
+                return s.run(limit: max(limit, 9))
+            }
+            var results = search(touches, prefix: prefixKeys, suffix: suffixKeys, bigram: true).map { ($0.word, $0.final) }
+            // MooMergeBuffer::update 2b: a timing gap that stands out splits the touches into two words.
+            if params.autospaceSplitting, let split = NintypeDecoder.autospaceSplit(touches, board: board, delay: params.autospaceDelay) {
+                let a = search(Array(touches[..<split.index]), prefix: prefixKeys, suffix: [], bigram: true)
+                let b = search(Array(touches[split.index...]), prefix: [], suffix: suffixKeys, bigram: false)
+                results += NintypeDecoder.mergeFromSpaceSplitters(a, b, weight: split.eagerness)
+                results.sort { $0.1 > $1.1 }
+            }
+            return results
         }
-        return best.sorted { $0.value < $1.value }.prefix(limit).map { (word: $0.key, score: $0.value) }
+        var out: [(word: String, score: CGFloat)] = []
+        var seen = Set<String>()
+        for (found, final) in found {
+            var word = found
+            if !prefix.isEmpty, word.lowercased().hasPrefix(prefix.lowercased()) {
+                word = prefix + String(word.unicodeScalars.dropFirst(prefix.unicodeScalars.count))
+            }
+            guard seen.insert(word).inserted else { continue }
+            out.append((word: word, score: CGFloat(-log(max(Double(final), 1e-12)))))
+            if out.count == limit { break }
+        }
+        return out
     }
 
-    /// The timeline's points, thinned to one per quarter key of travel (a swipe samples far more
-    /// densely than a letter needs), with each one's dwell, speed and heading.
-    private func evidence(of touches: [NTTouch]) -> NTEvidence {
-        let timeline = NTTimeline(touches: touches, boardWidth: boardWidth, keyPitch: keyPitch)
-        let byID = Dictionary(uniqueKeysWithValues: touches.map { ($0.id, $0) })
-        let speeds = Dictionary(uniqueKeysWithValues: touches.map { ($0.id, $0.speeds(keyPitch: keyPitch)) })
-        var kept: [NTPoint] = [], lastKept: [Int: CGPoint] = [:]
-        for point in timeline.points {
-            let touch = byID[point.touch]!
-            let isEnd = point.index == touch.points.count - 1
-            if let previous = lastKept[point.touch], !isEnd, SwipePath.distance(previous, point.position) < 0.25 * keyPitch { continue }
-            kept.append(point)
-            lastKept[point.touch] = point.position
+    // MARK: - autospace split (PathSearch::getStatsForTimedAutospace, AutospaceModule::syncAutospaceStatsPostSearch,
+    // AutospaceSplitoffStats::shouldSplit, PathResult::mergeFromSpaceSplitters)
+
+    static let reductionCurve = NinCurve([(0.3, 0.05), (0.7, 0.023), (1.2, 0.01), (1.5, 0)])
+    static let eagerOneRival = NinCurve([(0.5, 0.1), (0.6, 0.2), (0.7, 0.5), (0.8, 0.78), (0.9, 0.94), (1, 1.1)])
+    static let eagerNoRival = NinCurve([(0.5, 0.1), (0.6, 0.3), (0.7, 0.7), (0.8, 0.9), (0.9, 1), (1, 1.25)])
+
+    /// Where (touch index into the start-ordered list) and how eagerly the touches split into two words;
+    /// nil unless the eagerness clears shouldSplit's 0.36. `delay`: the autospace time setting (s); Nintype's
+    /// learned factor starts at 1 and only shrinks after an early split the user kept (not tracked here).
+    static func autospaceSplit(_ touches: [NinTouch], board: NinBoard, delay T: Float, learned f: Float = 1) -> (index: Int, eagerness: Float)? {
+        guard touches.count >= 2 else { return nil }
+        let order = touches.indices.sorted { touches[$0].start < touches[$1].start }
+        var gaps: [(Int, Float)] = []     // touch position -> gap (weight 0.01 once a longer-than-T gap follows)
+        var lastEnd = touches[order[0]].end, lastPos = touches[order[0]].current
+        var best: Float = -1, bestAt = -1, startDist: Float = 0, pointsAfter = 0
+        for (pos, i) in order.enumerated().dropFirst() {
+            let t = touches[i]
+            if lastEnd + 0.01 < t.start {
+                let gap = Float(t.start - lastEnd)
+                if T < gap { for j in gaps.indices { gaps[j].1 = 0.01 } }
+                gaps.append((pos, gap))
+                if best < gap || T < gap {
+                    best = gap; bestAt = pos
+                    startDist = board.unitDist(t.startPos, lastPos)
+                    pointsAfter = order[pos...].reduce(0) { $0 + touches[$1].points.count }
+                }
+            }
+            if lastEnd < t.end { lastEnd = t.end; lastPos = t.current }
         }
-        let heading = kept.map { point -> CGVector? in
-            let touch = byID[point.touch]!
-            guard touch.points.count > 1 else { return nil }
-            let a = touch.points[max(point.index - 1, 0)], b = touch.points[min(point.index + 1, touch.points.count - 1)]
-            let length = hypot(b.x - a.x, b.y - a.y)
-            return length > 0 ? CGVector(dx: (b.x - a.x) / length, dy: (b.y - a.y) / length) : nil
+        guard bestAt > 0, best > 0.225 else { return nil }
+        var rivals = 0
+        for (pos, gap) in gaps where pos != bestAt && gap / best > 0.7 { rivals += 1 }
+        var r = reductionCurve(startDist)
+        if pointsAfter == 1, startDist < 0.45 { r += 0.05 }
+        r *= T * 4
+        let x = (best - r) / (f * T)
+        let eagerness: Float = rivals == 1 ? eagerOneRival(x) : rivals == 0 ? eagerNoRival(x) : 0
+        guard eagerness > 0.36 else { return nil }
+        // replay() hands the touches over in start order, so the position is also the split index
+        return (bestAt, eagerness)
+    }
+
+    /// The first part's top word joined with each of the second part's top three, scored by their mean times
+    /// the split weight.
+    static func mergeFromSpaceSplitters(_ a: [NinPath], _ b: [NinPath], weight: Float) -> [(String, Float)] {
+        guard let first = a.first else { return [] }
+        return b.prefix(3).map { (first.word + " " + $0.word, (first.final + $0.final) * 0.5 * weight) }
+    }
+
+    // MARK: - replay (Moopad::handleMooTouch + the frame loop)
+
+    static func replay(_ strokes: [SwipeStroke], board: NinBoard) -> [NinTouch] {
+        let d = CGFloat(board.density)
+        struct Ev { let t: Double; let touch: Int; let kind: Int; let p: CGPoint }   // 0 down, 1 move, 2 up
+        var events: [Ev] = []
+        let touches = strokes.indices.map { NinTouch(board: board, id: $0) }
+        for (i, s) in strokes.enumerated() {
+            let pts = s.points.map { CGPoint(x: $0.x * d, y: $0.y * d) }
+            let ts = s.times.count == pts.count ? s.times : pts.indices.map { (s.times.first ?? 0) + Double($0) / 60 }
+            events.append(Ev(t: ts[0], touch: i, kind: 0, p: pts[0]))
+            for k in pts.indices.dropFirst() { events.append(Ev(t: ts[k], touch: i, kind: 1, p: pts[k])) }
+            events.append(Ev(t: ts[ts.count - 1], touch: i, kind: 2, p: pts[pts.count - 1]))
         }
-        var byTouch = [[Int]](repeating: [], count: touches.count)
-        for (i, point) in kept.enumerated() { byTouch[point.touch].append(i) }
-        return NTEvidence(timeline: timeline, points: kept,
-                          dwell: kept.map { byID[$0.touch]!.dwellSeconds(at: $0.index, keyPitch: keyPitch) },
-                          speed: kept.map { speeds[$0.touch]![$0.index] }, heading: heading, byTouch: byTouch)
+        events.sort { ($0.t, $0.kind == 2 ? 1 : 0) < ($1.t, $1.kind == 2 ? 1 : 0) }
+        guard let t0 = events.first?.t, let t1 = events.last?.t else { return [] }
+        var down = Set<Int>(), last = [Int: (Double, CGPoint)]()
+        var sitting: [NinTouch] = []
+        var frame = t0 + 1.0 / 60
+        var lastFrame = t0
+        func runFrames(until t: Double) {
+            while frame <= t {
+                for i in down.sorted() {
+                    let tc = touches[i]
+                    tc.now = frame; tc.dts = frame - lastFrame
+                    tc.update()
+                }
+                lastFrame = frame
+                frame += 1.0 / 60
+            }
+        }
+        for e in events {
+            runFrames(until: e.t)
+            let tc = touches[e.touch]
+            switch e.kind {
+            case 0:
+                tc.start = e.t; tc.now = e.t
+                tc.samples.append((e.t, e.p))
+                tc.record(e.p, fromUpdate: false)
+                down.insert(e.touch)
+                last[e.touch] = (e.t, e.p)
+            case 1:
+                guard let (pt, pp) = last[e.touch] else { continue }
+                let len = hypot(e.p.x - pp.x, e.p.y - pp.y)
+                let steps = max(1, Int(ceil(len * 0.25)))
+                for k in 1 ... steps {
+                    let f = Double(k) / Double(steps)
+                    let q = CGPoint(x: pp.x + (e.p.x - pp.x) * CGFloat(f), y: pp.y + (e.p.y - pp.y) * CGFloat(f))
+                    let tt = pt + (e.t - pt) * f
+                    tc.now = tt
+                    tc.samples.append((tt, q))
+                    tc.record(q, fromUpdate: false)
+                }
+                last[e.touch] = (e.t, e.p)
+            default:
+                tc.now = e.t
+                tc.markReleased()
+                down.remove(e.touch)
+                // Moopad::registerSittingTouch: collisions against the touches still down, then those already
+                // released into the word, then each released touch's last point against this new contact.
+                for o in down.sorted().map({ touches[$0] }) + sitting where tc.checkFingerCollisionDetachment(from: o) { break }
+                for s in sitting where s.checkLastTouchFingerCollision(against: tc.startPos, at: tc.start) { break }
+                sitting.append(tc)
+            }
+        }
+        _ = t1
+        return touches.sorted { $0.start < $1.start }
     }
 }

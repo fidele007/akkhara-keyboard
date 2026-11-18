@@ -719,7 +719,8 @@ final class KeyButton: UIView {
         promoteAtRelease()
         if isSwiping {
             trailView?.hideMagnifier()
-            let segment = KeyboardView.SwipeSegment(button: self, path: swipePath, times: swipeTimes)
+            let segment = KeyboardView.SwipeSegment(button: self, path: swipePath, times: swipeTimes,
+                                                    lifted: ProcessInfo.processInfo.systemUptime)
             let others = trailView?.hasSwipe(besides: self) == true
             finishTouch(deliverTap: false)
             // Another finger still swiping: the word isn't over until it lifts too.
@@ -727,7 +728,7 @@ final class KeyButton: UIView {
             var (first, path, times, taps, strokes, touches) = trailView?.mergedSwipe(ending: segment)
                 ?? (self, segment.path, segment.times, [], [], [SwipeStroke(points: segment.path, times: segment.times)])
             // The lift itself, so a pause before it counts.
-            if let last = path.last { path.append(last); times.append(ProcessInfo.processInfo.systemUptime) }
+            if let last = path.last { path.append(last); times.append(segment.lifted) }
             first.delegate?.keyButton(first, didSwipe: path, times: times, taps: taps, strokes: strokes, touches: touches)
             return
         }
