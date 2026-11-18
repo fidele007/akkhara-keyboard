@@ -147,12 +147,15 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         return length >= touch.key.rect.width()
     }
 
+    /** A fast tap whose finger slid on lift-off is still a tap however far it slid; only a deliberate stroke lasts this long. */
+    private fun heldForStroke(touch: Touch) = android.os.SystemClock.uptimeMillis() - touch.began >= MIN_STROKE_MS
+
     /** A finger landing while another is over a key width off its key: a word's first letters ("look") stay short of the swipe threshold, so it is a swipe the new finger carries on, not a tap that slid. */
     private fun promoteIfWordLike(touch: Touch) {
         if ((touch.state != State.TAP && touch.state != State.FLICK) || !swipeEnabled || touch.key.action != "character") return
         val last = touch.path.lastOrNull() ?: return
         val length = touch.path.zipWithNext { a, b -> hypot(b[0] - a[0], b[1] - a[1]) }.sum()
-        if (touch.key.rect.contains(last[0], last[1]) || length < touch.key.rect.width() * 1.2f) return
+        if (touch.key.rect.contains(last[0], last[1]) || length < touch.key.rect.width() * 1.2f || !heldForStroke(touch)) return
         touch.state = State.SWIPE
         touch.flick = null
         removeCallbacks(touch.hold)
@@ -652,7 +655,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         // ("look" never gets two keys from the "l"). One that decodes to nothing types its first key.
         if (touch.state == State.TAP && swipeEnabled && touch.key.action == "character" && touch.path.size > 1) {
             val last = touch.path.last()
-            if (hypot(last[0] - touch.path[0][0], last[1] - touch.path[0][1]) >= touch.key.rect.width() * STROKE_RELEASE_FACTOR) touch.state = State.SWIPE
+            if (hypot(last[0] - touch.path[0][0], last[1] - touch.path[0][1]) >= touch.key.rect.width() * STROKE_RELEASE_FACTOR && heldForStroke(touch)) touch.state = State.SWIPE
         }
         when (touch.state) {
             State.DELETE_DRAG -> listener.onEndDragDelete()
@@ -724,6 +727,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         private const val TRAIL_LIFE_MS = 1500L
         /** KeyButton.strokeReleaseFactor: a touch ending this many key widths from where it began is a stroke. */
         private const val STROKE_RELEASE_FACTOR = 0.8f
+        private const val MIN_STROKE_MS = 120L
         /** Fingers landing within this of each other are one two-thumb swipe, not rollover typing. */
         private const val PAIR_WINDOW_MS = 150L
         /** The colourful swipe trail's colours, one per stretch of travel. */

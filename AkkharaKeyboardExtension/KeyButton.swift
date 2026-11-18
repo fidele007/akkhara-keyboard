@@ -559,13 +559,23 @@ final class KeyButton: UIView {
     /// that decodes to nothing types the key it began on.
     static let strokeReleaseFactor: CGFloat = 0.8
 
+    /// A touch shorter than this is a fast tap whose finger slid on lift-off,
+    /// however far it slid; only a deliberate stroke lasts longer.
+    static let minStrokeDuration: TimeInterval = 0.12
+
+    private var heldLongEnoughForStroke: Bool {
+        guard let first = swipeTimes.first, let last = swipeTimes.last else { return false }
+        return last - first >= Self.minStrokeDuration
+    }
+
     private var isCharacterKey: Bool { if case .character = key.action { return true } else { return false } }
 
     private func promoteAtRelease() {
         guard !isSwiping, swipeEnabled, isTracking, !abandonedSwipe, key.action != .space, isCharacterKey,
               alternatesPopup == nil, !didFireLongPress, !isFlickPending, flickText == nil, !isMovingCursor, !isDragDeleting,
               let first = swipePath.first, let last = swipePath.last, let touch = currentTouch, let container = superview,
-              hypot(last.x - first.x, last.y - first.y) >= bounds.width * Self.strokeReleaseFactor else { return }
+              hypot(last.x - first.x, last.y - first.y) >= bounds.width * Self.strokeReleaseFactor,
+              heldLongEnoughForStroke else { return }
         beginSwipe(at: touch, in: container)
     }
 
@@ -577,7 +587,8 @@ final class KeyButton: UIView {
         guard !isSwiping, swipeEnabled, isTracking, !abandonedSwipe, key.action != .space,
               let touch = currentTouch, let container = superview,
               !bounds.contains(touch.location(in: self)),
-              SwipePath.length(of: swipePath) >= bounds.width * Self.joinTravelFactor else { return }
+              SwipePath.length(of: swipePath) >= bounds.width * Self.joinTravelFactor,
+              heldLongEnoughForStroke else { return }
         beginSwipe(at: touch, in: container)
     }
 
@@ -726,7 +737,7 @@ final class KeyButton: UIView {
             // Another finger still swiping: the word isn't over until it lifts too.
             if others { trailView?.stashSwipe(segment); return }
             var (first, path, times, taps, strokes, touches) = trailView?.mergedSwipe(ending: segment)
-                ?? (self, segment.path, segment.times, [], [], [SwipeStroke(points: segment.path, times: segment.times)])
+                ?? (self, segment.path, segment.times, [], [], [segment.touch])
             // The lift itself, so a pause before it counts.
             if let last = path.last { path.append(last); times.append(segment.lifted) }
             first.delegate?.keyButton(first, didSwipe: path, times: times, taps: taps, strokes: strokes, touches: touches)
