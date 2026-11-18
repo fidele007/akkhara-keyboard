@@ -25,6 +25,8 @@ struct NintypeDecoder {
     let trie: NinTrie
     let board: NinBoard
     var params = NinSearchParams()
+    /// Nintype's learned autospace factor; nil keeps it at 1 (tests, benchmarks).
+    var autospace: NinAutospace?
 
     /// `density`: screen pixels per point (UIScreen scale on iOS, display density on Android);
     /// Nintype's pixel constants (44 px radius, 4 px steps, 900 px/s) are device pixels.
@@ -65,11 +67,18 @@ struct NintypeDecoder {
             }
             var results = search(touches, prefix: prefixKeys, suffix: suffixKeys, bigram: true).map { ($0.word, $0.final) }
             // MooMergeBuffer::update 2b: a timing gap that stands out splits the touches into two words.
-            if params.autospaceSplitting, let split = NintypeDecoder.autospaceSplit(touches, board: board, delay: params.autospaceDelay) {
+            let f = autospace?.factor() ?? 1
+            if params.autospaceSplitting,
+               let split = NintypeDecoder.autospaceSplit(touches, board: board, delay: params.autospaceDelay, learned: f) {
                 let a = search(Array(touches[..<split.index]), prefix: prefixKeys, suffix: [], bigram: true)
                 let b = search(Array(touches[split.index...]), prefix: [], suffix: suffixKeys, bigram: false)
-                results += NintypeDecoder.mergeFromSpaceSplitters(a, b, weight: split.eagerness)
+                let splits = NintypeDecoder.mergeFromSpaceSplitters(a, b, weight: split.eagerness)
+                results += splits
                 results.sort { $0.1 > $1.1 }
+                // AutospaceModule::onDetectEarlySplit: the split won, so splits come sooner for a while.
+                if let top = results.first?.0, splits.contains(where: { $0.0 == top }) {
+                    autospace?.earlySplit(gap: split.gap, delay: params.autospaceDelay)
+                }
             }
             return results
         }
@@ -95,9 +104,9 @@ struct NintypeDecoder {
     static let eagerNoRival = NinCurve([(0.5, 0.1), (0.6, 0.3), (0.7, 0.7), (0.8, 0.9), (0.9, 1), (1, 1.25)])
 
     /// Where (touch index into the start-ordered list) and how eagerly the touches split into two words;
-    /// nil unless the eagerness clears shouldSplit's 0.36. `delay`: the autospace time setting (s); Nintype's
-    /// learned factor starts at 1 and only shrinks after an early split the user kept (not tracked here).
-    static func autospaceSplit(_ touches: [NinTouch], board: NinBoard, delay T: Float, learned f: Float = 1) -> (index: Int, eagerness: Float)? {
+    /// nil unless the eagerness clears shouldSplit's 0.36. `delay`: the autospace time setting (s); `learned`:
+    /// Nintype's learned factor (NinAutospace). `gap`: the pause the split is at.
+    static func autospaceSplit(_ touches: [NinTouch], board: NinBoard, delay T: Float, learned f: Float = 1) -> (index: Int, eagerness: Float, gap: Float)? {
         guard touches.count >= 2 else { return nil }
         let order = touches.indices.sorted { touches[$0].start < touches[$1].start }
         var gaps: [(Int, Float)] = []     // touch position -> gap (weight 0.01 once a longer-than-T gap follows)
@@ -127,7 +136,7 @@ struct NintypeDecoder {
         let eagerness: Float = rivals == 1 ? eagerOneRival(x) : rivals == 0 ? eagerNoRival(x) : 0
         guard eagerness > 0.36 else { return nil }
         // replay() hands the touches over in start order, so the position is also the split index
-        return (bestAt, eagerness)
+        return (bestAt, eagerness, best)
     }
 
     /// The first part's top word joined with each of the second part's top three, scored by their mean times
@@ -204,5 +213,41 @@ struct NintypeDecoder {
         }
         _ = t1
         return touches.sorted { $0.start < $1.start }
+    }
+}
+
+/// Nintype's learned autospace factor f (AutospaceModule +0xac0, a ChasingFloat aiming at 1): an autospace
+/// split that wins the top slot sets f = min(f, 0.85 gap / T) (onDetectEarlySplit); every 60 Hz frame it then
+/// chases 1 by 1% of the distance, at most 0.004 (updateAutospaceTimedMerge). f scales the autospace time T
+/// both in the split's eagerness and in the keyboards' merge window (SwipePath.mergeWindow).
+final class NinAutospace {
+    static let shared = NinAutospace()
+    private let lock = NSLock()
+    private var f: Float = 1
+    private var at: TimeInterval = 0
+    private let clock: () -> TimeInterval
+
+    init(clock: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) { self.clock = clock }
+
+    func factor() -> Float {
+        lock.lock(); defer { lock.unlock() }
+        recover()
+        return f
+    }
+
+    func earlySplit(gap: Float, delay T: Float) {
+        lock.lock(); defer { lock.unlock() }
+        recover()
+        f = min(f, 0.85 * gap / max(T, 0.01))
+    }
+
+    private func recover() {
+        let now = clock()
+        var frames = Int((now - at) * 60)
+        at += Double(frames) / 60
+        while frames > 0, f < 1 {
+            f = min(1, f + min(0.01 * (1 - f), 0.004))
+            frames -= 1
+        }
     }
 }

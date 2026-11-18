@@ -206,8 +206,18 @@ class KeyboardViewController: UIInputViewController {
     /// how long this user pauses before continuing a word (SwipePath.mergeWindow).
     /// UI tests tap slowly, so `key_swipe_tap_window` in the App Group can widen it.
     private static var swipeTapWindow: TimeInterval {
-        if let fixed = SharedStore.defaults?.object(forKey: "key_swipe_tap_window") as? Double { return fixed }
-        return SwipePath.mergeWindow(typicalGap: UserDefaults.standard.object(forKey: mergeGapKey) as? Double ?? SwipePath.startingGap)
+        if let fixed = fixedTapWindow { return fixed }
+        return SwipePath.mergeWindow(typicalGap: typicalMergeGap, learned: Double(NinAutospace.shared.factor()))
+    }
+    private static var fixedTapWindow: Double? { SharedStore.defaults?.object(forKey: "key_swipe_tap_window") as? Double }
+    private static var typicalMergeGap: Double { UserDefaults.standard.object(forKey: mergeGapKey) as? Double ?? SwipePath.startingGap }
+    /// Whether a press `pause` s after the last lift, at `point` (the lift was at `lift`), continues
+    /// that word: a press near the lift spot gets a little longer (SwipePath.continuesWord).
+    private static func continuesWord(pause: TimeInterval, at point: CGPoint, lift: CGPoint, centres: [CGPoint]) -> Bool {
+        if let fixed = fixedTapWindow { return pause < fixed }
+        let distance = hypot(point.x - lift.x, point.y - lift.y) / SwipePath.keyUnit(of: centres)
+        return SwipePath.continuesWord(pause: pause, distance: Double(distance), typicalGap: typicalMergeGap,
+                                       learned: Double(NinAutospace.shared.factor()))
     }
     private static let mergeGapKey = "swipeMergeGap"
     /// The user continued a word after pausing `gap` seconds.
@@ -221,7 +231,9 @@ class KeyboardViewController: UIInputViewController {
     /// See `KeyButtonDelegate.swipeMergeOpen`.
     var swipeMergeOpen: Bool {
         guard let retry = swipeRetry, !retry.strokes.isEmpty, swipedWord != nil else { return false }
-        return Date().timeIntervalSince(retry.at) < Self.swipeTapWindow
+        // The longest a press could still join: at the lift spot itself.
+        let nearest = Self.fixedTapWindow == nil ? SwipePath.mergeReduction(distance: 0, typicalGap: Self.typicalMergeGap) : 0
+        return Date().timeIntervalSince(retry.at) < Self.swipeTapWindow + nearest
     }
 
     /// The text around the cursor when a space-bar cursor drag began, and the
@@ -1437,10 +1449,10 @@ extension KeyboardViewController: KeyButtonDelegate {
     /// word's last. True when the tap was consumed.
     private func applySwipeSuffix(tapped key: Key, on button: KeyButton) -> Bool {
         guard let retry = swipeRetry,
-              Date().timeIntervalSince(retry.at) < Self.swipeTapWindow,
               case .character(let text) = key.action, text.unicodeScalars.count == 1,
               let keyboardView, case let centres = keyboardView.characterKeyCentres(), !centres.isEmpty,
               case let point = button.convert(button.touchStart, to: keyboardView),
+              Self.continuesWord(pause: Date().timeIntervalSince(retry.at), at: point, lift: retry.end, centres: centres),
               hypot(point.x - retry.end.x, point.y - retry.end.y)
                 < Self.swipeTapReach * SwipeDecoder.pitch(of: centres)
         else { return false }
@@ -1669,7 +1681,8 @@ extension KeyboardViewController: KeyButtonDelegate {
         let startedAt = strokes.compactMap { $0.times.first }.min() ?? times.first ?? .infinity
         var merged: (strokes: [SwipeStroke], prefix: String, span: String)?
         if joinable, let previous, !previous.strokes.isEmpty, let swiped = swipedWord,
-           startedAt - previous.liftedAt < Self.swipeTapWindow,
+           let startPoint = strokes.min(by: { ($0.times.first ?? 0) < ($1.times.first ?? 0) })?.points.first ?? path.first,
+           Self.continuesWord(pause: startedAt - previous.liftedAt, at: startPoint, lift: previous.end, centres: centres),
            let span = [swiped + " ", swiped].first(where: before.hasSuffix) {
             merged = (previous.strokes, previous.prefix, span)
             Self.noteMergeGap(startedAt - previous.liftedAt)
@@ -1713,6 +1726,7 @@ extension KeyboardViewController: KeyButtonDelegate {
                 ? SwipeEngine.shared.trie(for: swipeLanguage).map { trie -> NintypeDecoder in
                     var d = NintypeDecoder(lexicon: lexicon, keyCentres: centres, trie: trie, density: displayScale)
                     d.params.autospaceDelay = Float(max(0.1, typicalGap))
+                    d.autospace = .shared
                     return d
                 }
                 : nil

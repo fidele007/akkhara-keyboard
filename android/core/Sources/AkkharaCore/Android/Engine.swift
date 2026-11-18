@@ -62,6 +62,8 @@ enum Engine {
         var engine: String?
         /// With "nintype": the user's typical pause before continuing a word (s), Nintype's autospace time f T.
         var mergeGap: Double?
+        /// continuesWord: seconds since the last lift (`points` = [press, lift], `centres` = letter keys).
+        var pause: Double?
         /// "Record two-finger swipes" is on and more than one finger swiped: log this decode (SwipeLog).
         var logSwipe: Bool?
         /// logSwipePick: the logged swipe's id and where the picked word was in its answer.
@@ -314,6 +316,15 @@ enum Engine {
         case "swipe":
             return swipe(request, before: before, language: language)
 
+        case "continuesWord":
+            // AutospaceModule::automergeAllowanceCheck (SwipePath.continuesWord), with Nintype's learned factor.
+            let pts = (request.points ?? []).map(point), centres = (request.centres ?? []).map(point)
+            guard pts.count == 2, !centres.isEmpty, let pause = request.pause else { return ["continues": false] }
+            let distance = hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) / SwipePath.keyUnit(of: centres)
+            let gap = request.mergeGap ?? SwipePath.startingGap
+            return ["continues": SwipePath.continuesWord(pause: pause, distance: Double(distance), typicalGap: gap,
+                                                         learned: Double(NinAutospace.shared.factor()))]
+
         case "letterCounts":
             // KeyTargeting's odds: how often each letter comes next (prefetchLetterCounts).
             guard let dictionary = AkkharaCorrector.shared.dictionary else { return [:] }
@@ -520,6 +531,7 @@ enum Engine {
             ? SwipeEngine.shared.trie(for: language).map { trie -> NintypeDecoder in
                 var d = NintypeDecoder(lexicon: lexicon, keyCentres: centres, trie: trie, density: 1)   // view pixels already
                 d.params.autospaceDelay = Float(max(0.1, request.mergeGap ?? SwipePath.startingGap))
+                d.autospace = .shared
                 return d
             }
             : nil

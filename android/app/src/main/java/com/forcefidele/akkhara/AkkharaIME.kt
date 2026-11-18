@@ -1086,7 +1086,9 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val startedMs = now - ((path.lastOrNull()?.get(2) ?: 0f) * 1000).toLong()
         val prior = swipeRetry
         val span = swipedWord?.let { w -> listOf("$w ", w).firstOrNull { before.endsWith(it) } }
-        val joins = first && prior != null && span != null && prior.strokes.length() > 0 && startedMs - prior.at < swipeTapWindow()
+        val pressedAt = touches.ifEmpty { strokes }.firstOrNull()?.firstOrNull() ?: path.first()
+        val joins = first && prior != null && span != null && prior.strokes.length() > 0 &&
+            continuesWord(startedMs - prior.at, pressedAt, prior.end)
         // The Nintype-style engine reads every touch as it was; the Current one the strokes and taps cut for it.
         val nintype = touches.isNotEmpty() && Settings.flag(this, Settings.NINTYPE_SWIPES)
         val strokesNow = if (nintype) touches else if (strokes.isNotEmpty()) strokes else listOf(path)
@@ -1152,7 +1154,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val tap = tapAt ?: return false
         val text = key.text ?: return false
         if (!Engine.isReady || text.codePointCount(0, text.length) != 1) return false
-        if (SystemClock.uptimeMillis() - retry.at > swipeTapWindow()) return false
+        if (!continuesWord(SystemClock.uptimeMillis() - retry.at, tap, retry.end)) return false
         if (hypot(tap[0] - retry.end[0], tap[1] - retry.end[1]) > SWIPE_TAP_REACH * keyboard.pitch()) return false
         val before = before()
         if (!before.endsWith("$swiped ") && !before.endsWith(swiped)) return false
@@ -1206,12 +1208,15 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     /**
-     * How long after a swipe a tap or a new swipe still belongs to it, in ms: the user's typical pause
-     * before continuing a word + 0.25 s, at most 0.67 s (SwipePath.mergeWindow).
+     * Whether a press [pauseMs] after a swipe's lift, at [press] (the lift was at [lift]), still belongs to
+     * its word: the user's typical pause before continuing a word + 0.25 s, at most 0.67 s, a little
+     * longer near the lift spot, shorter just after a word split off early (SwipePath.continuesWord).
      */
-    private fun swipeTapWindow(): Long {
+    private fun continuesWord(pauseMs: Long, press: FloatArray, lift: FloatArray): Boolean {
         val gap = getSharedPreferences("swipe", MODE_PRIVATE).getFloat("mergeGap", 0.25f).toDouble()
-        return (minOf(0.67, maxOf(0.0, gap) + 0.25) * 1000).toLong()
+        val letters = JSONArray(keyboard.letterCentres(drawn = true).values.map { JSONArray(listOf(it[0].toDouble(), it[1].toDouble())) })
+        return Engine.call("continuesWord", "pause" to pauseMs / 1000.0, "mergeGap" to gap, "centres" to letters,
+            "points" to JSONArray(listOf(press, lift).map { JSONArray(listOf(it[0].toDouble(), it[1].toDouble())) })).optBoolean("continues")
     }
 
     /** The user continued a word after pausing [gap] seconds (SwipePath.typicalGap). */

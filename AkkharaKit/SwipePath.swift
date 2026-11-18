@@ -108,10 +108,37 @@ enum SwipePath {
     /// shorter than `minLength` (a finger lifting just after leaving the bar)
     /// are dropped. `crossed` is false when the swipe never reached the bar;
     /// `endsOnSpace` is true when no word followed its last visit.
-    /// How long after a lift a new swipe still continues the word (Nintype's timed
-    /// autospace): the user's typical pause before continuing one, plus 0.25 s,
-    /// at most 0.67 s. The 0.25 s starting pause gives the old fixed 0.5 s.
-    static func mergeWindow(typicalGap: Double) -> Double { min(0.67, max(0, typicalGap) + 0.25) }
+    /// How long after a lift a new swipe still continues the word (Nintype's
+    /// absoluteAutospaceTimeLimit): f T + 0.25 s, at most 0.67 s but never under f T,
+    /// where T is the user's typical pause before continuing a word and f Nintype's
+    /// learned factor (NinAutospace). The 0.25 s starting pause gives 0.5 s.
+    static func mergeWindow(typicalGap: Double, learned f: Double = 1) -> Double {
+        let ft = f * max(0, typicalGap)
+        return max(ft, min(0.67, ft + 0.25))
+    }
+
+    /// Time taken off the pause before a press `distance` key units (max of key width and row
+    /// height) from the last lift (AutospaceModule::calculateTimingReductionBetweenTouches, one new
+    /// touch): a press near the lift spot gets extra time to continue the word.
+    static func mergeReduction(distance d: Double, typicalGap T: Double) -> Double {
+        var r = Double(NintypeDecoder.reductionCurve(Float(d)))
+        if d < 0.45 { r += 0.05 }
+        return r * max(0, T) * 4
+    }
+
+    /// Whether a press `pause` seconds after the last lift, `distance` key units from it, continues
+    /// the word (AutospaceModule::automergeAllowanceCheck).
+    static func continuesWord(pause: Double, distance: Double, typicalGap: Double, learned f: Double = 1) -> Bool {
+        pause - mergeReduction(distance: distance, typicalGap: typicalGap) < mergeWindow(typicalGap: typicalGap, learned: f)
+    }
+
+    /// Nintype's key unit for `continuesWord`: the larger of the key pitch and the row spacing.
+    static func keyUnit(of centres: [CGPoint]) -> CGFloat {
+        let pitch = SwipeDecoder.pitch(of: centres)
+        let ys = Set(centres.map { Int($0.y.rounded()) }).sorted()
+        let row = ys.count > 1 ? CGFloat(zip(ys, ys.dropFirst()).map { $1 - $0 }.min()!) : pitch * 1.3
+        return max(pitch, row, 1)
+    }
 
     /// `typical` moved a tenth of the way toward a pause the user just made before continuing a word.
     static func typicalGap(_ typical: Double, after gap: Double) -> Double { typical + (max(0, gap) - typical) * 0.1 }

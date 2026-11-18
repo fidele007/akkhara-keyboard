@@ -111,6 +111,19 @@ final class NintypeDecoderTests: XCTestCase {
                        "a short gap stays one word")
     }
 
+    /// AutospaceModule::onDetectEarlySplit: a split that wins lowers the learned factor, so the next gap splits sooner.
+    func testWinningSplitLowersTheLearnedFactor() throws {
+        var (world, decoder) = try englishWorld()
+        let learned = NinAutospace(clock: { 0 })
+        decoder.autospace = learned
+        let centres = world.decoder.keyCentres, pitch = SwipeDecoder.pitch(of: centres)
+        var j = SwipeBenchmark.Jitter(state: 9)
+        let a = SwipeBenchmark.kinematicStroke(world.decoder.lexicon.keySequence(of: "hello")![...], centres: centres, pitch: pitch, start: 0, jitter: &j)
+        let b = SwipeBenchmark.kinematicStroke(world.decoder.lexicon.keySequence(of: "world")![...], centres: centres, pitch: pitch, start: a.times.last! + 0.25, jitter: &j)
+        XCTAssertEqual(top(decoder, [a, b]), "hello world")
+        XCTAssertLessThan(learned.factor(), 1)
+    }
+
     // MARK: - accuracy floors (the full comparison is in SwipeBenchmark)
 
     func testSingleFingerTop1() throws {

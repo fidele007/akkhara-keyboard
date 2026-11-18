@@ -122,10 +122,39 @@ final class SwipePathTests: XCTestCase {
         XCTAssertTrue(onBar.endsOnSpace)
     }
 
+    /// AutospaceModule::calculateTimingReductionBetweenTouches / automergeAllowanceCheck.
+    func testAPressNearTheLiftGetsMoreTimeToContinueTheWord() {
+        // At the lift spot: (0.05 + 0.05 one touch near) * T * 4 = 0.1 s with T = 0.25.
+        XCTAssertEqual(SwipePath.mergeReduction(distance: 0, typicalGap: 0.25), 0.1, accuracy: 1e-6)
+        XCTAssertEqual(SwipePath.mergeReduction(distance: 0.7, typicalGap: 0.25), 0.023, accuracy: 1e-6)
+        XCTAssertEqual(SwipePath.mergeReduction(distance: 2, typicalGap: 0.25), 0)
+        // Window 0.5 s: 0.55 s continues at the lift spot, not two keys away.
+        XCTAssertTrue(SwipePath.continuesWord(pause: 0.55, distance: 0.1, typicalGap: 0.25))
+        XCTAssertFalse(SwipePath.continuesWord(pause: 0.55, distance: 2, typicalGap: 0.25))
+        XCTAssertTrue(SwipePath.continuesWord(pause: 0.45, distance: 2, typicalGap: 0.25))
+    }
+
+    /// AutospaceModule::onDetectEarlySplit + the ChasingFloat in updateAutospaceTimedMerge.
+    func testTheLearnedAutospaceFactorDropsOnAnEarlySplitAndRecovers() {
+        var now: TimeInterval = 100
+        let learned = NinAutospace(clock: { now })
+        XCTAssertEqual(learned.factor(), 1)
+        learned.earlySplit(gap: 0.3, delay: 0.5)                  // 0.85 * 0.3 / 0.5
+        XCTAssertEqual(learned.factor(), 0.51, accuracy: 1e-6)
+        learned.earlySplit(gap: 0.5, delay: 0.5)                  // min: a later, longer split does not raise it
+        XCTAssertEqual(learned.factor(), 0.51, accuracy: 1e-6)
+        now += 0.5                                                // 30 frames at the 0.004 cap
+        XCTAssertEqual(learned.factor(), 0.63, accuracy: 1e-3)
+        now += 10
+        XCTAssertEqual(learned.factor(), 1, accuracy: 0.01)
+    }
+
     func testTheMergeWindowFollowsTheUsersPauseWithinLimits() {
         XCTAssertEqual(SwipePath.mergeWindow(typicalGap: SwipePath.startingGap), 0.5, accuracy: 1e-9)
         XCTAssertEqual(SwipePath.mergeWindow(typicalGap: 0.05), 0.3, accuracy: 1e-9)
-        XCTAssertEqual(SwipePath.mergeWindow(typicalGap: 2), 0.67)
+        XCTAssertEqual(SwipePath.mergeWindow(typicalGap: 0.6), 0.67)
+        XCTAssertEqual(SwipePath.mergeWindow(typicalGap: 2), 2, "never under f T")
+        XCTAssertEqual(SwipePath.mergeWindow(typicalGap: 0.4, learned: 0.5), 0.45, accuracy: 1e-9)
         var typical = SwipePath.startingGap
         for _ in 0 ..< 50 { typical = SwipePath.typicalGap(typical, after: 0.4) }
         XCTAssertEqual(typical, 0.4, accuracy: 0.01)
