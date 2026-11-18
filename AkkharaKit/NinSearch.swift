@@ -13,11 +13,10 @@ import CoreGraphics
 import Foundation
 
 struct NinSearchParams {
-    /// Moopad +0x1bc0, the search-effort setting (0 ... 1): bucket step allowances.
-    /// ponytail: Nintype's default is in its settings registry, which the static decompile does not
-    /// reach; 1.0 (the most thorough) until measured otherwise.
+    /// Moopad +0x1bc0, the search-effort setting (0 ... 1): bucket step allowances. 1.0, as Moopad's settings
+    /// init stores it (settings_search_algo_effort_factor).
     var effort: Float = 1
-    /// Moopad +0xeed0, exponent on the word prior. ponytail: settings default unrecovered; 1.0.
+    /// Moopad +0xeed0, exponent on the word prior: 1.0, as Moopad's settings init stores it.
     var priorExponent: Float = 1
     /// Double-letter "allowance" setting (Moopad+0x34100 +0x310 in maybeBranchInner): on.
     var doubleLetterSetting = true
