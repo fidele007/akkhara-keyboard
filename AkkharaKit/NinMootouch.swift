@@ -64,10 +64,9 @@ final class NinTouch {
 
     init(board: NinBoard, id: Int) { self.board = board; self.id = id }
 
-    /// RoenGL's UI scale (+0x248). Nintype's thresholds are written in device pixels at scale 1
-    /// (14 px between points, 4.2 / 9.8 px corner tests, 40 px tap travel); the screen scale only
-    /// converts our points to pixels (NinBoard).
-    var u: Float { 1 }
+    /// RoenGL's UI scale (+0x248), which multiplies Nintype's touch thresholds (14 px between points,
+    /// 4.2 / 9.8 px corner tests, 40 px tap travel). See NinBoard.uiScale.
+    var u: Float { board.uiScale }
 
     // MARK: record
 
@@ -361,7 +360,7 @@ final class NinTouch {
     // MARK: tap test, letter count
 
     func isSimpleTap() -> Bool {
-        guard let first = points.first, let last = points.last else { return true }
+        guard let first = points.first else { return true }
         if board.unitDist(startPos, current) > u * 1.2 { return false }
         var k0 = -1
         for (i, p) in points.enumerated() {
@@ -371,7 +370,8 @@ final class NinTouch {
             } else if p.key != k0 { return false }
         }
         let dur = Float(end - start)
-        return Float(hypot(first.anchor.x - last.p.x, first.anchor.y - last.p.y)) < NinTouch.tapCurve(dur) * u * 40
+        // last.p is the release position (markReleased), but the cleanup can drop that point; use current.
+        return Float(hypot(first.anchor.x - current.x, first.anchor.y - current.y)) < NinTouch.tapCurve(dur) * u * 40
     }
     static let tapCurve = NinCurve([(0.07, 1), (0.1, 0.5), (0.15, 0.3), (0.2, 0.1)])
 
@@ -438,7 +438,7 @@ final class NinTouch {
         finalizeSlowness()
         for (list, isKey) in [(points, false), (keyPoints, true)] {
             if let L = list.last {
-                L.anchor = current; L.p = current
+                L.p = current; L.far = current      // +0x154 and +0x15c; the anchor (+0x14c) stays
                 L.exit = lag
                 L.focusEnd = now
                 if L.focusStart < 0 { L.focusStart = L.focusEnd }

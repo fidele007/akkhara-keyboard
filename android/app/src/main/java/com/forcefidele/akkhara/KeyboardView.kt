@@ -85,6 +85,8 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     var spaceLabel = ""
     var swipeEnabled = false
     var colourfulTrail = false
+    /** "Nintype touches": a character touch that is not Nintype's simple tap ([NinScale], engine isSimpleTap) is a stroke. */
+    var nintypeTouches = false
     /** Dots on keys that hold more characters (Settings.HOLD_DOTS). */
     var holdDots = true
     /** How often each letter comes next, for KeyTargeting; null types keys as drawn. */
@@ -647,6 +649,17 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         return turned || !flicks || abs(dx) >= abs(dy) || abs(dy) > r.height() * 3
     }
 
+    /** Mootouch::isSimpleTap on this touch, its lift included (NintypeDecoder.isSimpleTap). */
+    private fun isSimpleTap(touch: Touch): Boolean {
+        val lifted = ((if (touch.lifted > 0) touch.lifted else android.os.SystemClock.uptimeMillis()) - touch.began) / 1000.0
+        val pts = touch.path.map { org.json.JSONArray(listOf(it[0].toDouble(), it[1].toDouble(), it[2].toDouble())) } +
+            org.json.JSONArray(listOf(touch.path.last()[0].toDouble(), touch.path.last()[1].toDouble(), lifted))
+        val centres = letterCentres(drawn = true).values.map { org.json.JSONArray(listOf(it[0].toDouble(), it[1].toDouble())) }
+        val (density, uiScale) = NinScale.of(resources.displayMetrics)
+        return Engine.call("isSimpleTap", "points" to org.json.JSONArray(pts), "centres" to org.json.JSONArray(centres),
+            "density" to density, "uiScale" to uiScale).optBoolean("tap", true)
+    }
+
     private fun finish(touch: Touch) {
         removeCallbacks(touch.hold)
         removeCallbacks(touch.repeat)
@@ -655,7 +668,9 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         // ("look" never gets two keys from the "l"). One that decodes to nothing types its first key.
         if (touch.state == State.TAP && swipeEnabled && touch.key.action == "character" && touch.path.size > 1) {
             val last = touch.path.last()
-            if (hypot(last[0] - touch.path[0][0], last[1] - touch.path[0][1]) >= touch.key.rect.width() * STROKE_RELEASE_FACTOR && heldForStroke(touch)) touch.state = State.SWIPE
+            val stroke = if (nintypeTouches) !isSimpleTap(touch)
+                else hypot(last[0] - touch.path[0][0], last[1] - touch.path[0][1]) >= touch.key.rect.width() * STROKE_RELEASE_FACTOR && heldForStroke(touch)
+            if (stroke) touch.state = State.SWIPE
         }
         when (touch.state) {
             State.DELETE_DRAG -> listener.onEndDragDelete()

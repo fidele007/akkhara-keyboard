@@ -269,6 +269,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0
         keyboard.subscriptFlicks = Settings.flag(this, Settings.SUBSCRIPT_FLICKS)
         keyboard.swipeEnabled = Settings.flag(this, Settings.SWIPE) && showsSuggestions
+        keyboard.nintypeTouches = Settings.flag(this, Settings.NINTYPE_SWIPES) && Settings.flag(this, Settings.NINTYPE_TOUCHES)
         keyboard.colourfulTrail = Settings.flag(this, Settings.COLOURFUL_TRAIL)
         keyboard.holdDots = Settings.flag(this, Settings.HOLD_DOTS)
         smartAllowed = showsSuggestions && !isAddress
@@ -1106,6 +1107,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         if (strokes.isNotEmpty() || joins || nintype) request.put("strokes", allStrokes)
         if (nintype) request.put("engine", "nintype")
             .put("mergeGap", getSharedPreferences("swipe", MODE_PRIVATE).getFloat("mergeGap", 0.25f).toDouble())
+        // "Nintype touches" also decodes in Nintype's own units.
+        if (nintype && keyboard.nintypeTouches) NinScale.of(resources.displayMetrics).let { (d, u) -> request.put("density", d).put("uiScale", u) }
         // More than one finger took part: the engine logs how it looked and was decoded (SwipeLog), for tuning.
         if (correctable && emoji == null && Settings.flag(this, Settings.RECORD_SWIPES))
             request.put("logSwipe", true).put("fingers", fingers).put("turns", turns).put("board", JSONArray(listOf(keyboard.width.toDouble(), keyboard.height.toDouble())))

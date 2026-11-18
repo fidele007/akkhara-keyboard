@@ -12,6 +12,7 @@ struct DeveloperView: View {
     @State private var recordSwipes = SharedStore.swipeLogEnabled
     @State private var swipesRecorded = 0
     @State private var swipeEngine = SharedStore.swipeEngine
+    @State private var nintypeTouches = SharedStore.nintypeTouches
     @State private var touchLines = SharedStore.gestureLog.count
 
     var body: some View {
@@ -86,8 +87,14 @@ struct DeveloperView: View {
                     .onChange(of: swipeEngine) { value in
                         SharedStore.swipeEngine = value
                     }
+                if swipeEngine == .nintype {
+                    Toggle(isOn: $nintypeTouches) { Text(verbatim: "Nintype touches") }
+                        .onChange(of: nintypeTouches) { value in
+                            SharedStore.nintypeTouches = value
+                        }
+                }
             } footer: {
-                Text(verbatim: "Nintype-style reads every touch, taps included, on one timeline and searches the dictionary like Nintype. Experimental: Current stays the default. Applies to the next swipe.")
+                Text(verbatim: "Nintype-style reads every touch, taps included, on one timeline and searches the dictionary like Nintype. Experimental: Current stays the default. Applies to the next swipe. Nintype touches: letters type when the finger lifts, and any touch that leaves its key or drifts (more the longer it is held) is read as a stroke, and swipes are measured in Nintype's own units, as in Nintype.")
             }
 
             Section {

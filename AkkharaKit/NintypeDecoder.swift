@@ -30,11 +30,11 @@ struct NintypeDecoder {
 
     /// `density`: screen pixels per point (UIScreen scale on iOS, display density on Android);
     /// Nintype's pixel constants (44 px radius, 4 px steps, 900 px/s) are device pixels.
-    init(lexicon: SwipeLexicon, keyCentres: [CGPoint], trie: NinTrie? = nil, density: CGFloat = 3) {
+    init(lexicon: SwipeLexicon, keyCentres: [CGPoint], trie: NinTrie? = nil, density: CGFloat = 3, uiScale: CGFloat = 1) {
         self.lexicon = lexicon
         self.keyCentres = keyCentres
         self.trie = trie ?? NinTrie(entries: lexicon.entries)
-        board = NinBoard(keyCentres: keyCentres, density: density)
+        board = NinBoard(keyCentres: keyCentres, density: density, uiScale: uiScale)
     }
 
     /// Ranked words for every touch of one word (swipes and one-point taps), best first, lower
@@ -249,5 +249,21 @@ final class NinAutospace {
             f = min(1, f + min(0.01 * (1 - f), 0.004))
             frames -= 1
         }
+    }
+}
+
+extension NintypeDecoder {
+    /// Nintype's touch units on iOS: it draws at content scale 2 on every retina iPhone, so its "Roen pixels" are
+    /// points x 2 (Android: 640 across a 1.963-inch width, the same 326 per inch), and its UI scale (RoenGL +0x248,
+    /// set by Moopad::signalDeviceTotalDimensions as surface pixels / screen points) is that same 2.
+    static let pointDensity: CGFloat = 2
+    static let pointUIScale: CGFloat = 2
+
+    /// Mootouch::isSimpleTap for one finished touch (points in key-centre coordinates, with times): Nintype
+    /// types it as a tap only when it stayed on its first key and ended close to where it began (40 px under
+    /// 0.07 s, down to 4 px past 0.2 s); anything else is a stroke for the decoder. `density`: pixels per point.
+    static func isSimpleTap(_ stroke: SwipeStroke, keyCentres: [CGPoint], density: CGFloat, uiScale: CGFloat = 1) -> Bool {
+        guard stroke.points.count > 1, !keyCentres.isEmpty else { return true }
+        return replay([stroke], board: NinBoard(keyCentres: keyCentres, density: density, uiScale: uiScale)).first?.isSimpleTap() ?? true
     }
 }

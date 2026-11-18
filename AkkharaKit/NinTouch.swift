@@ -22,12 +22,14 @@ struct NinBoard {
     let keyH: Float          // +0x33284: board height / 4
     let unitKey: Float       // +0x3328c: max(keyW, keyH)
     let hybridKey: Float     // +0x33290: (keyW + keyH) / 2
-    let density: Float       // screen pixels per point (our coordinates -> Nintype pixels)
+    let density: Float       // Nintype pixels per coordinate unit (our coordinates -> Nintype pixels)
+    let uiScale: Float       // RoenGL +0x248: Nintype's UI scale, multiplying its touch thresholds
     let boardWidth: Float
     let minX: CGFloat, maxX: CGFloat, minY: CGFloat, maxY: CGFloat
 
-    init(keyCentres points: [CGPoint], density: CGFloat) {
-        let d = max(density, 1)
+    init(keyCentres points: [CGPoint], density: CGFloat, uiScale: CGFloat = 1) {
+        let d = max(density, 0.1)
+        self.uiScale = Float(max(uiScale, 0.1))
         keyCentres = points.map { CGPoint(x: $0.x * d, y: $0.y * d) }
         let pitch = Float(SwipeDecoder.pitch(of: keyCentres))
         keyW = pitch

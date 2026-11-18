@@ -64,6 +64,9 @@ enum Engine {
         var mergeGap: Double?
         /// continuesWord: seconds since the last lift (`points` = [press, lift], `centres` = letter keys).
         var pause: Double?
+        /// isSimpleTap and "nintype" swipes with Nintype touches: Nintype pixels per view pixel and its UI scale (NinScale.kt).
+        var density: Double?
+        var uiScale: Double?
         /// "Record two-finger swipes" is on and more than one finger swiped: log this decode (SwipeLog).
         var logSwipe: Bool?
         /// logSwipePick: the logged swipe's id and where the picked word was in its answer.
@@ -316,6 +319,13 @@ enum Engine {
         case "swipe":
             return swipe(request, before: before, language: language)
 
+        case "isSimpleTap":
+            // Mootouch::isSimpleTap on one finished touch ("Nintype touches"): `points` [x, y, seconds], `centres` letter keys.
+            let pts = request.points ?? []
+            let stroke = SwipeStroke(points: pts.map(point), times: pts.map { $0.count > 2 ? $0[2] : 0 })
+            return ["tap": NintypeDecoder.isSimpleTap(stroke, keyCentres: (request.centres ?? []).map(point),
+                                                      density: request.density ?? 1, uiScale: request.uiScale ?? 1)]
+
         case "continuesWord":
             // AutospaceModule::automergeAllowanceCheck (SwipePath.continuesWord), with Nintype's learned factor.
             let pts = (request.points ?? []).map(point), centres = (request.centres ?? []).map(point)
@@ -529,7 +539,8 @@ enum Engine {
         let strokes = fingers.isEmpty ? [] : fingers + forced.map { SwipeStroke(points: [$0], times: [0]) }
         let nintype = request.engine == "nintype" && !fingers.isEmpty
             ? SwipeEngine.shared.trie(for: language).map { trie -> NintypeDecoder in
-                var d = NintypeDecoder(lexicon: lexicon, keyCentres: centres, trie: trie, density: 1)   // view pixels already
+                // View pixels, or Nintype's own units with "Nintype touches" (NinScale.kt).
+                var d = NintypeDecoder(lexicon: lexicon, keyCentres: centres, trie: trie, density: request.density ?? 1, uiScale: request.uiScale ?? 1)
                 d.params.autospaceDelay = Float(max(0.1, request.mergeGap ?? SwipePath.startingGap))
                 d.autospace = .shared
                 return d

@@ -167,4 +167,24 @@ final class NintypeDecoderTests: XCTestCase {
         _ = decoder.scored(touches: touches, limit: 3)
         _ = decoder.scored(touches: touches + touches, limit: 3)
     }
+
+    /// Mootouch::isSimpleTap, which "Nintype touches" uses to tell a tap from a stroke at lift-off.
+    func testSimpleTapRule() {
+        let decoder = small([("cat", 10)])
+        let centres = decoder.keyCentres, g = decoder.keyCentres[6]           // "g"
+        func touch(_ moves: [(CGFloat, CGFloat)], over duration: Double) -> SwipeStroke {
+            let pts = [g] + moves.map { CGPoint(x: g.x + $0.0, y: g.y + $0.1) }
+            return SwipeStroke(points: pts, times: pts.indices.map { duration * Double($0) / Double(pts.count - 1) })
+        }
+        XCTAssertTrue(NintypeDecoder.isSimpleTap(touch([(0, 0)], over: 0.08), keyCentres: centres, density: NintypeDecoder.pointDensity, uiScale: NintypeDecoder.pointUIScale), "still")
+        XCTAssertTrue(NintypeDecoder.isSimpleTap(touch([(2, 1)], over: 0.05), keyCentres: centres, density: NintypeDecoder.pointDensity, uiScale: NintypeDecoder.pointUIScale), "quick wobble")
+        var jitter = SwipeBenchmark.Jitter(state: 4)
+        let gh = SwipeBenchmark.kinematicStroke([6, 7][...], centres: centres, pitch: SwipeDecoder.pitch(of: centres), start: 0, jitter: &jitter)
+        XCTAssertFalse(NintypeDecoder.isSimpleTap(gh, keyCentres: centres, density: NintypeDecoder.pointDensity, uiScale: NintypeDecoder.pointUIScale),
+                       "a finger stroke from g to h")
+        XCTAssertTrue(NintypeDecoder.isSimpleTap(touch([(1, 0), (2, 0), (3, 1)], over: 0.3), keyCentres: centres, density: NintypeDecoder.pointDensity, uiScale: NintypeDecoder.pointUIScale),
+                      "a long press that drifted 3 pt (under 4 pt) is still a tap")
+        XCTAssertFalse(NintypeDecoder.isSimpleTap(touch([(2, 0), (4, 0), (6, 1)], over: 0.3), keyCentres: centres, density: NintypeDecoder.pointDensity, uiScale: NintypeDecoder.pointUIScale),
+                       "a long press that drifted 6 pt is a stroke in Nintype")
+    }
 }

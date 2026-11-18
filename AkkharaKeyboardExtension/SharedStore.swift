@@ -293,6 +293,14 @@ enum SharedStore {
     }
     private static let swipeEngineKey = "key_swipe_engine"
 
+    /// "Nintype touches" (with the Nintype-style engine): letters type on lift, and a touch that is not a
+    /// simple tap (NintypeDecoder.isSimpleTap) is a stroke for the decoder. Off by default.
+    static var nintypeTouches: Bool {
+        get { defaults?.bool(forKey: nintypeTouchesKey) ?? false }
+        set { defaults?.set(newValue, forKey: nintypeTouchesKey); defaults?.synchronize() }
+    }
+    private static let nintypeTouchesKey = "key_nintype_touches"
+
     static var swipeLogURL: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)?
             .appendingPathComponent("swipe-log.jsonl")

@@ -50,6 +50,8 @@ protocol KeyButtonDelegate: AnyObject {
     /// pressed now types nothing until it lifts: it may turn out to be part of
     /// that word rather than a new letter.
     var swipeMergeOpen: Bool { get }
+    /// "Nintype touches": letters type on lift, and a touch that is not Nintype's simple tap is a stroke.
+    var nintypeTouches: Bool { get }
     /// The hide key was held (it splits or joins the tablet keyboard).
     func keyButtonDidHold(_ button: KeyButton)
 }
@@ -334,6 +336,7 @@ final class KeyButton: UIView {
         flickDownward = true
         swipeEnabled = key.action != .space && delegate?.isSwipeEnabled == true
             && trailView?.hasForeignTouch(besides: self) != true
+        nintypeTouch = swipeEnabled && isCharacterKey && delegate?.nintypeTouches == true
         swipePath = []
         swipeTimes = []
         swipeVerticalPeak = 0
@@ -388,6 +391,16 @@ final class KeyButton: UIView {
                     if self.key.alternates.isEmpty {
                         self.fireSubLabel()
                     } else {
+                        self.showAlternates()
+                    }
+                }
+            } else if nintypeTouch {
+                // Nintype types nothing until the finger lifts. Holding still types the letter and opens its accents.
+                if !key.alternates.isEmpty {
+                    longPressTimer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: false) { [weak self] _ in
+                        guard let self, !self.isSwiping else { return }
+                        self.didCommitOnDown = true
+                        self.delegate?.keyButton(self, didTap: self.key)
                         self.showAlternates()
                     }
                 }
@@ -573,11 +586,23 @@ final class KeyButton: UIView {
     private func promoteAtRelease() {
         guard !isSwiping, swipeEnabled, isTracking, !abandonedSwipe, key.action != .space, isCharacterKey,
               alternatesPopup == nil, !didFireLongPress, !isFlickPending, flickText == nil, !isMovingCursor, !isDragDeleting,
-              let first = swipePath.first, let last = swipePath.last, let touch = currentTouch, let container = superview,
-              hypot(last.x - first.x, last.y - first.y) >= bounds.width * Self.strokeReleaseFactor,
-              heldLongEnoughForStroke else { return }
+              let first = swipePath.first, let last = swipePath.last, let touch = currentTouch, let container = superview
+        else { return }
+        if nintypeTouch {
+            // The lift itself is the stroke's last sample, so a pause before it counts.
+            let stroke = SwipeStroke(points: swipePath + [last], times: swipeTimes + [touch.timestamp])
+            guard let board = trailView, !NintypeDecoder.isSimpleTap(stroke, keyCentres: board.characterKeyCentres(),
+                                                                     density: NintypeDecoder.pointDensity,
+                                                                     uiScale: NintypeDecoder.pointUIScale) else { return }
+        } else {
+            guard hypot(last.x - first.x, last.y - first.y) >= bounds.width * Self.strokeReleaseFactor,
+                  heldLongEnoughForStroke else { return }
+        }
         beginSwipe(at: touch, in: container)
     }
+
+    /// This touch follows Nintype's touch model (see `KeyButtonDelegate.nintypeTouches`).
+    private var nintypeTouch = false
 
     /// A second finger is landing and this one has already wandered off its key
     /// for over a key width (a word's first letters, such as the "look" of

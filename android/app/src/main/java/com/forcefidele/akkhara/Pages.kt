@@ -430,8 +430,8 @@ fun LazyListScope.developerPage(app: SettingsActivity, go: (SettingsActivity.Scr
         ),
     )
     section(
-        footer = "Nintype-style reads every touch, taps included, on one timeline and searches the dictionary like Nintype. Experimental: off, swipes use the Current decoder. Applies to the next swipe.",
-        rows = listOf(toggle(app, Settings.NINTYPE_SWIPES, "Nintype-style swipe engine")),
+        footer = "Nintype-style reads every touch, taps included, on one timeline and searches the dictionary like Nintype. Experimental: off, swipes use the Current decoder. Applies to the next swipe. Nintype touches: any touch that leaves its key or drifts (more the longer it is held) is read as a stroke, and swipes are measured in Nintype's own units, as in Nintype.",
+        rows = listOf(toggle(app, Settings.NINTYPE_SWIPES, "Nintype-style swipe engine"), toggle(app, Settings.NINTYPE_TOUCHES, "Nintype touches")),
     )
     val swipes = Diagnostics.recordedSwipes(app)
     section(

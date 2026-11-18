@@ -1497,6 +1497,7 @@ extension KeyboardViewController: KeyButtonDelegate {
     }
 
     var isSwipeEnabled: Bool { SharedStore.swipeEnabled && teaching == nil }
+    var nintypeTouches: Bool { SharedStore.nintypeTouches && SharedStore.swipeEngine == .nintype }
 
     /// A character picked from a key's hold-to-reveal popup.
     func keyButton(_ button: KeyButton, didSelect text: String) {
@@ -1691,6 +1692,8 @@ extension KeyboardViewController: KeyButtonDelegate {
         let isKhmer = language == .khmer
         let swipeLanguage = language
         let displayScale = view.traitCollection.displayScale > 0 ? view.traitCollection.displayScale : 3
+        // "Nintype touches" also decodes in Nintype's own units (NintypeDecoder.pointDensity / pointUIScale).
+        let ninUnits = nintypeTouches
         // Nintype's autospace time f T is this user's typical pause before continuing a word (see swipeTapWindow).
         let typicalGap = UserDefaults.standard.object(forKey: Self.mergeGapKey) as? Double ?? SwipePath.startingGap
         let dictionary = AkkharaCorrector.shared.dictionary
@@ -1724,7 +1727,10 @@ extension KeyboardViewController: KeyButtonDelegate {
             let decoder = SwipeDecoder(lexicon: lexicon, keyCentres: centres)
             let nintype = engineChoice == .nintype
                 ? SwipeEngine.shared.trie(for: swipeLanguage).map { trie -> NintypeDecoder in
-                    var d = NintypeDecoder(lexicon: lexicon, keyCentres: centres, trie: trie, density: displayScale)
+                    var d = ninUnits
+                        ? NintypeDecoder(lexicon: lexicon, keyCentres: centres, trie: trie,
+                                         density: NintypeDecoder.pointDensity, uiScale: NintypeDecoder.pointUIScale)
+                        : NintypeDecoder(lexicon: lexicon, keyCentres: centres, trie: trie, density: displayScale)
                     d.params.autospaceDelay = Float(max(0.1, typicalGap))
                     d.autospace = .shared
                     return d
