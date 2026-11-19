@@ -484,6 +484,8 @@ final class NinTouch {
         for i in points.indices.dropFirst() { points[i].syncRoughness(prev: points[i - 1]) }
         doGenTraversals()
         var kp: Float = 0, ku: Float = 0
+        // A key-change point's focus moves to when it was last placed (+0x198), the old one kept as previous.
+        for k in keyPoints { k.focusPrev = k.focusStart; k.focusStart = k.pTime }
         for i in keyPoints.indices.dropFirst() {
             kp += Float(hypot(keyPoints[i].p.x - keyPoints[i - 1].p.x, keyPoints[i].p.y - keyPoints[i - 1].p.y))
             ku += board.unitDist(keyPoints[i].p, keyPoints[i - 1].p)
@@ -503,12 +505,13 @@ final class NinTouch {
             var inRun = false
             var lastD = Float.greatestFiniteMagnitude
             var i = carry
+            var broke = false
             while i < n {
                 let d = Float(hypot(samples[i].p.x - p.p.x, samples[i].p.y - p.p.y))
                 if inRun {
                     p.lastSample = i
                     carry = i
-                    if d > lastD || d < 5 { break }
+                    if d > lastD || d < 5 { broke = true; break }
                     lastD = d
                 } else if d < rr {
                     if p.firstSample == -1 { p.firstSample = i }
@@ -523,10 +526,11 @@ final class NinTouch {
                 }
                 i += 1
             }
+            if carry < n, !broke { carry = n }   // the scan ran out: later points search no further (as Nintype)
             prevP = p.p
         }
-        for p in points where p.important && p.firstSample >= 0 {
-            let lo = p.firstSample
+        for p in points where p.important {
+            let lo = max(p.firstSample, 0)
             let hi = min(p.lastSample + 15, n - 1)
             guard lo <= hi else { continue }
             var best = Float(99999)
@@ -556,7 +560,7 @@ final class NinTouch {
             byRun[p.runID] = p
         }
         let s = board.unitKey
-        var L: Float = 0, lSlow: Float = 0, tSlow: Float = -999
+        var L: Float = 0, lSlow: Float = -999, tSlow: Float = -999   // no slowdown yet: far away in path and time
         var dirSlow = CGVector.zero
         var prev: NinPoint?
         for p in points {
@@ -569,16 +573,17 @@ final class NinTouch {
             }
             if p.flags & 0x40 != 0 { dirSlow = dir; tSlow = Float(p.focusEnd - start); lSlow = L }
             let since = L - lSlow
+            // A slow point close to the previous one stays slow unless it came within 0.05 s of the last
+            // slowdown, or barely dwelt after a long dwell there.
             if p.flags & 0x10 != 0, let prev, step < 0.7 * s {
-                var keep = false
-                if tSince >= 0.05, step < 0.6 * s, prev.flags & 0x1800 == 0, prev.stillDwell > 0.11, p.stillDwell >= prev.stillDwell * 0.2 { keep = true }
-                if !keep { p.flags &= ~0x10 }
+                if tSince < 0.05 || (step < 0.6 * s && prev.flags & 0x1800 == 0 && prev.stillDwell > 0.11
+                                     && p.stillDwell < prev.stillDwell * 0.2) { p.flags &= ~0x10 }
             }
             if since < 1.6 * s, p.flags & 0x20 != 0 {
                 var killed = true
                 if !(tSince < 0.05) && !(since < 0.6 * s) {
                     let score = NinTouch.slowTurn(Float(dir.dx * dirSlow.dx + dir.dy * dirSlow.dy)) + NinTouch.slowPath(since / s) + NinTouch.slowTime(tSince)
-                    killed = !(score > 1.9)
+                    killed = score > 1.9
                 }
                 if killed { p.flags &= ~0x20 }
             }
