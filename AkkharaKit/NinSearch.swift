@@ -665,16 +665,22 @@ final class NinSearch {
     func touchCoverageByLetters(_ keys: [Int]) -> Float {
         guard !keys.isEmpty, let gl = generic.last else { return 1 }
         let k = keys.count - 1 < 10 ? NinSearch.windowByLength[keys.count - 1] : 4
-        var scores = generic.map { p -> Float in
+        let raw = generic.map { p -> Float in
             let f: Float = last - base >= 0.01 && gl.gsi > 0 ? p.gsi / gl.gsi : 0
             let c = min(Int(f * Float(keys.count - 1)), keys.count - 1)
             return p.checkCoverageByLetters(keys, from: max(c - k, 0), to: min(c + k + 1, keys.count))
         }
-        for (i, p) in generic.enumerated() where p.w498 < 0.99 {
-            if let n = p.nextGen, let j = generic.firstIndex(where: { $0 === n }) { scores[j] = max(scores[j], (1 - p.w498) * scores[i]) }
-        }
+        // A point and its next point in the touch share coverage both ways (from the raw values), as in Nintype.
+        var acc = raw
         var ws: Float = 0, s: Float = 0
-        for v in scores { let w = powf(max(0, 1.02 - v), 0.6) * 9 + 1; ws += w; s += v * w }
+        for (i, p) in generic.enumerated() {
+            if p.w498 < 0.99, let n = p.nextInTouch, n.g >= 0, n.g < acc.count {
+                acc[i] = max(acc[i], (1 - p.w498) * raw[n.g])
+                acc[n.g] = max(acc[n.g], (1 - p.w498) * raw[i])
+            }
+            let v = acc[i], w = powf(1.02 - v, 0.6) * 9 + 1
+            ws += w; s += v * w
+        }
         return powf(s / ws, 0.9)
     }
 
