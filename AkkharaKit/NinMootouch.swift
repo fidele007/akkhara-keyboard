@@ -651,15 +651,17 @@ final class NinTouch {
     /// findImportantPointClosestTo: the 60 / 40 distance / time rule between consecutive important points.
     func importantClosest(to p: NinPoint) -> NinPoint? {
         var best: NinPoint?
+        // Placement times (+0x198) pick the two important points around the key change; then 60 % distance,
+        // 40 % focus-start time decide between them.
         for q in points where q.important {
             guard let b = best else {
                 best = q
-                if p.focusStart < q.focusStart + 2.0 { return q }
+                if p.pTime < q.pTime + 0.01 { return q }
                 continue
             }
-            if p.focusStart >= q.focusStart + 2.0 { best = q; continue }
+            if p.pTime >= q.pTime + 0.01 { best = q; continue }
             let d1 = Float(hypot(p.p.x - b.p.x, p.p.y - b.p.y)), d2 = Float(hypot(p.p.x - q.p.x, p.p.y - q.p.y))
-            let t1 = Float(abs(p.focusEnd - b.focusEnd)), t2 = Float(abs(p.focusEnd - q.focusEnd))
+            let t1 = Float(abs(p.focusStart - b.focusStart)), t2 = Float(abs(p.focusStart - q.focusStart))
             let share = 0.6 * d1 / max(d1 + d2, 0.0001) + 0.4 * t1 / max(t1 + t2, 0.0001)
             return share < 0.5 ? b : q
         }
