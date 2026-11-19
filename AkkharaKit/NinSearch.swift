@@ -931,17 +931,20 @@ final class NinSearch {
             cross = oldF.touchIndex == t.index ? m * 0.2 : m
         }
         path.backCross *= cross
-        var a: Float = 1, b: Float = 1, c: Float = 1
-        if arrival < parent.lastArrival { a = NinPath.backTravel(parent.lastArrival - arrival, strict: false) }
-        if arrival < parent.maxArrival { a *= NinPath.backTravel(parent.maxArrival - arrival, strict: false) }
-        if arrival < oldF.arrival { b = NinPath.backTravel(oldF.arrival - arrival, strict: true) }
+        // Nintype tests the new path's own last arrival and the finger's new arrival against this arrival
+        // (always equal, so those two terms never apply); the live one is measured from the parent's last
+        // arrival when this one comes before the parent's latest.
+        var a: Float = 1, c: Float = 1
+        if arrival < parent.maxArrival { a = NinPath.backTravel(parent.lastArrival - arrival, strict: false) }
         if arrival < parent.maxArrival { c = NinPath.strictBack(parent.maxArrival - arrival) }
         a = powf(a, literalW.0); c = powf(c, literalW.0)
-        path.backSame *= b * a
+        path.backSame *= a
         path.updateSubscore(parent.backCross * parent.backSame, path.backCross * path.backSame)
         if path.score < cut { return }
         path.backStrict *= c
         path.updateSubscore(parent.backStrict, path.backStrict)
+        if path.score < cut { return }
+        path.updateSubscore(parent.backSame, path.backSame)   // applied a second time, as in the binary
         if path.score < cut { return }
         // 5. revisits
         path.syncPointRevisitOn(p)
