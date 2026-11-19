@@ -47,9 +47,13 @@ struct NinBoard {
         maxY = (keyCentres.map(\.y).max() ?? 0) + CGFloat(keyH) / 2
         boardWidth = Float(maxX - minX)
         let w = CGFloat(keyW) / 2, h = CGFloat(keyH) / 2
-        rows = Dictionary(grouping: keyCentres) { Int($0.y.rounded()) }.map { y, keys in
-            (lo: CGFloat(y) - h, hi: CGFloat(y) + h, minX: keys.map(\.x).min()! - w, maxX: keys.map(\.x).max()! + w)
+        var bands: [(lo: CGFloat, hi: CGFloat, minX: CGFloat, maxX: CGFloat)] = []
+        for (y, keys) in Dictionary(grouping: keyCentres, by: { Int($0.y.rounded()) }) {
+            let xs: [CGFloat] = keys.map { $0.x }
+            let cy = CGFloat(y)
+            bands.append((lo: cy - h, hi: cy + h, minX: (xs.min() ?? 0) - w, maxX: (xs.max() ?? 0) + w))
         }
+        rows = bands
     }
 
     /// Each key row's vertical band and horizontal extent (MooBoard rows, +0x38/+0x3c and +0x64/+0x68).
