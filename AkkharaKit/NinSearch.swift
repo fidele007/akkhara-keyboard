@@ -352,10 +352,14 @@ final class NinSearch {
         for p in all {
             if p.isKeyChange, let o = p.owner {
                 // syncSameFingSoftIndexToParentForCKPoint
-                if o.focusStart <= p.focusStart, let n = o.nextHandVisit, n.focusStart - o.focusStart > 0 {
-                    p.si = o.si + (n.si - o.si) * Float((p.focusStart - o.focusStart) / (n.focusStart - o.focusStart))
-                } else if let pr = o.prevHandVisit, o.focusStart - pr.focusStart > 0 {
-                    p.si = pr.si + (o.si - pr.si) * Float((p.focusStart - pr.focusStart) / (o.focusStart - pr.focusStart))
+                if p.focusStart < o.focusStart {
+                    if let pr = o.prevHandVisit {
+                        let dt = o.focusStart - pr.focusStart
+                        p.si = dt > 0 ? pr.si + (o.si - pr.si) * Float((p.focusStart - pr.focusStart) / dt) : pr.si
+                    } else { p.si = o.si }
+                } else if let n = o.nextHandVisit {
+                    let dt = n.focusStart - o.focusStart
+                    p.si = dt > 0 ? o.si + (n.si - o.si) * Float((p.focusStart - o.focusStart) / dt) : o.si
                 } else { p.si = o.si }
             }
             if p.important {
@@ -373,8 +377,7 @@ final class NinSearch {
             }
         }
         if let a = prevImp { var q = a.nextAll; while let qq = q { if qq.isKeyChange { qq.gsi = a.gsi }; q = qq.nextAll } }
-        // Before the first important point: its value.
-        if let f = all.first(where: { $0.important }) { for p in all { if p === f { break }; if p.isKeyChange { p.gsi = f.gsi } } }
+        // Key-change points before the first important point keep their soft index, as in Nintype.
     }
 
     func syncSoftIndexToTimeCurvemap() {
