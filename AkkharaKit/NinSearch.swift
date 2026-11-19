@@ -580,8 +580,11 @@ final class NinSearch {
             let k = slowSlide.count
             var cov = NinPlanarCoverage()
             if touches.count == 1 {
-                // getSlowSlidePlanarCoverageTimes: the planar times on cumulative key units (x 1/0.63).
-                let (lo0, mid0, hi0) = nthCharTimes(k)
+                // getSlowSlidePlanarCoverageTimes: its own window (n / 1.3, no time widening), on cumulative key
+                // units (x 1/0.63).
+                let nf = Float(k)
+                let r = min(powf(nf / 1.3, 0.9), powf(nf * 0.3, 0.65) + 1.3)
+                let lo0 = min(nf - r, nf - 0.1), mid0 = nf, hi0 = max(nf + r, nf + 0.1)
                 let lo = lo0 * 1.5873016, mid = mid0 * 1.5873016, hi = hi0 * 1.5873016
                 var win = NinRunCurve()
                 win.set(lo - 0.5, 0); win.set(lo, 0.5); win.set(mid, 1); win.set(hi, 0.5); win.set(hi + 0.5, 0)
