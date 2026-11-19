@@ -799,8 +799,9 @@ final class NinSearch {
             guard p.h <= aF + cF || p.focusStart - F.arrival <= 0.14 else { continue }
             guard cF - 2 <= p.h || F.arrival - 0.16 <= p.focusEnd else { continue }
             guard cF <= p.h, F.arrival - 0.07 <= p.focusEnd else { continue }
-            guard p.g <= aG + gP || p.focusStart - path.lastArrival <= 0.34 else { continue }
-            guard gP - 3 <= p.g || path.lastArrival - 0.44 <= p.focusEnd else { continue }
+            // Both against the path's latest arrival (+0x60), as Nintype measures them.
+            guard p.g <= aG + gP || p.focusStart - path.maxArrival <= 0.34 else { continue }
+            guard gP - 3 <= p.g || path.maxArrival - 0.44 <= p.focusEnd else { continue }
             for ti in p.travs.indices { branchFrom(path, t, p, ti, useWindowStart: false) }
         }
     }
