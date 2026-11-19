@@ -614,12 +614,13 @@ final class NinTouch {
                 firstDone = true
             }
             let L = Float(hypot(p.p.x - q.p.x, p.p.y - q.p.y)) / board.unitKey
-            let d1 = unit(q.lead1.x - q.p.x, q.lead1.y - q.p.y), d2 = unit(p.p.x - p.lead1.x, p.p.y - p.lead1.y)
+            let d1 = unit(q.lead1.x - q.p.x, q.lead1.y - q.p.y), d2 = unit(p.lead1.x - p.p.x, p.lead1.y - p.p.y)
             let turn = Float(d1.dx * d2.dx + d1.dy * d2.dy)
-            var dt = Float(abs(p.winStart - q.focusEnd))
+            var dt = Float(abs(p.winStart - q.winEnd))        // from the previous point's window end (+0x1b8)
             var k: Float = 1
-            let stopToSlow = q.isStop && p.flags & 0x10 != 0
-            if stopToSlow { dt = min(dt, dur - 1.285); k = NinTouch.dC3(dur) }
+            // A stroke from its first point straight to its last (byte +0x2cd bits 3 and 4: 0x800 then 0x1000).
+            let stopToSlow = q.flags & 0x800 != 0 && p.flags & 0x1000 != 0
+            if stopToSlow { dt = min(dt, dur - 0.04); k = NinTouch.dC3(dur) }
             let t = q.flags & 0x800 != 0 ? 1 : NinTouch.dC4(turn)
             let a = NinTouch.dC5(2 * dt)
             let b = NinTouch.dC6(L * k * (q.flags & 0x400 != 0 ? 0.5 : 1) / u)
