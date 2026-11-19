@@ -1778,7 +1778,13 @@ extension KeyboardViewController: KeyButtonDelegate {
                     id: swipeLog.id, language: swipeLog.language, page: swipeLog.page, board: swipeLog.board,
                     pitch: SwipeDecoder.pitch(of: centres), strokes: strokes, path: path, pathTimes: times,
                     taps: zip(taps, fingers.tapTimes).map { SwipeStroke(points: [$0], times: [$1]) },
-                    fingers: fingers.count, turns: fingers.turns, words: words)
+                    fingers: fingers.count, turns: fingers.turns, words: words,
+                    nintype: nintype.map { _ in
+                        SwipeLog.NintypeInput(touches: allStrokes, keys: centres,
+                                              density: ninUnits ? NintypeDecoder.pointDensity : displayScale,
+                                              uiScale: ninUnits ? NintypeDecoder.pointUIScale : 1,
+                                              prefix: continues ? prefixWord : "", gap: max(0.1, typicalGap))
+                    })
                 self.logQueue.async { SwipeLog.append(event, to: swipeLog.url) }
             }
             DispatchQueue.main.async {

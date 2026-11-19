@@ -54,6 +54,28 @@ enum SwipeLog {
         var words: [String]?
         var picked: String?
         var rank: Int?
+        /// "nintype" when the Nintype engine decoded; then what it read, to replay the decode exactly:
+        var engine: String?
+        /// Every touch it decoded (an earlier stroke of the same word included): [x, y, seconds].
+        var touches: [[[Double]]]?
+        /// Letter key centres in decoder order, same points.
+        var keys: [[Double]]?
+        /// NintypeDecoder density and uiScale ("Nintype touches" uses Nintype's own units).
+        var density: Double?
+        var uiScale: Double?
+        /// Letters already in the word that the swipe continues, and the autospace delay.
+        var prefix: String?
+        var gap: Double?
+    }
+
+    /// What the Nintype engine read for a decode (see Event.engine).
+    struct NintypeInput {
+        var touches: [SwipeStroke]
+        var keys: [CGPoint]
+        var density: CGFloat
+        var uiScale: CGFloat
+        var prefix: String
+        var gap: Double
     }
 
     /// The log grows to this, then keeps its newer half.
@@ -76,9 +98,9 @@ enum SwipeLog {
     /// The decode of a swipe that more than one finger took part in.
     static func decoded(id: String, language: String, page: String, board: CGSize, pitch: CGFloat,
                         strokes: [SwipeStroke], path: [CGPoint], pathTimes: [Double], taps: [SwipeStroke],
-                        fingers: Int, turns: Bool, words: [String]) -> Event {
+                        fingers: Int, turns: Bool, words: [String], nintype: NintypeInput? = nil) -> Event {
         let origin = (strokes.compactMap { $0.times.first } + (pathTimes.first.map { [$0] } ?? [])
-                      + taps.compactMap { $0.times.first }).min() ?? 0
+                      + taps.compactMap { $0.times.first } + (nintype?.touches.compactMap { $0.times.first } ?? [])).min() ?? 0
         var event = Event(kind: .decoded, id: id, time: now())
         event.language = language
         event.page = page
@@ -94,6 +116,15 @@ enum SwipeLog {
         }
         event.taps = taps.map { points($0.points, times: $0.times, origin: origin) }.flatMap { $0 }
         event.words = words
+        if let n = nintype {
+            event.engine = "nintype"
+            event.touches = n.touches.map { points($0.points, times: $0.times, origin: origin) }
+            event.keys = n.keys.map { [round(Double($0.x), 10), round(Double($0.y), 10)] }
+            event.density = Double(n.density)
+            event.uiScale = Double(n.uiScale)
+            event.prefix = n.prefix
+            event.gap = round(n.gap, 1000)
+        }
         return event
     }
 

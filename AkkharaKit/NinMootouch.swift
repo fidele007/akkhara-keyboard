@@ -619,10 +619,11 @@ final class NinTouch {
     func syncVisitation() {
         for ck in keyPoints {
             ck.owner = importantClosest(to: ck)
-            if let o = ck.owner, let t = ck.travs.first { o.associateCK(t) }
+            guard let o = ck.owner else { continue }
+            ck.syncCoverage(board.clamp(o.p), board.clamp(o.anchor), board: board)
+            if let t = ck.travs.first { o.associateCK(t) }
         }
-        for p in keyPoints { p.syncCoverage(board: board) }
-        for p in points { p.syncCoverage(board: board) }
+        for p in points { p.syncCoverage(board.clamp(p.p), board.clamp(p.anchor), board: board) }
     }
 
     /// findImportantPointClosestTo: the 60 / 40 distance / time rule between consecutive important points.

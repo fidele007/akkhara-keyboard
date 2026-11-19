@@ -46,14 +46,25 @@ struct NinBoard {
         minY = (keyCentres.map(\.y).min() ?? 0) - CGFloat(keyH) / 2
         maxY = (keyCentres.map(\.y).max() ?? 0) + CGFloat(keyH) / 2
         boardWidth = Float(maxX - minX)
+        let w = CGFloat(keyW) / 2, h = CGFloat(keyH) / 2
+        rows = Dictionary(grouping: keyCentres) { Int($0.y.rounded()) }.map { y, keys in
+            (lo: CGFloat(y) - h, hi: CGFloat(y) + h, minX: keys.map(\.x).min()! - w, maxX: keys.map(\.x).max()! + w)
+        }
     }
+
+    /// Each key row's vertical band and horizontal extent (MooBoard rows, +0x38/+0x3c and +0x64/+0x68).
+    private var rows: [(lo: CGFloat, hi: CGFloat, minX: CGFloat, maxX: CGFloat)] = []
 
     func unitDist(_ a: CGPoint, _ b: CGPoint) -> Float { Float(hypot(a.x - b.x, a.y - b.y)) / unitKey }
     func hybridDist(_ a: CGPoint, _ b: CGPoint) -> Float { Float(hypot(a.x - b.x, a.y - b.y)) / hybridKey }
 
     /// MooBoard::clampCoveragePos: keep a position inside the key area.
     func clamp(_ p: CGPoint) -> CGPoint {
-        CGPoint(x: min(max(p.x, minX), maxX), y: min(max(p.y, minY), maxY))
+        let y = min(max(p.y, minY), maxY)
+        guard let row = rows.first(where: { $0.lo <= y.rounded(.towardZero) && y.rounded(.towardZero) < $0.hi }) else {
+            return CGPoint(x: p.x, y: y)        // between rows: x stays as it is
+        }
+        return CGPoint(x: min(max(p.x, row.minX), row.maxX), y: y)   // x within that row's keys
     }
 
     /// The key a position is on (nearest centre within the board), -1 off the board.
@@ -231,34 +242,32 @@ final class NinPoint {
         if len > 1 { leadDir = CGVector(dx: v.dx / len, dy: v.dy / len) }
     }
 
-    func syncCoverage(board: NinBoard) {
+    /// a, b: the clamped position and anchor of this point, or of its owner for a key-change point (syncVisitationPoint).
+    func syncCoverage(_ a: CGPoint, _ b: CGPoint, board: NinBoard) {
         if !isKeyChange {
             cov4a4 = 1
             let e: Float = flags & 0x800 != 0 ? 0.25 : 0.6
-            let a = board.clamp(lead1), b = board.clamp(lead2)
             for i in travs.indices { travs[i].coverage = powf(board.coverageScore(a, b, travs[i].pos), e) }
         } else {
-            let c = board.clamp(p)
-            cov4a4 = board.coverageScore(c, c, travs.first?.pos ?? c)
+            cov4a4 = board.coverageScore(a, a, board.clamp(p))
         }
     }
 
     func syncRoughness(prev: NinPoint) {
-        let dt = Float(focusStart - prev.focusEnd)
-        if dt <= 0.03 {
-            speed = prev.isStop ? 0 : prev.speed
-            if prev.speedLocked { prev.speed = speed }
-        } else {
+        let dt = Float(focusStart - prev.winEnd)          // from the previous point's window end (+0x1b8)
+        if dt > 0.03 {
             speed = Float(hypot(p.x - prev.p.x, p.y - prev.p.y)) / dt / 1000
             if prev.speedLocked { prev.speed = speed }
+        } else {
+            speed = prev.flags & 0x800 != 0 ? 0 : prev.speed
         }
-        if prev.isStop { prev.speed = speed }
+        if prev.flags & 0x800 != 0 { prev.speed = speed }  // the touch's first point takes the next one's speed
     }
 
     func syncStatesOnRelease(prev: NinPoint?, board: NinBoard) {
         if let prev {
             depDir = unit(p.x - prev.p.x, p.y - prev.p.y)
-            if prev.isStop { prev.depDir = depDir }
+            if prev.flags & 0x800 != 0 { prev.depDir = depDir }   // the touch's first point (byte +0x2cd bit 3)
         }
         if flags & 0x1000 == 0 {
             if age >= 0.025 {
@@ -293,8 +302,9 @@ final class NinPoint {
     }
 
     func timePenalty(_ t: Double) -> Float {
-        if focusStart <= t, t <= focusEnd { return 0 }
-        return Float(abs(t - focusStart) * 45)
+        if t < focusStart { return Float((focusStart - t) * 45) }
+        if t > focusEnd { return Float((t - focusEnd) * 45) }   // from the end, not the start
+        return 0
     }
 
     func probablyContains(_ key: Int, above s: Float) -> Bool { travs.contains { $0.key == key && $0.score > s } }

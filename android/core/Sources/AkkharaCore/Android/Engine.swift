@@ -568,7 +568,12 @@ enum Engine {
                 id: id, language: language.rawValue, page: request.page ?? "normal",
                 board: CGSize(width: board[0], height: board[1]), pitch: SwipeDecoder.pitch(of: centres),
                 strokes: fingers, path: path, pathTimes: times, taps: taps,
-                fingers: request.fingers ?? 2, turns: request.turns ?? false, words: words)
+                fingers: request.fingers ?? 2, turns: request.turns ?? false, words: words,
+                nintype: nintype.map { _ in
+                    SwipeLog.NintypeInput(touches: fingers, keys: centres, density: CGFloat(request.density ?? 1),
+                                          uiScale: CGFloat(request.uiScale ?? 1), prefix: continues ? context.word : "",
+                                          gap: max(0.1, request.mergeGap ?? SwipePath.startingGap))
+                })
             SwipeLog.append(event, to: diagnosticsDirectory.appendingPathComponent("swipe-fingers.jsonl"))
             result["logId"] = id
         }
