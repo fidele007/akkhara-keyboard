@@ -98,7 +98,7 @@ final class NinSearch {
     var prefixSteps: [String: Int] = [:]      // PathSearch +0x17f8: steps per letters-so-far
     var lengthSteps: [Int: Int] = [:]         // StepScoreStats +0xb0 list size per length
     var stepCount = 0
-    let expansionCap = 3               // +0x8b0 ponytail: per-search cap of re-expanding one letter string (unrecovered constant)
+    let expansionCap = 4               // +0x8b0 = Moopad +0x58690, 4 in Moopad's constructor
 
     init(board: NinBoard, trie: NinTrie, touches: [NinTouch], params: NinSearchParams) {
         self.board = board; self.trie = trie; self.touches = touches; self.params = params
@@ -771,7 +771,7 @@ final class NinSearch {
 
     func pushQueue(_ path: NinPath) {
         let len = path.letters
-        stats[min(len, 63)].recordQueue(path)
+        stats[min(len, 63)].recordQueue(path, cap: expansionCap)
         let b = len <= 1 ? 0 : len == 2 ? 1 : len == 3 ? 2 : 3
         buckets[b].push(path)
     }
@@ -1110,22 +1110,39 @@ final class NinStepStats {
     var count = 0, sum = 0.0, minScore: Float = 0, maxScore: Float = 0
     var qCount = 0, qMax: Float = 0, qMin: Float = 0
     var capacity = 36
-    var kept: [(String, Float)] = []    // best distinct words by min-score
+    /// StepScoreStats +0x48: the queued paths above the threshold, lowest minScore first (Nintype's heap top),
+    /// counted per letter string (+0x68); a string past the expansion cap widens the capacity (+0x98).
+    var kept: [NinPath] = []
+    var wordCount: [String: Int] = [:]
+    var dupes = 0
     var threshold: Float = 0
     var cutoff: Float = 0
     func recordArrival(_ s: Float) {
         if count == 0 { minScore = s; maxScore = s } else { minScore = min(minScore, s); maxScore = max(maxScore, s) }
         count += 1; sum += Double(s)
     }
-    func recordQueue(_ p: NinPath) {
+    func recordQueue(_ p: NinPath, cap: Int) {
         let s = p.score
         if qCount == 0 { qMax = s; qMin = s } else { qMax = max(qMax, s); qMin = min(qMin, s) }
         qCount += 1
-        if threshold < p.minScore {
+        if p.minScore > threshold {
+            let at = kept.firstIndex { $0.minScore > p.minScore } ?? kept.count
+            kept.insert(p, at: at)
             let w = p.keysString
-            if let i = kept.firstIndex(where: { $0.0 == w }) { kept[i].1 = max(kept[i].1, p.minScore) } else { kept.append((w, p.minScore)) }
-            kept.sort { $0.1 > $1.1 }
-            if kept.count > capacity { kept.removeLast(kept.count - capacity); threshold = kept.last?.1 ?? 0 }
+            let old = wordCount[w] ?? 0
+            wordCount[w] = old + 1
+            if old >= cap { dupes += 1 }
+            if kept.count >= capacity + dupes {
+                var evicted: NinPath?
+                while let low = kept.first {
+                    let lw = low.keysString, c = wordCount[lw] ?? 0
+                    if kept.count <= capacity + dupes && c <= cap { break }
+                    if c > cap { dupes -= 1 }
+                    wordCount[lw] = c - 1
+                    evicted = kept.removeFirst()
+                }
+                threshold = evicted?.minScore ?? kept.first?.minScore ?? threshold
+            }
         }
         cutoff = max(threshold * 0.75, qMax * 0.25)
     }
