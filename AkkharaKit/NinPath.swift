@@ -329,15 +329,17 @@ final class NinPath {
     func syncSmoothVisitation() {
         let n = search.generic.count
         var v = [Float](repeating: 0, count: n)
-        for h in history where h.point.important {
-            let i = h.point.g
+        // Every visited point, a key-change one at its owner's index; the neighbours are the generic point's there.
+        for h in history {
+            let i = h.point.important ? h.point.g : h.point.ownerG
             guard i >= 0, i < n else { continue }
             let c = h.point.cov4a4
             v[i] = max(v[i], c)
-            if let nx = h.point.nextInTouch, nx.g >= 0, nx.g < n, abs(h.point.w498 - 1) > 0.01 { v[nx.g] = max(v[nx.g], (1 - h.point.w498) * c) }
-            if let pr = h.point.prevInTouch, pr.g >= 0, pr.g < n {
-                if abs(h.point.w494 - 1) > 0.01 { v[pr.g] = max(v[pr.g], (1 - h.point.w494) * c) }
-                if pr.isStop { v[pr.g] = max(v[pr.g], (1 - pr.w490) * c) }
+            let q = search.generic[i]
+            if let nx = q.nextInTouch, nx.g >= 0, nx.g < n, abs(q.w498 - 1) > 0.01 { v[nx.g] = max(v[nx.g], (1 - q.w498) * c) }
+            if let pr = q.prevInTouch, pr.g >= 0, pr.g < n {
+                if abs(q.w494 - 1) > 0.01 { v[pr.g] = max(v[pr.g], (1 - q.w494) * c) }
+                if pr.flags & 0x800 != 0 { v[pr.g] = max(v[pr.g], (1 - pr.w490) * c) }
             }
         }
         var sum: Float = 0, cnt = 0
