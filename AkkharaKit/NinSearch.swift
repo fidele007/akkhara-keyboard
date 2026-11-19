@@ -994,6 +994,8 @@ final class NinSearch {
         if path.score < cut { return }
         // 8. slide-versus
         var penalty: Float = 0
+        let sameFinger = (parent.lastHand == 0 ? hand : parent.lastHand) == hand   // lastfing is oldF
+        var classicRan = false
         if !sameKey, sameTouch, oldF.point != nil {
             let v = CGVector(dx: trav.pos.x - p.p.x, dy: trav.pos.y - p.p.y)
             let len = Float(hypot(v.dx, v.dy))
@@ -1002,16 +1004,21 @@ final class NinSearch {
                 var len2 = Float(hypot(w.dx, w.dy))
                 if len2 < 10 { w = CGVector(dx: p.base.x - p.p.x, dy: p.base.y - p.p.y); len2 = 10 }
                 let cosv = Float(v.dx * w.dx + v.dy * w.dy) / (len * len2)
-                if len2 * 0.85 < len, cosv > 0.7 { penalty = 10 }
+                if len > len2 * 0.85, cosv > 0.7 { return }        // the key lies back where the finger came from
             }
-            path.recordSlideVS(from: oldF, to: path.fing(hand), lead: p.lead1, keyFrom: oldF.pos, keyTo: trav.pos, neo: false, weight: 1, penalty: &penalty)
+            // An important point must leave forward: its departure direction against the move from the last point.
+            if p.important {
+                let m = unit(p.p.x - oldF.pointPos.x, p.p.y - oldF.pointPos.y)
+                if Float(m.dx * p.depDir.dx + m.dy * p.depDir.dy) < 0.01 { return }
+            }
+            path.recordSlideVS(from: oldF, to: path.fing(hand), lead: p.lead1, keyFrom: oldF.pos, keyTo: trav.pos, neo: false,
+                               weight: sameFinger ? 2 : 1, penalty: &penalty)
             if penalty > 1 { return }
+            classicRan = sameFinger
         }
-        if lastF.point != nil, !(lastF.hand == hand) || (!sameKey && trav.key != lastF.lastKey) {
-            if lastF.point !== oldF.point, trav.key != lastF.lastKey {
-                path.recordSlideVS(from: lastF, to: path.fing(hand), lead: p.lead1, keyFrom: lastF.pos, keyTo: trav.pos, neo: false, weight: 1, penalty: &penalty)
-                if penalty > 1 { return }
-            }
+        if lastF.point != nil, !classicRan, trav.key != lastF.lastKey {
+            path.recordSlideVS(from: lastF, to: path.fing(hand), lead: p.lead1, keyFrom: lastF.pos, keyTo: trav.pos, neo: false, weight: 1, penalty: &penalty)
+            if penalty > 1 { return }
         }
         path.syncClassicSlideVS()
         path.updateSubscore(parent.classicSV, path.classicSV)

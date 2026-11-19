@@ -239,7 +239,10 @@ final class NinPath {
         let board = search.board
         // determineSlideDiffs
         let diff1: CGVector, diff2: CGVector
-        if a.isKeyChange && b.isKeyChange || (a.isKeyChange != b.isKeyChange && a.touchIndex != b.touchIndex && !(b.isKeyChange && !a.isKeyChange)) {
+        // Point and lead differences apart only when neither end is a key-change point, or the start is one and
+        // the end is a point of another touch; otherwise both are the point difference.
+        let split = (!a.isKeyChange && !b.isKeyChange) || (a.isKeyChange && !b.isKeyChange && a.touchIndex != b.touchIndex)
+        if !split {
             diff1 = CGVector(dx: b.pointPos.x - a.pointPos.x, dy: b.pointPos.y - a.pointPos.y); diff2 = diff1
         } else {
             diff1 = CGVector(dx: b.pointPos.x - a.pointPos.x, dy: b.pointPos.y - a.pointPos.y)
@@ -276,7 +279,10 @@ final class NinPath {
 
     func recordHistoricNeoSlideVS(target: NinPoint, weight: Float, lead: CGPoint, penalty: inout Float) {
         guard target.important, hasVisited(target) else { return }
-        guard let entry = history.last(where: { $0.point === target }), let cur = history.last else { return }
+        // The latest history entry at the target's generic index (an important point's own, a key-change
+        // point's owner's), as Nintype searches it.
+        guard let entry = history.last(where: { ($0.point.important ? $0.point.g : $0.point.ownerG) == target.g }),
+              let cur = history.last else { return }
         if entry.key == cur.key { return }
         var a = NinFing(); a.pointPos = target.p; a.isKeyChange = target.isKeyChange; a.touchIndex = entry.touch
         var b = NinFing(); b.pointPos = cur.point.p; b.isKeyChange = cur.point.isKeyChange; b.touchIndex = cur.touch
