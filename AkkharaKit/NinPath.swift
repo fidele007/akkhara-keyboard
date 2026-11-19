@@ -208,9 +208,11 @@ final class NinPath {
             if point != nil, passed, qh != hand { passed = q.winStart <= t - lb }
             if passed {
                 if i < 64, visited & (1 << UInt64(i)) == 0 {
+                    // A neighbour in the touch only dampens the miss once it has been visited itself.
+                    func seen(_ n: NinPoint?) -> Bool { n.map { $0.g >= 0 && $0.g < 64 && visited & (1 << UInt64($0.g)) != 0 } ?? false }
                     var w: Float = 1
-                    if let n = q.nextInTouch, n.g != q.g { w = q.w498; if q.isStop { w *= q.w490 }; _ = n } else if q.nextInTouch == nil { w = 1 }
-                    if q.prevInTouch != nil { w *= q.w494 }
+                    if seen(q.nextInTouch) { w = q.w498; if q.flags & 0x800 != 0 { w *= q.w490 } }
+                    if seen(q.prevInTouch) { w *= q.w494 }
                     b0 *= (1 - w) + w * q.novisit
                 }
                 if qh == 1 { f1.handPos = i + 1 } else { f2.handPos = i + 1 }
