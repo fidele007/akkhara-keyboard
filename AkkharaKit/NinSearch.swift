@@ -635,16 +635,20 @@ final class NinSearch {
         let f1: Float = len > 1 ? Float(i - 1) / Float(len - 1) : 0
         let f2: Float = len2 > 1 ? Float(i - 1) / Float(len2 - 1) : 1
         let top = rough.count - 1
+        guard top >= 0 else { return 0 }
         let a = min(max(Int(f1 * Float(top)), 0), top), b = min(max(Int(f2 * Float(top)), 0), top)
-        let lo = min(a, b), hi = max(a, b)
+        // From b (the second length's index) up to a, at least once; b past a checks only b.
         var best: Float = 0
-        var idx = lo
-        while idx <= hi {
-            let e: Float = hi > lo ? Float(len2) + Float(len - len2) * Float(idx - lo) / Float(hi - lo) : Float(len2)
-            let deficit = predictedLength - e
-            let m: Float = deficit > 0 ? 1 - 0.3 * sqrtf(deficit) : 1
-            best = max(best, m * rough[idx].coverage(key))
-            idx += 2
+        var idx = b
+        while true {
+            let i2 = min(idx, top)
+            let e: Float = a - b > 0 ? Float(len2) + Float(len - len2) * Float(i2 - b) / Float(a - b) : Float(len2)
+            let d = predictedLength - e
+            var m: Float = 1
+            if d > 0 { m = 1 - 0.3 * sqrtf(d) } else if d < -5 { m = 1 - 0.3 * sqrtf(-5 - d) }   // too long by over 5
+            best = max(best, m * rough[i2].coverage(key))
+            idx = i2 + 2
+            if i2 >= a { break }
         }
         return best
     }
