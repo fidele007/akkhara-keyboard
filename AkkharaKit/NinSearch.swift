@@ -978,12 +978,14 @@ final class NinSearch {
                 if !params.slideStopMeansDoubleLetter {
                     let lit: Float = literal ? 0.36 : 1
                     if p.flags & 0x1800 == 0x1000 { f = dl + (1 - dl) * lit * 0.85; count = Int(dl + (1 - dl) * 2) } else { count = 1 }
-                    if oldF.point === p { f *= dl + (1 - dl) * lit * 0.65; count = Int(dl + (1 - dl) * 2) }
+                    // The last letter came from this hand (lastfing's +0x11 is its hand).
+                    if (parent.lastHand == 0 ? hand : parent.lastHand) == hand { f *= dl + (1 - dl) * lit * 0.65; count = Int(dl + (1 - dl) * 2) }
                     if owner.dl > 0.01 { f *= 1.9; count = Int(owner.dl * 2 + 1) }
-                    if p.g == oldF.lastGeneric + 1 { f *= 0.25; count = 2 }
+                    if p.g == lastF.lastGeneric + 1 { f *= 0.25; count = 2 }
                 } else if dl > 0.01 { f = 2.35; count = Int(dl * 2 + 1) }
             } else {
-                let vx = Float(oldF.pos.x - trav.pos.x) / board.keyW, vy = Float(oldF.pos.y - trav.pos.y) / (board.keyH * 4)
+                // Between the two touches' points (+0x20), not their keys (the same key here).
+                let vx = Float(oldF.pointPos.x - p.p.x) / board.keyW, vy = Float(oldF.pointPos.y - p.p.y) / (board.keyH * 4)
                 f = 1.15 - 0.35 * hypotf(vx, vy); count = 2
             }
         }
