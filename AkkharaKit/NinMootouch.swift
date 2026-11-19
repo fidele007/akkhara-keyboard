@@ -235,8 +235,9 @@ final class NinTouch {
         let p = NinPoint(touch: self)
         p.minSpeed = spdNow
         p.anchor = current; p.p = current; p.far = current
-        p.entry = lag; p.exit = lag
-        p.base = (keyChange ? keyPoints : points).isEmpty ? current : prevBase
+        let first = (keyChange ? keyPoints : points).isEmpty
+        p.entry = first ? current : lag; p.exit = p.entry      // a list's first point starts at the finger
+        p.base = first ? current : prevBase
         p.winEnd = now; p.winStart = now; p.focusStart = now; p.pTime = now
         p.flags |= 0x1000
         p.key = currentKey
@@ -347,7 +348,7 @@ final class NinTouch {
         if p.important {
             let d3 = xForgiven(key, p.anchor, moving: true, heading: heading, f: f)
             if d3 < best { best = best * 0.5 + d3 * 0.5 }
-            mult = p.flags & 0x1800 == 0x1800 ? 1 : 0.77
+            mult = p.flags & 0x1800 == 0x1800 ? 0.77 : 1   // only a touch's first point while it is also the last
         }
         let d4 = xForgiven(key, p.lead1, moving: p.important, heading: heading, f: f)
         let dist = mult * min(best, d4)
