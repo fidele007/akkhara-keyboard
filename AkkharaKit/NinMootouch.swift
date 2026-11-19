@@ -33,6 +33,12 @@ final class NinTouch {
     var current = CGPoint.zero         // +0x188
     var lag = CGPoint.zero             // +0x194 (chase 0.2)
     var smooth = CGPoint.zero          // +0x1b4 (chase 0.67)
+    // Each chase is two-stage (MTDC chase @+0x184): the middle value chases the finger, the position the middle.
+    var lagMid = CGPoint.zero          // +0x1a4
+    var smoothMid = CGPoint.zero       // +0x1c4
+    /// +0x1d4: a 3D chase that starts 5 key widths above the board at touch-down and settles to it;
+    /// stationary dwell counts only while it barely moves (so not while it is still landing).
+    var land = (x: CGFloat(0), y: CGFloat(0), z: CGFloat(0)), landMid = (x: CGFloat(0), y: CGFloat(0), z: CGFloat(0))
     var moved = false                  // +0x318 bit 52
     var totalUnits: Float = 0          // +0x178
     var keyUnits: Float = 0            // +0x17c
@@ -81,7 +87,7 @@ final class NinTouch {
                 frames.append((dt, Float(Int(m / dt))))
                 if frames.count > 50 { frames.removeFirst(frames.count - 50) }
                 let (spd, _) = oldMovements(after: -1, window: 0.05)
-                if let last = points.last { last.minSpeed = min(last.minSpeed, spd) }
+                if let last = keyPoints.last { last.minSpeed = min(last.minSpeed, spd) }
                 let (old, oldDur) = oldMovements(after: 0.05, window: 0.09)
                 spdNow = spd
                 let f = dt / 0.02
@@ -118,7 +124,10 @@ final class NinTouch {
         let keyChanged = updateCurrentKey(sample)
         end = now
         current = sample
-        if points.isEmpty { startPos = sample; lag = sample; smooth = sample }
+        if points.isEmpty {
+            startPos = sample; lag = sample; smooth = sample; lagMid = sample; smoothMid = sample
+            land = (sample.x, sample.y, CGFloat(board.keyW) * -5); landMid = (sample.x, sample.y, 0)
+        }
         driftKeyPoint()
         if keyChanged { pushPoint(keyChange: true) }
         if points.isEmpty {
@@ -264,8 +273,14 @@ final class NinTouch {
         record(current, fromUpdate: true)
         let prevSmooth = smooth
         let f67 = CGFloat(1 - powf(0.33, dtf)), f20 = CGFloat(1 - powf(0.8, dtf))
-        smooth = CGPoint(x: smooth.x + (current.x - smooth.x) * f67, y: smooth.y + (current.y - smooth.y) * f67)
-        lag = CGPoint(x: lag.x + (current.x - lag.x) * f20, y: lag.y + (current.y - lag.y) * f20)
+        smooth = CGPoint(x: smooth.x + (smoothMid.x - smooth.x) * f67, y: smooth.y + (smoothMid.y - smooth.y) * f67)
+        smoothMid = CGPoint(x: smoothMid.x + (current.x - smoothMid.x) * f67, y: smoothMid.y + (current.y - smoothMid.y) * f67)
+        let prevLand = land
+        land = (land.x + (landMid.x - land.x) * f67, land.y + (landMid.y - land.y) * f67, land.z + (landMid.z - land.z) * f67)
+        landMid = (landMid.x + (current.x - landMid.x) * f67, landMid.y + (current.y - landMid.y) * f67, landMid.z * (1 - f67))
+        let landMoved = Float(sqrt(pow(land.x - prevLand.x, 2) + pow(land.y - prevLand.y, 2) + pow(land.z - prevLand.z, 2)))
+        lag = CGPoint(x: lag.x + (lagMid.x - lag.x) * f20, y: lag.y + (lagMid.y - lag.y) * f20)
+        lagMid = CGPoint(x: lagMid.x + (current.x - lagMid.x) * f20, y: lagMid.y + (current.y - lagMid.y) * f20)
         frameSpeed = Float(hypot(smooth.x - prevSmooth.x, smooth.y - prevSmooth.y))
         let prevChase = lagChase
         lagDist = Float(hypot(lag.x - current.x, lag.y - current.y))
@@ -273,7 +288,7 @@ final class NinTouch {
         decel = lagChase < prevChase
         if let L = points.last {
             L.age += Float(dts)
-            if frameSpeed < board.keyW * 0.012 { L.stillDwell += Float(dts) }
+            if landMoved < board.keyW * 0.012 { L.stillDwell += Float(dts) }
             let slow = max((2.5 - frameSpeed) / 2.5, 0)
             if (slow > 0.25) != L.slowNow {
                 L.slowNow = slow > 0.25
