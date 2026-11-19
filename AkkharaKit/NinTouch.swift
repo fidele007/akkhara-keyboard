@@ -188,10 +188,12 @@ final class NinPoint {
 
     func importanceScore(forTap: Bool) -> Float {
         if isKeyChange { return forTap ? 1.5 : 0 }
-        let fromDwell = max(0, dwell / 0.07)
+        var s = max(0, min(dwell / 0.07, 5))
+        if flags & 0x800 != 0 { s = max(s, 7) }      // the touch's first point always counts
+        if flags & 0x1000 != 0 { s = max(s, 4.5) }   // and its current last point
         var fromAngle: Float = 0
         if angle > 90 { fromAngle = 6 } else if angle > 45 { fromAngle = 4.6 } else if angle > 30 { fromAngle = 3.34 }
-        return max(fromDwell, fromAngle)
+        return max(s, fromAngle)
     }
 
     static let novisitCurve = NinCurve([(0, 1), (15, 0.99), (30, 0.95), (45, 0.9), (90, 0.6), (130, 0.3)])

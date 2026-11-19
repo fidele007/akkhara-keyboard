@@ -168,6 +168,22 @@ final class NintypeDecoderTests: XCTestCase {
         _ = decoder.scored(touches: touches + touches, limit: 3)
     }
 
+    /// MooTouchPoint::getImportanceScore floors a touch's first point at 7, so a stroke that leaves its first key
+    /// after a 30 ms touch still starts there (from a real "hello" whose h was dropped).
+    func testBriefTouchDownKeepsTheFirstKey() {
+        let centres = small([("cat", 10)]).keyCentres
+        let h = centres[15], o = centres[8]                                     // qwertyuiop asdfgHjkl
+        var pts = [h], times = [0.0]
+        for k in 1 ... 40 {
+            let f = CGFloat(k) / 40
+            pts.append(CGPoint(x: h.x + (o.x - h.x) * f, y: h.y + (o.y - h.y) * f)); times.append(0.03 + 0.004 * Double(k))
+        }
+        let touch = NintypeDecoder.replay([SwipeStroke(points: pts, times: times)],
+                                          board: NinBoard(keyCentres: centres, density: NintypeDecoder.pointDensity,
+                                                          uiScale: NintypeDecoder.pointUIScale)).first
+        XCTAssertEqual(touch?.points.first?.key, 15)
+    }
+
     /// Mootouch::isSimpleTap, which "Nintype touches" uses to tell a tap from a stroke at lift-off.
     func testSimpleTapRule() {
         let decoder = small([("cat", 10)])
