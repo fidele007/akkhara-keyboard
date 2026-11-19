@@ -810,21 +810,25 @@ final class NinSearch {
         let last = path.fing(path.lastHand == 0 ? 1 : path.lastHand)
         let other = path.fing(path.lastHand == 2 ? 1 : 2)
         guard let a = last.point.map({ $0.isKeyChange ? ($0.owner ?? $0) : $0 }) else { return }
-        var cands = a.ntSame
+        // Nintype merges two lists by score: the chosen one (the other finger's same-hand list, or this point's
+        // other-hand list) and this point's same-hand list, which wins ties.
+        let own = a.ntSame
+        let chosen: [(NinPoint, Int, Float)]
         if let o = other.point.map({ $0.isKeyChange ? ($0.owner ?? $0) : $0 }), o.ntSameEarliest > a.ntOtherEarliest {
-            cands += o.ntSame
+            chosen = o.ntSame
         } else {
-            cands += a.ntOther
+            chosen = a.ntOther
         }
-        cands.sort { $0.2 > $1.2 }
-        var seen = Set<ObjectIdentifier>()
-        var seenKeys = Set<Int>()
-        for (p, ti, _) in cands {
-            let key = p.travs[ti].key
-            let id = ObjectIdentifier(p)
-            if seen.contains(id) && seenKeys.contains(key * 4096 + p.overall) { continue }
-            seen.insert(id); seenKeys.insert(key * 4096 + p.overall)
-            // Nintype only counts (for tuning) targets on the finger's current/previous point with a new key; no skip.
+        var i = 0, j = 0
+        var seen = Set<Int>()                      // each traversal once per call (Nintype stamps it)
+        while i < chosen.count || j < own.count {
+            let entry: (NinPoint, Int, Float)
+            if i < chosen.count, j >= own.count || chosen[i].2 > own[j].2 { entry = chosen[i]; i += 1 } else { entry = own[j]; j += 1 }
+            let (p, ti, _) = entry
+            if !seen.insert(ObjectIdentifier(p).hashValue &* 31 &+ ti).inserted { continue }
+            // A new key on the finger's current or previous point is skipped.
+            let F = path.fing(p.touch.hand)
+            if p.travs[ti].key != F.lastKey, p === F.point || p === F.previous { continue }
             branchFrom(path, p.touch, p, ti, useWindowStart: true)
         }
     }
