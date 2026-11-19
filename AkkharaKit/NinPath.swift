@@ -152,7 +152,7 @@ final class NinPath {
     }
 
     func syncPointRevisitOn(_ p: NinPoint) {
-        for h in history.suffix(3) {
+        for h in history.suffix(4) {      // Nintype checks the last four entries
             if h.point === p { sameRevisits += 1 }
             if h.point.g == p.g { genericRevisits += 1 }
         }
@@ -174,11 +174,11 @@ final class NinPath {
 
     func markVisited(_ p: NinPoint, sameKey: Bool) {
         let i = p.important ? p.g : p.ownerG
-        guard i >= 0, i < 64, fing(p.hand).handPos <= i || true else { return }
+        guard i >= 0, i < 64, fing(p.hand).handPos <= i else { return }   // behind this hand's visitation: no mark
         visited |= 1 << UInt64(i)
         if i < search.generic.count {
             let q = search.generic[i]
-            if q.important {
+            if p.important {                  // the visited point, not the generic one at its index
                 if let n = q.nextInTouch, abs(q.w4a0 - 1) > 0.003 { linkMean.add(q.w4a0, 2) ; _ = n }
                 if let pr = q.prevInTouch, abs(q.w49c - 1) > 0.003 { linkMean.add(q.w49c, 2) ; _ = pr }
             }
