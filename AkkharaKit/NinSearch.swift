@@ -436,7 +436,8 @@ final class NinSearch {
     func syncSlideVSHist(_ t: NinTouch) {
         for p in t.points { p.slideVS = [] }
         for o in touches where o.start < t.end {
-            for p in t.points { for q in o.points where q !== p && q.focusStart >= p.focusStart { p.considerSlideVSHist(sameTouch: o === t, other: q, board: board) } }
+            // Targets are the points that came before p (Nintype skips q.focusStart >= p.focusStart).
+            for p in t.points { for q in o.points where q !== p && q.focusStart < p.focusStart { p.considerSlideVSHist(sameTouch: o === t, other: q, board: board) } }
         }
         for p in t.points { p.slideVS.sort { $0.1 > $1.1 }; if p.slideVS.count > 3 { p.slideVS = Array(p.slideVS.prefix(3)) } }
     }
