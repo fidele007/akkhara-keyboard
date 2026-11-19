@@ -35,6 +35,7 @@ struct NintypeDecoder {
         self.keyCentres = keyCentres
         self.trie = trie ?? NinTrie(entries: lexicon.entries)
         board = NinBoard(keyCentres: keyCentres, density: density, uiScale: uiScale)
+        params.vowelKeys = Set(["a", "e", "i", "o", "u"].compactMap { lexicon.charToKey[$0] })
     }
 
     /// Ranked words for every touch of one word (swipes and one-point taps), best first, lower

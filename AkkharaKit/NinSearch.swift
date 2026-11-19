@@ -18,8 +18,12 @@ struct NinSearchParams {
     var effort: Float = 1
     /// Moopad +0xeed0, exponent on the word prior: 1.0, as Moopad's settings init stores it.
     var priorExponent: Float = 1
-    /// Double-letter "allowance" setting (Moopad+0x34100 +0x310 in maybeBranchInner): on.
-    var doubleLetterSetting = true
+    /// Nintype's slide_stop_means_double_letter (Xnl at Moopad+0x34100 +0x310; Resetter index 160, default
+    /// off). On: a key doubles only where the finger paused (dl). Off: the geometric rule in maybeBranchInner
+    /// and the same-letter penalty at the word's end.
+    var slideStopMeansDoubleLetter = false
+    /// Keys of a, e, i, o, u (calculateLastCharSameLetterSamePointPenalty's vowels), set by NintypeDecoder.
+    var vowelKeys: Set<Int> = []
     /// The adaptive double-letter setting (syncDoubleLetterAllowances): on.
     var adaptiveDoubleLetters = true
     /// "Dynamic word splitting" (MooMergeBuffer::update 2b): split one gesture into two words at a timing gap.
@@ -971,7 +975,7 @@ final class NinSearch {
         if sameKey {
             if sameTouch {
                 let dl = owner.dl
-                if params.doubleLetterSetting {
+                if !params.slideStopMeansDoubleLetter {
                     let lit: Float = literal ? 0.36 : 1
                     if p.flags & 0x1800 == 0x1000 { f = dl + (1 - dl) * lit * 0.85; count = Int(dl + (1 - dl) * 2) } else { count = 1 }
                     if oldF.point === p { f *= dl + (1 - dl) * lit * 0.65; count = Int(dl + (1 - dl) * 2) }

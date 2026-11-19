@@ -310,8 +310,9 @@ final class NinPath {
     }
 
     func sameLetterSamePoint() -> Float {
-        guard !search.params.doubleLetterSetting, sameKeySameTouch else { return 1 }
-        var m: Float = 0.86
+        guard !search.params.slideStopMeansDoubleLetter, sameKeySameTouch else { return 1 }
+        // A doubled vowel is the rarer reading: A, E, I, O and U keep 0.56, other letters 0.86.
+        var m: Float = keys.last.map { search.params.vowelKeys.contains($0) } == true ? 0.56 : 0.86
         if let p = fing(lastHand).point { let o = p.owner ?? p; m = o.dl + m * (1 - o.dl) }
         return m
     }
