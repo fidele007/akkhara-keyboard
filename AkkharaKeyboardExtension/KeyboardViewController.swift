@@ -1783,7 +1783,8 @@ extension KeyboardViewController: KeyButtonDelegate {
                         SwipeLog.NintypeInput(touches: allStrokes, keys: centres,
                                               density: ninUnits ? NintypeDecoder.pointDensity : displayScale,
                                               uiScale: ninUnits ? NintypeDecoder.pointUIScale : 1,
-                                              prefix: continues ? prefixWord : "", gap: max(0.1, typicalGap))
+                                              prefix: continues ? prefixWord : "", gap: max(0.1, typicalGap),
+                                              ms: (ProcessInfo.processInfo.systemUptime - retry.liftedAt) * 1000)
                     })
                 self.logQueue.async { SwipeLog.append(event, to: swipeLog.url) }
             }

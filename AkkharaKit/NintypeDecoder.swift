@@ -57,7 +57,15 @@ struct NintypeDecoder {
             guard let keys = lexicon.keySequence(of: suffix.lowercased()) else { return [] }
             suffixKeys = keys
         }
-        let found = withoutActuallyEscaping(bigramCount) { count -> [(String, Float)] in
+        let found = withoutActuallyEscaping(bigramCount) { lookup -> [(String, Float)] in
+            // The search asks about each candidate ~20 times; the caller's lookup is a database query.
+            var counted: [String: Int] = [:]
+            let count: (String) -> Int = { word in
+                if let n = counted[word] { return n }
+                let n = lookup(word)
+                counted[word] = n
+                return n
+            }
             func search(_ ts: [NinTouch], prefix: [Int], suffix: [Int], bigram: Bool) -> [NinPath] {
                 let s = NinSearch(board: board, trie: trie, touches: ts, params: params)
                 s.prefixKeys = prefix

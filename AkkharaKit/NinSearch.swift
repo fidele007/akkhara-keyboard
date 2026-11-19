@@ -87,7 +87,8 @@ final class NinSearch {
     var dirCovSynced = false
 
     // route coverage memo: node -> (S, W, coverage)
-    var compat: [Int: (s: Float, w: Float, cov: Float)] = [:]
+    /// Per trie node (an array, not a dictionary: the coverage walk visits whole subtrees and hashing dominated).
+    var compat: [(s: Float, w: Float, cov: Float)?] = []
     var maxCoverage: Float = 0         // +0x230
 
     // search state
@@ -112,6 +113,7 @@ final class NinSearch {
         gatherEnderPlanarCoverages()
         gatherRoughEstimatedPlanarCoverages()
         stats = (0 ..< 64).map { _ in NinStepStats() }
+        compat = Array(repeating: nil, count: trie.nodes.count)
         syncStepAllowances()
         syncBucketStepAllowance(params.effort)
         let root = NinPath(search: self)
@@ -667,21 +669,54 @@ final class NinSearch {
 
     /// checkTouchCoverageByLetters(word).
     static let windowByLength: [Int] = [0, 1, 1, 1, 2, 2, 2, 3, 3, 3]
+    /// Per generic point, fixed for the search: its place in the swipe (gsi share), each key's trav
+    /// coverage (row-major, `byLetterKeys` wide), and the next point in its touch with the share weight.
+    private var byLetter: (frac: [Float], cov: [Float], next: [Int], w498: [Float])?
+    private var byLetterKeys = 0
+
+    private func byLetterTable() -> (frac: [Float], cov: [Float], next: [Int], w498: [Float]) {
+        if let t = byLetter { return t }
+        let gl = generic.last
+        let spread = last - base >= 0.01 && (gl?.gsi ?? 0) > 0
+        var width = 0
+        for p in generic { p.populateTravCache(); width = max(width, p.travCache.count) }
+        var cov = [Float](repeating: 0, count: generic.count * width)
+        for (i, p) in generic.enumerated() { for (k, v) in p.travCache.enumerated() { cov[i * width + k] = v } }
+        let t = (frac: generic.map { spread ? $0.gsi / gl!.gsi : 0 },
+                 cov: cov,
+                 next: generic.map { p -> Int in
+                     guard p.w498 < 0.99, let n = p.nextInTouch, n.g >= 0, n.g < generic.count else { return -1 }
+                     return n.g
+                 },
+                 w498: generic.map(\.w498))
+        byLetter = t; byLetterKeys = width
+        return t
+    }
+
     func touchCoverageByLetters(_ keys: [Int]) -> Float {
-        guard !keys.isEmpty, let gl = generic.last else { return 1 }
+        guard !keys.isEmpty, !generic.isEmpty else { return 1 }
         let k = keys.count - 1 < 10 ? NinSearch.windowByLength[keys.count - 1] : 4
-        let raw = generic.map { p -> Float in
-            let f: Float = last - base >= 0.01 && gl.gsi > 0 ? p.gsi / gl.gsi : 0
-            let c = min(Int(f * Float(keys.count - 1)), keys.count - 1)
-            return p.checkCoverageByLetters(keys, from: max(c - k, 0), to: min(c + k + 1, keys.count))
+        let t = byLetterTable(), width = byLetterKeys
+        let n = generic.count
+        var raw = [Float](repeating: 0, count: n)
+        for i in 0 ..< n {
+            // checkCoverageByLetters over the letters around this point's share of the word
+            let c = min(Int(t.frac[i] * Float(keys.count - 1)), keys.count - 1)
+            var best: Float = 0
+            for j in max(c - k, 0) ..< min(c + k + 1, keys.count) {
+                let key = keys[j]
+                if key >= 0, key < width { best = max(best, t.cov[i * width + key]) }
+            }
+            raw[i] = best
         }
         // A point and its next point in the touch share coverage both ways (from the raw values), as in Nintype.
         var acc = raw
         var ws: Float = 0, s: Float = 0
-        for (i, p) in generic.enumerated() {
-            if p.w498 < 0.99, let n = p.nextInTouch, n.g >= 0, n.g < acc.count {
-                acc[i] = max(acc[i], (1 - p.w498) * raw[n.g])
-                acc[n.g] = max(acc[n.g], (1 - p.w498) * raw[i])
+        for i in 0 ..< n {
+            let g = t.next[i]
+            if g >= 0 {
+                acc[i] = max(acc[i], (1 - t.w498[i]) * raw[g])
+                acc[g] = max(acc[g], (1 - t.w498[i]) * raw[i])
             }
             let v = acc[i], w = powf(1.02 - v, 0.6) * 9 + 1
             ws += w; s += v * w
@@ -733,19 +768,7 @@ final class NinSearch {
         guard let e = compat[n], e.cov < 0 else { return }
         var est: Float = 1
         if trie.endsRun(n), (e.s + 2) / (e.w + 2) < 0.62 { est = 0 }
-        var wc: Float = 0
         let len = Int(trie.nodes[n].depth) - prefixKeys.count
-        if trie.isWord(n), est > 0, enderLengthMult(len) > 0.56 {
-            let keys = Array(trie.keys(to: n, parents: trie.parents).dropFirst(prefixKeys.count))
-            var s: Float = 0, w: Float = 0
-            for (i, k) in keys.enumerated() {
-                let cv = checkCoverage(i + 1, keys.count, keys.count, k)
-                let wt = powf(max(0, 1 - cv), 0.6) * 5 + 1
-                s += cv * wt; w += wt
-            }
-            wc = sqrtf(max(0, min(est, s / w))) * powf(Float(trie.nodes[n].bestByte) / 255, 0.27027)
-            wc = min(wc, touchCoverageByLetters(keys))
-        }
         let ender = enderMult(len, Int(trie.nodes[n].key))
         var best: Float = 0
         if est > 0 || !trie.endsRun(n) {
@@ -764,6 +787,20 @@ final class NinSearch {
                 finishCoverage(ch)
                 best = max(best, compat[ch]!.cov)
             }
+        }
+        // The word's own coverage, after the children: it only counts when it beats their best, so the
+        // costly letter check is skipped when it can't.
+        var wc: Float = 0
+        if trie.isWord(n), est > 0, enderLengthMult(len) > 0.56, ender > best {
+            let keys = Array(trie.keys(to: n, parents: trie.parents).dropFirst(prefixKeys.count))
+            var s: Float = 0, w: Float = 0
+            for (i, k) in keys.enumerated() {
+                let cv = checkCoverage(i + 1, keys.count, keys.count, k)
+                let wt = powf(max(0, 1 - cv), 0.6) * 5 + 1
+                s += cv * wt; w += wt
+            }
+            wc = sqrtf(max(0, min(est, s / w))) * powf(Float(trie.nodes[n].bestByte) / 255, 0.27027)
+            if wc > best { wc = min(wc, touchCoverageByLetters(keys)) }
         }
         let value = max(best, min(wc, ender))
         compat[n] = (e.s, e.w, value)

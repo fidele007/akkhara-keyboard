@@ -496,6 +496,7 @@ enum Engine {
     /// A finished swipe's words, best first (KeyboardViewController.keyButton(_:didSwipe:)).
     /// `centres` are every key's, row by row, of the grid on screen.
     private static func swipe(_ request: Request, before: String, language: KeyboardLanguage) -> Any {
+        let started = Date()
         let keys = KeyboardLayouts.grid(language: language, page: .normal).joined()
         // The lexicons build for seconds after the keyboard's process starts (Android ends it often)
         // or a layout change drops them: wait for them rather than type only the swipe's first letter.
@@ -572,7 +573,8 @@ enum Engine {
                 nintype: nintype.map { _ in
                     SwipeLog.NintypeInput(touches: fingers, keys: centres, density: CGFloat(request.density ?? 1),
                                           uiScale: CGFloat(request.uiScale ?? 1), prefix: continues ? context.word : "",
-                                          gap: max(0.1, request.mergeGap ?? SwipePath.startingGap))
+                                          gap: max(0.1, request.mergeGap ?? SwipePath.startingGap),
+                                          ms: Date().timeIntervalSince(started) * 1000)
                 })
             SwipeLog.append(event, to: diagnosticsDirectory.appendingPathComponent("swipe-fingers.jsonl"))
             result["logId"] = id

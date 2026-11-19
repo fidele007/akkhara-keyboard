@@ -159,12 +159,15 @@ final class NinPoint {
     var ntOther: [(NinPoint, Int, Float)] = []
     var ntSameEarliest = 0.0, ntOtherEarliest = 0.0
     var slideVS: [(NinPoint, Float)] = []
-    weak var owner: NinPoint?      // +0x10 (visitation point of a key-change point)
-    weak var prevGen: NinPoint?, nextGen: NinPoint?   // generic list +0x30/+0x38
-    weak var prevAll: NinPoint?, nextAll: NinPoint?   // all list +0x50/+0x58
-    weak var prevHandVisit: NinPoint?, nextHandVisit: NinPoint? // +0x40/+0x48
-    weak var prevHandAll: NinPoint?, nextHandAll: NinPoint?     // +0x60/+0x68
-    weak var prevInTouch: NinPoint?, nextInTouch: NinPoint?     // +0x20/+0x28
+    // The links below are unowned(unsafe): their targets live in the touches' points/keyPoints/discarded
+    // for the whole search, and `weak` gave every point a side table that made each retain/release slow
+    // (most of the decode time on long swipes).
+    unowned(unsafe) var owner: NinPoint?      // +0x10 (visitation point of a key-change point)
+    unowned(unsafe) var prevGen: NinPoint?, nextGen: NinPoint?   // generic list +0x30/+0x38
+    unowned(unsafe) var prevAll: NinPoint?, nextAll: NinPoint?   // all list +0x50/+0x58
+    unowned(unsafe) var prevHandVisit: NinPoint?, nextHandVisit: NinPoint? // +0x40/+0x48
+    unowned(unsafe) var prevHandAll: NinPoint?, nextHandAll: NinPoint?     // +0x60/+0x68
+    unowned(unsafe) var prevInTouch: NinPoint?, nextInTouch: NinPoint?     // +0x20/+0x28
     var future: [NinPlanarCoverage] = []      // +0x100
     var futureOther: [NinPlanarCoverage] = [] // +0x118
     var dirCov = NinDirectionalCoverage()     // +0x228
@@ -295,14 +298,6 @@ final class NinPoint {
             if t.key >= travCache.count { travCache += Array(repeating: 0, count: t.key + 1 - travCache.count) }
             travCache[t.key] = t.score / 6
         }
-    }
-
-    func checkCoverageByLetters(_ keys: [Int], from a: Int, to b: Int) -> Float {
-        populateTravCache()
-        var best: Float = 0
-        var i = a
-        while i < b { let k = keys[i]; best = max(best, k < travCache.count ? travCache[k] : 0); i += 1 }
-        return best
     }
 
     func timePenalty(_ t: Double) -> Float {

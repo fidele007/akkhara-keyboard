@@ -66,6 +66,8 @@ enum SwipeLog {
         /// Letters already in the word that the swipe continues, and the autospace delay.
         var prefix: String?
         var gap: Double?
+        /// Milliseconds from the lift to the words being ready (iOS: queue wait included; Android: the decode).
+        var ms: Double?
     }
 
     /// What the Nintype engine read for a decode (see Event.engine).
@@ -76,6 +78,7 @@ enum SwipeLog {
         var uiScale: CGFloat
         var prefix: String
         var gap: Double
+        var ms: Double
     }
 
     /// The log grows to this, then keeps its newer half.
@@ -124,6 +127,7 @@ enum SwipeLog {
             event.uiScale = Double(n.uiScale)
             event.prefix = n.prefix
             event.gap = round(n.gap, 1000)
+            event.ms = round(n.ms, 10)
         }
         return event
     }
