@@ -1037,12 +1037,10 @@ final class NinSearch {
         path.firstCost = c0
         path.additive += -tp - penalty - c0
         let s = trav.score
-        if s >= 0 {
-            let st = powf(s / 6, 0.4)
-            path.strength.add(st, 1)
-            path.updateSubscore(parent.strength.mean, path.strength.mean)
-            if path.score < cut { return }
-        }
+        if s < 0 { return }
+        path.strength.add(powf(s / 6, 0.4), 1)
+        path.updateSubscore(parent.strength.mean, path.strength.mean)
+        if path.score < cut { return }
         // 10. queue and finish
         if trie.children(path.node).count > 0 {
             path.determineScoreForHeuristics()

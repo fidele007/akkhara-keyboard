@@ -298,7 +298,8 @@ final class NinPath {
 
     func determineScoreForHeuristics() {
         let L = search.predictedLength
-        var s = (L - Float(letters)) * 0.4 + (additive + 10 + Float(letters) * 2.2 - firstCost)
+        // The binary subtracts PredPath +0x84 here, which stays 0 (c0 is already in `additive`).
+        var s = (L - Float(letters)) * 0.4 + (additive + 10 + Float(letters) * 2.2)
         if s > 0 {
             s *= startMult * strength.mean * dlMean.mean * backSame * backCross * backStrict * b4 * b8 * classicSV * 1 * route * revisitMult * neoSV * notLong * skipMult * NinPath.modeMult[0]
         }
@@ -346,7 +347,7 @@ final class NinPath {
     }
 
     func determineFinalScore() {
-        var s = additive + 10 - firstCost
+        var s = additive + 10        // minus PredPath +0x84, which stays 0 (c0 is already in `additive`)
         syncSmoothVisitation()
         if s > 0 {
             let ratio = Float(abs(maxOwnerFocusEnd - search.base + 0.6) / (search.last - search.base + 0.6))
