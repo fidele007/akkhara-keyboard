@@ -282,10 +282,13 @@ final class NinSearch {
         struct E { var p: NinPoint?; var t: Double; var hand: Int; var s1: Float; var s2: Float }
         var es: [E] = generic.map { p in E(p: p, t: p.focusStart, hand: p.hand == 2 ? 2 : 1,
                                          s1: p.hand == 2 ? p.otherSI : p.si, s2: p.hand == 2 ? p.si : p.otherSI) }
+        // The running sum's previous values start at the last lead-in entry's (two hands) or at 0, as in Nintype.
+        var lead1: Float = 0, lead2: Float = 0
         if let f1 = handVisit[1].first, let f2 = handVisit[2].first {
             let t1 = Float(f1.focusStart - base), t2 = Float(f2.focusStart - base)
             let g = NinSearch.leadCurve(abs(t1 - t2))
             let share = (g + t1) / (t1 + t2 + g + g)
+            lead1 = -0.95 * share; lead2 = -0.95 * (1 - share)
             for k in 0 ..< 20 {
                 let f = Float(k) / 20
                 es.append(E(p: nil, t: f1.focusStart - Double(f * 0.2), hand: 1, s1: -f * share, s2: .nan))
@@ -326,7 +329,7 @@ final class NinSearch {
             if es[i].s2 < 0 || m2 < 0 { m2 = min(m2, es[i].s2); es[i].s2 = m2 }
         }
         var gsum: Float = 0, gmin: Float = 9999
-        var p1: Float = es.first?.s1 ?? 0, p2: Float = es.first?.s2 ?? 0
+        var p1 = lead1, p2 = lead2
         for e in es {
             gsum += (e.s1 - p1) + (e.s2 - p2)
             p1 = e.s1; p2 = e.s2
