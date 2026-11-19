@@ -95,6 +95,8 @@ final class NinSearch {
     var buckets: [NinBucket] = []
     var results: [String: NinPath] = [:]
     var expansions: [String: Int] = [:]
+    var prefixSteps: [String: Int] = [:]      // PathSearch +0x17f8: steps per letters-so-far
+    var lengthSteps: [Int: Int] = [:]         // StepScoreStats +0xb0 list size per length
     var stepCount = 0
     let expansionCap = 3               // +0x8b0 ponytail: per-search cap of re-expanding one letter string (unrecovered constant)
 
@@ -789,6 +791,15 @@ final class NinSearch {
         }
         buckets[b].steps += 1
         stepCount += 1
+        if path.letters > 0 {
+            let w = path.keysString
+            let c = (prefixSteps[w] ?? 0) + 1
+            prefixSteps[w] = c
+            path.prefixSteps = c
+        }
+        let n = (lengthSteps[path.letters] ?? 0) + 1
+        lengthSteps[path.letters] = n
+        path.lengthSteps = n
         stats[min(path.letters, 63)].recordArrival(path.score)
         if path.letters == 0 {
             for t in touches { seekNextStep(path, t, keyChange: false); seekNextStep(path, t, keyChange: true) }
@@ -873,7 +884,7 @@ final class NinSearch {
     func maybeBranch(_ path: NinPath, _ t: NinTouch, _ p: NinPoint, _ trav: NinTrav, _ arrival: Double, _ visit: Double) {
         // canAdvanceEx: the plain advance and, independently, one branch per letter the finger cut past.
         if trie.child(path.node, trav.key) != nil { branchInner(path, t, p, trav, arrival, visit, skipVia: nil) }
-        if path.letters >= 3, path.skipped < 4, path.skipCount < 6 {
+        if path.letters >= 3, path.prefixSteps <= 3, path.lengthSteps <= 5 {
             for mid in trie.children(path.node) where trie.child(mid, trav.key) != nil {
                 branchInner(path, t, p, trav, arrival, visit, skipVia: mid)
             }
@@ -914,7 +925,7 @@ final class NinSearch {
             path.node = mid
             guard let n2 = trie.child(mid, trav.key) else { return }
             path.node = n2
-            path.letters += 2; path.lettersAdvanced += 2; path.skipped += 1; path.skipCount += 1
+            path.letters += 2; path.lettersAdvanced += 2; path.skipped += 1
             path.syncSkipScore()
             path.updateSubscore(parent.skipMult, path.skipMult)
             if path.score < cut { return }

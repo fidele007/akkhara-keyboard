@@ -48,7 +48,10 @@ final class NinPath {
     var letters = 0               // +0x42
     var lettersAdvanced = 0       // +0x43
     var skipped = 0               // +0x44
-    var skipCount = 0             // +0x140
+    /// Set by PathSearch::step when the path is expanded: how many times paths with these letters were stepped
+    /// (+0x140) and how many paths of this length were stepped so far (+0x144). canAdvanceEx skips only early.
+    var prefixSteps = 0
+    var lengthSteps = 0
     var sameRevisits = 0          // +0x45
     var genericRevisits = 0       // +0x46
     var keys: [Int] = []
@@ -97,7 +100,7 @@ final class NinPath {
 
     init(copy o: NinPath) {
         search = o.search; node = o.node; letters = o.letters; lettersAdvanced = o.lettersAdvanced
-        skipped = o.skipped; skipCount = o.skipCount; sameRevisits = 0; genericRevisits = 0
+        skipped = o.skipped; sameRevisits = 0; genericRevisits = 0
         keys = o.keys; word = o.word; wordCount = o.wordCount
         score = o.score; minScore = o.score; additive = o.additive; firstCost = o.firstCost
         startMult = o.startMult; dlMean = o.dlMean; strength = o.strength; linkMean = o.linkMean
