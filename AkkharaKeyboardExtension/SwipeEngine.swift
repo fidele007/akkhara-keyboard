@@ -158,11 +158,15 @@ final class SwipeEngine {
     func learned(_ word: String, khmer isKhmer: Bool) {
         lock.lock(); defer { lock.unlock() }
         // In place, so the lexicon's storage is not copied.
+        let entries: () -> [SwipeLexicon.Entry]? = { [self] in
+            lock.lock(); defer { lock.unlock() }
+            return (isKhmer ? khmer : latin)?.entries
+        }
         if isKhmer {
-            if khmer?.contains(word) == false { khmer?.insert(word: word, count: khmerUnit); trieCache.markStale(isKhmer: true) }
+            if khmer?.contains(word) == false { khmer?.insert(word: word, count: khmerUnit); trieCache.refresh(isKhmer: true, entries: entries) }
         } else if latin?.contains(word) == false {
             latin?.insert(word: word, count: latinUnit)
-            trieCache.markStale(isKhmer: false)
+            trieCache.refresh(isKhmer: false, entries: entries)
         }
     }
 

@@ -15,19 +15,25 @@ final class NinTrieCacheTests: XCTestCase {
         XCTAssertEqual(builds, 2, "a trie built across a reset must not be kept")
     }
 
-    func testStaleTrieIsServedWhileItRebuilds() {
+    func testLearnedWordRebuildsWithoutWaitingForASwipe() {
         let cache = NinTrieCache()
         _ = cache.trie(isKhmer: false) { self.entries([("cat", [2, 0, 19])]) }
-        cache.markStale(isKhmer: false)
         let grown = entries([("cat", [2, 0, 19]), ("dog", [3, 14, 6])])
-        let served = cache.trie(isKhmer: false) { grown }
-        XCTAssertEqual(served?.nodes.count, 4, "the old trie answers at once")
-        var latest = served
-        for _ in 0 ..< 200 where latest?.nodes.count != 7 {
+        cache.refresh(isKhmer: false) { grown }
+        // No trie() call in between: the rebuild started on refresh.
+        var latest: NinTrie?
+        for _ in 0 ..< 200 {
             Thread.sleep(forTimeInterval: 0.01)
-            latest = cache.trie(isKhmer: false) { grown }
+            latest = cache.trie(isKhmer: false) { XCTFail("served from the rebuilt trie, no new build"); return grown }
+            if latest?.nodes.count == 7 { break }
         }
-        XCTAssertEqual(latest?.nodes.count, 7, "the rebuild with the new word lands")
+        XCTAssertEqual(latest?.nodes.count, 7, "the word is in the trie before the next swipe")
+    }
+
+    func testRefreshWithoutATrieBuildsNothing() {
+        let cache = NinTrieCache()
+        cache.refresh(isKhmer: true) { XCTFail("no trie in use: nothing to rebuild"); return nil }
+        Thread.sleep(forTimeInterval: 0.05)
     }
 
     func testRemoveAllDropsTheTries() {

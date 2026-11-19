@@ -14,7 +14,7 @@ import Foundation
 final class NinTrieCache {
     private let lock = NSLock()
     private var tries: [Bool: NinTrie] = [:]
-    /// Bumped by `markStale`; the value a trie was built at says whether it is behind.
+    /// Bumped by `refresh`; the value a trie was built at says whether it is behind.
     private var changes: [Bool: Int] = [:]
     private var builtAt: [Bool: Int] = [:]
     private var rebuilding: Set<Bool> = []
@@ -55,9 +55,15 @@ final class NinTrieCache {
         return built
     }
 
-    /// A word was added to the lexicon: the trie is behind, but still good for every other word.
-    func markStale(isKhmer: Bool) {
-        lock.lock(); changes[isKhmer, default: 0] += 1; lock.unlock()
+    /// A word was learned: rebuild now, in the background, so the next swipe already has it (a build
+    /// takes tens of milliseconds). Nothing happens while no trie is in use.
+    func refresh(isKhmer: Bool, entries: @escaping () -> [SwipeLexicon.Entry]?) {
+        lock.lock()
+        changes[isKhmer, default: 0] += 1
+        guard tries[isKhmer] != nil, !rebuilding.contains(isKhmer) else { lock.unlock(); return }
+        rebuilding.insert(isKhmer)
+        lock.unlock()
+        DispatchQueue.global(qos: .utility).async { _ = self.build(isKhmer, entries) }
     }
 
     /// The lexicon was replaced (layout, languages or mappings changed): nothing built so far applies.
