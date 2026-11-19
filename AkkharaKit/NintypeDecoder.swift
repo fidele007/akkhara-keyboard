@@ -127,7 +127,7 @@ struct NintypeDecoder {
             }
             if lastEnd < t.end { lastEnd = t.end; lastPos = t.current }
         }
-        guard bestAt > 0, best > 0.225 else { return nil }
+        guard bestAt > 0, best > 0.04 else { return nil }   // syncAutospaceStatsPostSearch: gap above 0.04 s
         var rivals = 0
         for (pos, gap) in gaps where pos != bestAt && gap / best > 0.7 { rivals += 1 }
         var r = reductionCurve(startDist)
