@@ -121,8 +121,10 @@ struct NintypeDecoder {
         var gaps: [(Int, Float)] = []     // touch position -> gap (weight 0.01 once a longer-than-T gap follows)
         var lastEnd = touches[order[0]].end, lastPos = touches[order[0]].current
         var best: Float = -1, bestAt = -1, startDist: Float = 0, pointsAfter = 0
+        var twoFingers = false    // two contacts down at once: its lift-and-land gaps are not word breaks
         for (pos, i) in order.enumerated().dropFirst() {
             let t = touches[i]
+            if t.start < lastEnd { twoFingers = true }
             if lastEnd + 0.01 < t.start {
                 let gap = Float(t.start - lastEnd)
                 if T < gap { for j in gaps.indices { gaps[j].1 = 0.01 } }
@@ -143,9 +145,10 @@ struct NintypeDecoder {
         r *= T * 4
         let x = (best - r) / (f * T)
         let eagerness: Float = rivals == 1 ? eagerOneRival(x) : rivals == 0 ? eagerNoRival(x) : 0
-        guard eagerness > 0.36 else { return nil }
+        // Two-finger swipes split only on a clear pause (0.9 vs 0.36), and never boost the pair past a single word.
+        guard eagerness > (twoFingers ? 0.9 : 0.36) else { return nil }
         // replay() hands the touches over in start order, so the position is also the split index
-        return (bestAt, eagerness, best)
+        return (bestAt, twoFingers ? min(eagerness, 1) : eagerness, best)
     }
 
     /// The first part's top word joined with each of the second part's top three, scored by their mean times
