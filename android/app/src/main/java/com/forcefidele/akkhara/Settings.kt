@@ -19,6 +19,8 @@ object Settings {
     const val SWIPE = "swipe"
     /** Swipe typing's trail in changing colours instead of one. */
     const val COLOURFUL_TRAIL = "colourfulTrail"
+    /** A space after each swiped Latin word. */
+    const val SWIPE_AUTOSPACE = "swipeAutospace"
     /** Backspace swipe removes a word per step instead of a character. */
     const val DRAG_DELETE_BY_WORD = "dragDeleteByWord"
     const val CLIPBOARD = "clipboardHistory"
@@ -62,7 +64,7 @@ object Settings {
     val defaults = mapOf(
         AUTO_CORRECTION to true, WORD_LEARNING to true, ROMAN_CORRECTION to false, KHMER_REPEAT to true,
         AUTO_CAPS to true, SUBSCRIPT_FLICKS to true, PERIOD_SHORTCUT to true, KHAN_SHORTCUT to true,
-        SMART_PUNCTUATION to true, SWIPE to false, COLOURFUL_TRAIL to false, DRAG_DELETE_BY_WORD to false, CLIPBOARD to false, HOLD_DOTS to true, DICTATION to true,
+        SMART_PUNCTUATION to true, SWIPE to false, COLOURFUL_TRAIL to false, SWIPE_AUTOSPACE to true, DRAG_DELETE_BY_WORD to false, CLIPBOARD to false, HOLD_DOTS to true, DICTATION to true,
         CONTACT_NAMES to false, DONATE_DICTATIONS to false, DICTATION_TYPO_CORRECTION to false, EXPERIMENTAL_DICTATION_SUGGESTIONS to false,
         RECORD_CORRECTIONS to false, RECORD_TIMING to false, RECORD_SWIPES to false, NINTYPE_SWIPES to false, NINTYPE_TOUCHES to false,
     )

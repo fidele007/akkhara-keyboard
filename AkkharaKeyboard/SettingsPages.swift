@@ -378,6 +378,7 @@ struct TypingSettingsView: View {
     @State private var repeatEnabled = SharedStore.khmerRepeatEnabled
     @State private var swipeEnabled = SharedStore.swipeEnabled
     @State private var colourfulTrail = SharedStore.colourfulSwipeTrail
+    @State private var swipeAutospace = SharedStore.swipeAutospace
     @State private var dragDeleteByWord = SharedStore.dragDeleteByWord
 
     var body: some View {
@@ -450,10 +451,14 @@ struct TypingSettingsView: View {
                         .onChange(of: colourfulTrail) { value in
                             SharedStore.colourfulSwipeTrail = value
                         }
+                    Toggle("Autospace", isOn: $swipeAutospace)
+                        .onChange(of: swipeAutospace) { value in
+                            SharedStore.swipeAutospace = value
+                        }
                     TipRow("Swipe across the letters to type a whole word, then tap a suggestion to correct it.", "scribble.variable", .swipe)
                 }
             } footer: {
-                Text("Works on both the Khmer and Latin layouts: drag across the keys to type a whole word, and tap a suggestion to correct it.")
+                Text("Works on both the Khmer and Latin layouts: drag across the keys to type a whole word, and tap a suggestion to correct it. Autospace adds a space after each swiped English word.")
             }
             Section {
                 Picker("Backspace swipe deletes", selection: $dragDeleteByWord) {

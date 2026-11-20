@@ -95,6 +95,7 @@ fun LazyListScope.typingPage(app: SettingsActivity) {
         rows = listOfNotNull(
             toggle(app, Settings.SWIPE, "Swipe typing"),
             if (app.flags[Settings.SWIPE] == true) toggle(app, Settings.COLOURFUL_TRAIL, "Colorful trail") else null,
+            if (app.flags[Settings.SWIPE] == true) toggle(app, Settings.SWIPE_AUTOSPACE, "Autospace") else null,
             if (app.flags[Settings.SWIPE] == true) { { TipRow(Tip.SWIPE, it) } } else null,
         ),
     )

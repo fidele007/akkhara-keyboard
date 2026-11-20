@@ -1475,7 +1475,7 @@ extension KeyboardViewController: KeyButtonDelegate {
                 UIDevice.current.playInputClick()
                 retry.suffix = suffix
                 self.suggestionsAreNextWords = false
-                self.commit(suggestion: top, replacing: span, followWithPredictions: false)
+                self.commit(suggestion: top, replacing: span, followWithPredictions: false, spaceAfter: SharedStore.swipeAutospace)
                 self.swipedWord = top
                 self.suggestionBar.setSuggestions(Array(words.dropFirst()), highlighting: nil)
             }
@@ -1797,18 +1797,18 @@ extension KeyboardViewController: KeyButtonDelegate {
                 if let merged, (self.textDocumentProxy.documentContextBeforeInput ?? "").hasSuffix(merged.span) {
                     // The stroke joined the word before it: that word is replaced by the one both spell.
                     self.suggestionsAreNextWords = false
-                    self.commit(suggestion: top, replacing: merged.span, followWithPredictions: false)
+                    self.commit(suggestion: top, replacing: merged.span, followWithPredictions: false, spaceAfter: SharedStore.swipeAutospace)
                 } else if continues {
                     // The decoded word holds the tapped prefix, so it replaces it.
                     self.suggestionsAreNextWords = false
-                    self.commit(suggestion: top, replacing: context.word, followWithPredictions: false)
+                    self.commit(suggestion: top, replacing: context.word, followWithPredictions: false, spaceAfter: SharedStore.swipeAutospace)
                 } else {
                     // A swipe otherwise produces a NEW word rather than
                     // replacing the one being composed, which is exactly what
                     // the next-word branch of commit(suggestion:) does —
                     // including the space after English.
                     self.suggestionsAreNextWords = true
-                    self.commit(suggestion: top, followWithPredictions: false)
+                    self.commit(suggestion: top, followWithPredictions: false, spaceAfter: SharedStore.swipeAutospace)
                 }
                 self.swipedWord = top
                 self.suggestionBar.setSuggestions(Array(words.dropFirst()), highlighting: nil)
@@ -2529,13 +2529,13 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
 
     /// `replacing` overrides the text replaced, which is otherwise the
     /// composing word.
-    private func commit(suggestion: String, replacing: String? = nil, followWithPredictions: Bool = true) {
+    private func commit(suggestion: String, replacing: String? = nil, followWithPredictions: Bool = true, spaceAfter: Bool = true) {
         // A pick for a word the cursor is inside replaces all of it: the
         // cursor first moves to its end, as there is no forward delete.
         let tail = suggestionsAreNextWords || replacing != nil ? "" : cursorWordTail()
         guard !tail.isEmpty else {
             return finishCommit(suggestion: suggestion, replacing: replacing,
-                                followWithPredictions: followWithPredictions)
+                                followWithPredictions: followWithPredictions, spaceAfter: spaceAfter)
         }
         textDocumentProxy.adjustTextPosition(byCharacterOffset: tail.utf16.count)
         awaitCursor(past: tail) { [weak self] moved in
@@ -2543,7 +2543,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             // The host never moved: replacing now would cut the wrong text.
             guard moved else { return self.updateSuggestions() }
             self.finishCommit(suggestion: suggestion, replacing: nil,
-                              followWithPredictions: followWithPredictions)
+                              followWithPredictions: followWithPredictions, spaceAfter: spaceAfter)
         }
     }
 
@@ -2559,7 +2559,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         }
     }
 
-    private func finishCommit(suggestion: String, replacing: String?, followWithPredictions: Bool) {
+    private func finishCommit(suggestion: String, replacing: String?, followWithPredictions: Bool, spaceAfter: Bool = true) {
         // Replace the word currently being composed (the trailing segment of a
         // spaceless Khmer run, or the whitespace-delimited word) with the
         // chosen candidate. Khmer is written without spaces, so only Latin
@@ -2577,7 +2577,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         // An emoji stands in for the word it was offered for, spaced like it.
         // A word already followed by whitespace (cursor placed on it) needs no second one.
         let spaceFollows = proxy.documentContextAfterInput?.first?.isWhitespace == true
-        let spaced = !spaceFollows
+        let spaced = spaceAfter && !spaceFollows
             && (EmojiCatalog.byText[suggestion] != nil ? !TypingEngine.containsKhmer(word ?? "") : !isKhmerPick)
         let insertion = spaced ? suggestion + " " : suggestion
         // The words the pick follows, read before the text changes: they

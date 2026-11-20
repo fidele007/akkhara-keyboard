@@ -241,6 +241,13 @@ enum SharedStore {
     }
     private static let colourfulSwipeTrailKey = "key_colourful_swipe_trail"
 
+    /// A space after each swiped Latin word (default on); off, the word is left unspaced.
+    static var swipeAutospace: Bool {
+        get { defaults?.object(forKey: swipeAutospaceKey) as? Bool ?? true }
+        set { defaults?.set(newValue, forKey: swipeAutospaceKey) }
+    }
+    private static let swipeAutospaceKey = "key_swipe_autospace"
+
     /// Backspace swipe removes a word per step instead of a character.
     static var dragDeleteByWord: Bool {
         get { defaults?.bool(forKey: dragDeleteByWordKey) ?? false }

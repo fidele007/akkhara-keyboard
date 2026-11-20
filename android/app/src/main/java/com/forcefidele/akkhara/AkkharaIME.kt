@@ -798,7 +798,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         }
     }
 
-    private fun pick(word: String, follow: Boolean = true) {
+    private fun pick(word: String, follow: Boolean = true, spaceAfter: Boolean = true) {
         teaching?.let { teach -> return if (word == teach.khmer) acceptTeaching() else endTeaching() }
         if (!Engine.isReady) return
         val ic = inputConnection() ?: return
@@ -833,8 +833,10 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             if (tail.isNotEmpty()) ic.deleteSurroundingText(0, tail.length)
         }
         replaceBeforeCursor(result.getInt("replacing"), result.getString("insertion"))
+        val spaced = result.optBoolean("spaced")
+        if (spaced && !spaceAfter) ic.deleteSurroundingText(1, 0)
         if (result.optBoolean("learnedKhmer")) pickedInRun += word
-        endsInPickSpace = result.optBoolean("spaced")
+        endsInPickSpace = spaced && spaceAfter
         if (result.optBoolean("reverted")) reverted = before() to word
         updateShift()
         refreshPasteOffer(before())
@@ -1137,7 +1139,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         startTyping(before.dropLast(dropped))
         areNextWords = !result.optBoolean("continues")
         pending = null
-        pick(top, follow = false)
+        pick(top, follow = false, spaceAfter = Settings.flag(this, Settings.SWIPE_AUTOSPACE))
         swipedWord = top
         swipeRetry = retry
         loggedSwipe = result.optString("logId").takeIf { it.isNotEmpty() }?.let { it to words }
@@ -1178,7 +1180,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
                 retry.suffix += text
                 retry.at = SystemClock.uptimeMillis()
                 pending = null
-                pick(top, follow = false)
+                pick(top, follow = false, spaceAfter = Settings.flag(this, Settings.SWIPE_AUTOSPACE))
                 swipedWord = top
                 generation++
                 requested = before()
