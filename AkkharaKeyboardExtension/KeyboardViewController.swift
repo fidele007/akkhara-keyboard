@@ -1554,6 +1554,9 @@ extension KeyboardViewController: KeyButtonDelegate {
     func keyButtonDidBeginDragDelete(_ button: KeyButton) {
         // An emoji search or a word being taught has its own backspace.
         guard emojiView?.isSearching != true, teaching == nil else { return }
+        // A host's inline completion (Spotlight) is selected text: the first
+        // backspace only removes it, so clear it before counting characters.
+        if !(textDocumentProxy.selectedText ?? "").isEmpty { textDocumentProxy.deleteBackward() }
         dragDeleted = []
         dragDeletesWords = SharedStore.dragDeleteByWord
         pendingAutocorrection = nil
@@ -1568,7 +1571,9 @@ extension KeyboardViewController: KeyButtonDelegate {
         while deleted.count < count {
             let chunk = TypingRules.dragDeleteChunk(before: textDocumentProxy.documentContextBeforeInput ?? "", byWord: dragDeletesWords)
             guard !chunk.isEmpty else { break }
+            let before = textDocumentProxy.documentContextBeforeInput
             replaceBeforeCursor(scalarCount: chunk.unicodeScalars.count, with: "")
+            guard textDocumentProxy.documentContextBeforeInput != before else { break }   // host refused (or re-completed); don't count it
             deleted.append(chunk)
             UIDevice.current.playInputClick()
         }
