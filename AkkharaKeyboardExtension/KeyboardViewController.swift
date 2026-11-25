@@ -1223,6 +1223,10 @@ class KeyboardViewController: UIInputViewController {
             }
             publish(autocorrection)
             DispatchQueue.main.async {
+                // Not on screen: the host may be tearing the document state down
+                // (UIKit races its XPC thread against the proxy reads below, which
+                // crashed in -[_UITextDocumentInterface _documentState]).
+                guard self.view.window != nil else { return }
                 guard self.isCurrent(generation), self.teaching == nil else { return }
                 // ponytail: fixed hold; suggestions the keyboard asks for as it
                 // appears would otherwise wipe the Full Access hint at once.

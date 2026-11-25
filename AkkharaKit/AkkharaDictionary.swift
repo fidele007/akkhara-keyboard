@@ -48,10 +48,20 @@ final class AkkharaDictionary {
         self.path = path
         // FULLMUTEX: the same connection is used from the main thread (completions)
         // and the background tree-build thread (corrector).
-        if sqlite3_open_v2(path, &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX, nil) != SQLITE_OK {
+        if sqlite3_open_v2(Self.immutableURI(path), &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX | SQLITE_OPEN_URI, nil) != SQLITE_OK {
             sqlite3_close(db)
             return nil
         }
+    }
+
+    /// `immutable=1` makes SQLite take no file locks. The keyboard can be
+    /// suspended mid-query, and iOS kills a process that sleeps holding a
+    /// database lock (0xdead10cc). The file is read-only and never changes
+    /// under an open connection, so locking buys nothing.
+    private static func immutableURI(_ path: String) -> String {
+        var allowed = CharacterSet.urlPathAllowed
+        allowed.remove(charactersIn: "?#%")
+        return "file:" + (path.addingPercentEncoding(withAllowedCharacters: allowed) ?? path) + "?immutable=1"
     }
 
     deinit {
@@ -394,7 +404,7 @@ final class AkkharaDictionary {
         dbLock.lock(); defer { dbLock.unlock() }
         guard db == broken else { return }
         var fresh: OpaquePointer?
-        if sqlite3_open_v2(path, &fresh, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK {
+        if sqlite3_open_v2(Self.immutableURI(path), &fresh, SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX | SQLITE_OPEN_URI, nil) == SQLITE_OK {
             db = fresh
         } else {
             sqlite3_close(fresh)
