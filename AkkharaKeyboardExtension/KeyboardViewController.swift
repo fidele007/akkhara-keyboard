@@ -22,6 +22,8 @@ class KeyboardViewController: UIInputViewController {
     /// A character was typed since the English symbol page came up, so the
     /// next space returns to the letters, like the system keyboard.
     private var typedOnSymbolPage = false
+    /// The page the field's keyboard type asked for, nil for a text field.
+    private var fieldPage: KeyboardPage?
     /// Shift held on by a double tap; typing no longer reverts it.
     private var isCapsLocked = false
     /// The page when the last key was tapped, so a retracted touch-down
@@ -397,6 +399,7 @@ class KeyboardViewController: UIInputViewController {
             // Light/dark may have changed while the keyboard was off screen.
             rebuildIfAppearanceChanged()
         }
+        followKeyboardType()
         updateShift()
         // An empty field gets sentence openers before the first keystroke.
         updateSuggestions()
@@ -841,8 +844,24 @@ class KeyboardViewController: UIInputViewController {
             lastReturnKeyType = returnType
             reloadGrid()
         }
+        followKeyboardType()
         updateShift()
         updateSuggestions()
+    }
+
+    /// Number fields open on the number pad, as in Nintype; the next text
+    /// field gets the letters back.
+    private func followKeyboardType() {
+        let wanted: KeyboardPage?
+        switch textDocumentProxy.keyboardType ?? .default {
+        // The number pad has ASCII digits, which number fields accept.
+        case .numberPad, .decimalPad, .asciiCapableNumberPad, .numbersAndPunctuation: wanted = .number
+        default: wanted = nil
+        }
+        guard wanted != fieldPage else { return }
+        fieldPage = wanted
+        page = wanted ?? .normal
+        reloadGrid()
     }
 
     override func updateViewConstraints() {
@@ -1156,6 +1175,13 @@ class KeyboardViewController: UIInputViewController {
         let tail = cursorWordTail()
         let before = actualBefore + tail
         let midWord = !tail.isEmpty
+        // A number field gets sums and nothing else.
+        if fieldPage != nil {
+            scheduleSuggestions(for: actualBefore) { _, _ in
+                (Calculator.suggestion(before: before).map { [$0] } ?? [], true, nil)
+            }
+            return
+        }
         let language = self.language
         // The host can opt a field out (URLs, usernames, code), as it can for
         // the system keyboard.
@@ -2304,6 +2330,12 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
     func suggestionBar(_ bar: SuggestionBarView, didSelect suggestion: String) {
         if let teach = teaching {
             if suggestion == teach.khmer { acceptTeaching() } else { endTeaching() }
+            return
+        }
+        // A sum's result goes in as offered: no space, nothing learned.
+        if suggestion == Calculator.suggestion(before: textDocumentProxy.documentContextBeforeInput ?? "") {
+            textDocumentProxy.insertText(suggestion)
+            updateSuggestions()
             return
         }
         // Undo an as-you-type fix, and never make it again.

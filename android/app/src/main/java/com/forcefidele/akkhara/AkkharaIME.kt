@@ -100,6 +100,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private var correctable = true
     private var learns = true
     private var showsSuggestions = true
+    /// A number field: the bar offers only the results of sums.
+    private var sumsOnly = false
 
     // Suggestions and corrections, as KeyboardViewController keeps them.
     private var generation = 0L
@@ -264,6 +266,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS, InputType.TYPE_TEXT_VARIATION_FILTER,
         )
         showsSuggestions = isText && !isPrivate
+        sumsOnly = type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_NUMBER &&
+            variation != InputType.TYPE_NUMBER_VARIATION_PASSWORD
         correctable = showsSuggestions && !isAddress && type and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS == 0
         learns = correctable && Settings.flag(this, Settings.WORD_LEARNING) &&
             info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING == 0
@@ -736,7 +740,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val before = before()
         requested = before
         refreshPasteOffer(before)
-        if (!Engine.isReady || !showsSuggestions || emoji != null || teaching != null) return
+        if (!Engine.isReady || !(showsSuggestions || sumsOnly) || emoji != null || teaching != null) return
         // The cursor inside a word: suggest, but correct nothing.
         val midWord = after().firstOrNull()?.let { !isBoundary(it.code) } == true && lastIsWordLetter(before)
         val gen = ++generation
@@ -744,7 +748,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val correcting = correctable && Settings.flag(this, Settings.AUTO_CORRECTION)
         prefetchLetterCounts(before, correcting)
         val request = suggestionFields(before).put("op", "suggest").put("generation", gen).put("midWord", midWord)
-            .put("correctable", correcting)
+            .put("correctable", correcting).put("sumsOnly", sumsOnly)
         // Where the letters of an English word were tapped, for the ranker's tap channel.
         if (language == "english") putTaps(request, before.takeLastWhile { it.isLetter() })
         val result = Engine.background.submit<JSONObject> {

@@ -35,6 +35,7 @@ enum Engine {
         var page: String?
         var midWord: Bool?
         var correctable: Bool?
+        var sumsOnly: Bool?
         var generation: Int64?
         var picked: [String]?
         var applied: String?
@@ -178,6 +179,11 @@ enum Engine {
         case "suggest":
             // As KeyboardViewController.updateSuggestions decides it.
             let generation = request.generation ?? 0
+            // A number field gets sums and nothing else.
+            if request.sumsOnly == true {
+                return ["nextWords": true, "current": isCurrent(generation),
+                        "bar": Calculator.suggestion(before: before).map { [$0] } ?? []]
+            }
             let taps = request.points.flatMap { points in
                 request.letterCentres.map { LatinRanker.Taps(points: points.map(point), centres: scalarMap($0),
                                                              pitch: CGFloat(request.pitch ?? 1)) }
@@ -601,6 +607,10 @@ enum Engine {
     /// `insertion`, and for a Khmer pick the context of the predictions to follow.
     private static func pick(_ request: Request, before: String) -> [String: Any] {
         let suggestion = request.word ?? ""
+        // A sum's result goes in as offered: no space, nothing learned.
+        if suggestion == Calculator.suggestion(before: before) {
+            return ["replacing": 0, "insertion": suggestion]
+        }
         let areNextWords = request.areNextWords ?? false
         let learns = request.learns ?? false
         let corrector = AkkharaCorrector.shared
