@@ -492,8 +492,9 @@ final class DictationEditView: UIView {
     var onDone: (() -> Void)?
     var onTap: ((Int) -> Void)?
     private(set) var heightConstraint: NSLayoutConstraint!
-    // Scrolling uses fully laid-out text, including words beyond the initial viewport.
-    private let words = UITextView(usingTextLayoutManager: false)
+    // TextKit 2: TextKit 1 draws the left half of ោ ៅ ើ… as a missing glyph in Google Sans.
+    // Never touch `layoutManager`, which silently switches the view back.
+    private let words = UITextView()
     private let caret = CALayer()
     private let theme: KeyboardTheme
 
@@ -576,7 +577,8 @@ final class DictationEditView: UIView {
         super.layoutSubviews()
         words.layoutIfNeeded()
         // Resolve wrapped lines at the field's current width before locating the selection.
-        words.layoutManager.ensureLayout(for: words.textContainer)
+        // Including words beyond the viewport, which scrolling to them needs.
+        if let layout = words.textLayoutManager { layout.ensureLayout(for: layout.documentRange) }
         guard let position = words.position(from: words.beginningOfDocument, offset: NSMaxRange(selection)) else { return }
         let rect = words.caretRect(for: position)
         CATransaction.begin()
