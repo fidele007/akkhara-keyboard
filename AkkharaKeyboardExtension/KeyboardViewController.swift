@@ -349,6 +349,9 @@ class KeyboardViewController: UIInputViewController {
     deinit {
         CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(),
                                                 Unmanaged.passUnretained(self).toOpaque())
+        // UIKit keeps a dismissed controller's input view alive in this process, one more
+        // each presentation, until the memory limit kills the keyboard. Empty it.
+        viewIfLoaded?.subviews.forEach { $0.removeFromSuperview() }
     }
 
     private static let timingQueue = DispatchQueue(label: "timing-log", qos: .utility)
