@@ -335,17 +335,20 @@ fun LazyListScope.tipsPage() {
 
 /** Dictation: the mic on the keyboard, the microphone, and the voice model it needs (iOS: VoiceModelCard). */
 fun LazyListScope.dictationPage(app: SettingsActivity) {
+    // Typo review, suggestions and donation are Khmer-only (iOS: DictationView).
+    if (Dictation.isKhmer) {
+        section(
+            footer = "After dictating, review uncertain words before the text is inserted. Off, dictated text goes straight into the field.",
+            rows = listOf(toggle(app, Settings.DICTATION_TYPO_CORRECTION, "Correct possible typos")),
+        )
+        section(
+            footer = "Suggest alternatives for uncertain words in the keyboard review. Tap a suggestion to accept it, or Undo to restore your words.",
+            rows = listOf(toggle(app, Settings.EXPERIMENTAL_DICTATION_SUGGESTIONS, "Experimental dictation suggestions")),
+        )
+    }
     section(
-        footer = "After dictating, review uncertain words before the text is inserted. Off, dictated text goes straight into the field.",
-        rows = listOf(toggle(app, Settings.DICTATION_TYPO_CORRECTION, "Correct possible typos")),
-    )
-    section(
-        footer = "Suggest alternatives for uncertain words in the keyboard review. Tap a suggestion to accept it, or Undo to restore your words.",
-        rows = listOf(toggle(app, Settings.EXPERIMENTAL_DICTATION_SUGGESTIONS, "Experimental dictation suggestions")),
-    )
-    section(
-        footer = if (app.flags[Settings.DONATE_DICTATIONS] == true && DictationDonation.isAvailable(app)) "Phrases you correct are sent to help train the voice model."
-            else "Speak Khmer to type. Audio stays on your device.",
+        footer = if (Dictation.isKhmer && app.flags[Settings.DONATE_DICTATIONS] == true && DictationDonation.isAvailable(app)) "Phrases you correct are sent to help train the voice model."
+            else if (Dictation.isKhmer) "Speak Khmer to type. Audio stays on your device." else "Speak to type. Audio stays on your device.",
         rows = listOf(toggle(app, Settings.DICTATION, "Dictation")),
     )
     section("Dictation language", rows = listOf({ shape ->
@@ -362,7 +365,7 @@ fun LazyListScope.dictationPage(app: SettingsActivity) {
     if (run { @Suppress("UNUSED_EXPRESSION") Dictation.installs; Dictation.installed(app) != null }) section(rows = listOf({ shape ->
         Cell(shape) { StandaloneDictation(app) }
     }))
-    if (DictationDonation.isAvailable(app)) section(
+    if (Dictation.isKhmer && DictationDonation.isAvailable(app)) section(
         footer = L10n.t("Help improve dictation sends the recording of each phrase you correct after dictating from the keyboard, with your corrected text, to train the Khmer voice model. Recordings are checked by hand before use and may be shared without your name. Don't turn this on if your dictations are private. To have yours deleted, give the code %s.")
             .format(DictationDonation.speaker(app).take(8)),
         rows = listOf(toggle(app, Settings.DONATE_DICTATIONS, "Help improve dictation")),
