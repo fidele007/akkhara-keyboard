@@ -34,6 +34,8 @@ object Settings {
     const val LANGUAGE = "language"
     /** The app's own language: "km" or "en". */
     const val APP_LANGUAGE = "appLanguage"
+    /** What dictation listens for: "km", "en" or "fr" (Dictation.language). */
+    const val DICTATION_LANGUAGE = "dictationLanguage"
     /** The clipboard panel's items, as the engine's ClipboardHistory JSON. */
     const val CLIPBOARD_ITEMS = "clipboardItems"
     /** The user's roman spellings for Khmer words, [{"khmer", "roman"}] (CustomMapping). */

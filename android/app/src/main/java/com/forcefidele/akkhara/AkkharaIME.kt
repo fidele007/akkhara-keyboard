@@ -139,6 +139,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
 
     override fun onCreateInputView(): View {
         L10n.load(this)
+        Dictation.loadLanguage(this)
         builtColors = Settings.looks(this)
         keyboard = KeyboardView(this, this)
         bar = SuggestionBar(this, onHold = { showWordMenu(it) },
@@ -291,6 +292,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         closeDictation()
         showQuick(false)
         mic.visibility = if (Settings.flag(this, Settings.DICTATION) && !isPrivate) View.VISIBLE else View.GONE
+        Dictation.loadLanguage(this)
         if (mic.visibility == View.VISIBLE && Dictation.installed(this) != null) Dictation.preload(this)
         bar.set(emptyList())
         Engine.start(this) {
@@ -1342,19 +1344,23 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val allowed = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (!allowed || Dictation.installed(this) == null) return openApp("DICTATION")
         closeEmoji(); closeClipboard(); closeSearch(); showQuick(false)
-        val panel = DictationPanel(this, onCancel = ::closeDictation, onDone = ::finishDictation)
+        val panel = DictationPanel(this, onCancel = ::closeDictation, onDone = ::finishDictation,
+            onLanguage = { Dictation.setLanguage(this, it); Dictation.preload(this) })
         liveInserted = ""
         liveStopped = false
         // Without typo review, each finished phrase goes into the field as it ends, not when dictation stops.
-        val live = !Settings.flag(this, Settings.DICTATION_TYPO_CORRECTION)
+        val live = !dictationReviews()
         val listening = LiveDictationSession(this, { text -> panel.show(if (liveInserted.isNotEmpty() && text.startsWith(liveInserted)) text.removePrefix(liveInserted).trimStart().takeUnless { it == "។" } ?: "" else text) }, { level -> panel.level(level) }, {},
-            DictationDonation.isOn(this), "keyboard", { if (live) insertFinishedPhrases(it.removeSuffix("។")) })
+            DictationDonation.isOn(this) && Dictation.isKhmer, "keyboard", { if (live) insertFinishedPhrases(it.removeSuffix("។")) })
         if (!listening.start()) return openApp("DICTATION")
         dictation = panel
         recorder = listening
         keysArea.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyboard.height))
         keyboard.visibility = View.INVISIBLE
     }
+
+    /** The typo review reads Khmer: English and French go straight in. */
+    private fun dictationReviews() = Dictation.isKhmer && Settings.flag(this, Settings.DICTATION_TYPO_CORRECTION)
 
     /** Stop listening, then let the user correct the draft before inserting it. */
     private fun finishDictation() {
@@ -1369,7 +1375,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             closeDictation()
             if (heard.text.isEmpty()) return@finish
             reviewedPhrases = listening.heardPhrases()
-            if (Settings.flag(this, Settings.DICTATION_TYPO_CORRECTION)) showDictationReview(heard)
+            if (dictationReviews()) showDictationReview(heard)
             else {
                 val rest = if (heard.text.startsWith(liveInserted)) heard.text.removePrefix(liveInserted) else heard.text
                 commitDictation(heard.text, heard.text, reviewedPhrases, rest)

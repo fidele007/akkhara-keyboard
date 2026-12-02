@@ -298,7 +298,8 @@ class ClipboardPanel(
  * the voice, and cancel or done (iOS: the keyboard's dictation panel).
  */
 @SuppressLint("ViewConstructor")
-class DictationPanel(context: Context, onCancel: () -> Unit, onDone: () -> Unit) : LinearLayout(context) {
+class DictationPanel(context: Context, onCancel: () -> Unit, onDone: () -> Unit,
+                     onLanguage: (String) -> Unit = {}) : LinearLayout(context) {
     private val colours = KeyColours(context)
     private val status = TextView(context).apply {
         textSize = 15f
@@ -324,6 +325,22 @@ class DictationPanel(context: Context, onCancel: () -> Unit, onDone: () -> Unit)
         gravity = Gravity.CENTER_HORIZONTAL
         setBackgroundColor(colours.plate)
         addView(status, LayoutParams(LayoutParams.MATCH_PARENT, dp(32)).apply { topMargin = dp(4) })
+        // Shown when more than one language's model is on the phone; a tap takes the next.
+        val languages = Dictation.languages(context)
+        if (languages.size > 1) addView(TextView(context).apply {
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(colours.onSpecial)
+            background = pill(colours.special, dp(100).toFloat())
+            setPadding(dp(16), 0, dp(16), 0)
+            text = Dictation.languageName(Dictation.language)
+            contentDescription = t("Dictation language")
+            setOnClickListener {
+                val next = languages[(languages.indexOf(Dictation.language) + 1) % languages.size]
+                text = Dictation.languageName(next)
+                onLanguage(next)
+            }
+        }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(36)))
         addView(heardScroll, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
         addView(meter, LayoutParams(dp(24), dp(8)).apply { bottomMargin = dp(16) })
         addView(LinearLayout(context).apply {

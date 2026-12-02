@@ -32,9 +32,11 @@ import kotlin.math.sqrt
  */
 object Dictation {
     private const val MODELS = "https://khmer-voice.forcefidele.workers.dev/models/"
-    private const val MANIFEST = "latest-onnx.json"
+    /** English and French: one multilingual Whisper, the file iOS runs, on its own track. */
+    private val whisperFallback = Latest("ggml-whisper-turbo-q5_0-v1.bin", 1, 574_041_195,
+        "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2")
     /** What to fetch when the manifest can't be read. */
-    private val fallback = Latest("omni-khm-onnx-int8-v1.zip.bin", 1, 378_992_469,
+    private val khmerFallback = Latest("omni-khm-onnx-int8-v1.zip.bin", 1, 378_992_469,
         "9380279922ebf7d5af56ac13e9bd8e950cb65f17483ac61bd7918ef5567ed827")
     const val RATE = 16_000
     private const val MAX_SAMPLES = 30 * RATE
@@ -50,6 +52,37 @@ object Dictation {
         }
     }
 
+    /** "km", "en" or "fr", as last picked in the app or on the keyboard. Not mixed. */
+    var language by mutableStateOf("km")
+        private set
+    val isKhmer get() = language == "km"
+    private val fallback get() = if (isKhmer) khmerFallback else whisperFallback
+    private val manifest get() = if (isKhmer) "latest-onnx.json" else "latest-whisper.json"
+    fun languageName(code: String) = if (code == "km") "ខ្មែរ" else if (code == "fr") "Français" else "English"
+
+    fun loadLanguage(context: Context) {
+        language = Settings.prefs(context).getString(Settings.DICTATION_LANGUAGE, "km") ?: "km"
+    }
+
+    fun setLanguage(context: Context, code: String) {
+        if (progress != null) return
+        val sameModel = (code == "km") == isKhmer
+        language = code
+        Settings.prefs(context).edit().putString(Settings.DICTATION_LANGUAGE, code).apply()
+        if (!sameModel) {
+            availableModel = fallback
+            checked = false
+            error = null
+            worker.execute { unload() }
+            installs++
+        }
+    }
+
+    /** The languages whose model is on the phone. */
+    fun languages(context: Context): List<String> =
+        (if (installed(context, true) != null) listOf("km") else emptyList()) +
+            (if (installed(context, false) != null) listOf("en", "fr") else emptyList())
+
     var checking by mutableStateOf(false)
         private set
     var checked by mutableStateOf(false)
@@ -59,15 +92,16 @@ object Dictation {
         val dir = installed(context) ?: return null
         return runCatching { Latest.parse(JSONObject(File(dir, "model-info.json").readText())) }.getOrNull()
             // The first Android release predates metadata and shipped this exact model.
-            ?: fallback.takeIf { dir.name == modelFolder(it) }
+            ?: khmerFallback.takeIf { dir.name == modelFolder(it) }
     }
 
     fun updateAvailable(context: Context): Boolean = installedInfo(context)?.let { availableModel.newerThan(it) } ?: false
     private fun modelFolder(model: Latest) = model.name.removeSuffix(".bin").removeSuffix(".zip")
 
 
+
     /** Model metadata shown before downloading; use the bundled model if offline. */
-    var availableModel by mutableStateOf(fallback)
+    var availableModel by mutableStateOf(khmerFallback)
         private set
 
     /** Download progress, 0..1, while downloading; null otherwise. Compose redraws as it moves. */
@@ -78,14 +112,17 @@ object Dictation {
 
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "akkhara-dictation") }
     private var session: OrtSession? = null
+    private var whisper = 0L
     private var clusters: List<String> = emptyList()
     private var allowed: BooleanArray = BooleanArray(0)
 
-    private fun root(context: Context) = File(context.applicationContext.noBackupFilesDir, "dictation")
+    private fun root(context: Context, khmer: Boolean = isKhmer) =
+        File(context.applicationContext.noBackupFilesDir, if (khmer) "dictation" else "dictation-whisper")
 
     /** The installed model's folder, if there is one. */
-    fun installed(context: Context): File? =
-        root(context).listFiles()?.firstOrNull { !it.name.startsWith(".") && File(it, "model.onnx").isFile && File(it, "vocab.json").isFile }
+    fun installed(context: Context, khmer: Boolean = isKhmer): File? =
+        root(context, khmer).listFiles()?.firstOrNull { !it.name.startsWith(".") &&
+            if (khmer) File(it, "model.onnx").isFile && File(it, "vocab.json").isFile else File(it, "model.bin").isFile }
 
     fun installedSize(context: Context) = installed(context)?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
 
@@ -100,7 +137,7 @@ object Dictation {
     }
 
     private fun fetchLatest(): Latest {
-        val connection = URL(MODELS + MANIFEST).openConnection() as HttpURLConnection
+        val connection = URL(MODELS + manifest).openConnection() as HttpURLConnection
         connection.connectTimeout = 20_000
         connection.readTimeout = 30_000
         try {
@@ -116,8 +153,9 @@ object Dictation {
         if (progress != null) return
         progress = 0f
         error = null
+        val khmer = isKhmer
         worker.execute {
-            val dir = root(context)
+            val dir = root(context, khmer)
             val partial = File(dir, ".download")
             try {
                 val latest = runCatching { fetchLatest() }.getOrDefault(availableModel).also { availableModel = it }
@@ -170,13 +208,15 @@ object Dictation {
                     error(t("The download was corrupted; try again."))
                 }
                 partial.deleteRecursively(); partial.mkdirs()
-                ZipInputStream(file.inputStream().buffered()).use { zip ->
-                    generateSequence { zip.nextEntry }.filter { !it.isDirectory && !it.name.contains("..") }.forEach { entry ->
-                        File(partial, File(entry.name).name).outputStream().use { zip.copyTo(it) }
+                if (!khmer) check(file.renameTo(File(partial, "model.bin"))) else {
+                    ZipInputStream(file.inputStream().buffered()).use { zip ->
+                        generateSequence { zip.nextEntry }.filter { !it.isDirectory && !it.name.contains("..") }.forEach { entry ->
+                            File(partial, File(entry.name).name).outputStream().use { zip.copyTo(it) }
+                        }
                     }
-                }
-                check(File(partial, "model.onnx").isFile && File(partial, "vocab.json").isFile) {
-                    "The voice model is incomplete; try again."
+                    check(File(partial, "model.onnx").isFile && File(partial, "vocab.json").isFile) {
+                        "The voice model is incomplete; try again."
+                    }
                 }
                 File(partial, "model-info.json").writeText(latest.json().toString())
                 file.delete()
@@ -204,10 +244,26 @@ object Dictation {
     private fun unload() {
         session?.close()
         session = null
+        if (whisper != 0L) Whisper.free(whisper)
+        whisper = 0L
     }
 
     /** Load the model ahead of the first words, off the main thread. */
-    fun preload(context: Context) = worker.execute { load(context) }
+    fun preload(context: Context) = worker.execute { if (isKhmer) load(context) else loadWhisper(context) }
+
+    private fun loadWhisper(context: Context): Long {
+        if (whisper == 0L) installed(context, false)?.let { whisper = Whisper.load(File(it, "model.bin").path) }
+        return whisper
+    }
+
+    private fun whisperTranscript(context: Context, samples: FloatArray, language: String): Transcript {
+        val model = loadWhisper(context)
+        if (model == 0L) error(t("Couldn't load the voice model. Try downloading it again."))
+        // ponytail: CPU only; the big cores, at most six. Time it on real phones.
+        val threads = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(1, 6)
+        val text = Whisper.transcribe(model, samples, language, threads) ?: error(t("Couldn’t transcribe. Try again."))
+        return Transcript(String(text, Charsets.UTF_8).trim())   // no unsure spots: the review reads Khmer
+    }
 
     private fun load(context: Context): OrtSession? {
         session?.let { return it }
@@ -230,7 +286,8 @@ object Dictation {
 
     /** The Khmer in `samples` (16 kHz mono), on the dictation thread; "" if there's no model. */
     fun transcribe(context: Context, samples: FloatArray, onError: (String) -> Unit = {}, then: (Transcript) -> Unit) = worker.execute {
-        val heard = runCatching { transcribeNow(context, samples) }.onFailure { e ->
+        val code = language
+        val heard = runCatching { if (code == "km") transcribeNow(context, samples) else whisperTranscript(context, samples, code) }.onFailure { e ->
             Engine.main.post { onError(e.message ?: t("Couldn’t transcribe. Try again.")) }
         }.getOrDefault(Transcript())
         Engine.main.post { then(heard) }

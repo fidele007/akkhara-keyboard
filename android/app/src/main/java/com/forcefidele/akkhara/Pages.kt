@@ -348,7 +348,18 @@ fun LazyListScope.dictationPage(app: SettingsActivity) {
             else "Speak Khmer to type. Audio stays on your device.",
         rows = listOf(toggle(app, Settings.DICTATION, "Dictation")),
     )
-    if (Dictation.installed(app) != null) section(rows = listOf({ shape ->
+    section("Dictation language", rows = listOf({ shape ->
+        Cell(shape) {
+            LaunchedEffect(Unit) { Dictation.loadLanguage(app) }
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("km", "en", "fr").forEach { code ->
+                    androidx.compose.material3.FilterChip(selected = Dictation.language == code, enabled = Dictation.progress == null,
+                        onClick = { Dictation.setLanguage(app, code) }, label = { Text(Dictation.languageName(code)) })
+                }
+            }
+        }
+    }))
+    if (run { @Suppress("UNUSED_EXPRESSION") Dictation.installs; Dictation.installed(app) != null }) section(rows = listOf({ shape ->
         Cell(shape) { StandaloneDictation(app) }
     }))
     if (DictationDonation.isAvailable(app)) section(
@@ -369,7 +380,7 @@ fun LazyListScope.dictationPage(app: SettingsActivity) {
                 val installed = Dictation.installed(app) != null
                 LaunchedEffect(Dictation.installs) { Dictation.refreshModelInfo() }
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(t("Khmer voice model"), style = MaterialTheme.typography.titleMedium)
+                    Text(t(if (Dictation.isKhmer) "Khmer voice model" else "English & French voice model"), style = MaterialTheme.typography.titleMedium)
                     val progress = Dictation.progress
                     when {
                         progress != null -> {

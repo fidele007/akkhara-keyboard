@@ -286,6 +286,7 @@ class SettingsActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         L10n.load(this)
+        Dictation.loadLanguage(this)
         keyColour = Settings.themeKeyColor(this); plateColour = Settings.plateColor(this)
         plateColour2 = Settings.plateColor2(this); keyStyle = Settings.keyStyle(this)
         Engine.start(this) {
