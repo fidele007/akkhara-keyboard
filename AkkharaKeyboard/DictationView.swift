@@ -19,6 +19,17 @@ struct DictationView: View {
         String(format: SharedStore.localized(key), arguments: args)
     }
 
+    private var languagePicker: some View {
+        Picker(tr("Dictation language"), selection: Binding(get: { SharedStore.dictationLanguage }, set: { dictation.setLanguage($0) })) {
+            Text(verbatim: "ខ្មែរ").tag("km")
+            Text(verbatim: "English").tag("en")
+            Text(verbatim: "Français").tag("fr")
+        }
+        .pickerStyle(.segmented)
+        .disabled(dictation.isRecording || dictation.isBusy || dictation.downloadProgress != nil)
+        .accessibilityIdentifier("dictationLanguagePicker")
+    }
+
     private var fromKeyboard: Bool { dictation.keyboardRequest != nil }
     private var hasText: Bool { !dictation.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var recordingTime: String {
@@ -79,12 +90,14 @@ struct DictationView: View {
                             .frame(width: 64, height: 64)
                             .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(tr("Speak in Khmer")).font(.title2.bold())
+                            Text(tr(["en": "Speak in English", "fr": "Speak in French"][SharedStore.dictationLanguage] ?? "Speak in Khmer")).font(.title2.bold())
                             Text(tr(donateDictations && DictationDonation.isAvailable
                                     ? "Phrases you correct are sent to help train the voice model." : "Your voice stays on this device."))
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
+
+                    languagePicker
 
                     if !dictation.hasModel || dictation.update != nil || dictation.downloadProgress != nil
                         || (!dictation.hasEncoder && (dictation.encoderMB != nil || dictation.encoderProgress != nil)) {
@@ -99,7 +112,7 @@ struct DictationView: View {
                         transcriptCard
                         Text(tr("Text updates as you speak. Pause briefly between phrases. Finish dictation to edit, or tap Copy text when you’re done."))
                             .font(.footnote).foregroundStyle(.secondary)
-                        VStack(alignment: .leading, spacing: 8) {
+                        if KhmerDictation.isKhmer { VStack(alignment: .leading, spacing: 8) {
                             Toggle(tr("Correct possible typos"), isOn: $typoCorrection)
                                 .onChange(of: typoCorrection) { SharedStore.dictationTypoCorrection = $0 }
                                 .padding(16)
@@ -114,8 +127,8 @@ struct DictationView: View {
                                 .accessibilityIdentifier("experimentalDictationSuggestions")
                             Text(tr("Suggest alternatives for uncertain words in the keyboard review. Tap a suggestion to accept it, or Undo to restore your words."))
                                 .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 16)
-                        }
-                        if DictationDonation.isAvailable { donationCard }
+                        } }
+                        if DictationDonation.isAvailable && KhmerDictation.isKhmer { donationCard }
                     } else {
                         VStack(alignment: .leading, spacing: 16) {
                             Label(tr("Works offline after download"), systemImage: "wifi.slash")
@@ -131,7 +144,7 @@ struct DictationView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle(tr("Khmer dictation"))
+            .navigationTitle(tr("Dictation"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
@@ -164,6 +177,7 @@ struct DictationView: View {
             if !fromKeyboard { dictation.preload() }
             // Each keyboard request is a fresh dictation, not the last one's text.
             if fromKeyboard && dictation.hasModel { dictation.openKeyboardSession() }
+            dictation.publishLanguages()
             await dictation.checkForUpdate()
         }
         .onChange(of: dictation.keyboardRequest) { _ in returning = nil }
@@ -209,7 +223,7 @@ struct DictationView: View {
                     .accessibilityLabel(tr("Dictation transcript"))
                     .accessibilityIdentifier("dictationTranscript")
                 if dictation.text.isEmpty {
-                    Text(tr(dictation.isRecording ? "Speak naturally. Your words appear here as you speak." : "Your Khmer text will appear here. Tap the microphone to begin."))
+                    Text(tr(dictation.isRecording ? "Speak naturally. Your words appear here as you speak." : "Your text will appear here. Tap the microphone to begin."))
                         .foregroundStyle(.tertiary).padding(.horizontal, 5).padding(.top, 8)
                         .allowsHitTesting(false)
                 }

@@ -14,7 +14,7 @@
 import Foundation
 
 enum DictationLink {
-    enum Command: String { case start, finish, cancel, end }
+    enum Command: String { case start, finish, cancel, end, language }
     enum State: String { case off, ready, listening, processing }
 
     static let commandNotification = "com.forcefidele.akkhara-keyboard.dictation.command"

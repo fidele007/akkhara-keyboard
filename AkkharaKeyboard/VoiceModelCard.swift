@@ -38,7 +38,7 @@ struct VoiceModelCard: View {
                     .background(LinearGradient(colors: [.blue, .purple], startPoint: .topLeading, endPoint: .bottomTrailing),
                                 in: RoundedRectangle(cornerRadius: 13))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(tr("Khmer voice model")).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(tr(KhmerDictation.isKhmer ? "Khmer voice model" : "English & French voice model")).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
                     Text(verbatim: [whisper ? "Whisper turbo" : "Omnilingual", version].compactMap { $0 }.joined(separator: " · "))
                         .font(.subheadline).foregroundStyle(.secondary)
                 }

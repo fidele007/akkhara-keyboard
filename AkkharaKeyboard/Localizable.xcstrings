@@ -2877,6 +2877,86 @@
           }
         }
       }
+    },
+    "English & French voice model" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ម៉ូដែលសំឡេងអង់គ្លេស និងបារាំង"
+          }
+        }
+      }
+    },
+    "Dictation language" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ភាសានិយាយ"
+          }
+        }
+      }
+    },
+    "Speak in English" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "និយាយជាភាសាអង់គ្លេស"
+          }
+        }
+      }
+    },
+    "Speak in French" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "និយាយជាភាសាបារាំង"
+          }
+        }
+      }
+    },
+    "Your text will appear here. Tap the microphone to begin." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អត្ថបទរបស់អ្នកនឹងបង្ហាញនៅទីនេះ។ ចុចមីក្រូហ្វូនដើម្បីចាប់ផ្ដើម។"
+          }
+        }
+      }
+    },
+    "Download the English & French model (%lld MB)" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ទាញយកម៉ូដែលអង់គ្លេស និងបារាំង (%lld MB)"
+          }
+        }
+      }
+    },
+    "Update to the English & French model v%lld (%lld MB)" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ធ្វើបច្ចុប្បន្នភាពម៉ូដែលអង់គ្លេស និងបារាំង v%lld (%lld MB)"
+          }
+        }
+      }
+    },
+    "Couldn't load the voice model. Try downloading it again." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "មិនអាចផ្ទុកម៉ូដែលសំឡេងបានទេ។ សូមសាកល្បងទាញយកម្ដងទៀត។"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

@@ -375,6 +375,18 @@ enum SharedStore {
         get { defaults?.synchronize(); return defaults?.bool(forKey: "dictationTypoCorrection") ?? false }
         set { defaults?.set(newValue, forKey: "dictationTypoCorrection"); defaults?.synchronize() }
     }
+    /// What dictation listens for: "km" (the Khmer model), "en" or "fr" (one multilingual Whisper). Not mixed.
+    static var dictationLanguage: String {
+        get { defaults?.synchronize(); return defaults?.string(forKey: "dictationLanguage") ?? "km" }
+        set { defaults?.set(newValue, forKey: "dictationLanguage"); defaults?.synchronize() }
+    }
+    /// The languages whose model is on the phone (the app writes it): the keyboard's button offers these.
+    static var dictationLanguages: [String] {
+        get { defaults?.synchronize(); return defaults?.stringArray(forKey: "dictationLanguages") ?? [] }
+        set { defaults?.set(newValue, forKey: "dictationLanguages"); defaults?.synchronize() }
+    }
+    /// The typo review reads Khmer: English and French go straight in.
+    static var dictationReviews: Bool { dictationTypoCorrection && dictationLanguage == "km" }
     static var experimentalDictationSuggestions: Bool {
         get { defaults?.synchronize(); return defaults?.bool(forKey: "experimentalDictationSuggestions") ?? false }
         set { defaults?.set(newValue, forKey: "experimentalDictationSuggestions"); defaults?.synchronize() }

@@ -46,9 +46,16 @@ final class KhmerDictation: ObservableObject {
     static let modelsBase = URL(string: "https://khmer-voice.forcefidele.workers.dev/models/")!
     /// The worker's latest.json still names the Whisper model for builds before the Core ML one; this build follows the
     /// CTC track (Omnilingual, OmniContext), whose models are packed folders (EncoderPack format) unpacked into Documents.
-    private static let manifest = "latest-ctc.json"
-    private static let fallback = Latest(name: "omni-khm-int8-v2.pack.bin", version: 2, size: 321_306_380,
-                                         sha256: "c7e0664a73b59fc53d55e41597b643817efb4e1b16a6dccb6dff88685adcac7d", notes: "")
+    /// English and French share one multilingual Whisper, on its own track (latest-whisper.json).
+    static var isKhmer: Bool { SharedStore.dictationLanguage == "km" }
+    private static var manifest: String { isKhmer ? "latest-ctc.json" : "latest-whisper.json" }
+    private static var fallback: Latest {
+        isKhmer ? Latest(name: "omni-khm-int8-v2.pack.bin", version: 2, size: 321_306_380,
+                         sha256: "c7e0664a73b59fc53d55e41597b643817efb4e1b16a6dccb6dff88685adcac7d", notes: "")
+                : Latest(name: "ggml-whisper-turbo-q5_0-v1.bin", version: 1, size: 574_041_195, sha256: "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2", notes: "")
+    }
+    /// The file names of the current language's models.
+    nonisolated private static func prefixes(khmer: Bool) -> [String] { khmer ? ["omni-khm-", "ggml-khmer-"] : ["ggml-whisper-"] }
     /// The name a download is installed under: a pack unpacks to a folder named without ".pack.bin".
     nonisolated static func installedName(_ name: String) -> String { name.hasSuffix(".pack.bin") ? String(name.dropLast(9)) : name }
     private var latest: Latest?
@@ -56,7 +63,8 @@ final class KhmerDictation: ObservableObject {
 
     var downloadMB: Int { (update ?? latest ?? Self.fallback).size / 1_000_000 }
     var downloadTitle: String {
-        update != nil && hasModel ? String(format: SharedStore.localized("Update to Khmer model v%lld (%lld MB)"), update!.version, downloadMB) : String(format: SharedStore.localized("Download the Khmer model (%lld MB)"), downloadMB)
+        if update != nil && hasModel { return String(format: SharedStore.localized(Self.isKhmer ? "Update to Khmer model v%lld (%lld MB)" : "Update to the English & French model v%lld (%lld MB)"), update!.version, downloadMB) }
+        return String(format: SharedStore.localized(Self.isKhmer ? "Download the Khmer model (%lld MB)" : "Download the English & French model (%lld MB)"), downloadMB)
     }
 
     /// Asks the worker which model is current; offers it when the phone has a different one. Quiet when offline.
@@ -77,6 +85,7 @@ final class KhmerDictation: ObservableObject {
         downloadID = id
         error = nil; downloadProgress = 0
         let target = update ?? latest ?? Self.fallback
+        let family = Self.prefixes(khmer: Self.isKhmer)
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let dest = docs.appendingPathComponent(Self.installedName(target.name))
         let task = URLSession.shared.downloadTask(with: Self.modelsBase.appendingPathComponent(target.name)) { tmp, response, err in
@@ -92,7 +101,7 @@ final class KhmerDictation: ObservableObject {
                         try url.setResourceValues(values)
                     }
                     for old in (try? FileManager.default.contentsOfDirectory(atPath: docs.path)) ?? []
-                    where (old.hasPrefix("ggml-khmer-") || old.hasPrefix("omni-khm-")) && old != dest.lastPathComponent {
+                    where family.contains(where: old.hasPrefix) && old != dest.lastPathComponent {
                         try? FileManager.default.removeItem(at: docs.appendingPathComponent(old))
                     }
                 } catch { failure = error.localizedDescription }
@@ -104,6 +113,7 @@ final class KhmerDictation: ObservableObject {
                 self.downloadProgress = nil; self.progressWatch = nil
                 if let downloadFailure { self.error = String(format: SharedStore.localized("Download failed: %@"), downloadFailure) } else {
                     self.hasModel = true; self.update = nil; self.hasEncoder = false
+                    self.publishLanguages()
                     Task { await self.checkEncoder() }
                     self.context = nil; self.loading = nil; self.preload()  // switch to the new model
                 }
@@ -120,7 +130,7 @@ final class KhmerDictation: ObservableObject {
 
     /// Looks for an encoder pack for the model on the phone, to offer when the phone doesn't have it.
     func checkEncoder() async {
-        guard let model = Self.modelURL, model.pathExtension == "bin" else { encoderMB = nil; return }   // only Whisper has one
+        guard Self.isKhmer, let model = Self.modelURL, model.pathExtension == "bin" else { encoderMB = nil; return }   // only Whisper has one
         hasEncoder = EncoderPack.isInstalled(for: model)
         guard !hasEncoder else { encoderMB = nil; return }
         var request = URLRequest(url: Self.modelsBase.appendingPathComponent(EncoderPack.packName(forModel: model.lastPathComponent)))
@@ -177,6 +187,25 @@ final class KhmerDictation: ObservableObject {
         hasModel = Self.modelURL != nil
         hasEncoder = Self.modelURL.map(EncoderPack.isInstalled) ?? false
         encoderMB = nil
+        publishLanguages()
+    }
+
+    /// Tells the keyboard which languages can be dictated.
+    func publishLanguages() {
+        SharedStore.dictationLanguages = (Self.modelURL(khmer: true) != nil ? ["km"] : []) + (Self.modelURL(khmer: false) != nil ? ["en", "fr"] : [])
+    }
+
+    /// The language was picked here or on the keyboard: its model replaces the one in memory.
+    /// A dictation under way keeps its finished phrases and reads the rest in the new language.
+    func setLanguage(_ language: String) {
+        guard downloadTask == nil else { return }
+        SharedStore.dictationLanguage = language
+        context = nil; loading = nil
+        latest = nil; update = nil; encoderMB = nil; error = nil
+        hasModel = Self.modelURL != nil
+        hasEncoder = Self.modelURL.map(EncoderPack.isInstalled) ?? false
+        preload()
+        Task { await checkForUpdate() }
     }
 
     /// Dictation was turned off: stop any session and free the model's memory.
@@ -258,12 +287,13 @@ final class KhmerDictation: ObservableObject {
 
     /// The last omni-khm-* model directory (Core ML, OmniContext) in Documents, else the last ggml-khmer-*.bin
     /// (whisper.cpp), else the same in the app bundle, so a test build can swap models without a code change.
-    static var modelURL: URL? {
+    static var modelURL: URL? { modelURL(khmer: isKhmer) }
+    static func modelURL(khmer: Bool) -> URL? {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         for dir in [docs, Bundle.main.bundleURL] {
             let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
             let last = { (match: (String) -> Bool) in names.filter(match).sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }).last }
-            if let name = last({ $0.hasPrefix("omni-khm-") }) ?? last({ $0.hasPrefix("ggml-khmer-") && $0.hasSuffix(".bin") }) {
+            if let name = prefixes(khmer: khmer).lazy.compactMap({ prefix in last { $0.hasPrefix(prefix) && (prefix == "omni-khm-" || $0.hasSuffix(".bin") && !$0.contains("encoder")) } }).first {
                 return dir.appendingPathComponent(name)
             }
         }
@@ -271,7 +301,8 @@ final class KhmerDictation: ObservableObject {
     }
 
     nonisolated private static func load(_ url: URL, gpu: Bool) -> SpeechModel? {
-        url.lastPathComponent.hasPrefix("omni-khm-") ? OmniContext(directory: url) : WhisperContext(path: url.path, gpu: gpu)
+        url.lastPathComponent.hasPrefix("omni-khm-") ? OmniContext(directory: url)
+            : WhisperContext(path: url.path, gpu: gpu, language: url.lastPathComponent.hasPrefix("ggml-khmer-") ? "km" : SharedStore.dictationLanguage)
     }
 
     func start() {
@@ -494,6 +525,8 @@ final class KhmerDictation: ObservableObject {
             DictationLink.state = .ready
         case .end:
             endSession()
+        case .language:
+            setLanguage(SharedStore.dictationLanguage)
         }
     }
 
@@ -522,7 +555,7 @@ final class KhmerDictation: ObservableObject {
             await MainActor.run { if self?.keepSessionAlive == true { DictationLink.loading = false } }
             if context == nil { DictationLink.log("A", "no model context") }
             try Task.checkCancellation()
-            guard let context else { throw DictationError(SharedStore.localized("Couldn't load the Khmer voice model. Try downloading it again.")) }
+            guard let context else { throw DictationError(SharedStore.localized("Couldn't load the voice model. Try downloading it again.")) }
             let start = Date()
             let experimental = SharedStore.experimentalDictationSuggestions && self?.keepSessionAlive == true
             let text = await Task.detached {
@@ -543,7 +576,7 @@ final class KhmerDictation: ObservableObject {
         }
         session.onText = { [weak self] in self?.heard = $0; self?.text = $0.text }
         session.onCommitted = { [weak self] in if self?.keepSessionAlive == true { DictationLink.committed = $0.hasSuffix("។") ? String($0.dropLast()) : $0 } }
-        session.keepsPhrases = keepSessionAlive && DictationDonation.isOn
+        session.keepsPhrases = keepSessionAlive && DictationDonation.isOn && Self.isKhmer
         session.onDecoding = { [weak self] decoding in
             self?.isTranscribing = decoding
             self?.status = SharedStore.localized("Updating live text…")
@@ -699,8 +732,10 @@ final class WhisperContext: @unchecked Sendable {
     nonisolated static let hasGPU = true
     #endif
     nonisolated let usesGPU: Bool
+    nonisolated private let language: String
 
-    nonisolated init?(path: String, gpu: Bool = true) {
+    nonisolated init?(path: String, gpu: Bool = true, language: String = "km") {
+        self.language = language
         var params = whisper_context_default_params()
         params.use_gpu = gpu && Self.hasGPU
         usesGPU = params.use_gpu
@@ -736,7 +771,7 @@ final class WhisperContext: @unchecked Sendable {
         params.translate = false
         params.temperature_inc = 0  // greedy, no temperature fallback: what the FLEURS scores used
         return withExtendedLifetime((cancellation, runnersUp)) {
-            "km".withCString { lang in
+            language.withCString { lang in
                 params.language = lang
                 whisper_reset_timings(ctx)
                 let ok = samples.withUnsafeBufferPointer { whisper_full(ctx, params, $0.baseAddress, Int32($0.count)) }
@@ -759,7 +794,9 @@ final class WhisperContext: @unchecked Sendable {
                         tokens.append((Self.bytes(s), whisper_full_get_token_p(ctx, i, j), runnerUp))
                     }
                 }
-                return Self.transcript(of: tokens)
+                var result = Self.transcript(of: tokens)
+                if language != "km" { result.unsure = [] }   // the review underlines Khmer
+                return result
             }
         }
     }
