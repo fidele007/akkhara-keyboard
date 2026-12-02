@@ -16,6 +16,7 @@ final class DictationPanelView: UIView {
 
     var onCancel: (() -> Void)?
     var onFinish: (() -> Void)?
+    var onLanguage: ((String) -> Void)?
     /// Review or manual editing confirmed, with corrected text, phrase ends, and phrases with a word fixed.
     var onInsert: ((String, [Int], Set<Int>) -> Void)?
 
@@ -46,6 +47,8 @@ final class DictationPanelView: UIView {
     private static let red = UIColor(red: 0.95, green: 0.24, blue: 0.19, alpha: 1)
     private let theme: KeyboardTheme
     private let top = UIStackView()
+    /// Shown when more than one language's model is on the phone; a tap takes the next.
+    private let language = UIButton(type: .system)
     private let recording = UIImageView(image: UIImage(systemName: "waveform"))
     private let hint = UILabel()
     private let chips = UIStackView()
@@ -74,7 +77,20 @@ final class DictationPanelView: UIView {
         recording.contentMode = .scaleAspectFit
         hint.textColor = theme.subTextOnPlate
         hint.isHidden = true
+        let languages = SharedStore.dictationLanguages
+        language.isHidden = languages.count < 2
+        language.tintColor = theme.textOnPlate
+        language.titleLabel?.font = Self.font("ខ្មែរ", 15, .semibold)
+        language.setTitle(Self.languageName(SharedStore.dictationLanguage), for: .normal)
+        language.accessibilityIdentifier = "dictationLanguage"
+        language.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            let next = languages[((languages.firstIndex(of: SharedStore.dictationLanguage) ?? -1) + 1) % languages.count]
+            self.language.setTitle(Self.languageName(next), for: .normal)
+            self.onLanguage?(next)
+        }, for: .touchUpInside)
         top.addArrangedSubview(logo)
+        top.addArrangedSubview(language)
         top.addArrangedSubview(UIView())
         top.addArrangedSubview(hint)
         top.addArrangedSubview(recording)
@@ -186,6 +202,8 @@ final class DictationPanelView: UIView {
         ])
     }
 
+    private static func languageName(_ code: String) -> String { code == "km" ? "ខ្មែរ" : code == "fr" ? "Français" : "English" }
+
     /// The selected Khmer font for text with Khmer, the system font otherwise.
     private static func font(_ text: String, _ size: CGFloat, _ weight: UIFont.Weight = .regular) -> UIFont {
         KeyboardFont.current.font(for: text, size: size, weight: weight)
@@ -208,6 +226,7 @@ final class DictationPanelView: UIView {
     /// The finished text, with the words to look at again.
     func review(_ text: String, doubts: [AkkharaCorrector.DoubtfulWord], phraseEnds: [Int] = []) {
         isReviewing = true
+        language.isHidden = true
         self.text = text
         self.phraseEnds = phraseEnds
         fixedPhrases = []

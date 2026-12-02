@@ -454,7 +454,7 @@ class KeyboardViewController: UIInputViewController {
 
     private func insertFinishedPhrases() {
         guard !dictationFinishing, !liveStopped, DictationLink.state == .listening,
-              !SharedStore.dictationTypoCorrection else { return }
+              !SharedStore.dictationReviews else { return }
         let committed = DictationLink.committed
         guard committed.hasPrefix(liveInserted), committed.count > liveInserted.count else { return }
         if !liveInserted.isEmpty,
@@ -542,7 +542,7 @@ class KeyboardViewController: UIInputViewController {
               allowUnready || AkkharaCorrector.shared.isReady else { return }
         pendingDictationReview = nil
         let (id, text, unsure, phraseEnds, evidence) = (pending.id, pending.text, pending.unsure, pending.phraseEnds, pending.evidence)
-        guard SharedStore.dictationTypoCorrection else {
+        guard SharedStore.dictationReviews else {
             holdDonation(id, text: text, ends: phraseEnds, fixed: [])
             let rest = text.hasPrefix(liveInserted) ? String(text.dropFirst(liveInserted.count)) : text
             if liveInserted.isEmpty || !rest.isEmpty { insertDictated(rest) }
@@ -580,6 +580,10 @@ class KeyboardViewController: UIInputViewController {
             self?.closeDictationPanel()
         }
         panel.onFinish = { [weak self] in self?.finishDictation() }
+        panel.onLanguage = { language in
+            SharedStore.dictationLanguage = language
+            DictationLink.send(.language)
+        }
         panel.segment = { Self.dictatedWords(in: $0) }
         panel.suggest = { [weak self] range, text in
             self?.moreSuggestions(for: AkkharaCorrector.DoubtfulWord(range: range, alternatives: []), in: text).alternatives ?? []
