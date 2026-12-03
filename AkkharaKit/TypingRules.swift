@@ -16,6 +16,20 @@ import Foundation
 
 enum TypingRules {
 
+    /// Count a bar pick of `khmer` for a spelling the custom dictionary maps
+    /// to `custom`. `picks` holds, per spelling, the other word picked and how
+    /// often in a row: picking a different word starts again, and picking the
+    /// mapping's own word forgets it.
+    static func countCustomPick(_ khmer: String, for roman: String, custom: String,
+                                picks: inout [String: [String: Int]]) {
+        picks[roman] = khmer == custom ? nil : [khmer: (picks[roman]?[khmer] ?? 0) + 1]
+    }
+
+    /// The word that now leads over the custom mapping: one picked twice in a row.
+    static func customOverride(for roman: String, picks: [String: [String: Int]]) -> String? {
+        picks[roman]?.first { $0.value >= 2 }?.key
+    }
+
     /// Khmer selections include a roman prefix that French elision handling
     /// left outside the composing word (s’art → ស្អាត).
     static func replacementWord(before: String, word: String, suggestion: String) -> String {

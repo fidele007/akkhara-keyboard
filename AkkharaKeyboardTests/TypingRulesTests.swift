@@ -227,6 +227,20 @@ final class TypingRulesTests: XCTestCase {
         XCTAssertTrue(TypingRules.learnsRealWordPick("form", as: "for", pickedOnce: &pickedOnce))
     }
 
+    func testAWordPickedTwiceInARowOvertakesACustomMapping() {
+        var picks: [String: [String: Int]] = [:]
+        func pick(_ khmer: String) { TypingRules.countCustomPick(khmer, for: "na", custom: "នរណា", picks: &picks) }
+        pick("ណា")
+        XCTAssertNil(TypingRules.customOverride(for: "na", picks: picks))
+        pick("ណា")
+        XCTAssertEqual(TypingRules.customOverride(for: "na", picks: picks), "ណា")
+        pick("នរណា")
+        XCTAssertNil(TypingRules.customOverride(for: "na", picks: picks), "picking the mapping takes the lead back")
+        pick("ណា")
+        pick("ណាស់")
+        XCTAssertNil(TypingRules.customOverride(for: "na", picks: picks), "a different word starts again")
+    }
+
     func testKhmerFullStop() {
         XCTAssertTrue(TypingRules.isPeriodShortcut(before: "ខ្ញុំទៅ "), "a word ending in a dependent vowel")
         XCTAssertEqual(TypingRules.periodMark(before: "ខ្ញុំទៅ ", khmerKeyboard: false), "។ ")

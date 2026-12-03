@@ -342,6 +342,7 @@ final class AkkharaCorrector {
             keptLock.unlock()
             touchModel = TouchModel()
             UserDefaults.standard.removeObject(forKey: Self.touchModelKey)
+            UserDefaults.standard.removeObject(forKey: Self.customPicksKey)
             keptOnce = []
             saveKeptOnce()
             pickedOnce = [:]
@@ -401,6 +402,7 @@ final class AkkharaCorrector {
         saveKept(kept)
         saveCorrections(corrections)
         saveSpellings(spellings)
+        customPicks = customPicks.filter { Set($0.value.keys).isDisjoint(with: gone) }
         keptOnce.subtract(removals.map { $0.lowercased() })
         saveKeptOnce()
         pickedOnce = pickedOnce.filter { !gone.contains($0.key) && !gone.contains($0.value) }
@@ -877,12 +879,15 @@ final class AkkharaCorrector {
             // matching the Android SpellCorrector. Roman is gated by its
             // toggle, each Latin language by being in the user's list.
             //
-            // Roman→Khmer: the user's custom mapping, then RomanRanker's
-            // dictionary ranking.
+            // Roman→Khmer: the user's custom mapping (behind a word since
+            // picked over it), then RomanRanker's dictionary ranking.
             let lower = Self.romanKey(word)
             var romanOut: [String] = []
             if SharedStore.romanCorrectionEnabled {
-                if let custom = trees.customRoman[lower] { romanOut.append(custom) }
+                if let custom = trees.customRoman[lower] {
+                    let override = TypingRules.customOverride(for: lower, picks: customPicks)
+                    romanOut = [override, custom].compactMap { $0 }
+                }
                 for candidate in rankRoman(lower, trees: trees, dictionary: dictionary,
                                            prevOne: prevOne, prevTwo: prevTwo,
                                            isStartSentence: isStartSentence, sentence: sentence)
@@ -1263,7 +1268,9 @@ final class AkkharaCorrector {
         let trees = treeSet
         stateLock.unlock()
         guard let trees, let dictionary else { return nil }
-        if let custom = trees.customRoman[roman] { return custom }
+        if let custom = trees.customRoman[roman] {
+            return TypingRules.customOverride(for: roman, picks: customPicks) ?? custom
+        }
         let khmerContext = [prevOne, prevTwo].contains { $0.first.map(CorrectionRanker.isKhmer) ?? false }
         if !khmerContext {
             let enabled = SharedStore.latinLanguages
@@ -1303,6 +1310,12 @@ final class AkkharaCorrector {
     }
 
     private static let confirmedPicksKey = "confirmedRomanPicks"
+    private static let customPicksKey = "customRomanPicks"
+
+    private var customPicks: [String: [String: Int]] {
+        get { UserDefaults.standard.dictionary(forKey: Self.customPicksKey) as? [String: [String: Int]] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: Self.customPicksKey) }
+    }
 
     /// A roman word as the roman tables spell it: lowercase, without the
     /// apostrophes some write between syllables (k'nhom → knhom).
@@ -1362,7 +1375,12 @@ final class AkkharaCorrector {
         stateLock.lock()
         let trees = treeSet
         stateLock.unlock()
-        guard let trees, trees.customRoman[lower] == nil else { return }
+        guard let trees else { return }
+        // A custom spelling: another word picked twice in a row takes the lead.
+        if let custom = trees.customRoman[lower] {
+            TypingRules.countCustomPick(khmer, for: lower, custom: custom, picks: &customPicks)
+            return
+        }
         // A stored spelling (tov → ទៅ): count the pick; twice and Space converts it
         // even where the ranking is close (romanAutoCommit).
         if trees.romanRanker.words(spelledBy: lower).contains(khmer) {
@@ -1398,6 +1416,7 @@ final class AkkharaCorrector {
         // The newest mapping for a spelling wins when the trees are rebuilt.
         mappings.removeAll { $0 == mapping }
         SharedStore.customMappings = mappings + [mapping]
+        customPicks[lower] = nil
         if let trees { offerNow(roman: lower, khmer: khmer, in: trees) }
     }
 
