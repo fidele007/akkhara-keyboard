@@ -89,7 +89,7 @@ final class PromoDemoUITests: XCTestCase {
             let frame = k.frame
             taps.append("\(Date().timeIntervalSince1970) \(frame.midX) \(frame.midY)")
             k.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                .press(forDuration: 0.05, thenDragTo: k.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -1.3)))
+                .press(forDuration: 0.05, thenDragTo: k.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: -0.3)))
             Thread.sleep(forTimeInterval: 0.9)
         }
         press("ក"); flickUp("ដ"); press("ា"); press("រ"); press("ច"); press("ុ"); press("ច")

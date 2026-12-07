@@ -640,6 +640,8 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
      */
     private fun promotesToSwipe(key: KeyModel, px: Float, py: Float, dx: Float, dy: Float, verticalPeak: Float): Boolean {
         val r = key.rect
+        // Up a key height with a letter above is a swipe to it (ដ to េ), not a flick.
+        if (-dy >= r.height() && letterCentres(drawn = true).values.any { it[1] < r.top }) return true
         if (r.contains(px, py) || max(hypot(dx, dy), abs(verticalPeak)) < min(r.width(), r.height()) * 2) return false
         val flicks = key.flickText(downward = true, subscripts = subscriptFlicks) != null ||
             key.flickText(downward = false, subscripts = subscriptFlicks) != null

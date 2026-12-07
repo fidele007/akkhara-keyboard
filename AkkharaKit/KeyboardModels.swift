@@ -144,14 +144,19 @@ extension Key {
     /// little. A key with no sub-label has no flick to protect, so any exit
     /// swipes.
     ///
+    /// Upward with a letter above (`letterAbove`), a flick must stay short: a
+    /// drag of a key height reaches that letter and swipes (ដ up to េ). The
+    /// top letter row has nowhere to swipe to, so its long flicks (្រ) stay.
+    ///
     /// Leaving the bounds alone is not enough: a tap near a key's edge that
     /// rolls a few points over the gap is still a tap on the system keyboard,
     /// and promoting it retracted the letter mid-typing. So the finger must
     /// also have travelled `swipeTravelFactor` key widths.
     static func shouldPromoteToSwipe(point: CGPoint, start: CGPoint,
                                      bounds: CGRect, hasSubLabel: Bool,
-                                     verticalPeak: CGFloat = 0) -> Bool {
+                                     verticalPeak: CGFloat = 0, letterAbove: Bool = false) -> Bool {
         let dx = point.x - start.x, dy = point.y - start.y
+        if letterAbove, -dy >= bounds.height { return true }
         guard !bounds.contains(point),
               max(hypot(dx, dy), abs(verticalPeak)) >= min(bounds.width, bounds.height) * swipeTravelFactor
         else { return false }

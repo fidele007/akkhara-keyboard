@@ -486,7 +486,8 @@ final class KeyButton: UIView {
         if swipeEnabled,
            Key.shouldPromoteToSwipe(point: point, start: touchStart,
                                     bounds: bounds, hasSubLabel: hasFlick,
-                                    verticalPeak: swipeVerticalPeak) {
+                                    verticalPeak: swipeVerticalPeak,
+                                    letterAbove: trailView?.hasLetter(above: self) == true) {
             beginSwipe(at: touch, in: container)
             return
         }

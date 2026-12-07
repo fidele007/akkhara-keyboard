@@ -107,4 +107,15 @@ final class SwipeGestureTests: XCTestCase {
             point: CGPoint(x: start.x, y: start.y + 72), start: start,
             bounds: bounds, hasSubLabel: true, verticalPeak: 96))
     }
+
+    func testUpOntoTheLetterAboveSwipes() {
+        // ដ straight up to េ: one row, short of the two-width travel.
+        func up(_ dy: CGFloat, letterAbove: Bool) -> Bool {
+            Key.shouldPromoteToSwipe(point: CGPoint(x: start.x, y: start.y - dy), start: start,
+                                     bounds: bounds, hasSubLabel: true, verticalPeak: -dy, letterAbove: letterAbove)
+        }
+        XCTAssertTrue(up(bounds.height, letterAbove: true))
+        XCTAssertFalse(up(bounds.height * 0.8, letterAbove: true), "a short flick stays")
+        XCTAssertFalse(up(bounds.height * 1.5, letterAbove: false), "top row: ្រ flicks")
+    }
 }

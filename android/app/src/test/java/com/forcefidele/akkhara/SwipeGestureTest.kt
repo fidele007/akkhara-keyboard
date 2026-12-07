@@ -61,16 +61,26 @@ class SwipeGestureTest {
         assertTrue(path.any { it[1] == f.vowel.centerY() })
         assertEquals(f.n.centerY(), path.last()[1])
     }
-    @Test fun straightFlickAndSmallReboundStillTypeSubscript() {
+    @Test fun shortFlickAndSmallReboundStillTypeSubscript() {
         for (rebound in listOf(0f, 0.15f)) {
             val f = Fixture()
             f.start()
-            f.up()
-            f.send(MotionEvent.ACTION_MOVE, f.vowel.centerX(), f.vowel.centerY() + f.m.height() * rebound)
-            f.send(MotionEvent.ACTION_UP, f.vowel.centerX(), f.vowel.centerY())
+            val top = f.m.centerY() - f.m.height() * 0.8f
+            f.send(MotionEvent.ACTION_MOVE, f.m.centerX(), top)
+            f.send(MotionEvent.ACTION_MOVE, f.m.centerX(), top + f.m.height() * rebound)
+            f.send(MotionEvent.ACTION_UP, f.m.centerX(), top)
             assertEquals(listOf("្ម"), f.texts)
             assertTrue(f.swipes.isEmpty())
         }
+    }
+    @Test fun dragOntoTheLetterAboveSwipes() {
+        val f = Fixture()
+        f.start()
+        val y = f.m.centerY() - f.m.height() * 1.1f
+        f.send(MotionEvent.ACTION_MOVE, f.m.centerX(), y)
+        f.send(MotionEvent.ACTION_UP, f.m.centerX(), y)
+        assertTrue(f.texts.isEmpty())
+        assertEquals(1, f.swipes.size)
     }
     @Test fun swipeDisabledKeepsFlickBehaviorEvenAfterATurn() {
         val f = Fixture(enabled = false)

@@ -352,6 +352,10 @@ final class KeyboardView: UIView {
         }
     }
 
+    func hasLetter(above button: KeyButton) -> Bool {
+        letterKeyCentres(drawn: true).values.contains { $0.y < button.frame.minY }
+    }
+
     /// The space bar's frame, in this view's coordinates.
     func spaceKeyFrame() -> CGRect? {
         buttonRows.joined().first { $0.key.action == .space }?.frame
