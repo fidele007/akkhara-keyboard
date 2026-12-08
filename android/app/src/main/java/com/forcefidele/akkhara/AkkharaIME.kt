@@ -821,7 +821,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         }
         val before = before()
         val request = suggestionFields(before).put("op", "pick").put("word", word).put("after", after())
-            .put("areNextWords", areNextWords).put("learns", learns)
+            .put("areNextWords", areNextWords).put("learns", learns).put("sumsOnly", sumsOnly)
             .put("pendingWord", pending?.word).put("pendingCorrection", pending?.correction)
         if (recordsCorrections()) request.put("log", true).put("offered", JSONArray(lastBar))
         val result = Engine.call(request)

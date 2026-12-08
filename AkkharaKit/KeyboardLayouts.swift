@@ -392,15 +392,13 @@ enum KeyboardLayouts {
 
     private static func numberGrid(_ language: KeyboardLanguage) -> KeyboardGrid {
         [
-            [c("+", w: 20), c("1", w: 20), c("2", w: 20), c("3", w: 20), c("%", w: 20)],
-            [c("(", w: 20), c("4", w: 20), c("5", w: 20), c("6", w: 20),
-             Key(label: "", action: .space, width: 20, icon: "space")],
-            [c(")", w: 20), c("7", w: 20), c("8", w: 20), c("9", w: 20),
+            [c("+", sub: "(", w: 20), c("1", w: 20), c("2", w: 20), c("3", w: 20), c("÷", sub: "%", w: 20)],
+            [c("-", sub: ")", w: 20), c("4", w: 20), c("5", w: 20), c("6", w: 20), c("=", w: 20)],
+            [c("×", w: 20), c("7", w: 20), c("8", w: 20), c("9", w: 20),
              Key(label: "", action: .backspace, width: 20, icon: "delete.left",
                  isSpecial: true, isRepeatable: true)],
             [fn(.alphabet, label: "ABC", w: 20, fontScale: 0.8),
-             fn(.symbols, label: "?123", w: 20, fontScale: 0.7),
-             c(",", w: 10), c("0", w: 20), c(".", w: 10), returnKey]
+             c(",", w: 20), c("0", w: 20), c(".", w: 20), fn(.enter, icon: "return", w: 20)]
         ]
     }
 }

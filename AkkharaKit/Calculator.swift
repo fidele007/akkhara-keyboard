@@ -1,12 +1,20 @@
 import Foundation
 
 /// Nintype-style sums in the suggestion bar: "12+3×4" before the cursor
-/// offers "=24", "12+3=" offers "15". The offer is exactly the text a pick adds.
+/// offers "=24", "12+3=" offers "15". The offer is exactly the text a pick adds,
+/// except in number fields, where the result replaces the sum.
 enum Calculator {
     private static let khmerDigits = Array("០១២៣៤៥៦៧៨៩")
     private static let allowed = Set("0123456789០១២៣៤៥៦៧៨៩+-−*×/÷^%()., ")
 
-    static func suggestion(before: String) -> String? {
+    static func suggestion(before: String) -> String? { find(before)?.offer }
+
+    /// For a number field: `scalars` before the cursor become `result`.
+    static func replacement(before: String) -> (scalars: Int, result: String)? {
+        find(before).map { ($0.scalars, $0.result) }
+    }
+
+    private static func find(_ before: String) -> (offer: String, result: String, scalars: Int)? {
         var text = Substring(before.suffix(80))
         while text.last == " " { text.removeLast() }
         let equals = text.last == "="
@@ -18,12 +26,25 @@ enum Calculator {
                 let khmer = run.contains { khmerDigits.contains($0) }
                 guard var result = format(value) else { return nil }
                 if khmer { result = String(result.map { $0.wholeNumberValue.map { khmerDigits[$0] } ?? $0 }) }
-                return equals ? result : "=" + result
+                if run.indices.contains(where: { isDecimalComma(run, at: $0) }) {
+                    result = result.replacingOccurrences(of: ".", with: ",")
+                }
+                let sum = run.drop { $0 == " " }
+                // The trailing spaces and "=" taken off above.
+                let tail = before.suffix(80).unicodeScalars.count - text.unicodeScalars.count
+                return (equals ? result : "=" + result, result, sum.unicodeScalars.count + tail)
             }
             guard let space = run.firstIndex(of: " ") else { return nil }
             run = run[run.index(after: space)...]
         }
         return nil
+    }
+
+    /// 42,84 — a comma between digits that isn't the thousands comma of 1,000.
+    private static func isDecimalComma(_ text: Substring, at i: Substring.Index) -> Bool {
+        guard text[i] == ",", i > text.startIndex, text[text.index(before: i)].isNumber else { return false }
+        let digits = text[text.index(after: i)...].prefix { $0.isNumber }.count
+        return digits > 0 && digits != 3
     }
 
     private static func format(_ value: Double) -> String? {
@@ -114,7 +135,9 @@ enum Calculator {
                 let c = chars[index]
                 if c.isASCII, c.isNumber || c == "." {
                     digits.append(c)
-                } else if c != "," || !isThousandsComma(at: index) {
+                } else if c == ",", isDigit(index - 1), isDigit(index + 1) {
+                    if !isThousandsComma(at: index) { digits.append(".") }
+                } else {
                     break
                 }
                 index += 1
@@ -124,9 +147,10 @@ enum Calculator {
             return Double(digits)
         }
 
+        func isDigit(_ j: Int) -> Bool { j >= 0 && j < chars.count && chars[j].isASCII && chars[j].isNumber }
+
         /// 1,000 — a comma followed by exactly three digits.
         func isThousandsComma(at i: Int) -> Bool {
-            func isDigit(_ j: Int) -> Bool { j >= 0 && j < chars.count && chars[j].isASCII && chars[j].isNumber }
             return isDigit(i - 1) && (1...3).allSatisfy { isDigit(i + $0) } && !isDigit(i + 4)
         }
     }

@@ -607,8 +607,12 @@ enum Engine {
     /// `insertion`, and for a Khmer pick the context of the predictions to follow.
     private static func pick(_ request: Request, before: String) -> [String: Any] {
         let suggestion = request.word ?? ""
-        // A sum's result goes in as offered: no space, nothing learned.
+        // A sum's result goes in as offered: no space, nothing learned. A number
+        // field wants the amount alone, so there it replaces the sum.
         if suggestion == Calculator.suggestion(before: before) {
+            if request.sumsOnly == true, let edit = Calculator.replacement(before: before) {
+                return ["replacing": edit.scalars, "insertion": edit.result]
+            }
             return ["replacing": 0, "insertion": suggestion]
         }
         let areNextWords = request.areNextWords ?? false

@@ -2339,9 +2339,15 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             if suggestion == teach.khmer { acceptTeaching() } else { endTeaching() }
             return
         }
-        // A sum's result goes in as offered: no space, nothing learned.
-        if suggestion == Calculator.suggestion(before: textDocumentProxy.documentContextBeforeInput ?? "") {
-            textDocumentProxy.insertText(suggestion)
+        // A sum's result goes in as offered: no space, nothing learned. A number
+        // field wants the amount alone, so there it replaces the sum.
+        let context = textDocumentProxy.documentContextBeforeInput ?? ""
+        if suggestion == Calculator.suggestion(before: context) {
+            if fieldPage != nil, let edit = Calculator.replacement(before: context) {
+                replaceBeforeCursor(scalarCount: edit.scalars, with: edit.result)
+            } else {
+                textDocumentProxy.insertText(suggestion)
+            }
             updateSuggestions()
             return
         }
