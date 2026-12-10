@@ -84,6 +84,9 @@ final class PersonalNgramsTests: XCTestCase {
                        shipped + 3 * AkkharaDictionary.learnedWeight[2]!)
         XCTAssertNil(dictionary.counts(for: ["ខ្ញុំ"], lang: AkkharaDictionary.langEnglish)["ខ្ញុំ"],
                      "English lookups are untouched")
+
+        store.learn("zzqx", prevOne: "", prevTwo: "")
+        XCTAssertEqual(dictionary.shipped(["ខ្ញុំ", "the", "zzqx"]), ["ខ្ញុំ", "the"])
     }
 
     /// English learns like Khmer, in its own store: learned pairs lead the

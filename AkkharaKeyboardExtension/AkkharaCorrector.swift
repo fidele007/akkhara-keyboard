@@ -301,13 +301,15 @@ final class AkkharaCorrector {
         if unsavedLearns >= 10 { savePersonal() }
     }
 
-    /// Publish the learned words (and the kept ones, which the app lists
-    /// alongside them) so the container app can show and remove them.
+    /// Publish the learned words the shipped dictionary lacks (names, slang;
+    /// everyday words are only counted for ranking), and the kept ones, so
+    /// the container app can show and remove them.
     private func mirrorLearnedWords() {
         var words = personal.wordCounts()
         for store in latinPersonal.values {
             words.merge(store.wordCounts()) { $0 + $1 }
         }
+        for word in dictionary?.shipped(Array(words.keys)) ?? [] { words[word] = nil }
         keptLock.lock()
         for word in keptWords.values where words[word] == nil { words[word] = 0 }
         keptLock.unlock()

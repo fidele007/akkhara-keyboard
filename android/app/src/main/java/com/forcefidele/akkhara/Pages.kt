@@ -265,7 +265,7 @@ fun LazyListScope.learnedWordsPage(app: SettingsActivity) {
     }
     val shown = app.learned.filter { it.contains(app.learnedQuery, ignoreCase = true) }
     section(
-        footer = if (app.learned.isEmpty()) "No learned words yet."
+        footer = if (app.learned.isEmpty()) "Nothing learned yet. Words you type that aren't in the dictionary appear here."
             else "Latin spellings are in Custom dictionary.",
         rows = shown.map<String, @Composable (Shape) -> Unit> { word ->
             { shape ->

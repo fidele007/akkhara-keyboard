@@ -342,6 +342,26 @@ final class AkkharaDictionary {
         return out
     }
 
+    /// Those of `words` the shipped dictionary has in any language,
+    /// whatever the user's own counts say.
+    func shipped(_ words: [String]) -> Set<String> {
+        guard !words.isEmpty else { return [] }
+        var out: Set<String> = []
+        // In batches, under SQLite's limit on bound values.
+        for start in stride(from: 0, to: words.count, by: 900) {
+            let batch = words[start..<min(start + 900, words.count)]
+            let placeholders = Array(repeating: "?", count: batch.count).joined(separator: ",")
+            query("SELECT keyword FROM ngram WHERE gram = 1 AND keyword IN (\(placeholders))") { stmt in
+                for (index, word) in batch.enumerated() {
+                    sqlite3_bind_text(stmt, Int32(index + 1), word, -1, SQLITE_TRANSIENT)
+                }
+            } row: { stmt in
+                if let keyword = column(stmt, 0) { out.insert(keyword) }
+            }
+        }
+        return out
+    }
+
     /// What one learned use adds to a raw count, per n-gram order: about ten
     /// average entries of that order. Khmer averages 261 / 150 / 81, the
     /// Latin languages about 178 / 95 / 38.

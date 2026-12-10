@@ -30,7 +30,7 @@ struct LearnedWordsView: View {
                 .onDelete(perform: remove)
             } footer: {
                 Text(words.isEmpty
-                     ? "Nothing learned yet. As you type Khmer, the words you use appear here."
+                     ? "Nothing learned yet. Words you type that aren't in the dictionary appear here."
                      : "Swipe a word to remove it. The keyboard forgets it the next time it opens. Saved roman spellings live in the custom dictionary.")
             }
         }
