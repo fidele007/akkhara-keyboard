@@ -66,6 +66,33 @@ public func nativeReviewBeam(_ env: UnsafeMutablePointer<JNIEnv?>, _ cls: jclass
     return output
 }
 
+/// CTC prefix beam search with the character LM, the same decoder iOS runs (CTCLanguageModel.swift). Returns
+/// `[[cluster id, probability], …]` as JSON, or nil (Kotlin then keeps its greedy decode) without the LM file.
+@_cdecl("Java_com_forcefidele_akkhara_Engine_nativeCTCBeam")
+public func nativeCTCBeam(_ env: UnsafeMutablePointer<JNIEnv?>, _ cls: jclass,
+                          _ logits: jfloatArray, _ frames: jint, _ vocabulary: jbyteArray) -> jbyteArray? {
+    let jni = env.pointee!.pointee
+    let count = Int(jni.GetArrayLength(env, logits)), bytes = Int(jni.GetArrayLength(env, vocabulary))
+    guard frames > 0, frames <= 1600, count > 0, count <= 16_000_000, bytes <= 1_000_000, let lm = CTCCharLM.shared else { return nil }
+    var raw = [UInt8](repeating: 0, count: bytes)
+    raw.withUnsafeMutableBufferPointer { buffer in
+        buffer.baseAddress!.withMemoryRebound(to: jbyte.self, capacity: bytes) { jni.GetByteArrayRegion(env, vocabulary, 0, jsize(bytes), $0) }
+    }
+    guard let pieces = try? JSONDecoder().decode([String].self, from: Data(raw)) else { return nil }
+    var values = [Float](repeating: 0, count: count)
+    values.withUnsafeMutableBufferPointer { jni.GetFloatArrayRegion(env, logits, 0, jsize(count), $0.baseAddress!) }
+    let allowed = pieces.enumerated().map { i, s in
+        i == 0 || (!s.hasPrefix("<") && !s.unicodeScalars.contains { $0.isASCII && CharacterSet.letters.contains($0) })
+    }
+    guard let tokens = values.withUnsafeBufferPointer({ CTCLMBeam.decode($0, frames: Int(frames), allowed: allowed, pieces: pieces, lm: lm) }),
+          let data = try? JSONSerialization.data(withJSONObject: tokens.map { [$0.id, Double($0.p)] }),
+          let output = jni.NewByteArray(env, jsize(data.count)) else { return nil }
+    [UInt8](data).withUnsafeBufferPointer { buffer in
+        buffer.baseAddress!.withMemoryRebound(to: jbyte.self, capacity: data.count) { jni.SetByteArrayRegion(env, output, 0, jsize(data.count), $0) }
+    }
+    return output
+}
+
 /// Run what the main queue holds; called on Android's main thread.
 @_cdecl("Java_com_forcefidele_akkhara_Engine_nativeDrainMainQueue")
 public func nativeDrainMainQueue(_ env: UnsafeMutablePointer<JNIEnv?>, _ cls: jclass) {

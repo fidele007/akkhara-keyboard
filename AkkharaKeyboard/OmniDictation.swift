@@ -69,13 +69,22 @@ final class OmniContext: SpeechModel, @unchecked Sendable {
                     evidence.append(reading)
                 }
             }
-            tokens += greedy(shaped)
+            tokens += beam(shaped, cancellation) ?? greedy(shaped)
             text += Date().timeIntervalSince(decodeBegan)
         }
         lastTimings = (Float(network * 1000), Float(text * 1000))
         var result = Self.transcript(of: tokens.map { (clusters[$0.id], $0.p) })
         result.reviewEvidence = evidence.filter { $0.text == result.text }
         return result
+    }
+
+    /// CTC prefix beam search with the character LM (CTCLanguageModel.swift); nil, so greedy, if the LM isn't bundled.
+    nonisolated private func beam(_ logits: MLShapedArray<Float>, _ cancellation: WhisperCancellation) -> [(id: Int, p: Float)]? {
+        guard let lm = CTCCharLM.shared else { return nil }
+        let frames = logits.shape[1]
+        return logits.withUnsafeShapedBufferPointer { buf, _, _ in
+            CTCLMBeam.decode(buf, frames: frames, allowed: allowed, pieces: clusters, lm: lm, cancelled: { cancellation.isCancelled })
+        }
     }
 
     /// CTC best path over the allowed clusters: repeats merged, blanks dropped, each cluster with its

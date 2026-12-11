@@ -328,7 +328,7 @@ object Dictation {
                     if (samples.size <= MAX_SAMPLES && Settings.flag(context, Settings.EXPERIMENTAL_DICTATION_SUGGESTIONS)) {
                         Engine.reviewBeam(logits, clusters.toList())?.let { evidence += it }
                     }
-                    out += greedy(logits)
+                    out += Engine.ctcBeam(logits, clusters.toList())?.map { clusters[it.first] to it.second } ?: greedy(logits)
                 }
             }
         }

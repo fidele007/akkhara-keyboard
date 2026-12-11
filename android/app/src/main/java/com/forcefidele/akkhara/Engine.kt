@@ -23,6 +23,18 @@ object Engine {
     @JvmStatic private external fun nativeCall(request: ByteArray): ByteArray
     @JvmStatic private external fun nativeReviewBeam(logits: FloatArray, frames: Int, vocabulary: ByteArray): ByteArray?
 
+    @JvmStatic private external fun nativeCTCBeam(logits: FloatArray, frames: Int, vocabulary: ByteArray): ByteArray?
+
+    /** The shared Swift CTC beam search with the character LM: (cluster id, probability) per cluster written, or null
+     * (the caller keeps greedy) when the engine isn't ready or the LM file is missing. */
+    fun ctcBeam(logits: Array<FloatArray>, pieces: List<String>): List<Pair<Int, Float>>? = runCatching {
+        if (!isReady || logits.isEmpty() || logits.size > 1600) return null
+        val flat = FloatArray(logits.size * pieces.size)
+        logits.forEachIndexed { i, row -> row.copyInto(flat, i * pieces.size) }
+        val out = nativeCTCBeam(flat, logits.size, JSONArray(pieces).toString().toByteArray()) ?: return null
+        JSONArray(String(out)).let { all -> List(all.length()) { all.getJSONArray(it).let { t -> t.getInt(0) to t.getDouble(1).toFloat() } } }
+    }.getOrNull()
+
     /** Shared Swift CTC beam; called on the dictation worker only when opted in. */
     fun reviewBeam(logits: Array<FloatArray>, pieces: List<String>): JSONObject? = runCatching {
         if (!isReady || logits.isEmpty()) return null
