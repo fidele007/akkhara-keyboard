@@ -45,6 +45,10 @@ final class EmojiCatalogTests: XCTestCase {
         XCTAssertEqual(EmojiCatalog.suggestions(for: "smirk"), ["😏"])
         XCTAssertEqual(EmojiCatalog.suggestions(for: "shake").first, "🤝")
         XCTAssertEqual(EmojiCatalog.suggestions(for: "hilarious").first, "😂")
+        // A base word whose CLDR keyword is only inflected: think, not just thinking.
+        XCTAssertEqual(EmojiCatalog.suggestions(for: "Think").prefix(2), ["🤔", "💭"])
+        XCTAssertEqual(EmojiCatalog.suggestions(for: "dance").first, "💃")
+        XCTAssertEqual(EmojiCatalog.suggestions(for: "hug").first, "🤗")
         // A word of a Khmer phrase: គ្រវីក្បាល → គ្រវី + ក្បាល.
         XCTAssertEqual(EmojiCatalog.suggestions(for: "គ្រវីក្បាល"), ["🙂‍↔️"])
         XCTAssertEqual(EmojiCatalog.suggestions(for: "គ្រវី"), ["🙂‍↔️"])
