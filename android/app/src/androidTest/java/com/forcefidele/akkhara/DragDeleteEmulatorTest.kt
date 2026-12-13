@@ -34,7 +34,7 @@ class DragDeleteEmulatorTest {
         val prefs = Settings.prefs(inst.targetContext)
         val old = prefs.all
         prefs.edit().putString(Settings.APP_LANGUAGE, "en").putString(Settings.LANGUAGE, "english")
-            .putBoolean(Settings.DICTATION, false).commit()
+            .putBoolean(Settings.DICTATION, false).putBoolean(Settings.DRAG_DELETE_BY_WORD, false).commit()
         ui.serviceInfo = ui.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
         val app = inst.startActivitySync(Intent(inst.targetContext, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         lateinit var editor: EditText
@@ -70,11 +70,24 @@ class DragDeleteEmulatorTest {
             ui.windows.filter { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }.firstNotNullOf { find(it.root) }.getBoundsInScreen(bounds)
             // English has four equal-height rows; backspace ends row three.
             val d = app.resources.displayMetrics.density
-            val x = bounds.right - bounds.width() * .075f
-            val y = bounds.top + 4*d + (bounds.height()-8*d)/4 * 2.5f
+            fun rowCenter(row: Int) = bounds.top + 4*d + (bounds.height()-8*d)/4 * (row + .5f)
+            fun tap(x: Float, y: Float) {
+                val time = SystemClock.uptimeMillis()
+                for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                    val event = MotionEvent.obtain(time, SystemClock.uptimeMillis(), action, x, y, 0)
+                    ui.injectInputEvent(event, true)
+                    event.recycle()
+                }
+            }
+            fun imeText(label: String) = ui.windows
+                .filter { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+                .firstNotNullOfOrNull { window ->
+                    window.root?.findAccessibilityNodeInfosByText(label)?.firstOrNull { it.text?.toString() == label }
+                }
             var down = SystemClock.uptimeMillis()
             fun send(action: Int, chars: Float) {
-                val e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x - chars*12*d, y, 0)
+                val x = bounds.right - bounds.width() * .075f - chars*12*d
+                val e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, rowCenter(2), 0)
                 ui.injectInputEvent(e, true); e.recycle()
             }
             send(MotionEvent.ACTION_DOWN, 0f)
@@ -95,6 +108,28 @@ class DragDeleteEmulatorTest {
             val file = File(app.getExternalFilesDir("parity"), "character-drag-delete-android.png")
             file.parentFile!!.mkdirs()
             ui.takeScreenshot()!!.let { bitmap -> file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }; bitmap.recycle() }
+
+            tap(bounds.left + bounds.width() * .28f, rowCenter(3))
+            await("Emoji panel must appear") { imeText("Search emoji") != null }
+            val search = Rect()
+            imeText("Search emoji")!!.getBoundsInScreen(search)
+            tap(search.exactCenterX(), search.exactCenterY())
+            await("Keyboard must reappear under search") {
+                ui.windows.filter { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+                    .firstNotNullOfOrNull { find(it.root) }?.let { it.getBoundsInScreen(bounds); true } ?: false
+            }
+            for (position in listOf(.05f, .15f, .25f)) {
+                tap(bounds.left + bounds.width() * position, rowCenter(0))
+            }
+            await("Letters must go to the search query") { imeText("qwe") != null }
+            down = SystemClock.uptimeMillis()
+            send(MotionEvent.ACTION_DOWN, 0f)
+            send(MotionEvent.ACTION_MOVE, 2.1f)
+            await("Search drag must delete two characters") { imeText("q") != null }
+            send(MotionEvent.ACTION_MOVE, 1.1f)
+            await("Reversing the search drag must restore a character") { imeText("qw") != null }
+            send(MotionEvent.ACTION_UP, 1.1f)
+            assertEquals("ab", text())
         } finally {
             inst.runOnMainSync { app.finish() }
             prefs.edit().clear().apply {

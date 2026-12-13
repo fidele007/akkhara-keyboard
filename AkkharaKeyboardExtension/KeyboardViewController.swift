@@ -1589,8 +1589,12 @@ extension KeyboardViewController: KeyButtonDelegate {
     }
 
     func keyButtonDidBeginDragDelete(_ button: KeyButton) {
-        // An emoji search or a word being taught has its own backspace.
-        guard emojiView?.isSearching != true, teaching == nil else { return }
+        if isSearchingEmoji {
+            dragDeleted = []
+            dragDeletesWords = SharedStore.dragDeleteByWord
+            return
+        }
+        guard teaching == nil else { return }
         // A host's inline completion (Spotlight) is selected text: the first
         // backspace only removes it, so clear it before counting characters.
         if !(textDocumentProxy.selectedText ?? "").isEmpty { textDocumentProxy.deleteBackward() }
@@ -1601,10 +1605,26 @@ extension KeyboardViewController: KeyButtonDelegate {
         suggestionBar.pasteOffer = nil
     }
 
-    /// Straight to the proxy: neither the deleting nor the restoring is
-    /// typing, so no correction, learning or shortcut runs on it.
     func keyButton(_ button: KeyButton, didDragDeleteCharacters count: Int) {
         guard var deleted = dragDeleted, deleted.count != count else { return }
+        if let emojiView, emojiView.isSearching {
+            var query = emojiView.query
+            while deleted.count < count {
+                let chunk = TypingRules.dragDeleteChunk(before: query, byWord: dragDeletesWords)
+                guard !chunk.isEmpty else { break }
+                query = String(query.dropLast(chunk.count))
+                deleted.append(chunk)
+                UIDevice.current.playInputClick()
+            }
+            while deleted.count > count, let chunk = deleted.popLast() {
+                query += chunk
+                UIDevice.current.playInputClick()
+            }
+            dragDeleted = deleted
+            if query != emojiView.query { emojiView.query = query }
+            return
+        }
+        // Edit the proxy directly so correction, learning and shortcuts don't run.
         while deleted.count < count {
             let chunk = TypingRules.dragDeleteChunk(before: textDocumentProxy.documentContextBeforeInput ?? "", byWord: dragDeletesWords)
             guard !chunk.isEmpty else { break }
@@ -1624,6 +1644,7 @@ extension KeyboardViewController: KeyButtonDelegate {
     func keyButtonDidEndDragDelete(_ button: KeyButton) {
         guard dragDeleted != nil else { return }
         dragDeleted = nil
+        guard !isSearchingEmoji else { return }
         updateShift()
         updateSuggestions()
     }
@@ -2735,6 +2756,7 @@ extension KeyboardViewController: EmojiViewDelegate {
     /// Show the keys under the search row (in English) while searching, or
     /// cover them with the panel again.
     private func applyEmojiSearchState() {
+        dragDeleted = nil
         let searching = isSearchingEmoji
         if searching {
             languageBeforeEmojiSearch = language

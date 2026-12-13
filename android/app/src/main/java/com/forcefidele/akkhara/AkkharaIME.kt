@@ -427,20 +427,40 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private var dragDeletesWords = false
 
     override fun onBeginDragDelete(): Boolean {
-        if (emojiQuery != null || !Engine.isReady || !inputConnection()?.getSelectedText(0).isNullOrEmpty()) return false
+        if (!Engine.isReady) return false
+        if (emojiQuery == null && !inputConnection()?.getSelectedText(0).isNullOrEmpty()) return false
         dragDeleted = mutableListOf()
         dragDeletesWords = Settings.flag(this, Settings.DRAG_DELETE_BY_WORD)
-        resetCorrections()
+        if (emojiQuery == null) resetCorrections()
         return true
     }
 
+    private fun dragDeleteChunk(text: String): String =
+        Engine.call("dragDeleteChunk", "before" to text, "byWord" to dragDeletesWords).optString("text")
+
     override fun onDragDelete(characters: Int) {
         val deleted = dragDeleted ?: return
+        val searchQuery = emojiQuery
+        if (searchQuery != null) {
+            var query: String = searchQuery
+            while (deleted.size < characters) {
+                val chunk = dragDeleteChunk(query)
+                if (chunk.isEmpty()) break
+                query = query.dropLast(chunk.length)
+                deleted += chunk
+            }
+            while (deleted.size > characters) query += deleted.removeAt(deleted.lastIndex)
+            if (query != searchQuery) {
+                emojiQuery = query
+                refreshSearch()
+            }
+            return
+        }
         val ic = inputConnection() ?: return
         ic.beginBatchEdit()
         try {
             while (deleted.size < characters) {
-                val chunk = Engine.call("dragDeleteChunk", "before" to before(), "byWord" to dragDeletesWords).optString("text")
+                val chunk = dragDeleteChunk(before())
                 if (chunk.isEmpty() || !ic.deleteSurroundingText(chunk.length, 0)) break
                 deleted += chunk
             }
@@ -449,7 +469,9 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onEndDragDelete() {
+        if (dragDeleted == null) return
         dragDeleted = null
+        if (emojiQuery != null) return
         updateShift()
         updateSuggestions()
     }
@@ -1300,6 +1322,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
 
     private fun startSearch() {
         closeEmoji()
+        dragDeleted = null
         emojiQuery = ""
         barRow.visibility = View.GONE
         quick.visibility = View.GONE
@@ -1315,6 +1338,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
 
     private fun closeSearch() {
         if (emojiQuery == null) return
+        dragDeleted = null
         emojiQuery = null
         searchStrip.visibility = View.GONE
         barRow.visibility = View.VISIBLE
