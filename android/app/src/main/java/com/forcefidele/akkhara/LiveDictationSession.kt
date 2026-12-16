@@ -126,6 +126,7 @@ class LiveDictationSession(
         if (!input.start()) return false.also { Diagnostics.dictation(context, source, "microphone failed to start") }
         Diagnostics.dictation(context, source, "listening (donation ${if (keepPhrases) "on" else "off"})")
         began = SystemClock.uptimeMillis()
+        Dictation.preload(context)
         recorder = input
         core = PhraseSession(input::snapshot, SpeechPauses::analyze,
             { audio, done ->

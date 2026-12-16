@@ -248,8 +248,10 @@ object Dictation {
         whisper = 0L
     }
 
-    /** Load the model ahead of the first words, off the main thread. */
-    fun preload(context: Context) = worker.execute { if (isKhmer) load(context) else loadWhisper(context) }
+    /** Prepare the model while the user speaks. Transcription reports any model-loading error. */
+    fun preload(context: Context) = worker.execute {
+        runCatching { if (isKhmer) load(context) else loadWhisper(context) }
+    }
 
     private fun loadWhisper(context: Context): Long {
         if (whisper == 0L) installed(context, false)?.let { whisper = Whisper.load(File(it, "model.bin").path) }

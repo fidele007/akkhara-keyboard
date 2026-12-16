@@ -57,7 +57,7 @@ struct ContentView: View {
                 Section {
                     Toggle("Dictation", isOn: $dictationEnabled)
                         .onChange(of: dictationEnabled) { on in
-                            if on { KhmerDictation.shared.preload(warmUp: true) } else { KhmerDictation.shared.unload() }
+                            if !on { KhmerDictation.shared.unload() }
                         }
                     if dictationEnabled {
                         Button {
@@ -71,7 +71,7 @@ struct ContentView: View {
                         .accessibilityIdentifier("openDictation")
                     }
                 } header: { Text("Dictation") } footer: {
-                    Text("Shows the mic on the keyboard. The app loads the voice model when it starts, so dictation is ready sooner. Turn it off to hide the mic and free the memory.")
+                    Text("Shows the mic on the keyboard. The voice model loads when you start dictating. The first transcription may take a little longer.")
                 }
 
                 Section("Settings") {
@@ -160,16 +160,7 @@ struct ContentView: View {
                 DictationView { showDictation = false }
             }
             .onOpenURL { if $0.host == "dictate" { HostReturn.shared.start(); KhmerDictation.shared.keyboardRequest = UUID(); showDictation = true } }
-            .task {
-                HostReturn.shared.start()
-                // Load the voice model a moment after the first screen is up, so a dictation started from
-                // the keyboard doesn't wait for it. Right at launch, its CPU and disk work (~15 s after an
-                // update, while Core ML sets the encoder up) held back the first screen, which stayed black.
-                // ponytail: iOS frees it once it reclaims the suspended app; the next launch loads it again.
-                guard dictationEnabled else { return }
-                try? await Task.sleep(nanoseconds: 1_500_000_000)
-                if dictationEnabled { KhmerDictation.shared.preload(warmUp: true) }
-            }
+            .task { HostReturn.shared.start() }
             .onChange(of: scenePhase) { phase in
                 if phase == .active {
                     keyboardEnabled = Self.isKeyboardEnabled

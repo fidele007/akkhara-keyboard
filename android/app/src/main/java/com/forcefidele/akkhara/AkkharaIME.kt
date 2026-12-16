@@ -293,7 +293,6 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         showQuick(false)
         mic.visibility = if (Settings.flag(this, Settings.DICTATION) && !isPrivate) View.VISIBLE else View.GONE
         Dictation.loadLanguage(this)
-        if (mic.visibility == View.VISIBLE && Dictation.installed(this) != null) Dictation.preload(this)
         bar.set(emptyList())
         Engine.start(this) {
             Engine.configure(Settings.json(this))
