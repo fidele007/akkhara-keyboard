@@ -65,12 +65,12 @@ struct ContentView: View {
                             showDictation = true
                         } label: {
                             Label {
-                                Text("Khmer dictation").foregroundStyle(.primary)
+                                Text("Dictate in the app").foregroundStyle(.primary)
                             } icon: { Image(systemName: "mic.fill") }
                         }
                         .accessibilityIdentifier("openDictation")
                     }
-                } header: { Text("Dictation") } footer: {
+                } footer: {
                     Text("Shows the mic on the keyboard. The voice model loads when you start dictating. The first transcription may take a little longer.")
                 }
 

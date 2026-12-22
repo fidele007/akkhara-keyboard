@@ -1952,12 +1952,12 @@
         }
       }
     },
-    "Khmer dictation" : {
+    "Dictate in the app" : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "សរសេរតាមអានខ្មែរ"
+            "value" : "សរសេរតាមអានក្នុងកម្មវិធី"
           }
         }
       }
@@ -2282,12 +2282,12 @@
         }
       }
     },
-    "Dictate in Khmer" : {
+    "Dictate with your voice" : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "សរសេរតាមអានខ្មែរ"
+            "value" : "សរសេរតាមអាន"
           }
         }
       }
@@ -2322,12 +2322,12 @@
         }
       }
     },
-    "Download the Khmer voice model once. Dictation works offline after that." : {
+    "Download the voice model once. Dictation works offline after that." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ទាញយកម៉ូដែលសំឡេងខ្មែរម្ដង។ បន្ទាប់មក ការសរសេរតាមអានប្រើបានដោយគ្មានអ៊ីនធឺណិត។"
+            "value" : "ទាញយកម៉ូដែលសំឡេងម្ដង។ បន្ទាប់មក ការសរសេរតាមអានប្រើបានដោយគ្មានអ៊ីនធឺណិត។"
           }
         }
       }

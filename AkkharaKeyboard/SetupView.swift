@@ -86,7 +86,7 @@ struct OnboardingView: View {
         case .globe: card("In any app, tap the 🌐 globe key to switch to Akkhara Keyboard.") { SetupDemo(kind: .globe) }
         case .dictation:
             VStack(spacing: 14) {
-                Text("Dictate in Khmer").font(.largeTitle.bold())
+                Text("Dictate with your voice").font(.largeTitle.bold())
                 Text("Speak, and the keyboard types it for you. It runs on your device and works offline. You can also set it up later.")
                     .foregroundStyle(.secondary)
                 DictationDemo(kind: .keyboard)
@@ -103,7 +103,7 @@ struct OnboardingView: View {
                 WaveBars().frame(height: 170)
             }
         case .model:
-            card("Download the Khmer voice model once. Dictation works offline after that.") {
+            card("Download the voice model once. Dictation works offline after that.") {
                 VoiceModelCard(plain: true).padding(-20)
                 if let error = dictation.error {
                     Label(error, systemImage: "exclamationmark.circle.fill").font(.footnote).foregroundStyle(.red)
