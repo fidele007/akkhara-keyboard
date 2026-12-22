@@ -47,7 +47,7 @@ final class DictationPanelView: UIView {
     private static let red = UIColor(red: 0.95, green: 0.24, blue: 0.19, alpha: 1)
     private let theme: KeyboardTheme
     private let top = UIStackView()
-    /// Shown when more than one language's model is on the phone; a tap takes the next.
+    /// Shown when more than one language's model is on the phone; a tap lists them.
     private let language = UIButton(type: .system)
     private let recording = UIImageView(image: UIImage(systemName: "waveform"))
     private let hint = UILabel()
@@ -77,18 +77,10 @@ final class DictationPanelView: UIView {
         recording.contentMode = .scaleAspectFit
         hint.textColor = theme.subTextOnPlate
         hint.isHidden = true
-        let languages = SharedStore.dictationLanguages
-        language.isHidden = languages.count < 2
-        language.tintColor = theme.textOnPlate
-        language.titleLabel?.font = Self.font("ខ្មែរ", 15, .semibold)
-        language.setTitle(Self.languageName(SharedStore.dictationLanguage), for: .normal)
+        language.isHidden = SharedStore.dictationLanguages.count < 2
         language.accessibilityIdentifier = "dictationLanguage"
-        language.addAction(UIAction { [weak self] _ in
-            guard let self else { return }
-            let next = languages[((languages.firstIndex(of: SharedStore.dictationLanguage) ?? -1) + 1) % languages.count]
-            self.language.setTitle(Self.languageName(next), for: .normal)
-            self.onLanguage?(next)
-        }, for: .touchUpInside)
+        language.showsMenuAsPrimaryAction = true
+        showLanguage(SharedStore.dictationLanguage)
         top.addArrangedSubview(logo)
         top.addArrangedSubview(language)
         top.addArrangedSubview(UIView())
@@ -200,6 +192,27 @@ final class DictationPanelView: UIView {
             words.widthAnchor.constraint(equalTo: middle.widthAnchor),
             wordsHeight,
         ])
+    }
+
+    /// The pill with the current language, and its menu of the downloaded ones.
+    private func showLanguage(_ current: String) {
+        var pill = UIButton.Configuration.filled()
+        pill.cornerStyle = .capsule
+        pill.baseBackgroundColor = theme.keyBackground
+        pill.baseForegroundColor = theme.textOnPlate
+        pill.attributedTitle = AttributedString(Self.languageName(current),
+                                                attributes: AttributeContainer([.font: Self.font(Self.languageName(current), 15, .semibold)]))
+        pill.image = UIImage(systemName: "chevron.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))
+        pill.imagePlacement = .trailing
+        pill.imagePadding = 6
+        language.configuration = pill
+        language.menu = UIMenu(children: SharedStore.dictationLanguages.map { code in
+            UIAction(title: Self.languageName(code), state: code == current ? .on : .off) { [weak self] _ in
+                guard code != current else { return }
+                self?.showLanguage(code)
+                self?.onLanguage?(code)
+            }
+        })
     }
 
     private static func languageName(_ code: String) -> String { code == "km" ? "ខ្មែរ" : code == "fr" ? "Français" : "English" }
