@@ -1,4 +1,4 @@
-khmer	roman	count
+khmer	roman	count	literal_only
 ជឿ	jeur
 អេះ	es
 ប៉ុន្មាន	marn
@@ -9,3 +9,4 @@ khmer	roman	count
 បោក	boak
 លីន	lin	1000
 បង្ខំ	pkhom
+នរណា	na		na

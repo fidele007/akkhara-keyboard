@@ -333,4 +333,26 @@ final class AutocorrectionUITests: XCTestCase {
             ("Ill be tight back", "I'll be right back"),
         ])
     }
+
+    /// "na" spells ណា and នរណា: the sentence decides which one the bar leads with.
+    func testNaFollowsTheSentence() {
+        openKeyboard()
+        for (before, expected, other) in [("kmean ", "នរណា", "ណា"), ("pel ", "ណា", "នរណា")] {
+            clear()
+            type(before + "na")
+            // «na» shows once "na" itself is looked up; until then the bar
+            // holds next-word guesses, which can include the same words.
+            let typed = app.buttons.matching(NSPredicate(format: "label CONTAINS 'na'")).matching(NSPredicate(format: "label BEGINSWITH '«'")).firstMatch
+            XCTAssertTrue(typed.waitForExistence(timeout: 10), "no «na» after \(before)")
+            let lead = app.buttons[expected].firstMatch, rival = app.buttons[other].firstMatch
+            XCTAssertTrue(lead.waitForExistence(timeout: 5), "no \(expected) after \(before)")
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = "na after \(before)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            // The other word may sit past the bar's end, in the expandable list.
+            if rival.exists { XCTAssertLessThan(lead.frame.minX, rival.frame.minX, "text: \(text)") }
+        }
+        clear()
+    }
 }

@@ -158,6 +158,22 @@ final class NeuralLMTests: XCTestCase {
         XCTAssertFalse(opening.contains { $0.hasPrefix("<") }, "\(opening)")
     }
 
+    /// "na" spells ណា and នរណា: the model's reading of the sentence puts the
+    /// right one first even with no n-gram context.
+    func testSentencePicksBetweenTheWordsNaSpells() throws {
+        let model = try loadModel("KhmerWordLSTM", bundled: NeuralLM.khmer)
+        // The shipped counts; "rest" stands for every other word, so the two aren't the whole corpus.
+        let ranker = RomanRanker(entries: [("na", "ណា"), ("na", "នរណា")],
+                                 counts: ["ណា": 11985, "នរណា": 1084, "rest": 5_962_857])
+        for (left, expected) in [(["តើ", "នេះ", "ជា"], "នរណា"), (["ខ្ញុំ", "មិន", "ស្គាល់"], "នរណា"),
+                                 (["តើ", "អ្នក", "ទៅ"], "ណា"), (["អ្នក", "មក", "ពី"], "ណា")] {
+            let ranked = ranker.rank("na", fuzzy: [("na", 0)], prevOne: "<s>", prevTwo: "<s>",
+                                     counts: { _, _ in [:] },
+                                     fit: { model.probabilities(of: $0, after: left) ?? [:] })
+            XCTAssertEqual(ranked.first?.word, expected, "na after \(left)")
+        }
+    }
+
     private func loadModel(_ name: String = "EnglishWordLSTM", bundled: NeuralLM? = NeuralLM.bundled) throws -> NeuralLM {
         if let bundled { return bundled }
         let folder = Self.root.appendingPathComponent("AkkharaKit/NeuralLM")

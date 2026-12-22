@@ -245,6 +245,14 @@ final class RomanRankerTests: XCTestCase {
         XCTAssertEqual(ban.first?.word, "បាន")
         XCTAssertTrue(RomanRanker.isSafeAutoCommit(ban))
 
+        // "na" spells ណា and នរណា: the words before it decide which leads.
+        for (one, two, expected) in [("<s>", "គ្មាន", "នរណា"), ("<s>", "តើ", "នរណា"),
+                                     ("<s>", "ពេល", "ណា"), ("<s>", "យ៉ាង", "ណា")] {
+            let ranked = ranker.rank("na", fuzzy: [("na", 0)], prevOne: one, prevTwo: two,
+                                     counts: counts, limit: nil)
+            XCTAssertEqual(ranked.first?.word, expected, "na after \(two)")
+        }
+
         // User-supplied spellings stay selectable even when frequent fuzzy
         // neighbours outrank them (es → អេះ has a low corpus count).
         let tree = BKTree()

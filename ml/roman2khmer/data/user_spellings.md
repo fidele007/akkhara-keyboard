@@ -30,3 +30,14 @@ and បង្ខំ rank second, and អេះ remains below the first two due t
 corpus count. It stays selectable in the expanded list as an exact match.
 Neural scoring and keyboard language checks may change ordering or whether
 a word commits automatically; this comparison does not evaluate them.
+
+## 2026-12-22: `na` → នរណា
+
+Requested by the project owner: `na` spells both ណា and នរណា, and the
+sentence decides which leads. It is `literal_only`, so it competes with ណា as
+an exact match without turning up for typos or prefixes, and not
+`suggest_only`, so it can lead and Space can commit it when it clearly wins.
+With the shipped mix (n-grams plus the Khmer LSTM), the intended word ranked
+first in 25 of 28 hand-written contexts, up from 14: នរណា after តើ, គ្មាន and
+ជាមួយ, ណា after ពេល, កន្លែង and ទៅ. ណា still leads at a sentence start, after
+ឡាន របស់ (nearly even) and after ទុកចិត្ត.
