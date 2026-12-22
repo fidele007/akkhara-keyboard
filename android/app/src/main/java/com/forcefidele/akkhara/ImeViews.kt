@@ -318,6 +318,28 @@ class DictationPanel(context: Context, onCancel: () -> Unit, onDone: () -> Unit,
         isVerticalScrollBarEnabled = false
         addView(heard, android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
     }
+    /** The chosen Khmer font for "ខ្មែរ" (iOS: KeyboardFont); null is the system font. */
+    private fun languageTypeface(code: String) = if (code == "km") KhmerFonts.current(context) else null
+
+    /** The downloaded languages under the pill, the current one ticked. */
+    private fun languageMenu(anchor: View, languages: List<String>, current: String, pick: (String) -> Unit) {
+        val column = LinearLayout(context).apply {
+            orientation = VERTICAL
+            background = pill(colours.key, dp(12).toFloat())
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        val popup = android.widget.PopupWindow(column, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, true)
+        popup.elevation = dp(8).toFloat()
+        for (code in languages) column.addView(TextView(context).apply {
+            text = (if (code == current) "✓  " else "     ") + Dictation.languageName(code)
+            textSize = 16f
+            typeface = languageTypeface(code)
+            setTextColor(colours.text)
+            setPadding(dp(16), dp(10), dp(24), dp(10))
+            tapped { popup.dismiss(); if (code != current) pick(code) }
+        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+        popup.showAsDropDown(anchor)
+    }
     private val meter = View(context).apply { background = pill(colours.accent, dp(100).toFloat()) }
 
     init {
@@ -325,21 +347,29 @@ class DictationPanel(context: Context, onCancel: () -> Unit, onDone: () -> Unit,
         gravity = Gravity.CENTER_HORIZONTAL
         setBackgroundColor(colours.plate)
         addView(status, LayoutParams(LayoutParams.MATCH_PARENT, dp(32)).apply { topMargin = dp(4) })
-        // Shown when more than one language's model is on the phone; a tap takes the next.
+        // Shown when more than one language's model is on the phone; a tap lists them.
         val languages = Dictation.languages(context)
         if (languages.size > 1) addView(TextView(context).apply {
             textSize = 15f
             gravity = Gravity.CENTER
             setTextColor(colours.onSpecial)
             background = pill(colours.special, dp(100).toFloat())
-            setPadding(dp(16), 0, dp(16), 0)
+            setPadding(dp(16), 0, dp(10), 0)
             text = Dictation.languageName(Dictation.language)
+            typeface = languageTypeface(Dictation.language)
             contentDescription = t("Dictation language")
-            setOnClickListener {
-                val next = languages[(languages.indexOf(Dictation.language) + 1) % languages.size]
-                text = Dictation.languageName(next)
-                onLanguage(next)
-            }
+            val chevron = context.getDrawable(R.drawable.ic_expand_more)!!.mutate()
+            chevron.setTint(colours.onSpecial)
+            chevron.setBounds(0, 0, dp(18), dp(18))
+            setCompoundDrawables(null, null, chevron, null)
+            compoundDrawablePadding = dp(4)
+            var current = Dictation.language
+            tapped { languageMenu(this, languages, current) { code ->
+                current = code
+                text = Dictation.languageName(code)
+                typeface = languageTypeface(code)
+                onLanguage(code)
+            } }
         }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(36)))
         addView(heardScroll, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
         addView(meter, LayoutParams(dp(24), dp(8)).apply { bottomMargin = dp(16) })
