@@ -280,6 +280,33 @@ enum TypingRules {
         return false
     }
 
+    /// `pick`, the word picked for `typed`, as it's learned: without the
+    /// capital a sentence start gave both (Tesy → Test is test). An all-caps
+    /// pick keeps its capitals (Usa → USA) unless `typed` was in caps too.
+    static func learnedForm(of pick: String, for typed: String) -> String {
+        guard typed.first?.isUppercase == true else { return pick }
+        if pick.count > 1, pick == pick.uppercased() {
+            return typed == typed.uppercased() ? pick.lowercased() : pick
+        }
+        return pick.prefix(1).lowercased() + pick.dropFirst()
+    }
+
+    /// Whether `word` is an all-caps word with its first letter lowercased
+    /// (aN), as picks were once learned (`learnedForm`).
+    static func isHalfCapital(_ word: String) -> Bool {
+        let rest = word.dropFirst()
+        return word.first?.isLowercase == true && rest.contains(where: \.isLetter)
+            && !rest.contains(where: \.isLowercase)
+    }
+
+    /// Whether the correction `learned` from the user's picks applies to
+    /// `typed`, used `count` times in the dictionary. A common word (any) is
+    /// only ever turned into its own recasing or apostrophe or accent twin
+    /// (its → it's), never another word (an), which would make it untypable.
+    static func appliesLearned(_ learned: String, to typed: String, count: Int) -> Bool {
+        count < commonEnglishCount || LatinRanker.plain(learned) == LatinRanker.plain(typed)
+    }
+
     /// A Latin-language word used at least this often reads as that language
     /// even when it is also a roman spelling (you, do, ban).
     static let commonEnglishCount = 2000

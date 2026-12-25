@@ -227,6 +227,29 @@ final class TypingRulesTests: XCTestCase {
         XCTAssertTrue(TypingRules.learnsRealWordPick("form", as: "for", pickedOnce: &pickedOnce))
     }
 
+    func testALearnedPickLosesOnlyTheSentenceCapital() {
+        XCTAssertEqual(TypingRules.learnedForm(of: "Test", for: "Tesy"), "test")
+        XCTAssertEqual(TypingRules.learnedForm(of: "iOS", for: "Ios"), "iOS")
+        XCTAssertEqual(TypingRules.learnedForm(of: "Kobe", for: "kobw"), "Kobe")
+        XCTAssertEqual(TypingRules.learnedForm(of: "AN", for: "Any"), "AN", "not aN")
+        XCTAssertEqual(TypingRules.learnedForm(of: "USA", for: "Usa"), "USA")
+        XCTAssertEqual(TypingRules.learnedForm(of: "TEST", for: "TESY"), "test")
+    }
+
+    func testAStoredHalfCapitalIsSpotted() {
+        XCTAssertTrue(TypingRules.isHalfCapital("aN"))
+        XCTAssertTrue(TypingRules.isHalfCapital("uSA"))
+        XCTAssertFalse(TypingRules.isHalfCapital("an"))
+        XCTAssertFalse(TypingRules.isHalfCapital("AN"))
+        XCTAssertFalse(TypingRules.isHalfCapital("iPhone"))
+    }
+
+    func testACommonWordIsOnlyEverCorrectedToItsTwin() {
+        XCTAssertFalse(TypingRules.appliesLearned("an", to: "any", count: 6385))
+        XCTAssertTrue(TypingRules.appliesLearned("it's", to: "its", count: 6385))
+        XCTAssertTrue(TypingRules.appliesLearned("test", to: "tesy", count: 0))
+    }
+
     func testAWordPickedTwiceInARowOvertakesACustomMapping() {
         var picks: [String: [String: Int]] = [:]
         func pick(_ khmer: String) { TypingRules.countCustomPick(khmer, for: "na", custom: "នរណា", picks: &picks) }

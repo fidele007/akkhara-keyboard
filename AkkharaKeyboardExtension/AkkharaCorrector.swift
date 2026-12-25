@@ -316,6 +316,12 @@ final class AkkharaCorrector {
         SharedStore.learnedWords = words
     }
 
+    /// TypingRules.appliesLearned, by the enabled languages' counts.
+    private func appliesLearned(_ word: String, to typed: String) -> Bool {
+        TypingRules.appliesLearned(word, to: typed,
+                                   count: SharedStore.latinLanguages.map { count(of: typed, in: $0) }.max() ?? 0)
+    }
+
     /// Apply what the container app asked for while the keyboard was away:
     /// "Forget learned words" (a bumped counter) and words removed one by one
     /// from its list. Then mirror what's left back to the app.
@@ -609,14 +615,14 @@ final class AkkharaCorrector {
     /// Off when the user disables learning. Main thread only.
     func learnCorrection(of typed: String, as word: String, isRealWord: Bool = false) {
         guard SharedStore.wordLearningEnabled, !typed.isEmpty, !word.isEmpty else { return }
+        guard appliesLearned(word, to: typed) else { return }
         if isRealWord {
             let learns = TypingRules.learnsRealWordPick(typed, as: word, pickedOnce: &pickedOnce)
             savePickedOnce()
             guard learns else { return }
         }
         let key = typed.lowercased()
-        // A capital the sentence start gave both (Tesy → Test) isn't the word's.
-        let stored = typed.first?.isUppercase == true ? word.prefix(1).lowercased() + word.dropFirst() : word
+        let stored = TypingRules.learnedForm(of: word, for: typed)
         keptLock.lock()
         let unkept = keptWords.removeValue(forKey: key)
         keptForNow.remove(key)
@@ -693,17 +699,21 @@ final class AkkharaCorrector {
 
     /// `word` without a capital the bar gave it at a sentence start (com
     /// picked as Come there is come mid-sentence), unless the dictionary
-    /// writes it so (Kobe). Unchanged until the Latin trees are built.
+    /// writes it so (Kobe). One learned half in capitals (aN, uSA) is read
+    /// as the dictionary writes it. Unchanged until the Latin trees are built.
     private func withoutSentenceCapital(_ word: String) -> String {
-        guard word.first?.isUppercase == true, word != word.uppercased() else { return word }
+        let isHalfCapital = TypingRules.isHalfCapital(word)
+        guard isHalfCapital || word.first?.isUppercase == true && word != word.uppercased() else { return word }
         let lower = word.lowercased()
         stateLock.lock()
         let trees = SharedStore.latinLanguages.compactMap { latin[$0] }
         stateLock.unlock()
-        guard !trees.isEmpty, !trees.contains(where: { !($0.specialCases[lower] ?? "").isEmpty }),
+        let special = trees.lazy.compactMap { $0.specialCases[lower] }.first { !$0.isEmpty }
+        if isHalfCapital, let special { return special }
+        guard !trees.isEmpty, special == nil,
               SharedStore.latinLanguages.contains(where: { count(of: lower, in: $0) > 0 })
         else { return word }
-        return word.prefix(1).lowercased() + word.dropFirst()
+        return isHalfCapital ? lower : word.prefix(1).lowercased() + word.dropFirst()
     }
 
     /// Whether the user kept `word` (in any capitalisation) over an
