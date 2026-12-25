@@ -7,6 +7,7 @@ import XCTest
 ///   xcrun simctl spawn booted defaults write $G appLanguage en
 ///   xcrun simctl spawn booted defaults write $G key_learned_words -data \
 ///       $(printf '{"apple":3,"apply":2,"banana":1}' | xxd -p | tr -d '\n')
+///   xcrun simctl spawn booted defaults write $G key_learned_corrections -dict tesy rest thsi this
 final class LearnedWordsUITests: XCTestCase {
 
     private var app: XCUIApplication!
@@ -44,6 +45,16 @@ final class LearnedWordsUITests: XCTestCase {
         delete("apply")
         delete("apple")
         XCTAssertEqual(app.state, .runningForeground)
+    }
+
+    func testDeleteACorrection() {
+        XCTAssertTrue(app.staticTexts["Learned corrections"].waitForExistence(timeout: 5))
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.lifetime = .keepAlways
+        add(shot)
+        delete("tesy → rest")
+        XCTAssertTrue(app.staticTexts["thsi → this"].exists)
+        XCTAssertTrue(app.staticTexts["apple"].exists)
     }
 
     func testDeleteThenSearch() {

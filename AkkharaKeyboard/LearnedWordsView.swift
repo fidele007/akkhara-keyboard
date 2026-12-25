@@ -2,8 +2,8 @@
 //  LearnedWordsView.swift
 //  AkkharaKeyboard
 //
-//  The words the keyboard learned from typing, listed so the user can remove
-//  any of them. The keyboard mirrors them into the App Group when it saves
+//  The words the keyboard learned from typing, and the corrections picks from
+//  the bar taught it, listed so the user can remove any of them. The keyboard mirrors them into the App Group when it saves
 //  (SharedStore.learnedWords); removals go back the same way and the keyboard
 //  applies them the next time it opens.
 //
@@ -15,7 +15,19 @@ struct LearnedWordsView: View {
     @State private var words = SharedStore.learnedWords
         .sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
         .map(\.key)
+    @State private var corrections = SharedStore.learnedCorrections.sorted { $0.key < $1.key }
+        .map { Correction(typed: $0.key, word: $0.value) }
     @State private var query = ""
+
+    private struct Correction: Identifiable {
+        let typed, word: String
+        var id: String { text }
+        var text: String { "\(typed) → \(word)" }
+    }
+
+    private var shownCorrections: [Correction] {
+        query.isEmpty ? corrections : corrections.filter { $0.text.localizedCaseInsensitiveContains(query) }
+    }
 
     private var shown: [String] {
         query.isEmpty ? words : words.filter { $0.localizedCaseInsensitiveContains(query) }
@@ -23,6 +35,16 @@ struct LearnedWordsView: View {
 
     var body: some View {
         List {
+            if !shownCorrections.isEmpty {
+                Section {
+                    ForEach(shownCorrections) { Text(verbatim: $0.text) }
+                        .onDelete(perform: removeCorrections)
+                } header: {
+                    Text("Learned corrections")
+                } footer: {
+                    Text("Corrections you taught by picking a word from the bar. Undoing one while typing removes it too.")
+                }
+            }
             Section {
                 ForEach(shown, id: \.self) { word in
                     Text(word)
@@ -40,6 +62,13 @@ struct LearnedWordsView: View {
         .id(query)
         .searchable(text: $query, prompt: "Search learned words")
         .navigationTitle("Learned Words")
+    }
+
+    private func removeCorrections(at offsets: IndexSet) {
+        let removed = offsets.map { shownCorrections[$0].typed }
+        corrections.removeAll { removed.contains($0.typed) }
+        SharedStore.learnedCorrectionRemovals += removed
+        SharedStore.learnedCorrections = SharedStore.learnedCorrections.filter { !removed.contains($0.key) }
     }
 
     private func remove(at offsets: IndexSet) {

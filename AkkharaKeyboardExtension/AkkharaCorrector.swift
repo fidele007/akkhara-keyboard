@@ -315,8 +315,15 @@ final class AkkharaCorrector {
         for word in dictionary?.shipped(Array(words.keys)) ?? [] { words[word] = nil }
         keptLock.lock()
         for word in keptWords.values where words[word] == nil { words[word] = 0 }
+        let corrections = learnedCorrections
         keptLock.unlock()
         SharedStore.learnedWords = words
+        mirrorCorrections(corrections)
+    }
+
+    /// Publish the learned corrections that apply, for the app's list.
+    private func mirrorCorrections(_ corrections: [String: String]) {
+        SharedStore.learnedCorrections = corrections.filter { appliesLearned($0.value, to: $0.key) }
     }
 
     /// TypingRules.appliesLearned, by the enabled languages' counts.
@@ -368,6 +375,11 @@ final class AkkharaCorrector {
         if !removals.isEmpty {
             SharedStore.learnedWordRemovals = []
             forget(removals)
+        }
+        let corrections = SharedStore.learnedCorrectionRemovals
+        if !corrections.isEmpty {
+            SharedStore.learnedCorrectionRemovals = []
+            corrections.forEach { unlearnCorrection(of: $0) }
         }
         savePersonal()
         mirrorLearnedWords()
@@ -575,7 +587,8 @@ final class AkkharaCorrector {
 
     private func saveCorrections(_ corrections: [String: String]) {
         guard let url = Self.correctionsURL, let data = try? JSONEncoder().encode(corrections) else { return }
-        saveQueue.async {
+        saveQueue.async { [self] in
+            mirrorCorrections(corrections)
             try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                      withIntermediateDirectories: true)
             try? data.write(to: url, options: .atomic)

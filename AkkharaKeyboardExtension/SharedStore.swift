@@ -355,7 +355,7 @@ enum SharedStore {
     /// Counters the keyboard compares with its own copy: they belong to this
     /// install, so a backup leaves them out and a restore keeps them (a
     /// restored reset counter would make the keyboard forget everything).
-    static let installOnlyKeys = [learnedWordsResetKey, learnedWordRemovalsKey, keyboardRestoreKey,
+    static let installOnlyKeys = [learnedWordsResetKey, learnedWordRemovalsKey, learnedCorrectionRemovalsKey, keyboardRestoreKey,
                                   keyboardAppGroupKey]
 
     /// Clipboard history: the keyboard keeps what you copy and paste and
@@ -470,6 +470,22 @@ enum SharedStore {
         set { defaults?.set(newValue, forKey: learnedWordRemovalsKey) }
     }
     private static let learnedWordRemovalsKey = "key_learned_word_removals"
+
+    /// Corrections the user's picks taught (typed word → word picked), which
+    /// the keyboard mirrors here for the container app's list.
+    static var learnedCorrections: [String: String] {
+        get { defaults?.synchronize(); return defaults?.dictionary(forKey: learnedCorrectionsKey) as? [String: String] ?? [:] }
+        set { defaults?.set(newValue, forKey: learnedCorrectionsKey) }
+    }
+    private static let learnedCorrectionsKey = "key_learned_corrections"
+
+    /// The typed words of corrections removed in the container app, forgotten
+    /// as `learnedWordRemovals` are.
+    static var learnedCorrectionRemovals: [String] {
+        get { defaults?.stringArray(forKey: learnedCorrectionRemovalsKey) ?? [] }
+        set { defaults?.set(newValue, forKey: learnedCorrectionRemovalsKey) }
+    }
+    private static let learnedCorrectionRemovalsKey = "key_learned_correction_removals"
 
     /// User-defined romanisation → Khmer pairs, oldest first.
     static var customMappings: [CustomMapping] {

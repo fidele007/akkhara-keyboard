@@ -257,12 +257,37 @@ fun LazyListScope.learnedWordsPage(app: SettingsActivity) {
             Engine.start(app) {
                 app.learned.clear()
                 app.learned += Engine.call("learnedWords").optJSONArray("list")?.strings().orEmpty()
+                val fixes = Engine.call("learnedCorrections").optJSONArray("list") ?: JSONArray()
+                app.learnedCorrections.clear()
+                app.learnedCorrections += (0 until fixes.length()).map { fixes.getJSONObject(it) }
+                    .map { it.getString("typed") to it.getString("correction") }
             }
         }
         OutlinedTextField(app.learnedQuery, { app.learnedQuery = it }, Modifier.fillMaxWidth().padding(top = 8.dp),
             placeholder = { Text(t("Search learned words")) }, singleLine = true, shape = MaterialTheme.shapes.extraLarge,
             leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) })
     }
+    val fixes = app.learnedCorrections.filter { (typed, word) -> "$typed → $word".contains(app.learnedQuery, ignoreCase = true) }
+    if (fixes.isNotEmpty()) section(
+        "Learned corrections",
+        footer = "Corrections you taught by picking a word from the bar. Undoing one while typing removes it too.",
+        rows = fixes.map<Pair<String, String>, @Composable (Shape) -> Unit> { fix ->
+            { shape ->
+                Cell(shape) {
+                    ListItem(
+                        headlineContent = { Text("${fix.first} → ${fix.second}") },
+                        trailingContent = {
+                            IconButton({
+                                Engine.call("removeCorrection", "words" to JSONArray(listOf(fix.first)))
+                                app.learnedCorrections.remove(fix)
+                            }) { Icon(painterResource(R.drawable.ic_close), "Remove") }
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    )
+                }
+            }
+        },
+    )
     val shown = app.learned.filter { it.contains(app.learnedQuery, ignoreCase = true) }
     section(
         footer = if (app.learned.isEmpty()) "Nothing learned yet. Words you type that aren't in the dictionary appear here."

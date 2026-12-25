@@ -117,6 +117,8 @@ class SettingsActivity : ComponentActivity() {
 
     /** The learned words, loaded from the engine when their page opens. */
     val learned = mutableStateListOf<String>()
+    /** The corrections picks taught, as typed to word, loaded with them. */
+    val learnedCorrections = mutableStateListOf<Pair<String, String>>()
     var learnedQuery by mutableStateOf("")
     /** Whether the app may use the microphone (for the keyboard's dictation). */
     var micAllowed by mutableStateOf(false)

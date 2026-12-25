@@ -399,6 +399,15 @@ enum Engine {
             AkkharaCorrector.shared.syncPersonalWithApp()
             return SharedStore.learnedWords.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map(\.key)
 
+        case "learnedCorrections":
+            AkkharaCorrector.shared.syncPersonalWithApp()
+            return SharedStore.learnedCorrections.sorted { $0.key < $1.key }.map { ["typed": $0.key, "correction": $0.value] }
+
+        case "removeCorrection":
+            SharedStore.learnedCorrectionRemovals = request.words ?? []
+            AkkharaCorrector.shared.syncPersonalWithApp()
+            return [:]
+
         case "isLearned":
             return ["learned": AkkharaCorrector.shared.isLearned(request.word ?? "")]
 

@@ -73,4 +73,6 @@ enum SharedStore {
     }
     static var learnedWords: [String: Int] = [:]
     static var learnedWordRemovals: [String] = []
+    static var learnedCorrections: [String: String] = [:]
+    static var learnedCorrectionRemovals: [String] = []
 }

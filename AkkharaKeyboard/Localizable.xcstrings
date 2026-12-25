@@ -1092,6 +1092,26 @@
         }
       }
     },
+    "Learned corrections" : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការកែដែលបានរៀន"
+          }
+        }
+      }
+    },
+    "Corrections you taught by picking a word from the bar. Undoing one while typing removes it too." : {
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការកែដែលអ្នកបានបង្រៀន ដោយជ្រើសពាក្យពីរបារណែនាំ។ ការមិនយកការកែណាមួយពេលវាយ ក៏លុបវាចេញដែរ។"
+          }
+        }
+      }
+    },
     "Forget learned words" : {
       "localizations" : {
         "km" : {
