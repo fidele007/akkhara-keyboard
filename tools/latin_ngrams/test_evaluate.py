@@ -47,8 +47,9 @@ class EvaluateTests(unittest.TestCase):
             # "yoi" is one typo from both; "yo" (a letter short, so halved)
             # leads, but not by 3x.
             model = ev.Model(make_db(tmp, [("<s>", 100000, 1, ""), ("yo", 9000, 1, ""), ("you", 4000, 1, "")]))
-            self.assertIsNone(ev.top_correction(model, "x", "y", "yoi"))
-            self.assertEqual(ev.top_correction(model, "x", "y", "yoi", margin=1), "yo")
+            self.assertIsNone(ev.top_correction(model, "x", "y", "yoi", margin=3))
+            # The keyboard's own margin corrects to the leader, however narrowly it leads.
+            self.assertEqual(ev.top_correction(model, "x", "y", "yoi"), "yo")
 
     def test_an_accent_only_difference_beats_a_commoner_slip(self):
         with tempfile.TemporaryDirectory() as tmp:

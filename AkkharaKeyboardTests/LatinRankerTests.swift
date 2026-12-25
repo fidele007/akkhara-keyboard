@@ -404,10 +404,11 @@ final class LatinRankerTests: XCTestCase {
         XCTAssertEqual(words.first, "implement")
     }
 
-    /// An app update replaces the database file under a running keyboard:
-    /// SQLite gives up on the open file, and without a reopen every count
-    /// comes back empty, so the corrections were the system checker's
-    /// (younge → lounge, not younger) for the rest of the session.
+    /// An app update replaces the database file under a running keyboard.
+    /// SQLite used to give up on the open file, every count came back empty
+    /// and the corrections were the system checker's (younge → lounge, not
+    /// younger). Opened immutable, the connection keeps reading the file it
+    /// opened, the one the correction trees were built from.
     func testCountsSurviveTheDatabaseFileBeingReplaced() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("replaced-\(UUID()).sqlite")
         defer { try? FileManager.default.removeItem(at: url) }
@@ -425,7 +426,9 @@ final class LatinRankerTests: XCTestCase {
         XCTAssertEqual(dictionary.counts(for: ["younger"], lang: AkkharaDictionary.langEnglish), ["younger": 5])
         try FileManager.default.removeItem(at: url)
         write(7)
-        XCTAssertEqual(dictionary.counts(for: ["younger"], lang: AkkharaDictionary.langEnglish), ["younger": 7])
-        XCTAssertEqual(dictionary.counts(for: ["younger"], gram: 1, lang: AkkharaDictionary.langEnglish), ["younger": 7])
+        XCTAssertEqual(dictionary.counts(for: ["younger"], lang: AkkharaDictionary.langEnglish), ["younger": 5])
+        XCTAssertEqual(dictionary.counts(for: ["younger"], gram: 1, lang: AkkharaDictionary.langEnglish), ["younger": 5])
+        let reopened = try XCTUnwrap(AkkharaDictionary(path: url.path))
+        XCTAssertEqual(reopened.counts(for: ["younger"], lang: AkkharaDictionary.langEnglish), ["younger": 7])
     }
 }
