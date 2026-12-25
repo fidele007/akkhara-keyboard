@@ -238,6 +238,19 @@ enum LatinRanker {
         .sorted { ($0.score, $1.word) > ($1.score, $0.word) }
     }
 
+    /// English phrases written wrong in a way no typo model reaches, by how
+    /// they're typed: dayoffs is days off, not layoffs.
+    private static let misspelledPhrases = [
+        "dayoff": "day off", "dayoffs": "days off", "day offs": "days off",
+    ]
+
+    /// The phrase `typed` (one word or two) is a known misspelling of, with
+    /// its sentence capital.
+    static func phrase(for typed: String) -> String? {
+        guard let phrase = misspelledPhrases[typed.lowercased()] else { return nil }
+        return typed.first?.isUppercase == true ? phrase.prefix(1).uppercased() + phrase.dropFirst() : phrase
+    }
+
     /// Bigram count a split needs to count as two words typed without the
     /// space (thisis → this is). The bundled bigrams are only the commonest
     /// 30k, so a hit is real evidence.

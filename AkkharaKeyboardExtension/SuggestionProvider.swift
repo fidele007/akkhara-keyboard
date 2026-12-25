@@ -247,6 +247,10 @@ final class SuggestionProvider {
             }
             return learned == word ? nil : learned
         }
+        if languages.contains(.english), !corrector.isKept(word), let phrase = LatinRanker.phrase(for: word),
+           !corrector.isRejected(phrase, of: word) {
+            return phrase
+        }
         // Letters only, and not an all-caps acronym.
         guard let lead = languages.first, word.count > 1, word.allSatisfy({ $0.isLetter || $0 == "'" }),
               word != word.uppercased(),

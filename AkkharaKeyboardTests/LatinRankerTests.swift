@@ -89,6 +89,13 @@ final class LatinRankerTests: XCTestCase {
             for: LatinRanker.splits(of: typed), gram: 2, lang: AkkharaDictionary.langEnglish))
     }
 
+    func testDayoffsIsDaysOff() {
+        XCTAssertEqual(LatinRanker.phrase(for: "dayoffs"), "days off", "not layoffs")
+        XCTAssertEqual(LatinRanker.phrase(for: "day offs"), "days off")
+        XCTAssertEqual(LatinRanker.phrase(for: "Dayoff"), "Day off")
+        XCTAssertNil(LatinRanker.phrase(for: "layoffs"))
+    }
+
     func testWordsRunTogetherSplit() throws {
         XCTAssertEqual(try split("thisis"), "this is")
         XCTAssertEqual(try split("inthe"), "in the")

@@ -75,7 +75,8 @@ final class TypingEngine {
             }
             guard autocorrects.english, !isCancelled() else { return nil }
             let head = String(before.dropLast(word.count))
-            return joinAutocorrection(before: before, word: word, applied: applied)
+            return phraseAutocorrection(before: before, word: word)
+                ?? joinAutocorrection(before: before, word: word, applied: applied)
                 ?? suggestionProvider.autocorrection(
                     for: word, prevOne: prevOne, prevTwo: prevTwo, taps: taps,
                     left: NeuralLM.tokens(in: Self.currentSentence(in: head))).map { (word, $0) }
@@ -118,6 +119,17 @@ final class TypingEngine {
     func replacementWord(before: String, suggestion: String, replacing: String? = nil) -> String {
         let word = replacing ?? composingContext(before: before).word
         return TypingRules.replacementWord(before: before, word: word, suggestion: suggestion)
+    }
+
+    /// The word before `word` and `word` as the phrase they misspell (day
+    /// offs → days off), unless the user kept or undid it.
+    private func phraseAutocorrection(before: String, word: String) -> (word: String, correction: String)? {
+        guard SharedStore.latinLanguages.contains(.english),
+              let previous = previousWord(before: before, word: word)?.0,
+              case let typed = "\(previous) \(word)", let phrase = LatinRanker.phrase(for: typed),
+              !AkkharaCorrector.shared.isKept(word), !AkkharaCorrector.shared.isRejected(phrase, of: typed)
+        else { return nil }
+        return (typed, phrase)
     }
 
     /// The auto-correction of the word before `word` that `word` settles,

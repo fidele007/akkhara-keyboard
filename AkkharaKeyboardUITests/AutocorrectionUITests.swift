@@ -259,6 +259,28 @@ final class AutocorrectionUITests: XCTestCase {
         assertTyping([("I use ios", "I use iOS"), ("Ios is", "iOS is")])
     }
 
+    private func attachScreen() {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// "any" was corrected to a wrongly learned aN, and dayoffs to layoffs.
+    /// Learned words are kept, so the first can be checked with {"any":"aN"}
+    /// in the keyboard's learned-corrections.json.
+    func testAnyIsLeftAloneAndDayoffsIsDaysOff() {
+        openKeyboard()
+        for (typed, wanted) in [("Do you have any", "Do you have any "),
+                                ("Do you have any dayoffs", "Do you have any days off "),
+                                ("Do you have any day offs", "Do you have any days off ")] {
+            clear()
+            type(typed)
+            attachScreen()
+            type(" ")
+            XCTAssertEqual(text, wanted)
+        }
+    }
+
     /// Undo an auto-correction (Delete, then the word as typed in the bar):
     /// only that correction is barred. Going on with the word keeps it;
     /// editing it instead leaves it a misspelling.
