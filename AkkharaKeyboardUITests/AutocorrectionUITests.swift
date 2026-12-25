@@ -281,6 +281,25 @@ final class AutocorrectionUITests: XCTestCase {
         }
     }
 
+    /// A word picked by mistake (tesy → rest) is corrected to until the user
+    /// goes back on it, here by deleting the correction and typing tesy again.
+    /// Needs {"tesy":"rest"} in the keyboard's learned-corrections.json.
+    func testRetypingACorrectedWordUnlearnsThePick() throws {
+        openKeyboard()
+        clear()
+        type("We had a tesy ")
+        try XCTSkipUnless(text == "We had a rest ", "no learned correction seeded: \(text)")
+        for _ in 0..<5 { app.keys["Delete"].tap() }
+        XCTAssertEqual(text, "We had a ")
+        type("tesy")
+        attachScreen()
+        type(" ")
+        XCTAssertEqual(text, "We had a tesy ", "the user typed it again")
+        clear()
+        type("We had a tesy ")
+        XCTAssertNotEqual(text, "We had a rest ", "unlearned")
+    }
+
     /// Undo an auto-correction (Delete, then the word as typed in the bar):
     /// only that correction is barred. Going on with the word keeps it;
     /// editing it instead leaves it a misspelling.

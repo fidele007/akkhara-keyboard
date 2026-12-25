@@ -307,6 +307,14 @@ enum TypingRules {
         count < commonEnglishCount || LatinRanker.plain(learned) == LatinRanker.plain(typed)
     }
 
+    /// Whether `typed` after `head` is the word whose correction there
+    /// (`lastFix`) the user deleted to type it again. Not at the start of a
+    /// field, where it may as well be a new message.
+    static func isRetyped(_ typed: String, after head: String, lastFix: (head: String, typed: String)?) -> Bool {
+        guard let lastFix, !head.isEmpty else { return false }
+        return lastFix.head == head && lastFix.typed.lowercased() == typed.lowercased()
+    }
+
     /// A Latin-language word used at least this often reads as that language
     /// even when it is also a roman spelling (you, do, ban).
     static let commonEnglishCount = 2000

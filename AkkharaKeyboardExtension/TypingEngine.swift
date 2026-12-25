@@ -31,6 +31,7 @@ final class TypingEngine {
                                     taps: LatinRanker.Taps? = nil, applied: (text: String, word: String)? = nil,
                                     isCancelled: () -> Bool,
                                     publish: (Autocorrection?) -> Void = { _ in }) -> ([String], Bool, Autocorrection?) {
+        AkkharaCorrector.shared.noteText(before)
         // A sum before the cursor is answered in the bar, and nothing is corrected.
         if !midWord, let result = Calculator.suggestion(before: before) { return ([result], true, nil) }
         let (word, prevOne, prevTwo) = composingContext(before: before)

@@ -250,6 +250,13 @@ final class TypingRulesTests: XCTestCase {
         XCTAssertTrue(TypingRules.appliesLearned("test", to: "tesy", count: 0))
     }
 
+    func testTypingAWordAgainWhereItWasCorrectedIsARetype() {
+        XCTAssertTrue(TypingRules.isRetyped("tesy", after: "a ", lastFix: ("a ", "tesy")))
+        XCTAssertFalse(TypingRules.isRetyped("tesy", after: "the ", lastFix: ("a ", "tesy")), "elsewhere")
+        XCTAssertFalse(TypingRules.isRetyped("tesy", after: "", lastFix: ("", "tesy")), "may be a new message")
+        XCTAssertFalse(TypingRules.isRetyped("tesy", after: "a ", lastFix: nil))
+    }
+
     func testAWordPickedTwiceInARowOvertakesACustomMapping() {
         var picks: [String: [String: Int]] = [:]
         func pick(_ khmer: String) { TypingRules.countCustomPick(khmer, for: "na", custom: "នរណា", picks: &picks) }

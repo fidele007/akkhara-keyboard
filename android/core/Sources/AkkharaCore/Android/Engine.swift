@@ -696,6 +696,9 @@ enum Engine {
     private static func autocorrect(_ request: Request, before: String) -> [String: Any] {
         let word = request.pendingWord ?? "", correction = request.pendingCorrection ?? ""
         let suffix = request.text ?? " "
+        guard AkkharaCorrector.shared.confirmsCorrection(correction, of: word, before: before) else {
+            return ["replacing": 0, "insertion": suffix, "revertable": false]
+        }
         // Khmer is written without spaces, so the space that converts a roman
         // word to Khmer only commits it, as on a pinyin keyboard.
         let isRoman = !TypingEngine.containsKhmer(word) && TypingEngine.containsKhmer(correction)

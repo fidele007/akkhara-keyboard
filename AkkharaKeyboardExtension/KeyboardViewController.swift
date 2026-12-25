@@ -2204,7 +2204,8 @@ extension KeyboardViewController: KeyButtonDelegate {
         // Typed faster than the bar: the lookup for this text is still
         // running, or its result hasn't reached the main thread yet.
         if pending?.before != before { pending = settledAutocorrection(for: before) }
-        guard let pending, before == pending.before else {
+        guard let pending, before == pending.before,
+              AkkharaCorrector.shared.confirmsCorrection(pending.correction, of: pending.word, before: before) else {
             textDocumentProxy.insertText(suffix)
             return false
         }

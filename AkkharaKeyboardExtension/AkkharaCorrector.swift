@@ -52,6 +52,9 @@ final class AkkharaCorrector {
     /// The word the user picked from the bar for a misspelling, by the
     /// misspelling lowercased (tesy → test). Guarded by `keptLock` too.
     private var learnedCorrections: [String: String]
+    /// The last learned correction applied: the text before it, the typed
+    /// word and what it became (retypes). Guarded by `keptLock` too.
+    private var lastLearnedFix: (head: String, typed: String, correction: String)?
     /// Khmer words the user picked for roman spellings no stored spelling
     /// gives them, with how often: roman → word → picks (mor → មក). Ranked
     /// like the dictionary's spellings, not forced. Guarded by `keptLock` too.
@@ -519,6 +522,7 @@ final class AkkharaCorrector {
     /// Off when the user disables learning. Main thread only.
     func keep(_ word: String) {
         guard SharedStore.wordLearningEnabled, !word.isEmpty else { return }
+        unlearnCorrection(of: word)
         keptLock.lock()
         let isKeptForGood = keptWords[word.lowercased()] != nil
         keptLock.unlock()
@@ -538,11 +542,8 @@ final class AkkharaCorrector {
         let isNew = keptWords[word.lowercased()] != word
         keptWords[word.lowercased()] = word
         let words = Array(keptWords.values)
-        let unlearned = learnedCorrections.removeValue(forKey: word.lowercased()) != nil
-        let corrections = learnedCorrections
         keptLock.unlock()
         if isNew { saveKept(words) }
-        if unlearned { saveCorrections(corrections) }
     }
 
     private func saveKeptOnce() {
@@ -581,6 +582,41 @@ final class AkkharaCorrector {
         }
     }
 
+    /// Forget what the user's picks taught `typed` is corrected to: they
+    /// went back on it, so the pick was a mistake. The word they had picked
+    /// goes back to its ordinary place in the bar, and picking it again
+    /// teaches it again. Main thread only.
+    private func unlearnCorrection(of typed: String) {
+        keptLock.lock()
+        let unlearned = learnedCorrections.removeValue(forKey: typed.lowercased()) != nil
+        let corrections = learnedCorrections
+        keptLock.unlock()
+        if unlearned { saveCorrections(corrections) }
+    }
+
+    /// Whether to go ahead with the auto-correction of `typed`, which ends
+    /// `before`, to `correction`. Not when it's a learned one the user just
+    /// deleted here to type `typed` again: they've gone back on it.
+    /// Main thread only.
+    func confirmsCorrection(_ correction: String, of typed: String, before: String) -> Bool {
+        let head = String(before.dropLast(typed.count))
+        keptLock.lock()
+        let isLearned = learnedCorrections[typed.lowercased()]?.lowercased() == correction.lowercased()
+        let isRetyped = isLearned && TypingRules.isRetyped(typed, after: head, lastFix: lastLearnedFix.map { ($0.head, $0.typed) })
+        lastLearnedFix = isLearned && !isRetyped ? (head, typed, correction) : nil
+        keptLock.unlock()
+        if isRetyped { reject(correction, of: typed) }
+        return !isRetyped
+    }
+
+    /// Note the text before the cursor: once the text a learned correction
+    /// followed is gone (the message sent), the same words are new ones, not
+    /// a retype.
+    func noteText(_ before: String) {
+        keptLock.lock(); defer { keptLock.unlock() }
+        if let last = lastLearnedFix, !before.hasPrefix(last.head) { lastLearnedFix = nil }
+    }
+
     private static var spellingsURL: URL? {
         personalURL?.deletingLastPathComponent().appendingPathComponent("learned-spellings.json")
     }
@@ -615,6 +651,8 @@ final class AkkharaCorrector {
     /// Off when the user disables learning. Main thread only.
     func learnCorrection(of typed: String, as word: String, isRealWord: Bool = false) {
         guard SharedStore.wordLearningEnabled, !typed.isEmpty, !word.isEmpty else { return }
+        // Picking another word goes back on the one picked before.
+        if let old = learnedCorrection(of: typed), old.lowercased() != word.lowercased() { unlearnCorrection(of: typed) }
         guard appliesLearned(word, to: typed) else { return }
         if isRealWord {
             let learns = TypingRules.learnsRealWordPick(typed, as: word, pickedOnce: &pickedOnce)
@@ -630,7 +668,10 @@ final class AkkharaCorrector {
         let isNew = learnedCorrections[key] != stored
         learnedCorrections[key] = stored
         let corrections = learnedCorrections
+        let wasRejected = rejectedCorrections[key]?.remove(stored.lowercased()) != nil
+        let rejected = rejectedCorrections
         keptLock.unlock()
+        if wasRejected { saveRejected(rejected) }
         if keptOnce.remove(key) != nil { saveKeptOnce() }
         if let unkept {
             UITextChecker.unlearnWord(unkept)
@@ -654,9 +695,11 @@ final class AkkharaCorrector {
 
     /// Remember that the user undid the auto-correction of `typed` to
     /// `correction`, so it isn't made again; other corrections of `typed`
-    /// still may be. Off when the user disables learning. Main thread only.
+    /// still may be. One their own pick had taught is unlearned. Off when the
+    /// user disables learning. Main thread only.
     func reject(_ correction: String, of typed: String) {
         guard SharedStore.wordLearningEnabled, !typed.isEmpty, !correction.isEmpty else { return }
+        unlearnCorrection(of: typed)
         keptLock.lock()
         let isNew = rejectedCorrections[typed.lowercased(), default: []].insert(correction.lowercased()).inserted
         let rejected = rejectedCorrections
