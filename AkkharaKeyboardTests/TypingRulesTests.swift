@@ -244,10 +244,49 @@ final class TypingRulesTests: XCTestCase {
         XCTAssertFalse(TypingRules.isHalfCapital("iPhone"))
     }
 
-    func testACommonWordIsOnlyEverCorrectedToItsTwin() {
-        XCTAssertFalse(TypingRules.appliesLearned("an", to: "any", count: 6385))
-        XCTAssertTrue(TypingRules.appliesLearned("it's", to: "its", count: 6385))
-        XCTAssertTrue(TypingRules.appliesLearned("test", to: "tesy", count: 0))
+    func testWhatAPickMayTeach() {
+        func applies(_ learned: String, _ typed: String, _ count: Int, _ learnedCount: Int, recases: Bool = false) -> Bool {
+            TypingRules.appliesLearned(learned, to: typed, count: count, learnedCount: learnedCount, recases: recases)
+        }
+        XCTAssertTrue(applies("test", "tesy", 0, 5000), "a misspelling: anything")
+        XCTAssertTrue(applies("from", "form", 982, 20_018), "a real word, where the sentence agrees")
+        XCTAssertFalse(applies("an", "any", 6385, 16_414), "a common word is never another word")
+        // Apostrophe and accent twins, bar ones hardly anyone writes.
+        for (learned, typed, count, twin) in [("it's", "its", 4635, 17_097), ("we'll", "well", 9744, 1905),
+                                              ("dès", "des", 50_556, 1127), ("compté", "compte", 1594, 44)] {
+            XCTAssertTrue(applies(learned, typed, count, twin), learned)
+        }
+        for (learned, typed, count, twin) in [("U's", "us", 8247, 1), ("a's", "as", 24_742, 11),
+                                              ("thank's", "thanks", 1819, 1), ("say's", "says", 1676, 1)] {
+            XCTAssertFalse(applies(learned, typed, count, twin), learned)
+        }
+        // Capitals, unless the dictionary writes them.
+        XCTAssertFalse(applies("US", "us", 8247, 8247))
+        XCTAssertFalse(applies("Mark", "mark", 503, 503))
+        XCTAssertTrue(applies("ID", "id", 181, 181, recases: true))
+        XCTAssertTrue(applies("iOS", "ios", 74, 74))
+    }
+
+    /// A real word's learned correction applies only where the sentence
+    /// calls for it, by the shipped counts.
+    func testTheSentenceDecidesARealWordsLearnedCorrection() throws {
+        let path = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path
+        let dictionary = try XCTUnwrap(AkkharaDictionary(path: path)), store = PersonalNgrams()
+        dictionary.latinPersonal = [AkkharaDictionary.langEnglish: store]
+        for _ in 0..<3 {   // the wrong corrections, learned as if typed
+            store.learn("from", prevOne: "fill", prevTwo: "the")
+            store.learn("it's", prevOne: "one", prevTwo: "of")
+        }
+        func prefers(_ learned: String, _ typed: String, _ one: String, _ two: String) -> Bool {
+            LatinRanker.sentencePrefers(learned, over: typed, prevOne: one, prevTwo: two,
+                                        dictionary: dictionary, lang: AkkharaDictionary.langEnglish)
+        }
+        XCTAssertTrue(prefers("from", "form", "he", "came"))
+        XCTAssertFalse(prefers("from", "form", "fill", "the"))
+        XCTAssertFalse(prefers("from", "form", "fill", "zzqx"), "no evidence")
+        XCTAssertTrue(prefers("it's", "its", "I", "think"))
+        XCTAssertFalse(prefers("it's", "its", "one", "of"))
     }
 
     func testTypingAWordAgainWhereItWasCorrectedIsARetype() {

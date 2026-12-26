@@ -90,7 +90,9 @@ final class SuggestionProvider {
             of: word,
             among: corrector.latinCorrections(word: word, language: language, prevOne: "<s>", prevTwo: "<s>",
                                               isStartSentence: false),
-            count: { corrector.count(of: $0, in: language) }) == nil
+            // By the shipped counts for the twin: using it once (we'd) mustn't
+            // make a real word (wed) a misspelling.
+            count: { $0 == word ? count : corrector.shippedCount(of: $0, in: language) }) == nil
     }
 
     /// Uses a word needs in a language's dictionary to count as that
@@ -238,9 +240,8 @@ final class SuggestionProvider {
         }
         if word == "i", languages.contains(.english) { return "I" }
         // What the user picked from the bar for this misspelling before.
-        if var learned = corrector.learnedCorrection(of: word), !corrector.isKept(word),
-           TypingRules.appliesLearned(learned, to: word,
-                                      count: languages.map { corrector.count(of: word, in: $0) }.max() ?? 0) {
+        if let lead = languages.first, var learned = corrector.learnedCorrection(of: word), !corrector.isKept(word),
+           corrector.appliesLearned(learned, to: word, prevOne: prevOne, prevTwo: prevTwo, language: lead) {
             // A sentence capital, bar a word with capitals of its own (Ios → iOS).
             if word.first?.isUppercase == true, learned == learned.lowercased() {
                 learned = learned.prefix(1).uppercased() + learned.dropFirst()

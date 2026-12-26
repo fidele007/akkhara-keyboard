@@ -54,6 +54,38 @@ enum LatinRanker {
     /// real pairs (la / là, ou / où) never get this far.
     static let variantLead = 2.0
 
+    /// Shipped uses that make a word a real one, not a misspelling the
+    /// corpus happens to hold (dont 56, thats 31).
+    static let realWordCount = 100
+
+    /// Whether a twin of a word is noise in the corpus rather than a word
+    /// meant by it: a hundred times rarer (u's 1 to us 8,247, thank's 1 to
+    /// thanks 1,819), unlike dès (45 times), day's (52) or compté (36). By
+    /// shipped counts, as one use learned from the user adds over a thousand.
+    static func isNoiseTwin(count: Int, of typedCount: Int) -> Bool {
+        typedCount >= 100 * max(count, 1)
+    }
+
+    /// Whether the words before call for `learned`, the user's pick for the
+    /// real word `typed`, rather than `typed`: it follows them at least twice
+    /// as often, by trigrams if either has one, else bigrams. With neither,
+    /// no: "take form" isn't "take from" because from is commoner. The
+    /// user's own uses count only for `typed`: those of `learned` may be this
+    /// very correction, which would feed itself.
+    static func sentencePrefers(_ learned: String, over typed: String, prevOne: String, prevTwo: String,
+                                dictionary: AkkharaDictionary, lang: Int32) -> Bool {
+        let one = CorrectionRanker.tokenize(prevOne, lang: lang).lowercased()
+        let two = CorrectionRanker.tokenize(prevTwo, lang: lang).lowercased()
+        let contexts = ["\(one) \(two) ", "\(two) "]
+        let shipped = dictionary.counts(for: contexts.map { $0 + learned.lowercased() }, lang: lang, includingLearned: false)
+        let counts = dictionary.counts(for: contexts.map { $0 + typed.lowercased() }, lang: lang)
+        for context in contexts {
+            let pick = shipped[context + learned.lowercased()], kept = counts[context + typed.lowercased()]
+            if pick != nil || kept != nil { return (pick ?? 0) >= max(2 * (kept ?? 0), 1) }
+        }
+        return false
+    }
+
     /// `word` without accents, case or apostrophes: what's left of it typed
     /// without the long-press or the symbols page.
     static func plain(_ word: String) -> String {
@@ -191,9 +223,11 @@ enum LatinRanker {
     /// `taps`, one per scalar of `typed`, weigh each word's typos by where
     /// the keys were hit (`tapChannel`). `fit` holds P(word | sentence) from
     /// the neural model, used in place of the n-gram estimate for the words
-    /// it has.
+    /// it has. `noise`, twins of `typed` hardly anyone writes (U's for us),
+    /// rank as typos.
     static func rank(_ typed: String, words: [String], prevOne: String, prevTwo: String,
-                     counts: [String: Int], taps: Taps? = nil, fit: [String: Double] = [:]) -> [Candidate] {
+                     counts: [String: Int], taps: Taps? = nil, fit: [String: Double] = [:],
+                     noise: Set<String> = []) -> [Candidate] {
         let typedScalars = Array(typed.unicodeScalars)
         let taps = taps.flatMap { $0.points.count == typedScalars.count ? $0 : nil }
         let plainTyped = plain(typed)
@@ -204,6 +238,7 @@ enum LatinRanker {
         return words.map { word -> Candidate in
             let probability = probability(of: word)
             if word == typed { return Candidate(word: word, score: 1 + probability, typos: 0) }
+            if noise.contains(word) { return Candidate(word: word, score: weightPerTypo * probability, typos: 1) }
             // Only accents or an apostrophe differ (etait → était, ca → ça,
             // dont → don't): no typo at all. When the typed text is a word
             // too, above every typo, and above the typed word when that's a
@@ -425,8 +460,12 @@ enum LatinRanker {
         // Swaps and plain spellings that aren't words themselves.
         words.removeAll { counts[$0] == nil }
         guard !words.isEmpty else { return [] }
+        let bare = plain(misspelling), twins = words.filter { $0 != misspelling && plain($0) == bare }
+        let shipped = twins.isEmpty ? [:] : dictionary.counts(for: twins + [misspelling], gram: 1, lang: lang,
+                                                              includingLearned: false)
+        let noise = Set(twins.filter { isNoiseTwin(count: shipped[$0] ?? 0, of: shipped[misspelling] ?? 0) })
         var ranked = rank(misspelling, words: words, prevOne: one, prevTwo: two, counts: counts, taps: taps,
-                          fit: fit?(words) ?? [:])
+                          fit: fit?(words) ?? [:], noise: noise)
             .filter { candidate in maxTypos.map { candidate.typos <= $0 } ?? true }
         let promoted = sameLengthFirst(ranked, typedLength: misspelling.unicodeScalars.count)
         // A word moved ahead must beat only the rivals no more typos away

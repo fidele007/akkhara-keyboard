@@ -259,6 +259,46 @@ final class AutocorrectionUITests: XCTestCase {
         assertTyping([("I use ios", "I use iOS"), ("Ios is", "iOS is")])
     }
 
+    /// "take us" became "take U's" once U's, right beside "us" in the bar,
+    /// had been picked twice by mistake. Learned words are kept, so an
+    /// older {"us":"U's"} in learned-corrections.json is checked too.
+    func testUsIsLeftAloneWhateverWasPicked() {
+        openKeyboard()
+        for _ in 0..<2 {
+            clear()
+            type("He can take us")
+            let pick = app.buttons["U's"]
+            let isOffered = pick.waitForExistence(timeout: 5) && pick.isHittable
+            attachScreen()
+            if isOffered { pick.tap() }
+        }
+        clear()
+        type("He can take us")
+        attachScreen()
+        type(" ")
+        attachScreen()
+        XCTAssertEqual(text, "He can take us ")
+    }
+
+    /// A pick for a real word teaches a correction only the sentence can
+    /// call for; one for a misspelling applies everywhere. Needs
+    /// {"us":"US","form":"from","its":"it's","tesy":"rest"} in the keyboard's
+    /// learned-corrections.json.
+    func testLearnedCorrectionsOfRealWordsFollowTheSentence() throws {
+        openKeyboard()
+        clear()
+        type("We had a tesy ")
+        try XCTSkipUnless(text == "We had a rest ", "no learned corrections seeded: \(text)")
+        for (typed, wanted) in [("He came form", "He came from "), ("Fill the form", "Fill the form "),
+                                ("I think its", "I think it's "), ("One of its", "One of its "),
+                                ("He can take us", "He can take us ")] {
+            clear()
+            type(typed + " ")
+            attachScreen()
+            XCTAssertEqual(text, wanted)
+        }
+    }
+
     private func attachScreen() {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.lifetime = .keepAlways

@@ -299,12 +299,24 @@ enum TypingRules {
             && !rest.contains(where: \.isLowercase)
     }
 
-    /// Whether the correction `learned` from the user's picks applies to
-    /// `typed`, used `count` times in the dictionary. A common word (any) is
-    /// only ever turned into its own recasing or apostrophe or accent twin
-    /// (its → it's), never another word (an), which would make it untypable.
-    static func appliesLearned(_ learned: String, to typed: String, count: Int) -> Bool {
-        count < commonEnglishCount || LatinRanker.plain(learned) == LatinRanker.plain(typed)
+    /// Whether the correction `learned` from the user's picks may apply to
+    /// `typed`, whatever the sentence. `count` and `learnedCount` are their
+    /// counts in the shipped dictionary. A misspelling goes to any word; a
+    /// real word (LatinRanker.realWordCount) is only
+    /// - recased as the dictionary writes it (`recases`; id → ID, not us → US);
+    /// - given its apostrophe or accent twin, bar one hardly anyone writes
+    ///   (its → it's, not us → U's);
+    /// - turned into another word when it isn't common (form → from, not
+    ///   any → an), which would make it untypable.
+    /// The last two also need the sentence (LatinRanker.sentencePrefers).
+    static func appliesLearned(_ learned: String, to typed: String, count: Int, learnedCount: Int,
+                               recases: Bool) -> Bool {
+        if count < LatinRanker.realWordCount { return true }
+        if learned.caseInsensitiveCompare(typed) == .orderedSame { return recases }
+        if LatinRanker.plain(learned) == LatinRanker.plain(typed) {
+            return !LatinRanker.isNoiseTwin(count: learnedCount, of: count)
+        }
+        return count < commonEnglishCount
     }
 
     /// Whether `typed` after `head` is the word whose correction there

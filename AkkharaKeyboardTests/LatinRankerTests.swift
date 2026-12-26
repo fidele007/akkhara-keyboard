@@ -96,6 +96,21 @@ final class LatinRankerTests: XCTestCase {
         XCTAssertNil(LatinRanker.phrase(for: "layoffs"))
     }
 
+    /// U's, in the dictionary once, came right after "us" in the bar.
+    func testATwinHardlyAnyoneWritesDoesNotLeadTheBar() throws {
+        let dictionary = try XCTUnwrap(Self.dictionary)
+        func bar(_ typed: String) -> [String] {
+            LatinRanker.corrections(dictionary: dictionary, tree: Self.tree, misspelling: typed,
+                                    lang: AkkharaDictionary.langEnglish, tolerance: 2, prevOne: "can", prevTwo: "take",
+                                    isStartSentence: false, specialCases: ["u's": "U's"])
+        }
+        XCTAssertEqual(bar("us").first, "us")
+        XCTAssertFalse(bar("us").prefix(4).contains("U's"), "\(bar("us"))")
+        XCTAssertFalse(bar("thanks").prefix(2).contains("thank's"), "\(bar("thanks"))")
+        XCTAssertTrue(bar("its").prefix(2).contains("it's"), "\(bar("its"))")
+        XCTAssertTrue(bar("were").prefix(2).contains("we're"), "\(bar("were"))")
+    }
+
     func testWordsRunTogetherSplit() throws {
         XCTAssertEqual(try split("thisis"), "this is")
         XCTAssertEqual(try split("inthe"), "in the")

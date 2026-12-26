@@ -326,10 +326,41 @@ final class AkkharaCorrector {
         SharedStore.learnedCorrections = corrections.filter { appliesLearned($0.value, to: $0.key) }
     }
 
-    /// TypingRules.appliesLearned, by the enabled languages' counts.
+    /// TypingRules.appliesLearned, by the enabled languages' shipped counts.
     private func appliesLearned(_ word: String, to typed: String) -> Bool {
-        TypingRules.appliesLearned(word, to: typed,
-                                   count: SharedStore.latinLanguages.map { count(of: typed, in: $0) }.max() ?? 0)
+        let lower = typed.lowercased(), count = shippedCount(of: typed)
+        // The language that knows the word best says how it's written: us is
+        // English us, not French US. Until its trees are built, as picked.
+        let best = SharedStore.latinLanguages.max { self.count(of: typed, in: $0) < self.count(of: typed, in: $1) }
+        stateLock.lock()
+        let trees = best.flatMap { latin[$0] }
+        stateLock.unlock()
+        return TypingRules.appliesLearned(word, to: typed, count: count, learnedCount: shippedCount(of: word),
+                                          recases: trees.map { $0.specialCases[lower] == word } ?? true)
+    }
+
+    /// The most any enabled Latin language's shipped dictionary has `word`.
+    private func shippedCount(of word: String) -> Int {
+        SharedStore.latinLanguages.map { shippedCount(of: word, in: $0) }.max() ?? 0
+    }
+
+    func shippedCount(of word: String, in language: LatinLanguage) -> Int {
+        let lower = word.lowercased()
+        return dictionary?.counts(for: [lower], gram: 1, lang: language.dbLang, includingLearned: false)[lower] ?? 0
+    }
+
+    /// Whether the user's pick `learned` corrects `typed` after `prevOne
+    /// prevTwo`, in a sentence of `language`: a real word is only turned into
+    /// another where the sentence calls for it.
+    func appliesLearned(_ learned: String, to typed: String, prevOne: String, prevTwo: String,
+                        language: LatinLanguage) -> Bool {
+        guard appliesLearned(learned, to: typed) else { return false }
+        if learned.caseInsensitiveCompare(typed) == .orderedSame
+            || shippedCount(of: typed) < LatinRanker.realWordCount { return true }
+        return dictionary.map {
+            LatinRanker.sentencePrefers(learned, over: typed, prevOne: prevOne, prevTwo: prevTwo,
+                                        dictionary: $0, lang: language.dbLang)
+        } ?? false
     }
 
     /// Apply what the container app asked for while the keyboard was away:

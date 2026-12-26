@@ -101,19 +101,22 @@ enum CorrectionRanker {
             .union(adjacentSwaps(of: lower)).subtracting([lower])
         let keys = [lower, "\(two) \(lower)", "\(one) \(two) \(lower)"] + alternatives.map { "\(one) \(two) \($0)" }
         let counts = dictionary.counts(for: keys, lang: lang)
+        // The user's own uses defend `word` but don't replace it: one use of
+        // thank's would outweigh `realWordMinCount`, and then feed itself.
+        let shipped = dictionary.counts(for: alternatives.map { "\(one) \(two) \($0)" }, lang: lang, includingLearned: false)
         // The tables keep only the top pairs and triples, so a missing one
         // means rare, not never: a common word (an, 11,628) is missing after
         // most contexts, and would be replaced (to buy an → a) all the time.
         guard (counts[lower] ?? 0) < TypingRules.commonEnglishCount else { return nil }
         let context = "\(one) \(two) ", plain = LatinRanker.plain(lower)
         let twins: [(String, Int)] = alternatives.filter { LatinRanker.plain($0) == plain }
-            .compactMap { w in counts[context + w].map { (w, $0) } }
+            .compactMap { w in shipped[context + w].map { (w, $0) } }
         let floor = LatinRanker.twinLead * Double(max(counts[context + lower] ?? 0, 1))
         if let twin = twins.max(by: { $0.1 < $1.1 }), twin.1 >= realWordMinCount, Double(twin.1) >= floor {
             return specialCases[twin.0].flatMap { $0.isEmpty ? nil : $0 } ?? twin.0
         }
         guard !twinsOnly, counts["\(two) \(lower)"] == nil, counts["\(one) \(two) \(lower)"] == nil,
-              let best = alternatives.compactMap({ w in counts["\(one) \(two) \(w)"].map { (w, $0) } })
+              let best = alternatives.compactMap({ w in shipped["\(one) \(two) \(w)"].map { (w, $0) } })
                 .max(by: { $0.1 < $1.1 }),
               best.1 >= realWordMinCount
         else { return nil }

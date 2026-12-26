@@ -122,6 +122,30 @@ final class PersonalNgramsTests: XCTestCase {
         XCTAssertEqual(fixes.first, "sokha")
     }
 
+    /// What the user typed (or was wrongly corrected to) defends a word but
+    /// is no evidence against another: one "thank's" mustn't turn every
+    /// later "thanks" there into it.
+    func testLearnedUsesNeverReplaceARealWord() throws {
+        let path = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("AkkharaKeyboardExtension/akkhara.sqlite").path
+        let dictionary = try XCTUnwrap(AkkharaDictionary(path: path))
+        let english = AkkharaDictionary.langEnglish, store = PersonalNgrams()
+        dictionary.latinPersonal = [english: store]
+        let tree = BKTree()
+        dictionary.forEachUnigram(lang: english) { word, _, _ in LatinRanker.add(word, to: tree) }
+        func fix(_ word: String, _ one: String, _ two: String) -> String? {
+            CorrectionRanker.realWordCorrection(dictionary: dictionary, tree: tree, word: word, prevOne: one,
+                                                prevTwo: two, specialCases: [:])
+        }
+        for _ in 0..<3 {
+            store.learn("thank's", prevOne: "send", prevTwo: "my")
+            store.learn("noon", prevOne: "about", prevTwo: "the")
+        }
+        XCTAssertNil(fix("thanks", "send", "my"))
+        XCTAssertNil(fix("moon", "about", "the"))
+        XCTAssertEqual(fix("wang", "do", "you"), "want", "the shipped counts still correct")
+    }
+
     /// The user's own counts take a share of a model's probabilities: a
     /// word they write after this one gains, the rest lose a little.
     func testAdaptedMixesTheUsersHabitsIn() {

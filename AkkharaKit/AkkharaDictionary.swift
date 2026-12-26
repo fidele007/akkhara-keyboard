@@ -300,7 +300,8 @@ final class AkkharaDictionary {
 
     /// Frequency counts for a set of exact keywords (unigram/bigram/trigram),
     /// filtered by language. Used to context-rank correction candidates.
-    func counts(for keys: [String], lang: Int32) -> [String: Int] {
+    /// `includingLearned` false leaves out the user's own counts.
+    func counts(for keys: [String], lang: Int32, includingLearned: Bool = true) -> [String: Int] {
         guard !keys.isEmpty else { return [:] }
         let placeholders = Array(repeating: "?", count: keys.count).joined(separator: ",")
         let sql = "SELECT keyword, count FROM ngram WHERE lang = ? AND keyword IN (\(placeholders))"
@@ -315,14 +316,14 @@ final class AkkharaDictionary {
                 out[keyword] = Int(sqlite3_column_int(stmt, 1))
             }
         }
-        addLearned(to: &out, keys: keys, gram: nil, lang: lang)
+        if includingLearned { addLearned(to: &out, keys: keys, gram: nil, lang: lang) }
         return out
     }
 
     /// Like `counts(for:lang:)`, restricted to one n-gram order. Sentinel
     /// keys repeat across orders ("<s> <s>" is both a bigram and a trigram
     /// prefix row), so a mixed lookup can return either count.
-    func counts(for keys: [String], gram: Int32, lang: Int32) -> [String: Int] {
+    func counts(for keys: [String], gram: Int32, lang: Int32, includingLearned: Bool = true) -> [String: Int] {
         guard !keys.isEmpty else { return [:] }
         let placeholders = Array(repeating: "?", count: keys.count).joined(separator: ",")
         let sql = "SELECT keyword, count FROM ngram WHERE gram = ? AND lang = ? AND keyword IN (\(placeholders))"
@@ -338,7 +339,7 @@ final class AkkharaDictionary {
                 out[keyword] = Int(sqlite3_column_int(stmt, 1))
             }
         }
-        addLearned(to: &out, keys: keys, gram: Int(gram), lang: lang)
+        if includingLearned { addLearned(to: &out, keys: keys, gram: Int(gram), lang: lang) }
         return out
     }
 
