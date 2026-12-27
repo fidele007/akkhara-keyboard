@@ -917,7 +917,7 @@ final class AkkharaCorrector {
             }
             let segmenter = KhmerSegmenter(counts: segmenterCounts,
                                            maxWordScalars: maxWordScalars,
-                                           ml: MLWordSegmenter())
+                                           ml: MLWordSegmenter()?.segment)
             let slips = EngineResources.url(forResource: "KhmerSlips", withExtension: "tsv")
                 .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
                 .map { KhmerAutocorrect.SlipModel(tsv: $0, table: khmerTable) }

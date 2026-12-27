@@ -46,6 +46,7 @@ final class OmniContext: SpeechModel, @unchecked Sendable {
     nonisolated func transcribe(_ samples: [Float], cancellation: WhisperCancellation, reviewEnabled: Bool) -> Transcript {
         lock.lock(); defer { lock.unlock() }
         var tokens: [(id: Int, p: Float)] = []
+        var emissionMs: [Int] = []
         var evidence: [DictationReviewEvidence] = []
         var network = 0.0, text = 0.0
         // ponytail: audio past 30 s is cut into 30 s pieces, which can split a word; the live session commits every 25 s.
@@ -69,21 +70,26 @@ final class OmniContext: SpeechModel, @unchecked Sendable {
                     evidence.append(reading)
                 }
             }
-            tokens += beam(shaped, cancellation) ?? greedy(shaped)
+            tokens += beam(shaped, cancellation, emissionMs: &emissionMs) ?? greedy(shaped)
             text += Date().timeIntervalSince(decodeBegan)
         }
         lastTimings = (Float(network * 1000), Float(text * 1000))
         var result = Self.transcript(of: tokens.map { (clusters[$0.id], $0.p) })
+        if samples.count <= Self.maxSamples { result.emissionMs = emissionMs }
         result.reviewEvidence = evidence.filter { $0.text == result.text }
         return result
     }
 
     /// CTC prefix beam search with the character LM (CTCLanguageModel.swift); nil, so greedy, if the LM isn't bundled.
-    nonisolated private func beam(_ logits: MLShapedArray<Float>, _ cancellation: WhisperCancellation) -> [(id: Int, p: Float)]? {
+    nonisolated private func beam(_ logits: MLShapedArray<Float>, _ cancellation: WhisperCancellation, emissionMs: inout [Int]) -> [(id: Int, p: Float)]? {
         guard let lm = CTCCharLM.shared else { return nil }
         let frames = logits.shape[1]
         return logits.withUnsafeShapedBufferPointer { buf, _, _ in
-            CTCLMBeam.decode(buf, frames: frames, allowed: allowed, pieces: clusters, lm: lm, cancelled: { cancellation.isCancelled })
+            guard let tokens = CTCLMBeam.decode(buf, frames: frames, allowed: allowed, pieces: clusters,
+                                                lm: lm, cancelled: { cancellation.isCancelled }) else { return nil }
+            emissionMs = DictationTiming.milliseconds(tokens.map(\.id), pieces: clusters, logits: buf,
+                                                      frames: frames, cancelled: { cancellation.isCancelled })
+            return tokens
         }
     }
 

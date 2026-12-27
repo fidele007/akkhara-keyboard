@@ -39,6 +39,23 @@ final class CTCLMBeamTests: XCTestCase {
             CTCLMBeam.decode($0, frames: 4, allowed: [true, true, true, true], pieces: pieces, lm: lm)
         }
         XCTAssertEqual(out?.map(\.id), [1, 1])
+        let starts = a.withUnsafeBufferPointer {
+            DictationTiming.align([1, 1], logits: $0, frames: 4, vocabulary: 4)
+        }
+        XCTAssertEqual(starts, [0, 3])
+    }
+
+    func testTimingFollowsBeamLabelsAndCollapsedSpaces() {
+        let pieces = ["", "ខ្ញុំ", " "]
+        let ids = [2, 1, 2, 2, 1, 2]
+        let labels = [2, 1, 2, 0, 2, 1, 2]
+        let scores: [Float] = labels.flatMap { label in pieces.indices.map { $0 == label ? Float(8) : -8 } }
+        scores.withUnsafeBufferPointer {
+            let times = DictationTiming.milliseconds(ids, pieces: pieces, logits: $0, frames: labels.count)
+            XCTAssertEqual(times, [20, 20, 20, 20, 20, 100, 100, 100, 100, 100, 100])
+            XCTAssertTrue(DictationTiming.align([1, 1], logits: $0, frames: labels.count, vocabulary: 3,
+                                                cancelled: { true }).isEmpty)
+        }
     }
 
     func testBundledModelLoadsAndKnowsCommonKhmer() throws {

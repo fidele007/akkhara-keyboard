@@ -1,6 +1,6 @@
 //
 //  KhmerSegmenter.swift
-//  AkkharaKeyboardExtension
+//  AkkharaKit
 //
 //  Dictionary-based Khmer word segmentation. Khmer is written without spaces,
 //  so the text before the cursor is a run of glued-together words; suggestions
@@ -16,7 +16,7 @@
 
 import Foundation
 
-final class KhmerSegmenter {
+nonisolated final class KhmerSegmenter {
 
     /// Khmer word → unigram frequency, built alongside the corrector's BK-trees.
     private let counts: [String: Int]
@@ -37,9 +37,9 @@ final class KhmerSegmenter {
 
     /// The Core ML BiLSTM segmenter (the Android TFLite model). Preferred
     /// over the dictionary DP when available; nil when the model failed to load.
-    private let ml: MLWordSegmenter?
+    private let ml: ((String) -> [String]?)?
 
-    init(counts: [String: Int], maxWordScalars: Int, ml: MLWordSegmenter?) {
+    init(counts: [String: Int], maxWordScalars: Int, ml: ((String) -> [String]?)?) {
         self.counts = counts
         self.maxWordScalars = min(max(maxWordScalars, 1), 24)
         self.sortedWords = counts.keys.sorted(by: Self.scalarLess)
@@ -82,7 +82,7 @@ final class KhmerSegmenter {
     /// Split `run` into completed context words plus the trailing composing word.
     func composingSplit(of run: String) -> Split {
         let (windowed, truncated) = Self.window(run)
-        if var segments = ml?.segment(windowed), !segments.isEmpty {
+        if var segments = ml?(windowed), !segments.isEmpty {
             // A truncated window may start mid-word; drop the unreliable first
             // segment (it would only ever be used as distant context).
             if truncated && segments.count > 1 { segments.removeFirst() }
@@ -108,7 +108,7 @@ final class KhmerSegmenter {
     /// Segment a completed run (used for next-word prediction context).
     func words(in run: String) -> [String] {
         let (windowed, truncated) = Self.window(run)
-        if var segments = ml?.segment(windowed) {
+        if var segments = ml?(windowed) {
             if truncated && segments.count > 1 { segments.removeFirst() }
             return segments
         }

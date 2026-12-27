@@ -3,6 +3,87 @@ import XCTest
 
 @MainActor
 final class LiveDictationTests: XCTestCase {
+    func testCleanTranscription() {
+        XCTAssertEqual(Transcript(text: "Umm, I think, haha, we should go tomorrow.").cleaned().text, "I think we should go tomorrow.")
+        XCTAssertEqual(Transcript(text: "Hmmm... [laughter] (background noise)").cleaned().text, "")
+        XCTAssertEqual(Transcript(text: "Hmm, mm-hmm. Hmmm? Very very good. I love laughter.").cleaned().text, "Hmm, mm-hmm. Hmmm? Very very good. I love laughter.")
+        XCTAssertEqual(Transcript(text: "Euh, je je pense (rires) que oui.").cleaned().text, "je pense que oui.")
+        XCTAssertEqual(Transcript(text: "I I saw the the hummingbird, uh.").cleaned().text, "I saw the hummingbird.")
+        XCTAssertEqual(Transcript(text: "Umberto laughed at the noise.").cleaned().text, "Umberto laughed at the noise.")
+
+        let raw = Transcript(text: "🙂 អឺ ទៅ", unsure: [
+            .init(range: NSRange(location: 3, length: 2), instead: ""),
+            .init(range: NSRange(location: 6, length: 2), instead: "ក")
+        ])
+        XCTAssertEqual(raw.cleaned(), Transcript(text: "🙂 ទៅ", unsure: [
+            .init(range: NSRange(location: 3, length: 2), instead: "ក")
+        ]))
+    }
+
+    func testKhmerCleanupUsesWholeWordsAndContext() {
+        XCTAssertEqual(Transcript(text: "អឺខ្ញុំចង់ទៅផ្សារថ្ងៃនេះ").cleaned().text, "ខ្ញុំចង់ទៅផ្សារថ្ងៃនេះ")
+        XCTAssertEqual(Transcript(text: "ខ្ញុំអឺចង់ទៅ").cleaned().text, "ខ្ញុំចង់ទៅ")
+        XCTAssertEqual(Transcript(text: "អឺមខ្ញុំចង់ទៅ").cleaned().text, "ខ្ញុំចង់ទៅ")
+        XCTAssertEqual(Transcript(text: "អឺមនុស្ស").cleaned().text, "មនុស្ស")
+        XCTAssertEqual(Transcript(text: "ហាហាខ្ញុំចង់ទៅ").cleaned().text, "ខ្ញុំចង់ទៅ")
+        XCTAssertEqual(Transcript(text: "ខ្ញុំខ្ញុំចង់ទៅ").cleaned().text, "ខ្ញុំចង់ទៅ")
+        XCTAssertEqual(Transcript(text: "អឺ ខ្ញុំ ខ្ញុំ ហាហា ទៅ។").cleaned().text, "ខ្ញុំ ទៅ។")
+        for text in [
+            "ខ្ញុំទៅអឺរ៉ុប",
+            "អឺនធឺណិត",
+            "ហាហាការ",
+            "លោកអ៊ឹម",
+            "សម្រាប់ខ្ញុំ ខ្ញុំចង់ទៅ",
+            "សូមផ្ញើទីតាំងមកខ្ញុំខ្ញុំនឹងជិះម៉ូតូទៅ",
+            "បាទចាសអូអាល្អណាស់ណាស់",
+        ] {
+            XCTAssertEqual(Transcript(text: text).cleaned().text, text)
+        }
+        let raw = Transcript(text: "🙂អឺខ្ញុំចង់ទៅ", unsure: [
+            .init(range: NSRange(location: 4, length: 5), instead: "ក")
+        ])
+        XCTAssertEqual(raw.cleaned().unsure.first?.range, NSRange(location: 2, length: 5))
+    }
+
+    func testKhmerRestartsCollapseOnlyWhereAClauseBegins() {
+        for (text, clean) in [
+            ("វា វា វាដូច", "វាដូច"),
+            ("វាមានអារម្មណ៍ថាវា វា ខូច", "វាមានអារម្មណ៍ថាវា ខូច"),
+            ("ហ្នឹងក៏ខ្ញុំខ្ញុំអត់សូវមានគំនិត", "ហ្នឹងក៏ខ្ញុំអត់សូវមានគំនិត"),
+            ("ហើយគាត់គាត់ធ្លាប់សួរ", "ហើយគាត់ធ្លាប់សួរ"),
+        ] {
+            XCTAssertEqual(Transcript(text: text).cleaned().text, clean)
+        }
+        for text in [
+            "បើខ្ញុំខ្ញុំធ្វើបានប្រាំបី",
+            "គាត់ឲ្យយើងជួយបង្រៀនគាត់គាត់ជួយបង្រៀន",
+            "អរគុណដល់ម៉ាក់ខ្ញុំ ខ្ញុំអរគុណម៉ាក់",
+            "ចំពោះវាវាអត់ដឹងទេ",
+            "យើង respect គេ គេចូលចិត្តយើង",
+            "គេគេចម៉ោង",
+        ] {
+            XCTAssertEqual(Transcript(text: text).cleaned().text, text)
+        }
+    }
+
+    func testKhmerTimingUsesAudioAndFallsBackWithoutAlignment() {
+        let voiced = [Float](repeating: 0.1, count: 12_800)
+        let paused = [Float](repeating: 0.1, count: 1_600) + [Float](repeating: 0, count: 11_200)
+        let text = "ខ្ញុំខ្ញុំចង់ទៅ"
+        let times = (0..<text.utf16.count).map { $0 < 5 ? 0 : 600 }
+        let raw = Transcript(text: text, emissionMs: times)
+        XCTAssertEqual(raw.cleaned(audio: voiced).text, "ខ្ញុំចង់ទៅ")
+        XCTAssertEqual(raw.cleaned(audio: paused).text, "ខ្ញុំចង់ទៅ")  // people pause before restarting
+        XCTAssertEqual(raw.cleaned().text, "ខ្ញុំចង់ទៅ")
+        XCTAssertEqual(Transcript(text: text, emissionMs: [1]).cleaned(audio: paused).text, "ខ្ញុំចង់ទៅ")
+
+        let filler = "អឺគេនិយាយកាត់ទៅវិញ"
+        let held = Transcript(text: filler, emissionMs: (0..<filler.utf16.count).map { $0 < 2 ? 0 : 480 })
+        XCTAssertEqual(held.cleaned().text, filler)
+        XCTAssertEqual(held.cleaned(audio: voiced).text, "គេនិយាយកាត់ទៅវិញ")
+        XCTAssertEqual(held.cleaned(audio: paused).text, filler)
+    }
+
     private let second = [Float](repeating: 0.1, count: 16_000)
 
     private func eventually(_ condition: () -> Bool) async throws {

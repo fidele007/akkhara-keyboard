@@ -7,7 +7,7 @@
 //  Group while that switch is on; with no sink, a call costs nothing.
 //
 
-enum TimingLog {
+nonisolated enum TimingLog {
     static var sink: ((String) -> Void)?
 
     static func record(_ line: @autoclosure () -> String) {

@@ -45,6 +45,8 @@ enum Engine {
         var prevTwo: String?
         var correction: String?
         var text: String?
+        var emissionMs: [Int]?
+        var framePower: [Float]?
         var after: String?
         var areNextWords: Bool?
         var learns: Bool?
@@ -121,6 +123,10 @@ enum Engine {
         let before = request.before ?? ""
         let language: KeyboardLanguage = request.language == "english" ? .english : .khmer
         switch request.op {
+        case "khmerCleanup":
+            // Stateless dictation worker request. The model serializes its own inference.
+            return KhmerTranscriptCleanup.cuts(in: request.text ?? "", emissionMs: request.emissionMs ?? [],
+                                              power: request.framePower ?? []).map { [$0.lowerBound, $0.upperBound] }
         case "dragDeleteChunk":
             return ["text": TypingRules.dragDeleteChunk(before: before, byWord: request.byWord ?? false)]
         case "configure":

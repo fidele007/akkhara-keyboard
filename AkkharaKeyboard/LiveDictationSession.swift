@@ -5,6 +5,7 @@ struct Transcript: Equatable {
     var text = ""
     var unsure: [DictationLink.Unsure] = []
     var reviewEvidence: [DictationReviewEvidence] = []
+    var emissionMs: [Int] = []
 }
 
 /// Live dictation that ends as accurate as recording first and decoding after.

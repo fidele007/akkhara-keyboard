@@ -51,7 +51,7 @@ enum EngineResources {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
     #else
-    static func url(forResource name: String, withExtension ext: String) -> URL? {
+    nonisolated static func url(forResource name: String, withExtension ext: String) -> URL? {
         Bundle.main.url(forResource: name, withExtension: ext)
     }
     #endif

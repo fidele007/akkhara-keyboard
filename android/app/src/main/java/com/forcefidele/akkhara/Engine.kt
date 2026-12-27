@@ -25,14 +25,20 @@ object Engine {
 
     @JvmStatic private external fun nativeCTCBeam(logits: FloatArray, frames: Int, vocabulary: ByteArray): ByteArray?
 
+    data class BeamResult(val tokens: List<Pair<Int, Float>>, val emissionMs: List<Int>)
+
     /** The shared Swift CTC beam search with the character LM: (cluster id, probability) per cluster written, or null
      * (the caller keeps greedy) when the engine isn't ready or the LM file is missing. */
-    fun ctcBeam(logits: Array<FloatArray>, pieces: List<String>): List<Pair<Int, Float>>? = runCatching {
+    fun ctcBeam(logits: Array<FloatArray>, pieces: List<String>): BeamResult? = runCatching {
         if (!isReady || logits.isEmpty() || logits.size > 1600) return null
         val flat = FloatArray(logits.size * pieces.size)
         logits.forEachIndexed { i, row -> row.copyInto(flat, i * pieces.size) }
         val out = nativeCTCBeam(flat, logits.size, JSONArray(pieces).toString().toByteArray()) ?: return null
-        JSONArray(String(out)).let { all -> List(all.length()) { all.getJSONArray(it).let { t -> t.getInt(0) to t.getDouble(1).toFloat() } } }
+        val result = JSONObject(String(out))
+        val tokens = result.getJSONArray("tokens")
+        val times = result.getJSONArray("emissionMs")
+        BeamResult(List(tokens.length()) { tokens.getJSONArray(it).let { t -> t.getInt(0) to t.getDouble(1).toFloat() } },
+            List(times.length()) { times.getInt(it) })
     }.getOrNull()
 
     /** Shared Swift CTC beam; called on the dictation worker only when opted in. */
@@ -43,12 +49,19 @@ object Engine {
         nativeReviewBeam(flat, logits.size, JSONArray(pieces).toString().toByteArray())?.let { JSONObject(String(it)) }
     }.getOrNull()
 
+    fun khmerCuts(text: String, emissionMs: List<Int>, power: List<Float>): List<IntRange> {
+        if (!isReady || text.none { it in 'ក'..'៿' }) return emptyList()
+        val cuts = call("khmerCleanup", "text" to text, "emissionMs" to JSONArray(emissionMs),
+            "framePower" to JSONArray(power)).optJSONArray("list") ?: return emptyList()
+        return List(cuts.length()) { cuts.getJSONArray(it).let { pair -> pair.getInt(0) until pair.getInt(1) } }
+    }
+
     val main = Handler(Looper.getMainLooper())
     val background = Executors.newSingleThreadExecutor { Thread(it, "akkhara-engine") }
 
     private var started = false
     /** The data files are unpacked and the engine configured. */
-    var isReady = false
+    @Volatile var isReady = false
         private set
     private val readyCallbacks = mutableListOf<() -> Unit>()
 

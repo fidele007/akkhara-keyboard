@@ -67,7 +67,7 @@ public func nativeReviewBeam(_ env: UnsafeMutablePointer<JNIEnv?>, _ cls: jclass
 }
 
 /// CTC prefix beam search with the character LM, the same decoder iOS runs (CTCLanguageModel.swift). Returns
-/// `[[cluster id, probability], …]` as JSON, or nil (Kotlin then keeps its greedy decode) without the LM file.
+/// tokens and optional emission times as JSON, or nil for Kotlin's greedy fallback.
 @_cdecl("Java_com_forcefidele_akkhara_Engine_nativeCTCBeam")
 public func nativeCTCBeam(_ env: UnsafeMutablePointer<JNIEnv?>, _ cls: jclass,
                           _ logits: jfloatArray, _ frames: jint, _ vocabulary: jbyteArray) -> jbyteArray? {
@@ -84,8 +84,12 @@ public func nativeCTCBeam(_ env: UnsafeMutablePointer<JNIEnv?>, _ cls: jclass,
     let allowed = pieces.enumerated().map { i, s in
         i == 0 || (!s.hasPrefix("<") && !s.unicodeScalars.contains { $0.isASCII && CharacterSet.letters.contains($0) })
     }
-    guard let tokens = values.withUnsafeBufferPointer({ CTCLMBeam.decode($0, frames: Int(frames), allowed: allowed, pieces: pieces, lm: lm) }),
-          let data = try? JSONSerialization.data(withJSONObject: tokens.map { [$0.id, Double($0.p)] }),
+    guard let tokens = values.withUnsafeBufferPointer({ CTCLMBeam.decode($0, frames: Int(frames), allowed: allowed, pieces: pieces, lm: lm) }) else { return nil }
+    let times = values.withUnsafeBufferPointer {
+        DictationTiming.milliseconds(tokens.map(\.id), pieces: pieces, logits: $0, frames: Int(frames))
+    }
+    let result: [String: Any] = ["tokens": tokens.map { [$0.id, Double($0.p)] }, "emissionMs": times]
+    guard let data = try? JSONSerialization.data(withJSONObject: result),
           let output = jni.NewByteArray(env, jsize(data.count)) else { return nil }
     [UInt8](data).withUnsafeBufferPointer { buffer in
         buffer.baseAddress!.withMemoryRebound(to: jbyte.self, capacity: data.count) { jni.SetByteArrayRegion(env, output, 0, jsize(data.count), $0) }

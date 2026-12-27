@@ -37,7 +37,7 @@ enum RealWordModel: String, CaseIterable {
 final class NeuralLM {
 
     /// Milliseconds since `start` (a `DispatchTime.now().uptimeNanoseconds`).
-    private static func ms(since start: UInt64) -> Double {
+    nonisolated private static func ms(since start: UInt64) -> Double {
         Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6
     }
 
@@ -52,9 +52,9 @@ final class NeuralLM {
     /// The English model in the app's bundle, loaded on first use; nil if missing.
     static let bundled = named("EnglishWordLSTM")
     /// The Khmer model, loaded on first use; nil if missing.
-    static let khmer = named("KhmerWordLSTM")
+    nonisolated static let khmer = named("KhmerWordLSTM")
 
-    private static func named(_ name: String) -> NeuralLM? {
+    nonisolated private static func named(_ name: String) -> NeuralLM? {
         #if canImport(CoreML)
         let bundle = Bundle(for: NeuralLM.self)
         guard let model = bundle.url(forResource: name, withExtension: "mlmodelc"),
@@ -71,19 +71,20 @@ final class NeuralLM {
         return NeuralLM(model: model, vocabulary: vocabulary)
     }
 
-    private static let sentenceStart: Int32 = 1
-    private static let unknown: Int32 = 2
+    nonisolated private static let sentenceStart: Int32 = 1
+    nonisolated private static let unknown: Int32 = 2
     /// The model takes at most this many hypotheses in one step.
-    private static let maxBatch = 64
+    nonisolated private static let maxBatch = 64
     /// Words of context kept before the judged word.
     private static let maxContext = 48
 
     #if canImport(CoreML)
-    private let model: MLModel
+    // All predictions are serialized by lock, including background dictation.
+    nonisolated(unsafe) private let model: MLModel
     #else
     private let model: LSTMStep
     #endif
-    private let words: [String]
+    let words: [String]
     private let ids: [String: Int32]
     private let hidden: Int
 
@@ -101,7 +102,7 @@ final class NeuralLM {
     private var batchKey: [Int32] = []
     private var batchLogProbs: [Float16] = []
 
-    init?(model url: URL, vocabulary: URL) {
+    nonisolated init?(model url: URL, vocabulary: URL) {
         #if canImport(CoreML)
         let configuration = MLModelConfiguration()
         configuration.computeUnits = .cpuOnly
@@ -128,7 +129,7 @@ final class NeuralLM {
     }
 
     /// Whether the model knows the lowercase word `word`.
-    func knows(_ word: String) -> Bool {
+    nonisolated func knows(_ word: String) -> Bool {
         guard let id = ids[word] else { return false }
         return id > Self.unknown
     }
@@ -244,7 +245,7 @@ final class NeuralLM {
 
     /// Full-sentence likelihoods for opt-in dictation review, matching the offline
     /// experiment. Every sentence starts at <s>; no EOS or invented right context.
-    func sentenceScores(_ readings: [[[String]]]) -> [Double]? {
+    nonisolated func sentenceScores(_ readings: [[[String]]]) -> [Double]? {
         guard readings.count <= 32 else { return nil }
         var sequences: [[Int32]] = [], owners: [Int] = []
         for (i, sentences) in readings.enumerated() {
@@ -338,7 +339,7 @@ final class NeuralLM {
     }
 
     #if !canImport(CoreML)
-    private func step(_ tokens: [Int32], h: [Float], c: [Float], logProbs wantsLogProbs: Bool) throws
+    nonisolated private func step(_ tokens: [Int32], h: [Float], c: [Float], logProbs wantsLogProbs: Bool) throws
         -> (logProbs: [Float16], h: [Float], c: [Float]) {
         model.step(tokens, h: h, c: c, logProbs: wantsLogProbs)
     }
@@ -346,7 +347,7 @@ final class NeuralLM {
     /// One model step for a batch of tokens and their states (batch × hidden,
     /// row by row): the log-probs of the next word (batch × vocabulary) and
     /// the new states. The log-probs are left empty unless `logProbs`.
-    private func step(_ tokens: [Int32], h: [Float], c: [Float], logProbs wantsLogProbs: Bool) throws
+    nonisolated private func step(_ tokens: [Int32], h: [Float], c: [Float], logProbs wantsLogProbs: Bool) throws
         -> (logProbs: [Float16], h: [Float], c: [Float]) {
         let batch = tokens.count
         let start = DispatchTime.now().uptimeNanoseconds
@@ -377,7 +378,7 @@ final class NeuralLM {
         }
     }
 
-    private static func array(_ values: [Float], shape: [Int]) throws -> MLMultiArray {
+    nonisolated private static func array(_ values: [Float], shape: [Int]) throws -> MLMultiArray {
         let array = try MLMultiArray(shape: shape.map { NSNumber(value: $0) }, dataType: .float32)
         let pointer = array.dataPointer.bindMemory(to: Float.self, capacity: values.count)
         values.withUnsafeBufferPointer { pointer.update(from: $0.baseAddress!, count: values.count) }
@@ -386,7 +387,7 @@ final class NeuralLM {
 
     /// The elements of `array` in row-major order as 16-bit floats: the
     /// model's own 16-bit output copied as is, anything else converted.
-    private static func halves(_ array: MLMultiArray) -> [Float16] {
+    nonisolated private static func halves(_ array: MLMultiArray) -> [Float16] {
         let count = array.count
         var rowMajor = [Int](repeating: 1, count: array.shape.count)
         for d in stride(from: rowMajor.count - 2, through: 0, by: -1) { rowMajor[d] = rowMajor[d + 1] * array.shape[d + 1].intValue }
@@ -400,7 +401,7 @@ final class NeuralLM {
     }
 
     /// The elements of `array` in row-major order, whatever its strides.
-    private static func floats(_ array: MLMultiArray) -> [Float] {
+    nonisolated private static func floats(_ array: MLMultiArray) -> [Float] {
         let shape = array.shape.map(\.intValue), strides = array.strides.map(\.intValue)
         let count = shape.reduce(1, *)
         var out = [Float](repeating: 0, count: count)

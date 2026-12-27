@@ -289,7 +289,10 @@ object Dictation {
     /** The Khmer in `samples` (16 kHz mono), on the dictation thread; "" if there's no model. */
     fun transcribe(context: Context, samples: FloatArray, onError: (String) -> Unit = {}, then: (Transcript) -> Unit) = worker.execute {
         val code = language
-        val heard = runCatching { if (code == "km") transcribeNow(context, samples) else whisperTranscript(context, samples, code) }.onFailure { e ->
+        val heard = runCatching {
+            val raw = if (code == "km") transcribeNow(context, samples) else whisperTranscript(context, samples, code)
+            raw.cleaned(samples)
+        }.onFailure { e ->
             Engine.main.post { onError(e.message ?: t("Couldn’t transcribe. Try again.")) }
         }.getOrDefault(Transcript())
         Engine.main.post { then(heard) }
@@ -318,6 +321,7 @@ object Dictation {
         val session = load(context) ?: return Transcript()
         val out = ArrayList<Pair<String, Float>>()
         val evidence = ArrayList<JSONObject>()
+        var emissionMs = emptyList<Int>()
         // ponytail: audio past 30 s is cut into 30 s pieces, which can split a word, as on iOS.
         for (start in samples.indices step MAX_SAMPLES) {
             var piece = samples.copyOfRange(start, minOf(start + MAX_SAMPLES, samples.size))
@@ -330,12 +334,14 @@ object Dictation {
                     if (samples.size <= MAX_SAMPLES && Settings.flag(context, Settings.EXPERIMENTAL_DICTATION_SUGGESTIONS)) {
                         Engine.reviewBeam(logits, clusters.toList())?.let { evidence += it }
                     }
-                    out += Engine.ctcBeam(logits, clusters.toList())?.map { clusters[it.first] to it.second } ?: greedy(logits)
+                    val beam = Engine.ctcBeam(logits, clusters)
+                    if (beam != null && samples.size <= MAX_SAMPLES) emissionMs = beam.emissionMs
+                    out += beam?.tokens?.map { clusters[it.first] to it.second } ?: greedy(logits)
                 }
             }
         }
         val result = transcript(out)
-        return result.copy(reviewEvidence = evidence.filter { it.optString("text") == result.text })
+        return result.copy(emissionMs = emissionMs, reviewEvidence = evidence.filter { it.optString("text") == result.text })
     }
 
     /** CTC best path over the allowed clusters: repeats merged, blanks (id 0) dropped, each cluster with
@@ -418,7 +424,8 @@ object Dictation {
 }
 
 /** Decoded text, and the characters in it (UTF-16 offsets) the model was unsure of. */
-data class Transcript(val text: String = "", val unsure: List<Spot> = emptyList(), val reviewEvidence: List<JSONObject> = emptyList()) {
+data class Transcript(val text: String = "", val unsure: List<Spot> = emptyList(), val reviewEvidence: List<JSONObject> = emptyList(),
+                      val emissionMs: List<Int> = emptyList()) {
     data class Spot(val location: Int, val length: Int)
 
     /** This text, then [next] after a space. */

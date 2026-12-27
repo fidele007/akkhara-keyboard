@@ -558,9 +558,9 @@ final class KhmerDictation: ObservableObject {
             let experimental = SharedStore.experimentalDictationSuggestions && self?.keepSessionAlive == true
             let text = await Task.detached {
                 if let omni = context as? OmniContext {
-                    return omni.transcribe(audio, cancellation: cancellation, reviewEnabled: experimental)
+                    return omni.transcribe(audio, cancellation: cancellation, reviewEnabled: experimental).cleaned(audio: audio)
                 }
-                return context.transcribe(audio, cancellation: cancellation)
+                return context.transcribe(audio, cancellation: cancellation).cleaned()
             }.value
             let wall = Date().timeIntervalSince(start), seconds = Double(audio.count) / 16_000
             let (encode, decode) = context.lastTimings

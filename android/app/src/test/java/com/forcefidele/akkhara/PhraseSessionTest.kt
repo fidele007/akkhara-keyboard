@@ -5,6 +5,18 @@ import org.junit.Test
 import kotlin.math.sin
 
 class PhraseSessionTest {
+    @Test fun cleanTranscription() {
+        assertEquals("I think we should go tomorrow.", Transcript("Umm, I think, haha, we should go tomorrow.").removingSounds().text)
+        assertEquals("", Transcript("Hmmm... [laughter] (background noise)").removingSounds().text)
+        assertEquals("Hmm, mm-hmm. Hmmm? Very very good. I love laughter.", Transcript("Hmm, mm-hmm. Hmmm? Very very good. I love laughter.").removingSounds().text)
+        assertEquals("je pense que oui.", Transcript("Euh, je je pense (rires) que oui.").removingSounds().text)
+        assertEquals("I saw the hummingbird.", Transcript("I I saw the the hummingbird, uh.").removingSounds().text)
+        assertEquals("Umberto laughed at the noise.", Transcript("Umberto laughed at the noise.").removingSounds().text)
+
+        val raw = Transcript("🙂 អឺ ទៅ", listOf(Transcript.Spot(3, 2), Transcript.Spot(6, 2)))
+        assertEquals(Transcript("🙂 ទៅ", listOf(Transcript.Spot(3, 2))), raw.removingSounds())
+    }
+
     private fun tone(seconds: Double) = FloatArray((seconds * 16_000).toInt()) { 0.2f * sin(it * 0.3f) }
     private fun quiet(seconds: Double) = FloatArray((seconds * 16_000).toInt())
 
