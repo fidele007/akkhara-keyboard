@@ -216,6 +216,26 @@ final class AutocorrectionUITests: XCTestCase {
         assertTyping([("kom chhlaeuy tha te", "កុំឆ្លើយថាទេ"), ("aun kert chnam ey", "អូនកើតឆ្នាំអី")])
     }
 
+    /// Brand names stay Latin after Khmer, with the Khmer still in the bar;
+    /// place names keep converting.
+    func testBrandNamesStayLatinAfterKhmer() {
+        forgetLearnedWords()
+        openKeyboard()
+        clear()
+        type("knhom tov disney")
+        XCTAssertTrue(app.buttons["ឌីស្នី"].firstMatch.waitForExistence(timeout: 5)
+                      || app.buttons["ឌីសនីយ៍"].firstMatch.exists, "bar: \(barLabels())")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "disney after Khmer"
+        shot.lifetime = .keepAlways
+        add(shot)
+        type(" ")
+        XCTAssertTrue(text.lowercased().contains("disney"), text)
+        clear()
+        type("knhom tov japan ")
+        XCTAssertTrue(text.contains("ជប៉ុន"), text)
+    }
+
     func testPickingRomanSuggestionPreservesLeadingNumber() {
         openKeyboard()
         clear()

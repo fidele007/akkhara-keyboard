@@ -229,6 +229,16 @@ final class RomanRankerTests: XCTestCase {
             XCTAssertEqual(RomanRanker.isSafeAutoCommit(ranked), commits, "\(roman) auto-commit")
         }
 
+        // Brand names stay Latin even after Khmer, but their Khmer still leads the bar
+        // (merge_brands_km.py). Other names keep converting.
+        for (roman, commits) in [("disney", false), ("facebook", false), ("google", false), ("toyota", false),
+                                 ("japan", true), ("america", true)] {
+            let ranked = ranker.rank(roman, fuzzy: [(roman, 0)], prevOne: "ទៅ", prevTwo: "ខ្ញុំ",
+                                     counts: counts, limit: nil)
+            XCTAssertTrue(ranked.first.map { ranker.words(spelledBy: roman).contains($0.word) } ?? false, roman)
+            XCTAssertEqual(RomanRanker.isSafeAutoCommit(ranked), commits, "\(roman) auto-commit")
+        }
+
         // A chat spelling extending "te" must not push the existing ទេ pick
         // out of the two Khmer slots ("teas" → ផ្ទះ did so in the first batch).
         let te = ranker.rank("te", fuzzy: [("te", 0)], prevOne: "ចង់", prevTwo: "នៅ",
