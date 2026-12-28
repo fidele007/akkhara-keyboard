@@ -417,7 +417,9 @@ final class SuggestionProvider {
     /// or took the place of a letter beside the space bar (pro lem →
     /// problem): only when one of the two is no word of any enabled
     /// language, so "some thing" and "a bout" stay two. `previous` is the word as typed, before any
-    /// auto-correction (prevOne, prevTwo are the words before it).
+    /// auto-correction (prevOne, prevTwo are the words before it). By the
+    /// shipped counts: a run-together word the user typed once
+    /// (akkharakeyboard) mustn't swallow the two typed apart.
     func joinCorrection(previous: String, word: String, prevOne: String, prevTwo: String) -> String? {
         let languages = latinLanguages(prevOne: prevOne, prevTwo: prevTwo)
         let isWord = { (text: String) in languages.contains { self.isValid(text, in: $0, isLead: $0 == languages.first) } }
@@ -427,11 +429,11 @@ final class SuggestionProvider {
               !isWord(previous) || !isWord(word),
               case let (left, right) = (previous.lowercased(), word.lowercased()),
               var joined = languages.lazy.compactMap({
-                  LatinRanker.join(left, right, unigramCounts: dictionary.counts(for: [left + right], gram: 1,
-                                                                                lang: $0.dbLang))
+                  LatinRanker.join(left, right, unigramCounts: dictionary.counts(
+                      for: [left + right], gram: 1, lang: $0.dbLang, includingLearned: false))
               }).first ?? languages.lazy.compactMap({
                   LatinRanker.fill(left, right, unigramCounts: dictionary.counts(
-                      for: LatinRanker.fills(left, right), gram: 1, lang: $0.dbLang))
+                      for: LatinRanker.fills(left, right), gram: 1, lang: $0.dbLang, includingLearned: false))
               }).first
         else { return nil }
         if previous.first?.isUppercase == true { joined = joined.prefix(1).uppercased() + joined.dropFirst() }
@@ -451,7 +453,8 @@ final class SuggestionProvider {
     /// an English sentence with the neural model chosen. Left alone, as by
     /// `autocorrection`: a capitalised word mid-sentence (a name), an
     /// acronym, a word the user kept, a possible roman spelling outside an
-    /// English sentence, and a word well known in another enabled language.
+    /// English sentence, and a word of another enabled language
+    /// (CorrectionRanker.belongsElsewhere).
     func neuralLookbackCorrection(previous: String, word: String, left: [String],
                                   prevOne: String, prevTwo: String) -> String? {
         let languages = latinLanguages(prevOne: prevOne, prevTwo: prevTwo)
@@ -463,7 +466,10 @@ final class SuggestionProvider {
               !corrector.isKept(previous),
               !corrector.mayBeRoman(previous)
                 || corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: languages, preferring: lastLanguage) != nil,
-              !languages.dropFirst().contains(where: { corrector.count(of: lower, in: $0) >= CorrectionRanker.wellKnownElsewhere }),
+              case let leadCount = corrector.shippedCount(of: lower, in: lead),
+              !languages.dropFirst().contains(where: {
+                  CorrectionRanker.belongsElsewhere(count: corrector.count(of: lower, in: $0), leadCount: leadCount)
+              }),
               isValid(previous, in: lead, isLead: true)
         else { return nil }
         let neighbours = NeuralLM.oneSlips(of: lower).filter(model.knows).sorted()

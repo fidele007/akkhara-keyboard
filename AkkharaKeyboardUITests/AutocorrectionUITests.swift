@@ -435,6 +435,29 @@ final class AutocorrectionUITests: XCTestCase {
         ])
     }
 
+    /// French holds a few of every common English word (go 170, to 767),
+    /// which must not keep the model from judging them in an English
+    /// sentence. Needs French enabled in the App Group's key_latin_languages.
+    func testEnglishSlipsAreFixedWithFrenchEnabled() {
+        chooseContextModel("Neural model")
+        openKeyboard()
+        assertTyping([
+            ("Why do I need go publish", "Why do I need to publish"),
+            ("I need to go home", "I need to go home"),
+        ])
+    }
+
+    /// A run-together word the user typed on purpose (a bundle id) is
+    /// learned, but doesn't swallow the two words typed apart.
+    func testALearnedWordDoesNotJoinTwoWords() {
+        forgetLearnedWords()
+        openKeyboard()
+        // A word no dictionary knows is learned from its second use.
+        assertTyping([("akkharakeyboard", "Akkharakeyboard"), ("akkharakeyboard", "Akkharakeyboard"),
+                      ("By akkhara keyboard", "By Akkhara keyboard"),
+                      ("I think th is", "I think this"), ("A big pro lem", "A big problem")])
+    }
+
     /// "na" spells ណា and នរណា: the sentence decides which one the bar leads with.
     func testNaFollowsTheSentence() {
         openKeyboard()

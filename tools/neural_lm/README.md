@@ -221,7 +221,8 @@ bar, and picking them keeps them.
   the tests), not the app.
 - Left alone, as by the n-gram rule: capitalised words mid-sentence, acronyms,
   kept words, possible roman Khmer outside an English sentence, and words
-  well known in another enabled language. Candidates are words the model and
+  of another enabled language (100 uses there, unless ten times commoner in
+  English: French holds 170 of go). Candidates are words the model and
   the English dictionary both know.
 - `NeuralLMTests` replays the 600 side-by-side sentences through the Swift
   path and expects the Python numbers above.

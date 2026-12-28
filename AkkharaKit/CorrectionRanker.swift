@@ -79,6 +79,20 @@ enum CorrectionRanker {
     /// must not become French "on" when French leads the sentence.
     static let wellKnownElsewhere = 100
 
+    /// How many times commoner in the sentence's language a word must be to
+    /// count as its own though well known elsewhere: the French counts hold
+    /// some of every everyday English word (go 170 to English's 12,125),
+    /// while words French uses as much (on, me, place, son) stay under 6.
+    /// With French enabled, that takes the neural model from 83 to 98 of the
+    /// 300 slips in tools/neural_lm/side_by_side (109 with English alone).
+    static let ownWordLead = 10
+
+    /// Whether a word used `count` times in another enabled language, and
+    /// `leadCount` times in the sentence's, is left alone as the other's.
+    static func belongsElsewhere(count: Int, leadCount: Int) -> Bool {
+        count >= wellKnownElsewhere && leadCount < ownWordLead * count
+    }
+
     /// The word one slip from the real word `word` that the words before
     /// strongly predict in the Latin language `lang`, when `word` never
     /// follows them — or nil to keep it. For uncommon words the spell checker

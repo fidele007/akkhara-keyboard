@@ -165,6 +165,19 @@ final class CorrectionRankerTests: XCTestCase {
         }
     }
 
+    /// Everyday English words are English in an English sentence, whatever
+    /// few the French counts hold; words of both languages stay protected.
+    func testEverydayWordsBelongToTheSentencesLanguage() throws {
+        let (dictionary, _, _) = try shipped(AkkharaDictionary.langEnglish)
+        func isFrench(_ word: String) -> Bool {
+            let count = { dictionary.counts(for: [word], gram: 1, lang: $0)[word] ?? 0 }
+            return CorrectionRanker.belongsElsewhere(count: count(AkkharaDictionary.langFrench),
+                                                     leadCount: count(AkkharaDictionary.langEnglish))
+        }
+        for word in ["go", "to", "you", "it", "is", "all", "now", "from"] { XCTAssertFalse(isFrench(word), word) }
+        for word in ["on", "me", "son", "place", "car", "va", "dans"] { XCTAssertTrue(isFrench(word), word) }
+    }
+
     /// The app's own name is a word of both languages, so it's never
     /// corrected (the spell checker would make it Akshara).
     func testAkkharaIsLeftAlone() throws {
