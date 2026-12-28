@@ -20,8 +20,8 @@ android {
         applicationId = "com.forcefidele.akkhara.keyboard"
         minSdk = 28
         targetSdk = 36
-        versionCode = 32
-        versionName = "0.2.8"
+        versionCode = 33
+        versionName = "0.2.9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Stamp the APK at build time, independently of when it is installed.
         buildConfigField("long", "BUILD_TIMESTAMP", "${System.currentTimeMillis()}L")
