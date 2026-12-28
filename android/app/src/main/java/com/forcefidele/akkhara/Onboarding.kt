@@ -98,7 +98,7 @@ fun Onboarding(app: SettingsActivity, onDone: () -> Unit) {
             HorizontalPager(pager, Modifier.weight(1f)) { page ->
                 when (page) {
                     0 -> Hero("Welcome to Akkhara Keyboard",
-                        "Type in Khmer and Latin. Your typing stays on your device.") {
+                        "Typing and dictation run on your device. Model downloads use the internet.") {
                         AnimatedLogo(140.dp)
                     }
                     1 -> Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {

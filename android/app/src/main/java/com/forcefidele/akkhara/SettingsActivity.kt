@@ -249,7 +249,8 @@ class SettingsActivity : ComponentActivity() {
                     if (entry.name == "settings.json") {
                         val json = JSONObject(zip.readBytes().decodeToString())
                         Settings.prefs(this).edit().clear().apply {
-                            json.keys().forEach { key ->
+                            json.keys().forEach keys@{ key ->
+                                if (key == Settings.SYSTEM_SPELLING || key == Settings.DONATE_DICTATIONS) return@keys
                                 when (val value = json.get(key)) {
                                     is Boolean -> putBoolean(key, value)
                                     is String -> putString(key, value)
@@ -438,7 +439,8 @@ class SettingsActivity : ComponentActivity() {
                     { LinkRow(R.drawable.ic_lightbulb, "Tips", it) { go(Screen.TIPS) } },
                 ))
                 section("About", rows = listOf(
-                    { LinkRow(R.drawable.ic_policy, "Privacy policy", it) { open(PRIVACY_URL) } },
+                    { LinkRow(R.drawable.ic_policy, "Privacy policy", it) { open(PRIVACY_URL + if (L10n.khmer) "#km" else "#en") } },
+                    { LinkRow(R.drawable.ic_policy, "GPL-3.0 · Source", it) { open("https://forcefidele.com/akkhara-keyboard/#source") } },
                     { LinkRow(R.drawable.ic_download, "Export crash report", it) { crashExporter.launch("Akkhara-crash-report.zip") } },
                     { LinkRow(R.drawable.ic_settings, "Developer", it) { go(Screen.DEVELOPER) } },
                 ))
@@ -448,7 +450,7 @@ class SettingsActivity : ComponentActivity() {
                         val muted = MaterialTheme.colorScheme.onSurfaceVariant
                         Text(t("Version") + " " + versionName() + " · " + buildTime(),
                             style = MaterialTheme.typography.bodyMedium, color = muted, textAlign = TextAlign.Center)
-                        Text(t("Your typing stays on your device."), style = MaterialTheme.typography.bodyMedium, color = muted)
+                        Text(t("Typing and dictation run on your device. Model downloads use the internet."), style = MaterialTheme.typography.bodyMedium, color = muted)
                         Text(t("Akkhara Keyboard is a fork of Khmerlang Keyboard, licensed under GPL-3.0. It builds on Khmerlang's Khmer " +
                             "word data, but its ranking, learning, correction and emoji suggestions are Akkhara Keyboard's own."),
                             style = MaterialTheme.typography.bodySmall, color = muted, textAlign = TextAlign.Center)
@@ -546,7 +548,7 @@ class SettingsActivity : ComponentActivity() {
     companion object {
         /** An intent extra: the page to open on. */
         const val SCREEN = "screen"
-        const val PRIVACY_URL = "https://fidele007.github.io/akkhara-keyboard/privacy.html"
+        const val PRIVACY_URL = "https://forcefidele.com/akkhara-keyboard/privacy.html"
     }
 }
 

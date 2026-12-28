@@ -1,6 +1,6 @@
 # Akkhara Keyboard
 
-An iOS app plus custom keyboard extension for Khmer typing, using the
+An Android keyboard and iOS app with a custom keyboard extension for Khmer typing, using the
 standard NiDA Khmer layout, with a Latin layout that suggests and corrects
 in English and French (either or both, chosen in the app).
 
@@ -9,9 +9,9 @@ whose Khmer word data it builds on. Ranking, learning, correction, emoji
 suggestions and swipe typing are Akkhara's own: see [NOTICE](NOTICE) for the
 full list of modifications.
 
-Akkhara is not distributed through any app store. Build it from source with
-the commands below. For upstream's shipped builds, see the
-[Khmerlang App Store listing](https://apps.apple.com/us/app/khmerlang-keyboard/id6792233688).
+[Google Play](https://play.google.com/store/apps/details?id=com.forcefidele.akkhara.keyboard) ·
+[Source and iOS downloads](https://forcefidele.com/akkhara-keyboard/#source) ·
+[Android build instructions](android/README.md)
 
 ## Layout
 
@@ -28,18 +28,9 @@ flick on a consonant types its subscript (្ + consonant) in one gesture.
 
 ## Privacy
 
-Akkhara runs entirely on-device.
-
-- No cloud spell check. Upstream's `api.khmerlang.com` endpoint is removed.
-- Full Access is optional. `RequestsOpenAccess` is `true` so the keyboard can
-  offer to paste what you copied, keep the optional clipboard history, open
-  the app from its settings button, and keep the optional log of what you do
-  with its corrections ("Record corrections", for improving the model; exported
-  only by you). Without the history it reads the clipboard
-  only when you tap Paste; with it, it also keeps text copied while the keyboard
-  is open and reads the clipboard when the history is opened. Even with Full Access on, the
-  keyboard makes no network requests.
-- Nothing you type leaves the device.
+Typing and voice recognition run locally. Model checks and downloads use the internet.
+Version 0.2.8 retires donations, clears unsent clips and makes the Android system
+spell checker opt-in. See [the privacy policy](PRIVACY_POLICY.md).
 
 ## Build
 
@@ -68,7 +59,7 @@ xcodebuild -scheme Akkhara -destination 'platform=iOS Simulator,name=iPhone 17' 
 - Hostable web page source: docs/privacy-policy.html
 - Markdown source: PRIVACY_POLICY.md
 
-All three describe the same on-device, no-network behaviour.
+Keep app and web disclosures in sync when network or storage behavior changes.
 
 ## Release Checklist
 

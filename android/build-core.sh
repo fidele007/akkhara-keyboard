@@ -10,6 +10,7 @@ BIN=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/darwin-x86_64
 OUT=app/src/main/jniLibs/arm64-v8a
 
 if [ ! -f core/Sources/SQLite3/sqlite3.c ]; then   # Android exposes no SQLite to native code
+  mkdir -p core/Sources/SQLite3/include
   curl -fsSLo /tmp/sqlite.zip https://sqlite.org/2026/sqlite-amalgamation-3540100.zip
   unzip -qjo /tmp/sqlite.zip '*/sqlite3.c' -d core/Sources/SQLite3
   unzip -qjo /tmp/sqlite.zip '*/sqlite3.h' -d core/Sources/SQLite3/include

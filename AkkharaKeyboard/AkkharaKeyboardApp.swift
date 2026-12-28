@@ -16,6 +16,8 @@ struct AkkharaKeyboardApp: App {
     private var appLanguage = UserDefaults.standard.string(forKey: "appLanguage") ?? "km"
 
     init() {
+        SharedStore.excludePrivateDataFromBackup()
+        DictationDonation.retire()
         #if DEBUG
         FakeDictationSession.startIfRequested()
         #endif

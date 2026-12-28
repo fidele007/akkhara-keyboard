@@ -23,7 +23,7 @@ Modifications made in this fork
 - Bundle identifiers, App Group identifier, URL scheme, display names,
   and the Xcode scheme were renamed to Akkhara.
 - Cloud spell-check was disabled: the api.khmerlang.com endpoint was
-  removed and the keyboard no longer requests Full Access.
+  removed and Full Access is optional for shared iOS features.
 - The project was renamed Akkhara Keyboard: the Xcode project, targets,
   folders, module, bundle identifiers (now
   com.forcefidele.akkhara-keyboard), App Group (now
@@ -228,3 +228,13 @@ The dictation's pause detection bundles the Silero VAD model
     LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
+
+Akkhara Keyboard 0.2.8, modified 28 December 2026
+-------------------------------------------------
+The iOS and Android ports include on-device dictation. This version
+retires voice uploads, clears old queues, requests backup exclusions
+and makes Android system spelling optional. For versioned source and
+build instructions see https://forcefidele.com/akkhara-keyboard/#source
+
+Battambang and Google Sans are distributed under the SIL Open Font
+License 1.1. The font notices are in AkkharaKit/Fonts in the source.

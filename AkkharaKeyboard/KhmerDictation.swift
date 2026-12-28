@@ -506,7 +506,6 @@ final class KhmerDictation: ObservableObject {
     }
 
     private func handleCommand() {
-        DictationDonation.collect()
         guard keepSessionAlive, let command = DictationLink.takeCommand() else { return }
         DictationLink.log("A", "command \(command.rawValue): recording \(isRecording), text \(text.count) chars")
         switch command {
@@ -528,8 +527,7 @@ final class KhmerDictation: ObservableObject {
         }
     }
 
-    /// Hands the text to the keyboard, with the characters to underline unless it was edited here,
-    /// and the phrases' audio held for donation while the text is still theirs.
+    /// Hands the text to the keyboard, with the characters to underline unless edited here.
     private func deliver() {
         let kept = phrases.map(\.text).joined(separator: " ") == text ? phrases : []
         phrases = []
@@ -538,9 +536,8 @@ final class KhmerDictation: ObservableObject {
         // No closing stop on a short phrase (double space types one); a stop between phrases stays.
         let sent = text.hasSuffix("។") ? String(text.dropLast()) : text
         let length = (sent as NSString).length
-        let id = DictationLink.deliver(sent, unsure: heard.text == text ? heard.unsure : [], phraseEnds: ends.map { min($0, length) },
+        DictationLink.deliver(sent, unsure: heard.text == text ? heard.unsure : [], phraseEnds: ends.map { min($0, length) },
                                       reviewEvidence: heard.text == text ? heard.reviewEvidence : [])
-        if !kept.isEmpty { DictationDonation.hold(id, phrases: kept.map(\.audio)) }
     }
 
     private func beginLiveTranscription() {
@@ -574,7 +571,7 @@ final class KhmerDictation: ObservableObject {
         }
         session.onText = { [weak self] in self?.heard = $0; self?.text = $0.text }
         session.onCommitted = { [weak self] in if self?.keepSessionAlive == true { DictationLink.committed = $0.hasSuffix("។") ? String($0.dropLast()) : $0 } }
-        session.keepsPhrases = keepSessionAlive && DictationDonation.isOn && Self.isKhmer
+        session.keepsPhrases = false
         session.onDecoding = { [weak self] decoding in
             self?.isTranscribing = decoding
             self?.status = SharedStore.localized("Updating live text…")

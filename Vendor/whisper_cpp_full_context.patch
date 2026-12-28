@@ -1,0 +1,13 @@
+diff --git a/src/whisper.cpp b/src/whisper.cpp
+index 6e0fbf4..cc75a7b 100644
+--- a/src/whisper.cpp
++++ b/src/whisper.cpp
+@@ -7382,7 +7382,7 @@ int whisper_full_with_state(
+                 }
+             }
+ 
+-            for (int i = 0, n_max = whisper_n_text_ctx(ctx)/2 - 4; i < n_max; ++i) {
++            for (int i = 0, n_max = whisper_n_text_ctx(ctx) - (int) prompt.size() - 1; i < n_max; ++i) { // Khmer: ~2 tokens per character, so allow the whole context
+                 const int64_t t_start_sample_us = ggml_time_us();
+ 
+                 if (params.strategy == whisper_sampling_strategy::WHISPER_SAMPLING_BEAM_SEARCH) {

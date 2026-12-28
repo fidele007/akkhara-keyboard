@@ -49,6 +49,25 @@ enum SharedStore {
 
     static let defaults = UserDefaults(suiteName: appGroupID)
 
+    /// Mark directories, since atomic replacement can clear an individual file's flag.
+    /// iOS ultimately controls backups, including preferences and App Group data.
+    static func excludePrivateDataFromBackup() {
+        let fm = FileManager.default
+        var directories = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)
+        if let library = fm.urls(for: .libraryDirectory, in: .userDomainMask).first {
+            directories.append(library.appendingPathComponent("Preferences"))
+        }
+        if let group = fm.containerURL(forSecurityApplicationGroupIdentifier: appGroupID) {
+            directories.append(group)
+        }
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        for var directory in directories {
+            try? fm.createDirectory(at: directory, withIntermediateDirectories: true)
+            try? directory.setResourceValues(values)
+        }
+    }
+
     // Preference keys (named after the Android KeyboardPreferences equivalents).
     private static let romanCorrectionKey = "key_rm_correction_mode"
     private static let khmerRepeatKey = "key_km_repeat_sign"

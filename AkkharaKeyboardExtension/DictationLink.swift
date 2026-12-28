@@ -102,7 +102,7 @@ enum DictationLink {
 
     /// The finished text for the keyboard to insert, once (it keeps the id of the last it took).
     /// `phraseEnds`, when the phrases' audio is kept for donation: where each phrase of the text ends
-    /// (the next starts after a space). Returns the id, which the keyboard's `sendInserted` answers with.
+    /// (the next starts after a space). Returns the result identifier.
     @discardableResult
     static func deliver(_ text: String, unsure: [Unsure] = [], phraseEnds: [Int] = [], reviewEvidence: [DictationReviewEvidence] = []) -> String {
         let id = UUID().uuidString.lowercased()
@@ -129,21 +129,6 @@ enum DictationLink {
         let data = result["reviewEvidence"] as? Data ?? Data()
         let evidence = data.count <= 524_288 ? (try? JSONDecoder().decode([DictationReviewEvidence].self, from: data)) ?? [] : []
         return (id, text, unsure, ends.last == length ? ends : [], Array(evidence.prefix(32)))
-    }
-
-    // MARK: Keyboard → app, for donation
-
-    /// The text of each phrase of dictation `id` as it went in, after the review's fixes.
-    static func sendInserted(_ id: String, phrases: [String]) {
-        write("dictation_inserted", ["id": id, "phrases": phrases])
-        post(commandNotification)
-    }
-
-    static func takeInserted() -> (id: String, phrases: [String])? {
-        guard let inserted = read("dictation_inserted") as? [String: Any], let id = inserted["id"] as? String,
-              let phrases = inserted["phrases"] as? [String] else { return nil }
-        write("dictation_inserted", nil)
-        return (id, phrases)
     }
 
     /// Selects corrected phrases for donation. iOS can withdraw the host's context as the

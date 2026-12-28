@@ -65,16 +65,9 @@ Everything below uses `4Q3R2WQCWP`.
     <string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
 ```
 
-"Collected" in a privacy manifest means *transmitted off the device*. Akkhara
-makes no network requests, the cloud spell-check endpoint is gone, and
-`APP_STORE_LISTING.md` plans to answer **Data Not Collected** in the App Privacy
-questionnaire. Declaring collection for analytics contradicts both. Fix: empty
-that array in both manifests —
-
-```xml
-<key>NSPrivacyCollectedDataTypes</key>
-<array/>
-```
+The 0.2.8 app checks for and downloads speech models over the network.
+Review model hosting, diagnostics and retention before signing store declarations.
+The app no longer uploads donated clips. Check older versions still in distribution.
 
 Leave the `NSPrivacyAccessedAPITypes` block alone: the `UserDefaults` entry with
 reasons `CA92.1` and `1C8F.1` is correct and required for the app-group defaults

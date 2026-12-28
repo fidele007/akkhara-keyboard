@@ -47,8 +47,7 @@ fun StandaloneDictation(app: SettingsActivity) {
     }
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(t(when (Dictation.language) { "en" -> "Speak in English"; "fr" -> "Speak in French"; else -> "Speak in Khmer" }), style = MaterialTheme.typography.titleMedium)
-        Text(t(if (app.flags[Settings.DONATE_DICTATIONS] == true && DictationDonation.isAvailable(app)) "Phrases you correct are sent to help train the voice model."
-            else "Your voice stays on this device."), style = MaterialTheme.typography.bodyMedium,
+        Text(t("Your voice stays on this device."), style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (recording) LinearProgressIndicator(progress = { Dictation.meter(level) }, modifier = Modifier.fillMaxWidth())
         if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())

@@ -28,6 +28,20 @@ class DictationDonationTest {
         Settings.prefs(context).edit().putBoolean(Settings.DONATE_DICTATIONS, true).commit()
     }
 
+    @Test fun upgradeDiscardsQueuedAudioAndTextButKeepsDeletionCode() {
+        DictationDonation.keyOverride = null
+        val code = DictationDonation.speaker(context).take(8)
+        queue().mkdirs()
+        File(queue(), "pending.wav").writeText("audio")
+        File(queue(), "pending.txt").writeText("transcript")
+        assertFalse(DictationDonation.isOn(context))
+        repeat(2) { DictationDonation.retire(context) }
+        assertFalse(queue().exists())
+        assertFalse(Settings.flag(context, Settings.DONATE_DICTATIONS))
+        assertEquals(code, DictationDonation.deletionCode(context))
+        assertFalse(Settings.flag(context, Settings.SYSTEM_SPELLING))
+    }
+
     @After fun tearDown() {
         DictationDonation.transport = originalTransport
         DictationDonation.keyOverride = null

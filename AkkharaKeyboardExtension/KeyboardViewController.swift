@@ -299,6 +299,7 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        SharedStore.excludePrivateDataFromBackup()
         KeyboardFont.current = KeyboardFont(rawValue: SharedStore.keyboardFontRaw) ?? .system
         KeyboardLayouts.khmerLayout = SharedStore.selectedLayout
         KeyboardLayouts.latinLayout = SharedStore.latinLayout
@@ -468,31 +469,6 @@ class KeyboardViewController: UIInputViewController {
     }
 
 
-    /// The last dictation's phrases as inserted (and which had a word fixed in review), for donation
-    /// once you've moved on and its edits are done.
-    private var donation: (id: String, phrases: [String], fixed: Set<Int>)?
-
-    private func holdDonation(_ id: String, text: String, ends: [Int], fixed: Set<Int>) {
-        guard !ends.isEmpty else { return }
-        donation = (id, DictationLink.phrases(of: text, ends: ends), fixed)
-    }
-
-    /// Tells the app which phrases of the last dictation to train on, and as what: only those you
-    /// corrected, in review or afterwards in the text, as you left them. Those the model got right
-    /// teach it little; those reworded or no longer around the cursor may not match their audio.
-    private func sendDonation() {
-        guard let (id, phrases, fixed) = donation else { return }
-        donation = nil
-        let proxy = textDocumentProxy
-        let before = proxy.documentContextBeforeInput, after = proxy.documentContextAfterInput
-        let selected = proxy.selectedText
-        let context: String? = before == nil && after == nil && selected == nil
-            ? nil : (before ?? "") + (selected ?? "") + (after ?? "")
-        let kept = DictationLink.donationPhrases(phrases, fixed: fixed, context: context)
-        DictationLink.log("K", "donating \(kept.filter { !$0.isEmpty }.count) of \(phrases.count) phrases (review fixes \(fixed.count), host context \(context.map { String($0.utf16.count) } ?? "unavailable"))")
-        DictationLink.sendInserted(id, phrases: kept)
-    }
-
     /// The app's dictation changed: show or update the listening panel, or take the finished text.
     private func dictationChanged() {
         // iOS keeps keyboards from other fields/hosts alive while hidden. They must
@@ -504,7 +480,6 @@ class KeyboardViewController: UIInputViewController {
             return
         }
         if let (id, text, unsure, phraseEnds, evidence) = DictationLink.takeResult() {
-            sendDonation()   // the last dictation's edits are done once the next one comes
             DictationLink.log("K", "result taken: \(text.count) chars, \(unsure.count) unsure, panel \(dictationPanel != nil ? "up" : "gone"), dictionary \(AkkharaCorrector.shared.isReady ? "ready" : "loading")")
             pendingDictationReview = PendingDictationReview(id: id, text: text, unsure: unsure, phraseEnds: phraseEnds, evidence: evidence)
             dictationFinishing = true
@@ -543,7 +518,6 @@ class KeyboardViewController: UIInputViewController {
         pendingDictationReview = nil
         let (id, text, unsure, phraseEnds, evidence) = (pending.id, pending.text, pending.unsure, pending.phraseEnds, pending.evidence)
         guard SharedStore.dictationReviews else {
-            holdDonation(id, text: text, ends: phraseEnds, fixed: [])
             let rest = text.hasPrefix(liveInserted) ? String(text.dropFirst(liveInserted.count)) : text
             if liveInserted.isEmpty || !rest.isEmpty { insertDictated(rest) }
             closeDictationPanel()
@@ -555,7 +529,6 @@ class KeyboardViewController: UIInputViewController {
             .map { moreSuggestions(for: $0, in: text) }
         let doubts = (ordinary + experimental).sorted { $0.range.location < $1.range.location }
         guard !doubts.isEmpty || allowUnready else {
-            holdDonation(id, text: text, ends: phraseEnds, fixed: [])
             insertDictated(text)
             closeDictationPanel()
             return
@@ -589,10 +562,7 @@ class KeyboardViewController: UIInputViewController {
             self?.moreSuggestions(for: AkkharaCorrector.DoubtfulWord(range: range, alternatives: []), in: text).alternatives ?? []
         }
         panel.onEdit = { [weak self] text, selection in self?.startDictationEdit(text, selection: selection) }
-        panel.onInsert = { [weak self] text, phraseEnds, fixed in
-            if let id = self?.reviewedDictation {
-                self?.holdDonation(id, text: text, ends: phraseEnds, fixed: fixed)
-            }
+        panel.onInsert = { [weak self] text, _, _ in
             self?.insertDictated(text)
             self?.closeDictationPanel()
         }
@@ -744,8 +714,6 @@ class KeyboardViewController: UIInputViewController {
     }
 
     override func viewWillDisappear(_ animated: Bool) {
-        // Read the host's text before UIKit tears down the input session.
-        sendDonation()
         super.viewWillDisappear(animated)
         dictationVisible = false
         dictationObserver = nil

@@ -3,6 +3,27 @@ import XCTest
 
 @MainActor
 final class LiveDictationTests: XCTestCase {
+    func testDonationRetirementPreservesDeletionCode() throws {
+        let name = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        defer {
+            defaults.removePersistentDomain(forName: name)
+            try? FileManager.default.removeItem(at: root)
+        }
+        let queue = root.appendingPathComponent("Donations")
+        try FileManager.default.createDirectory(at: queue, withIntermediateDirectories: true)
+        try Data([0]).write(to: queue.appendingPathComponent("pending.wav"))
+        defaults.set(true, forKey: "donateDictations")
+        defaults.set("pending", forKey: "dictation_inserted")
+        defaults.set("speaker1", forKey: "donationSpeaker")
+        for _ in 0..<2 { DictationDonation.retire(defaults: defaults, support: root) }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: queue.path))
+        XCTAssertNil(defaults.object(forKey: "dictation_inserted"))
+        XCTAssertFalse(defaults.bool(forKey: "donateDictations"))
+        XCTAssertEqual(defaults.string(forKey: "donationSpeaker"), "speaker1")
+    }
+
     func testCleanTranscription() {
         XCTAssertEqual(Transcript(text: "Umm, I think, haha, we should go tomorrow.").cleaned().text, "I think we should go tomorrow.")
         XCTAssertEqual(Transcript(text: "Hmmm... [laughter] (background noise)").cleaned().text, "")

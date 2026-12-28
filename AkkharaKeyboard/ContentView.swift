@@ -139,7 +139,7 @@ struct ContentView: View {
                 } header: {
                     Text("About")
                 } footer: {
-                    Text("Akkhara Keyboard runs entirely on your device. Nothing you type is sent anywhere.")
+                    Text("Typing and dictation run on your device. Model downloads use the internet.")
                         + Text(verbatim: " ")
                         + Text("Akkhara Keyboard is a fork of Khmerlang Keyboard, licensed under GPL-3.0. It builds on Khmerlang's Khmer word data, but its ranking, learning, correction and emoji suggestions are Akkhara Keyboard's own.")
                 }
@@ -164,7 +164,6 @@ struct ContentView: View {
             .onChange(of: scenePhase) { phase in
                 if phase == .active {
                     keyboardEnabled = Self.isKeyboardEnabled
-                    DictationDonation.collect()
                 }
                 // The keyboard's "swipe back" screen has done its job once the app is left:
                 // the session goes on in the background, and the app opens on its own screens.

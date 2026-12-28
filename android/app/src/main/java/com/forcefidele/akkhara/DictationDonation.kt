@@ -3,7 +3,6 @@ package com.forcefidele.akkhara
 import android.content.Context
 import org.json.JSONObject
 import java.io.File
-import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.UUID
@@ -11,28 +10,23 @@ import java.util.UUID
 /** A phrase of a dictation: the audio it was decoded from (16 kHz mono) and the text the model gave. */
 class HeardPhrase(val audio: FloatArray, val text: String)
 
-/** Opt-in, as iOS's DictationDonation: a phrase you corrected in the review is kept as audio and sent with the
- * text as you left it to the khmer-voice Worker, where it waits for a person to check it before it trains the
- * voice model. Phrases the model got right, and dictations you cancel, are never sent.
- * Needs assets/DonationKey.txt (the Worker's DICTATION_KEY, not in git); without it the setting is hidden.
- * Differs from iOS in one way: only the review's fixes count, not edits made later in the host app. */
+/** Legacy cleanup. Only tests can supply an in-memory transport and a fake key.
+ * Never load credentials from resources or make an upload request. */
 object DictationDonation {
     private const val SPEAKER = "donationSpeaker"
     private const val CONSENT = "akkhara-app-1"
-    /** The Worker's upload route. */
-    var endpoint = "https://khmer-voice.forcefidele.workers.dev/api/upload"
-    /** Sends one clip: its URL, the invite key, the metadata header and the WAV; the HTTP status (0: no answer). Replaced in tests. */
-    internal var transport: (URL, String, String, ByteArray) -> Int = ::post
+    private const val endpoint = "https://example.invalid/"
+    internal var transport: (URL, String, String, ByteArray) -> Int = { _, _, _, _ -> 403 }
     internal var keyOverride: String? = null
-    private var assetKey: String? = null
     private val sending = Any()
 
-    private fun key(context: Context): String = keyOverride ?: assetKey ?: runCatching {
-        context.assets.open("DonationKey.txt").bufferedReader().use { it.readText().trim() }
-    }.getOrDefault("").also { assetKey = it }
+    fun retire(context: Context) {
+        Settings.prefs(context).edit().remove(Settings.DONATE_DICTATIONS).apply()
+        File(context.noBackupFilesDir, "donations").deleteRecursively()
+    }
 
-    /** False in a build without DonationKey.txt. */
-    fun isAvailable(context: Context) = key(context).isNotEmpty()
+    fun deletionCode(context: Context) = Settings.prefs(context).getString(SPEAKER, null)?.take(8)
+    fun isAvailable(@Suppress("UNUSED_PARAMETER") context: Context) = !keyOverride.isNullOrEmpty()
     fun isOn(context: Context) = isAvailable(context) && Settings.flag(context, Settings.DONATE_DICTATIONS)
 
     /** The random id the clips go under; its start is the code to ask for their deletion. */
@@ -68,7 +62,7 @@ object DictationDonation {
         val app = context.applicationContext
         Thread {
             synchronized(sending) {
-                val key = key(app)
+                val key = keyOverride ?: return@Thread
                 for (clip in folder(app).listFiles { f -> f.extension == "wav" }.orEmpty()) {
                     val label = File(clip.parentFile, clip.nameWithoutExtension + ".txt")
                     if (!isOn(app)) { clip.delete(); label.delete(); continue }
@@ -83,21 +77,6 @@ object DictationDonation {
                 }
             }
         }.start()
-    }
-
-    private fun post(url: URL, key: String, meta: String, audio: ByteArray): Int {
-        val connection = url.openConnection() as HttpURLConnection
-        return try {
-            connection.requestMethod = "POST"
-            connection.doOutput = true
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 30_000
-            connection.setRequestProperty("content-type", "audio/wav")
-            connection.setRequestProperty("x-invite", key)
-            connection.setRequestProperty("x-meta", meta)
-            connection.outputStream.use { it.write(audio) }
-            connection.responseCode
-        } finally { connection.disconnect() }
     }
 
     /** What became of each phrase in [context]: its text there, unchanged or fixed in up to a third of its

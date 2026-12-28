@@ -14,13 +14,14 @@ val keystore = rootProject.file("keystore.properties").takeIf { it.exists() }?.l
 android {
     namespace = "com.forcefidele.akkhara"
     compileSdk = 37
+    androidResources { ignoreAssetsPatterns.add("DonationKey.txt") }
 
     defaultConfig {
         applicationId = "com.forcefidele.akkhara.keyboard"
         minSdk = 28
         targetSdk = 36
-        versionCode = 31
-        versionName = "0.2.7"
+        versionCode = 32
+        versionName = "0.2.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Stamp the APK at build time, independently of when it is installed.
         buildConfigField("long", "BUILD_TIMESTAMP", "${System.currentTimeMillis()}L")

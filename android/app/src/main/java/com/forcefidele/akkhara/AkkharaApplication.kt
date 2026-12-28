@@ -6,5 +6,6 @@ class AkkharaApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         CrashReports.install(this)
+        DictationDonation.retire(this)
     }
 }

@@ -104,6 +104,10 @@ fun LazyListScope.typingPage(app: SettingsActivity) {
         rows = listOf(toggle(app, Settings.DRAG_DELETE_BY_WORD, "Backspace swipe deletes words")),
     )
     section(
+        footer = "Send eligible English words to your selected Android spell checker for extra suggestions. Its privacy policy applies.",
+        rows = listOf(toggle(app, Settings.SYSTEM_SPELLING, "Android spell checker")),
+    )
+    section(
         footer = "Suggests the names in your contacts. They stay on this device. Reopen the keyboard to apply changes.",
         rows = listOf({ SwitchRow("Contact names", app.flags[Settings.CONTACT_NAMES] == true, it) { on -> app.setContactNames(on) } }),
     )
@@ -372,8 +376,7 @@ fun LazyListScope.dictationPage(app: SettingsActivity) {
         )
     }
     section(
-        footer = if (Dictation.isKhmer && app.flags[Settings.DONATE_DICTATIONS] == true && DictationDonation.isAvailable(app)) "Phrases you correct are sent to help train the voice model."
-            else if (Dictation.isKhmer) "Speak Khmer to type. Audio stays on your device." else "Speak to type. Audio stays on your device.",
+        footer = if (Dictation.isKhmer) "Speak Khmer to type. Audio stays on your device." else "Speak to type. Audio stays on your device.",
         rows = listOf(toggle(app, Settings.DICTATION, "Dictation")),
     )
     section("Dictation language", rows = listOf({ shape ->
@@ -390,11 +393,9 @@ fun LazyListScope.dictationPage(app: SettingsActivity) {
     if (run { @Suppress("UNUSED_EXPRESSION") Dictation.installs; Dictation.installed(app) != null }) section(rows = listOf({ shape ->
         Cell(shape) { StandaloneDictation(app) }
     }))
-    if (Dictation.isKhmer && DictationDonation.isAvailable(app)) section(
-        footer = L10n.t("Help improve dictation sends the recording of each phrase you correct after dictating from the keyboard, with your corrected text, to train the Khmer voice model. Recordings are checked by hand before use and may be shared without your name. Don't turn this on if your dictations are private. To have yours deleted, give the code %s.")
-            .format(DictationDonation.speaker(app).take(8)),
-        rows = listOf(toggle(app, Settings.DONATE_DICTATIONS, "Help improve dictation")),
-    )
+    DictationDonation.deletionCode(app)?.let { code ->
+        section(footer = L10n.t("To delete past donations, email forcefidele@protonmail.com with code %s.").format(code))
+    }
     section("Microphone", rows = listOf({ shape ->
         if (app.micAllowed) LinkRow(R.drawable.ic_check, "Microphone allowed", shape)
         else ActionRow("Allow microphone", shape) { app.askForMic() }

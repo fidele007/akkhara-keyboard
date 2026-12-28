@@ -258,7 +258,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val type = info.inputType
         val variation = type and InputType.TYPE_MASK_VARIATION
         val isText = type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT
-        isPrivate = variation in setOf(
+        isPrivate = (type and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_NUMBER &&
+            variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD) || variation in setOf(
             InputType.TYPE_TEXT_VARIATION_PASSWORD, InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
             InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
         )
@@ -297,7 +298,6 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         Engine.start(this) {
             Engine.configure(Settings.json(this))
             SystemLexicon.send(this)
-            DictationDonation.send(this)
             Diagnostics.applyTiming(this)
             if (keyboard.swipeEnabled) Engine.call("swipeBuild")
             loadTouchShifts()
@@ -797,7 +797,9 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         if (canTeach) showTeachHintOnce()
         // The system spell checker adds its guesses for a misspelt English word, as UITextChecker does on iOS.
         // Only in a field the keyboard would correct anyway (never a password, address or number): the word goes to the checker's app.
-        if (language == "english" && !areNextWords && correctable && typed.length >= 2 && typed.all { it.isLetter() || it == '\'' }) {
+        if (Settings.flag(this, Settings.SYSTEM_SPELLING) && language == "english" && !areNextWords &&
+            currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0 &&
+            correctable && typed.length >= 2 && typed.all { it.isLetter() || it == '\'' }) {
             spellChecker.guesses(typed, java.util.Locale.ENGLISH) { guesses ->
                 val extra = guesses.filter { it !in words }.take(3)
                 if (gen == generation && extra.isNotEmpty()) bar.set(words + extra, quote, highlight, canTeach)
