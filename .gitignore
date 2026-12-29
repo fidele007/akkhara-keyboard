@@ -67,3 +67,15 @@ AkkharaKeyboard/DonationKey.txt
 # Agent handoff notes: local only, never committed
 HANDOFF.md
 android/app/src/main/assets/DonationKey.txt
+
+# Private: personal typing data and research notes, kept out of the public history
+/research
+/docs/superpowers/plans/2026-11-08-nintype-style-swipe-decoder.md
+/docs/superpowers/specs/2026-11-08-nintype-style-swipe-decoder-design.md
+/android/HANDOFF.md
+/HANDOFF.md
+/ml/roman2khmer/comparison/roman_typing.tsv
+/ml/roman2khmer/comparison/chat_benchmark.jsonl
+/ml/roman2khmer/comparison/chat_baseline.json
+/ml/roman2khmer/comparison/chat_mixed_language_fix.json
+/ml/roman2khmer/comparison/chat_phonetic_experiment.json
