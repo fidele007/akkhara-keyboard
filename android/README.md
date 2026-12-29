@@ -9,7 +9,8 @@ for Android); Kotlin (`app/`) draws the keys and talks to the text field.
 2. `./build-core.sh` builds `libAkkharaCore.so` into `app/src/main/jniLibs`.
 3. Set `WHISPER_CPP` to a whisper.cpp checkout prepared according to
    [Vendor/README.md](../Vendor/README.md), install CMake 3.22.1 and run `./build-whisper.sh`.
-4. `./gradlew assembleDebug` (JDK 21, e.g. Android Studio's JBR).
+4. Set `ANDROID_HOME` to your Android SDK (on macOS usually `~/Library/Android/sdk`), then run
+   `./gradlew assembleDebug` (JDK 21, e.g. Android Studio's JBR).
 
 ## Release
 
