@@ -130,7 +130,9 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
     private var reverted: Pair<String, String>? = null
     /** The last as-you-type Khmer fix. */
     private var settledRevert: Fix? = null
+    /** The text up to the last auto-correction, and the word it replaced. */
     private var lastApplied: String? = null
+    private var lastAppliedWord: String? = null
     private var pickedInRun = mutableListOf<String>()
     private var endsInPickSpace = false
 
@@ -325,7 +327,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
 
     private fun resetCorrections() {
         pending = null; revertOffer = null; reverted = null; settledRevert = null; appliedHistory.clear()
-        lastApplied = null; pickedInRun.clear(); endsInPickSpace = false; areNextWords = false
+        lastApplied = null; lastAppliedWord = null; pickedInRun.clear(); endsInPickSpace = false; areNextWords = false
     }
 
     // The cursor moved under the keyboard (a tap in the text, or the app):
@@ -686,6 +688,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
             rememberApplied(it.word, it.correction)
         }
         lastApplied = result.optString("applied")
+        lastAppliedWord = fix.word
         replaceBeforeCursor(result.getInt("replacing"), result.getString("insertion"))
         if (result.optBoolean("learnedKhmer")) pickedInRun += fix.correction
         val next = result.optJSONObject("next") ?: return false
@@ -772,6 +775,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         prefetchLetterCounts(before, correcting)
         val request = suggestionFields(before).put("op", "suggest").put("generation", gen).put("midWord", midWord)
             .put("correctable", correcting).put("sumsOnly", sumsOnly)
+            // The word before as typed, before its auto-correction: th, made the, still joins is.
+            .put("applied", lastApplied).put("appliedWord", lastAppliedWord)
         // Where the letters of an English word were tapped, for the ranker's tap channel.
         if (language == "english") putTaps(request, before.takeLastWhile { it.isLetter() })
         val result = Engine.background.submit<JSONObject> {

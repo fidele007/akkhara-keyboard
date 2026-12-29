@@ -38,7 +38,9 @@ enum Engine {
         var sumsOnly: Bool?
         var generation: Int64?
         var picked: [String]?
+        /// The text up to the last auto-correction, and the word it replaced.
         var applied: String?
+        var appliedWord: String?
         var words: [String]?
         var word: String?
         var prevOne: String?
@@ -197,9 +199,11 @@ enum Engine {
             let allows = (request.correctable ?? true) && SharedStore.autoCorrectionEnabled && request.midWord != true
             let autocorrects = (english: allows && language == .english, khmer: allows,
                                 roman: allows && SharedStore.romanCorrectionEnabled)
+            let applied = request.applied.flatMap { text in request.appliedWord.map { (text: text, word: $0) } }
             let (suggestions, areNextWords, autocorrection) = SearchCancellation.run({ !isCurrent(generation) }) {
                 typing.computeSuggestions(before: before, language: language, midWord: request.midWord ?? false,
-                                          autocorrects: autocorrects, taps: taps, isCancelled: { !isCurrent(generation) })
+                                          autocorrects: autocorrects, taps: taps, applied: applied,
+                                          isCancelled: { !isCurrent(generation) })
             }
             var out: [String: Any] = ["nextWords": areNextWords, "current": isCurrent(generation)]
             // The bar as scheduleSuggestions lays it out: the typed Latin word

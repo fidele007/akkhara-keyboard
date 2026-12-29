@@ -426,14 +426,26 @@ final class SuggestionProvider {
     /// auto-correction (prevOne, prevTwo are the words before it). By the
     /// shipped counts: a run-together word the user typed once
     /// (akkharakeyboard) mustn't swallow the two typed apart.
+    /// Without a system checker (Android), merely being in the dictionary
+    /// doesn't make a part a word: it holds some junk (th 36, lem 8), so a
+    /// part needs `wellKnownCount` uses there, and a pair the dictionary has
+    /// seen (an ounce) stays two.
     func joinCorrection(previous: String, word: String, prevOne: String, prevTwo: String) -> String? {
         let languages = latinLanguages(prevOne: prevOne, prevTwo: prevTwo)
-        let isWord = { (text: String) in languages.contains { self.isValid(text, in: $0, isLead: $0 == languages.first) } }
+        let isWord = { (text: String) in languages.contains {
+            Self.checkerLanguages[$0] == nil ? self.corrector.shippedCount(of: text, in: $0) >= Self.wellKnownCount
+                : self.isValid(text, in: $0, isLead: $0 == languages.first)
+        } }
+        let isPair = { (dictionary: AkkharaDictionary, pair: String) in languages.contains {
+            Self.checkerLanguages[$0] == nil
+                && dictionary.counts(for: [pair], gram: 2, lang: $0.dbLang, includingLearned: false)[pair] != nil
+        } }
         guard let dictionary, previous.allSatisfy(\.isLetter), word.allSatisfy(\.isLetter),
               previous.count == 1 || previous != previous.uppercased(),
               !corrector.isKept(previous), !corrector.isKept(word),
               !isWord(previous) || !isWord(word),
               case let (left, right) = (previous.lowercased(), word.lowercased()),
+              !isPair(dictionary, "\(left) \(right)"),
               var joined = languages.lazy.compactMap({
                   LatinRanker.join(left, right, unigramCounts: dictionary.counts(
                       for: [left + right], gram: 1, lang: $0.dbLang, includingLearned: false))
