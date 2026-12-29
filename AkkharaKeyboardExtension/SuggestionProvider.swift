@@ -351,11 +351,17 @@ final class SuggestionProvider {
             // better known than the fix (continue a travailler, not trailer).
             // The lead's dictionary may hold the word itself (French problem,
             // 9 uses, beside problème, 1,993), which ranks first: look past it.
+            // Neither when the word's own language knows it after the
+            // previous one (on va, on a changé): "on" is English too.
+            let previous = prevTwo.lowercased()
             let pick = corrector.latinCorrections(word: word, language: lead, prevOne: prevOne, prevTwo: prevTwo,
                                                   isStartSentence: false)
                 .first { $0.caseInsensitiveCompare(word) != .orderedSame }
-            let previous = prevTwo.lowercased()
-            if let pick, LatinRanker.plain(pick) == LatinRanker.plain(word) {
+            if let pick, let dictionary,
+               CorrectionRanker.isPairElsewhere(dictionary: dictionary, previous: previous, word: word, pick: pick,
+                                                lang: lead.dbLang, others: languages.dropFirst().map(\.dbLang)) {
+                guess = nil
+            } else if let pick, LatinRanker.plain(pick) == LatinRanker.plain(word) {
                 guess = pick
             } else if let pick, pick.caseInsensitiveCompare(word) != .orderedSame,
                       corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: languages, preferring: lastLanguage) == lead,

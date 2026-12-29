@@ -447,6 +447,20 @@ final class AutocorrectionUITests: XCTestCase {
         ])
     }
 
+    /// "On" and "a" are words of both languages, so English may lead: a pair
+    /// French knows (on va) still isn't bent into an English one (on a).
+    /// Needs French enabled in the App Group's key_latin_languages.
+    func testFrenchPairsAreLeftAloneWhenEnglishLeads() {
+        openKeyboard()
+        assertTyping([
+            ("I need to go home", "I need to go home"),
+            ("On va au", "On va au"),
+            ("I need to go home", "I need to go home"),
+            ("On dit que", "On dit que"),
+            ("I disent know", "I didn't know"),
+        ])
+    }
+
     /// A run-together word the user typed on purpose (a bundle id) is
     /// learned, but doesn't swallow the two words typed apart.
     func testALearnedWordDoesNotJoinTwoWords() {

@@ -178,6 +178,22 @@ final class CorrectionRankerTests: XCTestCase {
         for word in ["on", "me", "son", "place", "car", "va", "dans"] { XCTAssertTrue(isFrench(word), word) }
     }
 
+    /// A pair another enabled language knows (on va) keeps its word, unless
+    /// the sentence's language knows its own pair far better (on the).
+    func testPairsOfAnotherLanguageAreLeftAlone() throws {
+        let (dictionary, _, _) = try shipped(AkkharaDictionary.langEnglish)
+        func isFrench(_ previous: String, _ word: String, over pick: String) -> Bool {
+            CorrectionRanker.isPairElsewhere(dictionary: dictionary, previous: previous, word: word, pick: pick,
+                                             lang: AkkharaDictionary.langEnglish, others: [AkkharaDictionary.langFrench])
+        }
+        for (previous, word, pick) in [("on", "va", "a"), ("on", "dit", "it"), ("car", "il", "i"), ("a", "changé", "change")] {
+            XCTAssertTrue(isFrench(previous, word, over: pick), "\(previous) \(word)")
+        }
+        for (previous, word, pick) in [("i", "disent", "didn't"), ("on", "tue", "the"), ("i", "dont", "don't")] {
+            XCTAssertFalse(isFrench(previous, word, over: pick), "\(previous) \(word)")
+        }
+    }
+
     /// The app's own name is a word of both languages, so it's never
     /// corrected (the spell checker would make it Akshara).
     func testAkkharaIsLeftAlone() throws {

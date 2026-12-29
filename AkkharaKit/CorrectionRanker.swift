@@ -93,6 +93,23 @@ enum CorrectionRanker {
         count >= wellKnownElsewhere && leadCount < ownWordLead * count
     }
 
+    /// Whether `previous word` is a pair one of the `others` knows (French on
+    /// va), so `word` isn't replaced by `pick`, the sentence's language's:
+    /// words of both languages before it (on, a) don't tell which it is in.
+    /// Not when `lang` knows `previous pick` over `ownWordLead` times better
+    /// (on tue, 18, for on the, 9,561). By the shipped counts, so a slip
+    /// typed once doesn't defend itself.
+    static func isPairElsewhere(dictionary: AkkharaDictionary, previous: String, word: String, pick: String,
+                                lang: Int32, others: [Int32]) -> Bool {
+        let typed = "\(previous) \(word)".lowercased(), picked = "\(previous) \(pick)".lowercased()
+        let count = others.map {
+            dictionary.counts(for: [typed], gram: 2, lang: $0, includingLearned: false)[typed] ?? 0
+        }.max() ?? 0
+        guard count > 0 else { return false }
+        return dictionary.counts(for: [picked], gram: 2, lang: lang, includingLearned: false)[picked] ?? 0
+            <= ownWordLead * count
+    }
+
     /// The word one slip from the real word `word` that the words before
     /// strongly predict in the Latin language `lang`, when `word` never
     /// follows them — or nil to keep it. For uncommon words the spell checker
