@@ -141,6 +141,25 @@ final class RomanRankerTests: XCTestCase {
         XCTAssertFalse(RomanRanker.isSafeAutoCommit(ranked))
     }
 
+    /// te → ទេ commits though the suggestion-only te → តែ (expanded_spellings.tsv)
+    /// is 14.9 times less likely: a selection-only spelling holds an
+    /// established one back less than another established one does.
+    func testAliasHoldsBackAnAutoCommitLessThanAnExactRival() {
+        func commits(_ rival: RomanRanker.Match, _ ratio: Double) -> Bool {
+            RomanRanker.isSafeAutoCommit([
+                RomanRanker.Candidate(word: "ទេ", score: ratio, match: .exact),
+                RomanRanker.Candidate(word: "តែ", score: 1, match: rival)])
+        }
+        XCTAssertTrue(commits(.alias, 14.9))
+        XCTAssertFalse(commits(.exact, 14.9))
+        XCTAssertFalse(commits(.alias, 2))
+        // An alias ranked above an exact rival must not hide it.
+        XCTAssertFalse(RomanRanker.isSafeAutoCommit([
+            RomanRanker.Candidate(word: "ទេ", score: 15, match: .exact),
+            RomanRanker.Candidate(word: "តែ", score: 1, match: .alias),
+            RomanRanker.Candidate(word: "តើ", score: 0.9, match: .exact)]))
+    }
+
     func testGeneratedSpellingReachesItsWordButNeverAutoCommits() {
         let ranker = RomanRanker(entries: [(roman: "chea", word: "ជា")],
                                  generated: [(roman: "jea", word: "ជា", probability: 0.05)],

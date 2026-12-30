@@ -63,6 +63,11 @@ struct RomanRanker {
     /// Space auto-commits the top exact match only when it out-scores every
     /// other exact candidate by this factor.
     static let autoCommitMargin = 20.0
+    /// The same for a suggestion-only alias, a spelling few people type: te
+    /// commits ទេ past te → តែ. Over 8,000 corpus contexts of spellings with
+    /// an alias, 9 commits 3,661 at 0.14% wrong; 20 commits 3,263 at 0.06%,
+    /// 7 commits 3,772 at 0.34%.
+    static let aliasCommitMargin = 9.0
 
     /// Sentence-start token in the n-gram tables.
     static let sentenceStart = "<s>"
@@ -213,7 +218,7 @@ struct RomanRanker {
 
     /// Whether Space may silently commit `ranked`'s top candidate: it must be
     /// an established exact match that clearly beats every other literal
-    /// candidate (including suggestion-only aliases),
+    /// candidate (a suggestion-only alias by the lower aliasCommitMargin),
     /// so "tov" commits ទៅ (58,083 uses vs ទៅឯ's 3) but an evenly split
     /// spelling like "neak" (អ្នក / នាក់) waits for the user to pick. Fuzzy and
     /// prefix candidates don't compete: the user typed a real spelling and
@@ -221,8 +226,13 @@ struct RomanRanker {
     /// reason to hold back. `ranked` must be the full ranking (`limit: nil`).
     static func isSafeAutoCommit(_ ranked: [Candidate]) -> Bool {
         guard let top = ranked.first, top.match == .exact else { return false }
-        guard let rival = ranked.dropFirst().first(where: { $0.match == .exact || $0.match == .alias }) else { return true }
-        return top.score >= autoCommitMargin * rival.score
+        return ranked.dropFirst().allSatisfy {
+            switch $0.match {
+            case .exact: return top.score >= autoCommitMargin * $0.score
+            case .alias: return top.score >= aliasCommitMargin * $0.score
+            default: return true
+            }
+        }
     }
 
     /// The `limit` most frequent words with a romanisation that strictly extends `typed`.

@@ -14,7 +14,9 @@ human linguistic review of all pairs. No words or counts are imported.
 All aliases are literal-only and suggestion-only. They have half the channel
 weight of an established exact spelling, remain selectable in the expanded
 list, and cannot initiate an auto-commit. They also count as competitors
-when checking whether an established spelling is unambiguous. A user can
+when checking whether an established spelling is unambiguous, by a lower
+margin than another established spelling (9 instead of 20 since 2026-12-30:
+`te` → តែ had stopped Space from converting `te` to ទេ). A user can
 teach a personal mapping to make a preferred spelling authoritative.
 
 Run from `ml/roman2khmer/`, saving the database before importing:

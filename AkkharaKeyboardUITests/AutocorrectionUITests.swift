@@ -213,7 +213,8 @@ final class AutocorrectionUITests: XCTestCase {
     func testRomanIsConvertedByTheWholeSentence() {
         forgetLearnedWords()
         openKeyboard()
-        assertTyping([("kom chhlaeuy tha te", "កុំឆ្លើយថាទេ"), ("aun kert chnam ey", "អូនកើតឆ្នាំអី")])
+        assertTyping([("kom chhlaeuy tha te", "កុំឆ្លើយថាទេ"), ("aun kert chnam ey", "អូនកើតឆ្នាំអី"),
+                      ("knhom min tov te", "ខ្ញុំមិនទៅទេ")])
     }
 
     /// Brand names stay Latin after Khmer, with the Khmer still in the bar;

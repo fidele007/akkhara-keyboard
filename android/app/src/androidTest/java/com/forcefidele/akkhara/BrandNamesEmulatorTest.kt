@@ -19,11 +19,11 @@ class BrandNamesEmulatorTest {
         assertTrue("engine starts", ready.await(120, TimeUnit.SECONDS))
         // Roman → Khmer is off by default on Android.
         inst.runOnMainSync { Engine.configure(Settings.json(inst.targetContext).put("romanCorrection", true)) }
-        fun suggest(word: String): JSONObject {
+        fun suggest(word: String, before: String = "ខ្ញុំទៅ"): JSONObject {
             var reply = JSONObject()
             inst.runOnMainSync {
                 Engine.supersede(1)
-                reply = Engine.call("suggest", "before" to "ខ្ញុំទៅ$word", "language" to "english", "generation" to 1)
+                reply = Engine.call("suggest", "before" to before + word, "language" to "english", "generation" to 1)
             }
             return reply
         }
@@ -41,6 +41,11 @@ class BrandNamesEmulatorTest {
             val fix = reply.optJSONObject("autocorrection")?.optString("correction").orEmpty()
             assertFalse(reply.toString(), fix.any { it in '\u1780'..'\u17FF' })
             assertTrue(reply.toString(), khmer in reply.getJSONArray("bar").strings())
+        }
+        // te converts by the sentence, past its suggestion-only spelling of តែ (RomanRanker.aliasCommitMargin).
+        for (before in listOf("កុំឆ្លើយថា", "ខ្ញុំមិនទៅ")) {
+            val reply = suggest("te", before)
+            assertEquals(reply.toString(), "ទេ", reply.optJSONObject("autocorrection")?.optString("correction"))
         }
     }
 }

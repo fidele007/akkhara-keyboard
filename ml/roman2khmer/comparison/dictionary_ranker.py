@@ -52,6 +52,7 @@ NEURAL_PREFIX_CANDIDATES = 400
 # Space auto-commit: the top exact match is committed silently only when it
 # out-scores every other candidate by this factor.
 AUTO_COMMIT_MARGIN = 20.0
+ALIAS_COMMIT_MARGIN = 9.0  # against a suggestion-only alias
 
 
 def keyboard_distance(a, b):
@@ -195,10 +196,12 @@ def rank(d, typed, prev_one, prev_two, fuzzy_matches, limit=6, generated_matches
 
 def safe_auto_commit(ranked):
     """The top candidate is an established exact match and beats the best
-    other literal candidate (including aliases) by AUTO_COMMIT_MARGIN. Fuzzy and prefix candidates
+    other exact candidate by AUTO_COMMIT_MARGIN and the best alias by
+    ALIAS_COMMIT_MARGIN. Fuzzy and prefix candidates
     don't compete: the user typed a real spelling and pressed space. `ranked`
     must be the full ranking (rank(..., limit=None))."""
     if not ranked or ranked[0][2] != 1.0:
         return False
-    rivals = [score for _, score, channel in ranked[1:] if channel in (1.0, ALIAS_WEIGHT)]
-    return not rivals or ranked[0][1] >= AUTO_COMMIT_MARGIN * rivals[0]
+    margins = {1.0: AUTO_COMMIT_MARGIN, ALIAS_WEIGHT: ALIAS_COMMIT_MARGIN}
+    return all(ranked[0][1] >= margins[channel] * score
+               for _, score, channel in ranked[1:] if channel in margins)
