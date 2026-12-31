@@ -79,3 +79,6 @@ android/app/src/main/assets/DonationKey.txt
 /ml/roman2khmer/comparison/chat_baseline.json
 /ml/roman2khmer/comparison/chat_mixed_language_fix.json
 /ml/roman2khmer/comparison/chat_phonetic_experiment.json
+
+# Cloudflare Wrangler cache (account details)
+.wrangler/
