@@ -473,26 +473,27 @@ final class AutocorrectionUITests: XCTestCase {
                       ("I think th is", "I think this"), ("A big pro lem", "A big problem")])
     }
 
-    /// Two picks of a word for a spelling only the user writes (tais → ផ្ទះ)
+    /// Two picks of a word for a spelling only the user writes (salar → សាលា)
     /// make Space convert it, though another word was picked for it before.
+    /// The dictionary must not know the spelling, or the picks count another way.
     func testAStrayPickDoesNotHoldBackALearnedSpelling() {
         forgetLearnedWords()
         openKeyboard()
-        for word in ["ទិស", "ផ្ទះ", "ផ្ទះ"] {
+        for word in ["សារ", "សាលា", "សាលា"] {
             clear()
-            type("tov tais")
-            XCTAssertEqual(text, "ទៅtais")
+            type("tov salar")
+            XCTAssertEqual(text, "ទៅsalar")
             let pick = app.buttons[word].firstMatch
             XCTAssertTrue(pick.waitForExistence(timeout: 5), "no \(word) in the bar: \(barLabels())")
             pick.tap()
             XCTAssertEqual(text, "ទៅ" + word)
         }
         clear()
-        type("tov tais")
+        type("tov salar")
         attachScreen()
         type(" ")
         attachScreen()
-        XCTAssertEqual(text, "ទៅផ្ទះ")
+        XCTAssertEqual(text, "ទៅសាលា")
     }
 
     /// "na" spells ណា and នរណា: the sentence decides which one the bar leads with.

@@ -241,7 +241,8 @@ final class RomanRankerTests: XCTestCase {
                                            ("min", "មិន", true), ("ka", "ការ", false),
                                            ("knhom", "ខ្ញុំ", true), ("nh", "ខ្ញុំ", true),
                                            ("koat", "គាត់", true), ("yg", "យើង", false),
-                                           ("teas", "ផ្ទះ", true), ("yy", "និយាយ", false)] {
+                                           ("teas", "ផ្ទះ", true), ("tais", "ផ្ទះ", true),
+                                           ("yy", "និយាយ", false)] {
             let ranked = ranker.rank(roman, fuzzy: [(roman, 0)], prevOne: "<s>", prevTwo: "<s>",
                                      counts: counts, limit: nil)
             XCTAssertEqual(ranked.first?.word, expected, "\(roman) ranked \(ranked.map(\.word))")

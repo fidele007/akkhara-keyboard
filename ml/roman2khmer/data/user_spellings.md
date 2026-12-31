@@ -41,3 +41,11 @@ With the shipped mix (n-grams plus the Khmer LSTM), the intended word ranked
 first in 25 of 28 hand-written contexts, up from 14: នរណា after តើ, គ្មាន and
 ជាមួយ, ណា after ពេល, កន្លែង and ទៅ. ណា still leads at a sentence start, after
 ឡាន របស់ (nearly even) and after ទុកចិត្ត.
+
+## 2026-12-31: `tais` → ផ្ទះ
+
+Requested by the project owner. `literal_only`, so it doesn't turn up for
+other prefixes or typos, and not `suggest_only`: no other Khmer word is
+spelled `tais`, so Space converts it, which a suggestion-only spelling
+never does. `tais` is also a French word (tu tais), kept by the Latin
+context rules after French words but not at a sentence start.

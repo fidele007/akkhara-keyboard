@@ -1402,8 +1402,8 @@ final class AkkharaCorrector {
                                isStartSentence: isStartSentence, sentence: sentence, limit: nil)
         guard let candidate = ranked.first?.word else { return nil }
         // A spelling only the user's picks give converts once picked twice,
-        // even beside another word picked for it (one stray tais → ទិស
-        // mustn't hold back tais → ផ្ទះ), and never in a Latin sentence when
+        // even beside another word picked for it (one stray salar → សារ
+        // mustn't hold back salar → សាលា), and never in a Latin sentence when
         // it's a Latin word (valise).
         if !trees.romanRanker.words(spelledBy: roman).contains(candidate),
            learnedPicks(of: candidate, for: roman) > 0 {
