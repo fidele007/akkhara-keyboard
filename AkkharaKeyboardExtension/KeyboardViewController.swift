@@ -1276,7 +1276,7 @@ class KeyboardViewController: UIInputViewController {
                     self.fullAccessHintPending = false
                     self.fullAccessHintShownAt = Date()
                     UserDefaults.standard.set(true, forKey: Self.fullAccessHintKey)
-                    self.suggestionBar.showMessage(SharedStore.localized("Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara to paste what you copied."), onTap: { [weak self] in self?.openAppSettings() })
+                    self.suggestionBar.showMessage(SharedStore.localized("Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › Akkhara Keyboard to paste what you copied."), onTap: { [weak self] in self?.openAppSettings() })
                 }
             }
         }
@@ -2311,7 +2311,7 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         if hasFullAccess {
             openContainingApp()
         } else {
-            bar.showMessage(SharedStore.localized("Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara to open settings."), onTap: { [weak self] in self?.openAppSettings() })
+            bar.showMessage(SharedStore.localized("Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › Akkhara Keyboard to open settings."), onTap: { [weak self] in self?.openAppSettings() })
         }
     }
 
@@ -2895,7 +2895,7 @@ extension KeyboardViewController: ClipboardViewDelegate, ColorEditorViewDelegate
     func suggestionBarDidRequestClipboard(_ bar: SuggestionBarView) {
         if clipboardView != nil { return closeClipboard() }
         guard hasFullAccess else {
-            return bar.showMessage(SharedStore.localized("Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara to keep what you copy."),
+            return bar.showMessage(SharedStore.localized("Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › Akkhara Keyboard to keep what you copy."),
                                    onTap: { [weak self] in self?.openAppSettings() })
         }
         closeEmoji()
@@ -2904,7 +2904,7 @@ extension KeyboardViewController: ClipboardViewDelegate, ColorEditorViewDelegate
         alphabet.delegate = self
         alphabet.isPlain = true
         let panel = ClipboardView(theme: theme, alphabetKey: alphabet,
-                                  hint: SharedStore.localized("To stop “Allow Paste” asking: Settings › អក្ខរ-Akkhara › Paste from Other Apps › Allow"))
+                                  hint: SharedStore.localized("To stop “Allow Paste” asking: Settings › Akkhara Keyboard › Paste from Other Apps › Allow"))
         panel.delegate = self
         panel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(panel)

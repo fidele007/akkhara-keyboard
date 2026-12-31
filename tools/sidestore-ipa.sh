@@ -15,11 +15,6 @@ xcodebuild -scheme Akkhara -configuration Release -destination 'generic/platform
 
 APP=$(find "$DD/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)
 
-# Apple's portal rejects Khmer in the App ID name SideStore derives from the display name.
-for p in "$APP/Info.plist" "$APP"/PlugIns/*.appex/Info.plist; do
-  /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName Akkhara' "$p"
-done
-
 # Sign appexes first, then the app, each with its own entitlements if it has a file.
 sign() { # path entitlements-file
   if [ -f "$2" ]; then codesign -f -s - --entitlements "$2" "$1"; else codesign -f -s - "$1"; fi

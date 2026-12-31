@@ -652,7 +652,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AkkharaKeyboard/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "អក្ខរ-Akkhara";
+				INFOPLIST_KEY_CFBundleDisplayName = "Akkhara Keyboard";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -689,7 +689,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AkkharaKeyboard/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "អក្ខរ-Akkhara";
+				INFOPLIST_KEY_CFBundleDisplayName = "Akkhara Keyboard";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -722,7 +722,7 @@
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AkkharaKeyboardExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "អក្ខរ-Akkhara";
+				INFOPLIST_KEY_CFBundleDisplayName = "Akkhara Keyboard";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -753,7 +753,7 @@
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AkkharaKeyboardExtension/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "អក្ខរ-Akkhara";
+				INFOPLIST_KEY_CFBundleDisplayName = "Akkhara Keyboard";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -862,7 +862,7 @@
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AkkharaActivity/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "អក្ខរ-Akkhara";
+				INFOPLIST_KEY_CFBundleDisplayName = "Akkhara Keyboard";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -891,7 +891,7 @@
 				DEVELOPMENT_TEAM = 4Q3R2WQCWP;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AkkharaActivity/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "អក្ខរ-Akkhara";
+				INFOPLIST_KEY_CFBundleDisplayName = "Akkhara Keyboard";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (

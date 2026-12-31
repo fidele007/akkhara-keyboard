@@ -486,14 +486,14 @@ struct SetupDemo: View {
     /// Akkhara's toggle goes on, Allow Full Access appears under it and goes on too.
     private func toggles(_ p: Double) -> some View {
         guard p >= 0.3 else {
-            return AnyView(settingsScreen("អក្ខរ-Akkhara", header: "Allow អក្ខរ-Akkhara to access",
+            return AnyView(settingsScreen("Akkhara Keyboard", header: "Allow Akkhara Keyboard to access",
                                           groups: [[Row("Keyboards", icon: ("keyboard", .gray)), Row("Siri", icon: ("mic.fill", .purple)),
                                                     Row("Search", icon: ("magnifyingglass", .gray))]],
                                           tapped: p > 0.14 && p < 0.27 ? "Keyboards" : nil))
         }
         let added = p > 0.5, full = p > 0.78
-        let rows = [Row("អក្ខរ-Akkhara", toggle: added)] + (added ? [Row("Allow Full Access", icon: ("keyboard", .gray), toggle: full)] : [])
-        let tapped = p > 0.4 && p < 0.5 ? "អក្ខរ-Akkhara" : p > 0.67 && p < 0.78 ? "Allow Full Access" : nil
+        let rows = [Row("Akkhara Keyboard", toggle: added)] + (added ? [Row("Allow Full Access", icon: ("keyboard", .gray), toggle: full)] : [])
+        let tapped = p > 0.4 && p < 0.5 ? "Akkhara Keyboard" : p > 0.67 && p < 0.78 ? "Allow Full Access" : nil
         return AnyView(settingsScreen("Keyboards", groups: [rows],
                                       footer: "When using one of these keyboards, the keyboard can access all the data you type.",
                                       tapped: tapped)

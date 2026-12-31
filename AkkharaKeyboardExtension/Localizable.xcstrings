@@ -265,24 +265,24 @@
         }
       }
     },
-    "Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara to paste what you copied.": {
+    "Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › Akkhara Keyboard to paste what you copied.": {
       "extractionState": "manual",
       "localizations": {
         "km": {
           "stringUnit": {
             "state": "translated",
-            "value": "បើក “Allow Full Access” នៅក្នុង Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara ដើម្បីបិទភ្ជាប់អ្វីដែលអ្នកបានចម្លង។"
+            "value": "បើក “Allow Full Access” នៅក្នុង Settings › General › Keyboard › Keyboards › Akkhara Keyboard ដើម្បីបិទភ្ជាប់អ្វីដែលអ្នកបានចម្លង។"
           }
         }
       }
     },
-    "Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara to open settings.": {
+    "Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › Akkhara Keyboard to open settings.": {
       "extractionState": "manual",
       "localizations": {
         "km": {
           "stringUnit": {
             "state": "translated",
-            "value": "បើក “Allow Full Access” នៅក្នុង Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara ដើម្បីបើកការកំណត់។"
+            "value": "បើក “Allow Full Access” នៅក្នុង Settings › General › Keyboard › Keyboards › Akkhara Keyboard ដើម្បីបើកការកំណត់។"
           }
         }
       }
@@ -375,24 +375,24 @@
         }
       }
     },
-    "To stop “Allow Paste” asking: Settings › អក្ខរ-Akkhara › Paste from Other Apps › Allow": {
+    "To stop “Allow Paste” asking: Settings › Akkhara Keyboard › Paste from Other Apps › Allow": {
       "extractionState": "manual",
       "localizations": {
         "km": {
           "stringUnit": {
             "state": "translated",
-            "value": "ដើម្បីកុំឲ្យ “Allow Paste” សួរ៖ Settings › អក្ខរ-Akkhara › Paste from Other Apps › Allow"
+            "value": "ដើម្បីកុំឲ្យ “Allow Paste” សួរ៖ Settings › Akkhara Keyboard › Paste from Other Apps › Allow"
           }
         }
       }
     },
-    "Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara to keep what you copy.": {
+    "Turn on “Allow Full Access” in Settings › General › Keyboard › Keyboards › Akkhara Keyboard to keep what you copy.": {
       "extractionState": "manual",
       "localizations": {
         "km": {
           "stringUnit": {
             "state": "translated",
-            "value": "បើក “Allow Full Access” នៅក្នុង Settings › General › Keyboard › Keyboards › អក្ខរ-Akkhara ដើម្បីរក្សាទុកអ្វីដែលអ្នកចម្លង។"
+            "value": "បើក “Allow Full Access” នៅក្នុង Settings › General › Keyboard › Keyboards › Akkhara Keyboard ដើម្បីរក្សាទុកអ្វីដែលអ្នកចម្លង។"
           }
         }
       }
