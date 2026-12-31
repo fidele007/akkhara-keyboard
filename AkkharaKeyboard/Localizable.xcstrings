@@ -1243,12 +1243,12 @@
         }
       }
     },
-    "Open Settings › Akkhara › Paste from Other Apps." : {
+    "Open Settings › Akkhara Keyboard › Paste from Other Apps." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "បើក ការកំណត់ › Akkhara › Paste from Other Apps។"
+            "value" : "បើក ការកំណត់ › Akkhara Keyboard › Paste from Other Apps។"
           }
         }
       }
@@ -1953,12 +1953,12 @@
         }
       }
     },
-    "Microphone access is off. Turn it on in Settings › Akkhara." : {
+    "Microphone access is off. Turn it on in Settings › Akkhara Keyboard." : {
       "localizations" : {
         "km" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ការចូលប្រើមេក្រូត្រូវបានបិទ។ សូមបើកវានៅក្នុងការកំណត់ › អក្ខរ។"
+            "value" : "ការចូលប្រើមេក្រូត្រូវបានបិទ។ សូមបើកវានៅក្នុងការកំណត់ › Akkhara Keyboard។"
           }
         }
       }
@@ -3133,6 +3133,215 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ការវាយ និងការវាយតាមសំឡេងដំណើរការលើឧបករណ៍របស់អ្នក។ ការទាញយកម៉ូដែលប្រើអ៊ីនធឺណិត។"
+          }
+        }
+      }
+    },
+    "Export crash report" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "នាំចេញរបាយការណ៍គាំង"
+          }
+        }
+      }
+    },
+    "Vibration" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "រំញ័រ"
+          }
+        }
+      }
+    },
+    "Key presses" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការចុចគ្រាប់ចុច"
+          }
+        }
+      }
+    },
+    "Vibration needs Full Access. Key sounds follow Settings › Sounds & Haptics › Keyboard Feedback." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "រំញ័រត្រូវការ Full Access។ សំឡេងគ្រាប់ចុចធ្វើតាម Settings › Sounds & Haptics › Keyboard Feedback។"
+          }
+        }
+      }
+    },
+    "Tap Search in the emoji panel to find an emoji." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ចុច «ស្វែងរក» ក្នុងផ្ទាំងអ៊ីម៉ូជិ ដើម្បីរកអ៊ីម៉ូជិ។"
+          }
+        }
+      }
+    },
+    "Check for updates" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ពិនិត្យរកកំណែថ្មី"
+          }
+        }
+      }
+    },
+    "Checking for updates…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កំពុងពិនិត្យរកកំណែថ្មី…"
+          }
+        }
+      }
+    },
+    "Voice model is up to date" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ម៉ូដែលសំឡេងជាកំណែថ្មីបំផុតហើយ"
+          }
+        }
+      }
+    },
+    "Couldn’t check for updates. Try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "មិនអាចពិនិត្យរកកំណែថ្មីបានទេ។ សូមព្យាយាមម្ដងទៀត។"
+          }
+        }
+      }
+    },
+    "Flick up for a subscript" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "អូសឡើងលើ ដើម្បីវាយជើង"
+          }
+        }
+      }
+    },
+    "“។” Shortcut" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ផ្លូវកាត់ “។”"
+          }
+        }
+      }
+    },
+    "Word statistics" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ស្ថិតិពាក្យ"
+          }
+        }
+      }
+    },
+    "Neural model" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ម៉ូដែលណឺរ៉ូន"
+          }
+        }
+      }
+    },
+    "Real-word correction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ការកែពាក្យតាមបរិបទ"
+          }
+        }
+      }
+    },
+    "Fixes a typo that makes another English word, like “I came form the office” → “from”. Word statistics fixes it when you press space. The neural model, the default, reads the whole sentence and fixes it after the next word, with fewer false fixes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កែពាក្យវាយខុសដែលក្លាយជាពាក្យអង់គ្លេសមួយទៀត ដូចជា “I came form the office” → “from”។ ស្ថិតិពាក្យកែវានៅពេលអ្នកចុចដកឃ្លា។ ម៉ូដែលណឺរ៉ូន (លំនាំដើម) អានប្រយោគទាំងមូល ហើយកែវាបន្ទាប់ពីពាក្យបន្ទាប់ ដោយកែខុសតិចជាង។"
+          }
+        }
+      }
+    },
+    "Learned words" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ពាក្យដែលបានរៀន"
+          }
+        }
+      }
+    },
+    "Save changes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "រក្សាទុកការកែប្រែ"
+          }
+        }
+      }
+    },
+    "Couldn’t import dictionary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "មិនអាចនាំចូលវចនានុក្រមបានទេ"
+          }
+        }
+      }
+    },
+    "Edit mapping" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "km" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "កែការផ្គូផ្គង"
           }
         }
       }

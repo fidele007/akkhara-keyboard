@@ -100,7 +100,8 @@ private fun iconButton(context: Context, icon: Int, tint: Int, action: () -> Uni
  * the keys below, and the emoji it finds (EmojiCatalog.search).
  */
 @SuppressLint("ViewConstructor")
-class EmojiSearchStrip(context: Context, private val onEmoji: (String) -> Unit, onClose: () -> Unit) : LinearLayout(context) {
+class EmojiSearchStrip(context: Context, private val tones: (String) -> List<String>, private val onEmoji: (String) -> Unit,
+                       onClose: () -> Unit) : LinearLayout(context) {
     private val colours = KeyColours(context)
     private val query = TextView(context).apply {
         textSize = 15f
@@ -117,7 +118,9 @@ class EmojiSearchStrip(context: Context, private val onEmoji: (String) -> Unit, 
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setBackgroundColor(colours.plate)
-        addView(iconButton(context, R.drawable.ic_close, colours.plateText, onClose), LayoutParams(dp(44), dp(48)))
+        addView(iconButton(context, R.drawable.ic_close, colours.plateText, onClose).apply {
+            contentDescription = t("Cancel")
+        }, LayoutParams(dp(44), dp(48)))
         addView(query, LayoutParams(LayoutParams.WRAP_CONTENT, dp(36)))
         addView(HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
@@ -130,10 +133,15 @@ class EmojiSearchStrip(context: Context, private val onEmoji: (String) -> Unit, 
         query.setTextColor(if (text.isEmpty()) colours.plateSubText else colours.plateText)
         results.removeAllViews()
         for (item in emoji) results.addView(TextView(context).apply {
-            this.text = item
+            this.text = EmojiMemory.toned(context, item)
             textSize = 26f
             gravity = Gravity.CENTER
-            tapped { onEmoji(item) }
+            tapped { onEmoji(this.text.toString()) }
+            val choices = tones(item)
+            if (choices.isNotEmpty()) setOnLongClickListener {
+                showSkinTones(this, item, choices) { tone -> this.text = tone; onEmoji(tone) }
+                true
+            }
         }, LayoutParams(dp(48), dp(48)))
         (results.parent as HorizontalScrollView).scrollTo(0, 0)
     }
@@ -185,7 +193,9 @@ class QuickStrip(
         addView(iconButton(context, R.drawable.ic_content_paste, colours.plateText, onClipboard).apply {
             contentDescription = t("Clipboard")
         }, LayoutParams(dp(48), dp(48)))
-        addView(iconButton(context, R.drawable.ic_settings, colours.plateText, onSettings), LayoutParams(dp(48), dp(48)))
+        addView(iconButton(context, R.drawable.ic_settings, colours.plateText, onSettings).apply {
+            contentDescription = t("Settings")
+        }, LayoutParams(dp(48), dp(48)))
     }
 
     /** A toggle; a brief toast says what it just did, as on iOS. [name] is what the toast and TalkBack call it. */

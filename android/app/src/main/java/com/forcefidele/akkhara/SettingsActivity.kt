@@ -84,7 +84,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -152,6 +159,34 @@ class SettingsActivity : ComponentActivity() {
 
     fun choosePhoto() = photoPicker.launch("image/*")
     fun removePhoto() { Settings.setPhoto(this, null); hasPhoto = false; photoVersion++ }
+
+    /** The custom dictionary's form, and the place in the list of the mapping it edits (null when adding). */
+    var mappingKhmer by mutableStateOf("")
+    var mappingRoman by mutableStateOf("")
+    var editingMapping by mutableStateOf<Int?>(null)
+
+    fun editMapping(index: Int?, mapping: CustomDictionary.Mapping? = null) {
+        editingMapping = index; mappingKhmer = mapping?.khmer.orEmpty(); mappingRoman = mapping?.roman.orEmpty()
+    }
+
+    fun mappings() = CustomDictionary.parse(string(Settings.CUSTOM_MAPPINGS, "[]"))
+    fun saveMappings(list: List<CustomDictionary.Mapping>) = setString(Settings.CUSTOM_MAPPINGS, CustomDictionary.json(list).toString())
+
+    private val dictionaryExporter = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) runCatching {
+            contentResolver.openOutputStream(uri)!!.use { it.write(CustomDictionary.json(mappings()).toString(2).toByteArray()) }
+        }.onFailure { Toast.makeText(this, t("Couldn’t export") + ": ${it.message}", Toast.LENGTH_LONG).show() }
+    }
+    private val dictionaryImporter = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            saveMappings(CustomDictionary.merged(mappings(), contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }))
+        }.onFailure { Toast.makeText(this, t("Couldn’t import dictionary") + ": ${it.message}", Toast.LENGTH_LONG).show() }
+    }
+
+    fun exportDictionary() = dictionaryExporter.launch("custom-dictionary.json")
+    fun importDictionary() = dictionaryImporter.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+
+    var confirmDeleteModel by mutableStateOf(false)
 
     /** Bumped when a diagnostic log is deleted, so the Developer page reads the files again. */
     var diagnosticsVersion by mutableIntStateOf(0)
@@ -229,9 +264,10 @@ class SettingsActivity : ComponentActivity() {
         contentResolver.openOutputStream(uri)!!.use { out ->
             ZipOutputStream(out).use { zip ->
                 zip.putNextEntry(ZipEntry("settings.json"))
-                zip.write(JSONObject(Settings.prefs(this).all).toString().toByteArray())
+                zip.write(Settings.backup(this).toString().toByteArray())
                 zip.closeEntry()
-                filesDir.walkTopDown().filter { it.isFile }.forEach { file ->
+                // Without the diagnostic logs, which hold typed words: they have their own export, as on iOS.
+                filesDir.walkTopDown().onEnter { it.name != "diagnostics" }.filter { it.isFile }.forEach { file ->
                     zip.putNextEntry(ZipEntry("files/" + file.relativeTo(filesDir).path))
                     file.inputStream().use { it.copyTo(zip) }
                     zip.closeEntry()
@@ -438,9 +474,12 @@ class SettingsActivity : ComponentActivity() {
                         else if (Dictation.installed(this@SettingsActivity) != null) t("Voice model ready") else t("Voice model not downloaded")) { go(Screen.DICTATION) } },
                     { LinkRow(R.drawable.ic_lightbulb, "Tips", it) { go(Screen.TIPS) } },
                 ))
+                // Until Akkhara is the keyboard, the card at the top opens it.
+                if (setup == Setup.CURRENT) section(rows = listOf({ LinkRow(R.drawable.ic_keyboard, "Getting started", it) { onboarding = true } }))
                 section("About", rows = listOf(
                     { LinkRow(R.drawable.ic_policy, "Privacy policy", it) { open(PRIVACY_URL + if (L10n.khmer) "#km" else "#en") } },
                     { LinkRow(R.drawable.ic_policy, "GPL-3.0 · Source", it) { open("https://forcefidele.com/akkhara-keyboard/#source") } },
+                    { LinkRow(R.drawable.ic_policy, "Khmerlang Keyboard iOS", it) { open("https://github.com/khmerlang/Khmerlang-Keyboard-IOS") } },
                     { LinkRow(R.drawable.ic_download, "Export crash report", it) { crashExporter.launch("Akkhara-crash-report.zip") } },
                     { LinkRow(R.drawable.ic_settings, "Developer", it) { go(Screen.DEVELOPER) } },
                 ))
@@ -625,9 +664,11 @@ fun Cell(shape: Shape, selected: Boolean = false, content: @Composable () -> Uni
 private val clear @Composable get() = ListItemDefaults.colors(containerColor = Color.Transparent)
 
 @Composable
-fun SwitchRow(title: String, checked: Boolean, shape: Shape, detail: String? = null, onChange: (Boolean) -> Unit) = Cell(shape) {
+fun SwitchRow(title: String, checked: Boolean, shape: Shape, detail: String? = null,
+              leading: (@Composable () -> Unit)? = null, onChange: (Boolean) -> Unit) = Cell(shape) {
     ListItem(
         headlineContent = { Text(t(title)) },
+        leadingContent = leading,
         supportingContent = detail?.let { { Text(it) } },
         trailingContent = {
             Switch(checked, null, thumbContent = if (checked) {
@@ -654,6 +695,43 @@ fun LinkRow(icon: Int, title: String, shape: Shape, value: String? = null, subti
         colors = clear,
         modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
     )
+}
+
+/**
+ * The grip that drags row `index` of `count` to another place, a row at a time; `rowHeight` is the row's in
+ * pixels. The rows are placed by position, so the finger stays on this grip while the row's content moves on.
+ */
+@Composable
+fun DragHandle(index: Int, count: Int, rowHeight: () -> Int, onMove: (from: Int, to: Int) -> Unit) {
+    val move by rememberUpdatedState(onMove)
+    val size by rememberUpdatedState(count)
+    val view = LocalView.current
+    val up = t("Move up")
+    val down = t("Move down")
+    Icon(painterResource(R.drawable.ic_drag_handle), t("Reorder"), Modifier
+        .semantics {
+            customActions = listOfNotNull(
+                if (index > 0) CustomAccessibilityAction(up) { move(index, index - 1); true } else null,
+                if (index < count - 1) CustomAccessibilityAction(down) { move(index, index + 1); true } else null,
+            )
+        }
+        .pointerInput(index) {
+            var at = index
+            var travel = 0f
+            detectVerticalDragGestures(onDragStart = { at = index; travel = 0f }) { change, dy ->
+                change.consume()
+                travel += dy
+                val height = rowHeight()
+                val step = if (travel > height / 2) 1 else if (travel < -height / 2) -1 else 0
+                if (height > 0 && step != 0 && at + step in 0 until size) {
+                    move(at, at + step)
+                    at += step
+                    travel -= step * height
+                    view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                }
+            }
+        }
+        .size(48.dp).padding(12.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable

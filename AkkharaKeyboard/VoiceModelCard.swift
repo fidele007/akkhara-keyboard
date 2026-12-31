@@ -14,6 +14,9 @@ struct VoiceModelCard: View {
     var plain = false
     @StateObject private var dictation = KhmerDictation.shared
     @State private var confirmRemove = false
+    @State private var checking = false
+    /// What the last check for updates found, when it's no update.
+    @State private var checkResult: String?
 
     private func tr(_ key: String, _ args: CVarArg...) -> String {
         String(format: SharedStore.localized(key), arguments: args)
@@ -63,6 +66,7 @@ struct VoiceModelCard: View {
             .font(.subheadline)
 
             mainButton
+            if dictation.hasModel && dictation.downloadProgress == nil && dictation.update == nil { updateCheck }
         }
         .padding(20)
         .background(plain ? Color.clear : Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
@@ -125,6 +129,26 @@ struct VoiceModelCard: View {
             .disabled(dictation.isRecording || dictation.isBusy)
             .accessibilityIdentifier("removeDictationModel")
         }
+    }
+
+    private var updateCheck: some View {
+        VStack(spacing: 6) {
+            Button {
+                checking = true
+                Task {
+                    let checked = await dictation.checkForUpdate()
+                    checkResult = checked ? "Voice model is up to date" : "Couldn’t check for updates. Try again."
+                    checking = false
+                }
+            } label: {
+                Text(tr(checking ? "Checking for updates…" : "Check for updates")).font(.subheadline)
+            }
+            .buttonStyle(.borderless).disabled(checking)
+            if !checking, let checkResult {
+                Text(tr(checkResult)).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     /// "15 %" beside a ring filling up, as model pickers show a download.

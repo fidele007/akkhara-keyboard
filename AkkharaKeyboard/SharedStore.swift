@@ -96,6 +96,27 @@ enum SharedStore {
     }
     private static let holdDotsKey = "key_km_hold_dots"
 
+    /// Flicking a consonant up types its subscript (default on).
+    static var subscriptFlicksEnabled: Bool {
+        get { defaults?.object(forKey: subscriptFlicksKey) as? Bool ?? true }
+        set { defaults?.set(newValue, forKey: subscriptFlicksKey) }
+    }
+    private static let subscriptFlicksKey = "key_km_subscript_flicks"
+
+    /// A light tap from the phone on each key press. Off by default; the
+    /// keyboard needs Full Access for it.
+    static var keyVibrationEnabled: Bool {
+        get { defaults?.bool(forKey: keyVibrationKey) ?? false }
+        set { defaults?.set(newValue, forKey: keyVibrationKey) }
+    }
+    private static let keyVibrationKey = "key_key_vibration"
+
+    /// Where the app and keyboard keep the crash reports iOS gives them (CrashReports).
+    static var crashReportsURL: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)?
+            .appendingPathComponent("crash-reports", isDirectory: true)
+    }
+
     /// The key colour the user picked, as 0xRRGGBB; nil keeps the system look.
     static var themeKeyColor: Int? {
         get { defaults?.object(forKey: themeKeyColorKey) as? Int }

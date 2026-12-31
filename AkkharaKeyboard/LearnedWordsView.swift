@@ -61,7 +61,7 @@ struct LearnedWordsView: View {
         // the row, then SwiftUI's diff deletes it again) and the app crashes.
         .id(query)
         .searchable(text: $query, prompt: "Search learned words")
-        .navigationTitle("Learned Words")
+        .navigationTitle("Learned words")
     }
 
     private func removeCorrections(at offsets: IndexSet) {

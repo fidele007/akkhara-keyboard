@@ -380,6 +380,7 @@ struct TypingSettingsView: View {
     @State private var colourfulTrail = SharedStore.colourfulSwipeTrail
     @State private var swipeAutospace = SharedStore.swipeAutospace
     @State private var dragDeleteByWord = SharedStore.dragDeleteByWord
+    @State private var keyVibration = SharedStore.keyVibrationEnabled
 
     var body: some View {
         List {
@@ -471,6 +472,14 @@ struct TypingSettingsView: View {
             } footer: {
                 Text("Drag left from the backspace key to delete; drag back to restore.")
             }
+            Section {
+                Toggle("Vibration", isOn: $keyVibration)
+                    .onChange(of: keyVibration) { value in SharedStore.keyVibrationEnabled = value }
+            } header: {
+                Text("Key presses")
+            } footer: {
+                Text("Vibration needs Full Access. Key sounds follow Settings › Sounds & Haptics › Keyboard Feedback.")
+            }
         }
         .navigationTitle("Typing")
     }
@@ -496,7 +505,7 @@ struct ClipboardSettingsView: View {
 
             Section {
                 stepRow(1, "Open the list once, and tap “Allow Paste” when iOS asks.")
-                stepRow(2, "Open Settings › Akkhara › Paste from Other Apps.")
+                stepRow(2, "Open Settings › Akkhara Keyboard › Paste from Other Apps.")
                 stepRow(3, "Choose “Allow”.")
                 Button {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -708,6 +717,7 @@ struct TipsView: View {
                 tip("Tap the Akkhara logo for quick settings.", "switch.2", .logo)
                 tip("After you copy text, tap Paste. This needs Full Access.", "doc.on.clipboard", .paste)
                 tip("Swipe down on the logo to hide the keyboard.", "keyboard.chevron.compact.down", .hideKeyboard)
+                tip("Tap Search in the emoji panel to find an emoji.", "magnifyingglass", .emojiSearch)
             }
         }
         .navigationTitle("Tips")
@@ -716,7 +726,7 @@ struct TipsView: View {
 
 /// A looping animation on the real key layouts, driven purely by the clock so it needs no state.
 struct TipDemo: View {
-    enum Kind { case switchLanguage, longPress, spaceSlide, swipe, flick, flickDown, roman, teach, logo, paste, hideKeyboard,
+    enum Kind { case switchLanguage, longPress, spaceSlide, swipe, flick, flickDown, roman, teach, logo, paste, hideKeyboard, emojiSearch,
          doubleVowel, khnhom, doubleStop, diacritic, khmerismStop, khmerismDigit, khmerismDiacritic }
 
     let kind: Kind
@@ -817,6 +827,10 @@ struct TipDemo: View {
             return { (within(p, 0.05, 0.45) && t - t.rounded(.down) < 0.7 && $0.action == .character(letter))
                 || (within(p, 0.5, 0.6) && $0.action == .space) }
         case .logo, .paste, .hideKeyboard: return { _ in false }
+        case .emojiSearch:
+            let t = 3 * seg(p, 0.1, 0.5)
+            let letter = String(Array("cat")[min(Int(t), 2)])
+            return { within(p, 0.1, 0.5) && t - t.rounded(.down) < 0.7 && $0.action == .character(letter) }
         case .doubleVowel:
             return { (within(p, 0.05, 0.15) && $0.action == .character("ក"))
                 || ((within(p, 0.3, 0.4) || within(p, 0.5, 0.6)) && $0.action == .character("ា")) }
@@ -927,6 +941,18 @@ struct TipDemo: View {
             HStack(spacing: 4) {
                 logo(down: within(p, 0.2, 0.6), drop: drop)
                 candidates
+            }
+        case .emojiSearch:
+            HStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    Text(verbatim: String("cat".prefix(Int((3 * seg(p, 0.1, 0.5)).rounded(.up)))))
+                    Spacer(minLength: 0)
+                }
+                .font(.system(size: 16)).padding(.horizontal, 10).frame(width: 120, height: 32)
+                .background(Color(.tertiarySystemFill), in: Capsule())
+                Text(verbatim: p > 0.5 ? "🐈 🐱 😺" : "")
+                Spacer(minLength: 0)
             }
         case .paste:
             HStack(spacing: 4) {

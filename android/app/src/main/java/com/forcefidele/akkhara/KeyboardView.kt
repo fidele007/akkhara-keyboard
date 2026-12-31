@@ -7,6 +7,11 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.media.AudioManager
+import android.os.Bundle
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.customview.widget.ExploreByTouchHelper
 import android.view.inputmethod.EditorInfo
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -93,6 +98,9 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
     var letterCounts: Map<String, Int>? = null
     /** Where the user aims at each letter key, in key pitches from its centre (TouchModel). */
     var touchShifts: Map<String, FloatArray> = emptyMap()
+    /** Click on each key press (Settings.KEY_SOUND). */
+    var keySound = false
+    private val audio = context.getSystemService(AudioManager::class.java)
     /** The Khmer font chosen in the app; null for the system's. */
     var khmerTypeface: Typeface? = null
 
@@ -131,6 +139,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         val repeat: Runnable = object : Runnable {
             override fun run() {
                 state = State.REPEAT
+                click(key)
                 listener.onKey(key)
                 postDelayed(this, 50)
             }
@@ -193,6 +202,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                 x += (key.width + key.gapAfter) * unit
             }
         }
+        explorer.invalidateRoot() // TalkBack reads the new keys, not the ones it knew
     }
 
     private fun keyAt(x: Float, y: Float): KeyModel? {
@@ -534,6 +544,7 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
                     return true
                 }
                 performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                click(key)
                 if (key.repeats) {
                     postDelayed(touch.repeat, 400)
                 } else {
@@ -557,6 +568,60 @@ class KeyboardView(context: Context, private val listener: Listener) : View(cont
         }
         return true
     }
+
+    private fun click(key: KeyModel) {
+        // -1: the system's own key volume, silent with the ringer.
+        if (keySound) audio?.playSoundEffect(when (key.action) {
+            "backspace" -> AudioManager.FX_KEYPRESS_DELETE
+            "space" -> AudioManager.FX_KEYPRESS_SPACEBAR
+            "enter" -> AudioManager.FX_KEYPRESS_RETURN
+            else -> AudioManager.FX_KEYPRESS_STANDARD
+        }, -1f)
+    }
+
+    /** What TalkBack calls `key`: its label, or for an icon key what it does (iOS: KeyButton.accessibilityName). */
+    internal fun spokenName(key: KeyModel): String = when (key.action) {
+        "backspace" -> t("Delete")
+        "shift", "unshift" -> t("Shift")
+        "space" -> t("Space")
+        "enter" -> t("Return")
+        "emoji" -> t("Emoji")
+        "modeChange" -> t("Next Layout")
+        "dismissKeyboard" -> t("Hide keyboard")
+        "toggleSplit" -> t("Split keyboard")
+        else -> key.label.ifEmpty { key.text ?: key.action }
+    }
+
+    /** The keys are drawn, not views: this gives TalkBack each one to find, read and press. */
+    private val explorer = object : ExploreByTouchHelper(this) {
+        private val keys get() = rows.flatten()
+
+        override fun getVirtualViewAt(x: Float, y: Float) = keys.indexOf(keyAt(x, y)).takeIf { it >= 0 } ?: INVALID_ID
+        override fun getVisibleVirtualViews(ids: MutableList<Int>) { ids += keys.indices }
+
+        override fun onPopulateNodeForVirtualView(id: Int, node: AccessibilityNodeInfoCompat) {
+            val key = keys.getOrNull(id)
+            node.contentDescription = key?.let(::spokenName).orEmpty()
+            node.className = android.widget.Button::class.java.name
+            node.isTextEntryKey = true
+            node.addAction(AccessibilityNodeInfoCompat.ACTION_CLICK)
+            // A node must have a size, even one asked for just after its key went away.
+            @Suppress("DEPRECATION")
+            node.setBoundsInParent(android.graphics.Rect().also { key?.rect?.roundOut(it); if (it.isEmpty) it.set(0, 0, 1, 1) })
+        }
+
+        override fun onPerformActionForVirtualView(id: Int, action: Int, arguments: Bundle?): Boolean {
+            val key = keys.getOrNull(id) ?: return false
+            if (action != AccessibilityNodeInfoCompat.ACTION_CLICK) return false
+            click(key)
+            listener.onKey(key)
+            return true
+        }
+    }
+
+    init { ViewCompat.setAccessibilityDelegate(this, explorer) }
+
+    override fun dispatchHoverEvent(event: MotionEvent) = explorer.dispatchHoverEvent(event) || super.dispatchHoverEvent(event)
 
     private fun cancelTouches() {
         touches.values.forEach {

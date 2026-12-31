@@ -300,6 +300,7 @@ class KeyboardViewController: UIInputViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         SharedStore.excludePrivateDataFromBackup()
+        CrashReports.start(folder: SharedStore.crashReportsURL)
         KeyboardFont.current = KeyboardFont(rawValue: SharedStore.keyboardFontRaw) ?? .system
         KeyboardLayouts.khmerLayout = SharedStore.selectedLayout
         KeyboardLayouts.latinLayout = SharedStore.latinLayout
@@ -397,6 +398,9 @@ class KeyboardViewController: UIInputViewController {
         // Same for the font. The extension runs in a separate process, so the
         // App Group value must be refreshed before deciding whether to rebuild.
         // The switch is read before the layout so a rebuild for either uses it.
+        KeyButton.subscriptFlicks = SharedStore.subscriptFlicksEnabled
+        KeyButton.haptic = SharedStore.keyVibrationEnabled ? KeyButton.haptic ?? UIImpactFeedbackGenerator(style: .light) : nil
+        KeyButton.haptic?.prepare()
         let dotsChanged = refreshHoldDots()
         let layoutChanged = refreshSelectedLayout() || dotsChanged
         if !refreshSelectedFont() && !layoutChanged {

@@ -43,6 +43,9 @@ object Settings {
     /** The user's own Khmer layouts, as the engine's KhmerLayout JSON. */
     const val CUSTOM_LAYOUTS = "customLayouts"
     const val HOLD_DOTS = "holdDots"
+    /** The keys vibrate / click as they are pressed. */
+    const val KEY_VIBRATION = "keyVibration"
+    const val KEY_SOUND = "keySound"
     const val SPLIT_KEYBOARD = "splitKeyboard"
     /** The mic on the keyboard. */
     const val DICTATION = "dictation"
@@ -67,10 +70,17 @@ object Settings {
     val defaults = mapOf(
         AUTO_CORRECTION to true, WORD_LEARNING to true, ROMAN_CORRECTION to true, KHMER_REPEAT to true,
         AUTO_CAPS to true, SUBSCRIPT_FLICKS to true, PERIOD_SHORTCUT to true, KHAN_SHORTCUT to true,
-        SMART_PUNCTUATION to true, SWIPE to false, COLOURFUL_TRAIL to false, SWIPE_AUTOSPACE to true, DRAG_DELETE_BY_WORD to false, CLIPBOARD to false, HOLD_DOTS to true, DICTATION to true,
+        SMART_PUNCTUATION to true, SWIPE to false, COLOURFUL_TRAIL to false, SWIPE_AUTOSPACE to true, DRAG_DELETE_BY_WORD to false, CLIPBOARD to false, HOLD_DOTS to true, KEY_VIBRATION to true, KEY_SOUND to false, DICTATION to true,
         SYSTEM_SPELLING to false, CONTACT_NAMES to false, DONATE_DICTATIONS to false, DICTATION_TYPO_CORRECTION to false, EXPERIMENTAL_DICTATION_SUGGESTIONS to false,
         RECORD_CORRECTIONS to false, RECORD_TIMING to false, RECORD_SWIPES to false, NINTYPE_SWIPES to false, NINTYPE_TOUCHES to false,
     )
+
+    /** The settings a backup keeps. Of the clipboard only the pinned snippets, as on iOS: the rest is
+     *  whatever was copied lately, passwords included. */
+    fun backup(context: Context): JSONObject = JSONObject(prefs(context).all).apply {
+        val items = JSONArray(optString(CLIPBOARD_ITEMS, "[]"))
+        put(CLIPBOARD_ITEMS, JSONArray(List(items.length(), items::getJSONObject).filter { it.optBoolean("pinned") }).toString())
+    }
 
     /** The Latin languages the engine knows, by code, with their own names. */
     val latinLanguageNames = linkedMapOf("en" to "English", "fr" to "Français")

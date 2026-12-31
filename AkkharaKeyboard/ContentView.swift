@@ -19,6 +19,7 @@ struct ContentView: View {
     /// (someone updating from a version without the walkthrough).
     @State private var showOnboarding = !UserDefaults.standard.bool(forKey: "onboardingSeen") && !Self.isKeyboardEnabled
     @State private var showDictation = false
+    @State private var crashReport: URL?
     @AppStorage(SharedStore.dictationKey, store: SharedStore.defaults) private var dictationEnabled = true
     @Environment(\.scenePhase) private var scenePhase
 
@@ -127,8 +128,16 @@ struct ContentView: View {
                     } label: {
                         Label("Privacy policy", systemImage: "lock.doc")
                     }
+                    Link(destination: URL(string: "https://forcefidele.com/akkhara-keyboard/#source")!) {
+                        Label("GPL-3.0 · Source", systemImage: "doc.text")
+                    }
                     Link(destination: URL(string: "https://github.com/khmerlang/Khmerlang-Keyboard-IOS")!) {
                         Label("Khmerlang Keyboard iOS", systemImage: "chevron.left.forwardslash.chevron.right")
+                    }
+                    Button {
+                        crashReport = try? CrashReports.export(folder: SharedStore.crashReportsURL)
+                    } label: {
+                        Label("Export crash report", systemImage: "square.and.arrow.up")
                     }
                     NavigationLink {
                         DeveloperView(built: Self.builtString)
@@ -155,6 +164,9 @@ struct ContentView: View {
                     onboardingSeen = true
                     showOnboarding = false
                 }
+            }
+            .sheet(isPresented: Binding(get: { crashReport != nil }, set: { if !$0 { crashReport = nil } })) {
+                if let crashReport { ActivityView(url: crashReport) { self.crashReport = nil } }
             }
             .fullScreenCover(isPresented: $showDictation) {
                 DictationView { showDictation = false }

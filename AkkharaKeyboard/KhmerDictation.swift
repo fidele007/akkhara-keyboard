@@ -68,13 +68,16 @@ final class KhmerDictation: ObservableObject {
     }
 
     /// Asks the worker which model is current; offers it when the phone has a different one. Quiet when offline.
-    func checkForUpdate() async {
+    /// False when it couldn't.
+    @discardableResult
+    func checkForUpdate() async -> Bool {
         guard let (data, response) = try? await URLSession.shared.data(from: Self.modelsBase.appendingPathComponent(Self.manifest)),
               (response as? HTTPURLResponse)?.statusCode == 200,
-              let l = try? JSONDecoder().decode(Latest.self, from: data) else { return }
+              let l = try? JSONDecoder().decode(Latest.self, from: data) else { return false }
         latest = l
         update = Self.modelURL?.lastPathComponent == Self.installedName(l.name) ? nil : l
         await checkEncoder()
+        return true
     }
 
     /// Downloads the current model into Documents (excluded from iCloud backup), checks its SHA-256,
@@ -312,7 +315,7 @@ final class KhmerDictation: ObservableObject {
                 guard self.wantsRecording else { return }
                 self.wantsRecording = false
                 if granted { self.record() }
-                else { self.error = SharedStore.localized("Microphone access is off. Turn it on in Settings › Akkhara.") }
+                else { self.error = SharedStore.localized("Microphone access is off. Turn it on in Settings › Akkhara Keyboard.") }
             }
         }
     }

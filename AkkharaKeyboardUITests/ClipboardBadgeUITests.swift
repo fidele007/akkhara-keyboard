@@ -38,7 +38,7 @@ final class ClipboardBadgeUITests: XCTestCase {
         // Seed a copy without reading the pasteboard from the keyboard.
         UIPasteboard.general.string = "Akkhara clipboard badge test"
         field.tap()
-        let ours = app.keys["Next Layout"]
+        let ours = app.keys.matching(NSPredicate(format: "label IN %@", ["Next Layout", "ប្ដូរភាសា"])).firstMatch
         for _ in 0..<5 where !ours.waitForExistence(timeout: 2) {
             let globe = app.buttons["Next keyboard"]
             XCTAssertTrue(globe.exists, "Enable Akkhara in the simulator keyboard settings")

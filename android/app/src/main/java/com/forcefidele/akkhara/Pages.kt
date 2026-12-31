@@ -30,6 +30,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Icon
@@ -72,6 +74,10 @@ fun LazyListScope.typingPage(app: SettingsActivity) {
             toggle(app, Settings.KHAN_SHORTCUT, "“។” Shortcut"),
             toggle(app, Settings.SMART_PUNCTUATION, "Smart Punctuation"),
         ),
+    )
+    section(
+        "Key presses",
+        rows = listOf(toggle(app, Settings.KEY_VIBRATION, "Vibration"), toggle(app, Settings.KEY_SOUND, "Sound")),
     )
     val model = app.string(Settings.REAL_WORD_MODEL, "neural")
     section(
@@ -120,11 +126,22 @@ fun LazyListScope.latinKeyboardPage(app: SettingsActivity) {
     val enabled = app.string(Settings.LATIN_LANGUAGES, "en").split(",").filter { it.isNotEmpty() }
     section(
         "Languages",
-        footer = "Suggestions use the languages you enable. With none enabled, only Khmer is suggested.",
+        footer = "Suggestions use the languages you enable. Drag to choose which leads at first. With none enabled, only Khmer is suggested.",
         rows = (enabled + Settings.latinLanguageNames.keys.filter { it !in enabled }).map { code ->
             { shape ->
-                SwitchRow(Settings.latinLanguageNames[code] ?: code, code in enabled, shape) { on ->
-                    app.setString(Settings.LATIN_LANGUAGES, (if (on) enabled + code else enabled - code).joinToString(","))
+                var height by remember { mutableIntStateOf(0) }
+                val index = enabled.indexOf(code)
+                Box(Modifier.onSizeChanged { height = it.height }) {
+                    SwitchRow(Settings.latinLanguageNames[code] ?: code, index >= 0, shape,
+                        leading = if (index >= 0 && enabled.size > 1) ({
+                            DragHandle(index, enabled.size, { height }) { from, to ->
+                                val order = app.string(Settings.LATIN_LANGUAGES, "en").split(",").toMutableList()
+                                order.add(to, order.removeAt(from))
+                                app.setString(Settings.LATIN_LANGUAGES, order.joinToString(","))
+                            }
+                        }) else null) { on ->
+                        app.setString(Settings.LATIN_LANGUAGES, (if (on) enabled + code else enabled - code).joinToString(","))
+                    }
                 }
             }
         },
@@ -315,41 +332,55 @@ fun LazyListScope.learnedWordsPage(app: SettingsActivity) {
     )
 }
 
-/** Roman spellings of the user's own for Khmer words (iOS: CustomMappingsView). */
+/** Roman spellings of the user's own for Khmer words (iOS: CustomMappingsView). Tapping one edits it. */
 fun LazyListScope.customDictionaryPage(app: SettingsActivity) {
-    val mappings = JSONArray(app.string(Settings.CUSTOM_MAPPINGS, "[]"))
-    val list = (0 until mappings.length()).map { mappings.getJSONObject(it) }
-    fun save(items: List<JSONObject>) = app.setString(Settings.CUSTOM_MAPPINGS, JSONArray(items).toString())
+    val list = app.mappings()
+    val editing = app.editingMapping
+    val mapping = CustomDictionary.Mapping(app.mappingKhmer.trim(), app.mappingRoman.trim().lowercase())
+    val valid = CustomDictionary.isKhmer(mapping.khmer) && CustomDictionary.isRoman(mapping.roman) &&
+        list.withIndex().none { (i, other) -> i != editing && other == mapping }
     section(
+        if (editing == null) "New mapping" else "Edit mapping",
         footer = "Add a Latin spelling for a Khmer suggestion. Reopen the keyboard to apply.",
         rows = listOf({ shape ->
-            var khmer by rememberSaveable { mutableStateOf("") }
-            var roman by rememberSaveable { mutableStateOf("") }
             Cell(shape) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(khmer, { khmer = it }, Modifier.fillMaxWidth(), placeholder = { Text(t("ពាក្យខ្មែរ (Khmer word)")) }, singleLine = true)
-                    OutlinedTextField(roman, { roman = it }, Modifier.fillMaxWidth(), placeholder = { Text(t("Romanization (e.g. songsa)")) }, singleLine = true)
-                    Button({
-                        val item = JSONObject().put("khmer", khmer.trim()).put("roman", roman.trim().lowercase())
-                        save(list.filter { it.getString("khmer") != item.getString("khmer") || it.getString("roman") != item.getString("roman") } + item)
-                        khmer = ""; roman = ""
-                    }, enabled = khmer.isNotBlank() && roman.isNotBlank() && roman.trim().all { it.isLetter() && it.code < 128 }) { Text(t("Add")) }
+                    OutlinedTextField(app.mappingKhmer, { app.mappingKhmer = it }, Modifier.fillMaxWidth(), placeholder = { Text(t("ពាក្យខ្មែរ (Khmer word)")) }, singleLine = true)
+                    OutlinedTextField(app.mappingRoman, { app.mappingRoman = it }, Modifier.fillMaxWidth(), placeholder = { Text(t("Romanization (e.g. songsa)")) }, singleLine = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button({
+                            app.saveMappings(if (editing in list.indices) list.toMutableList().apply { set(editing!!, mapping) } else list + mapping)
+                            app.editMapping(null)
+                        }, enabled = valid) { Text(t(if (editing == null) "Add" else "Save changes")) }
+                        if (editing != null) TextButton({ app.editMapping(null) }) { Text(t("Cancel")) }
+                    }
                 }
             }
         }),
     )
-    if (list.isNotEmpty()) section("My mappings", rows = list.reversed().map<JSONObject, @Composable (Shape) -> Unit> { item ->
+    if (list.isNotEmpty()) section("My mappings", rows = list.withIndex().reversed().map<IndexedValue<CustomDictionary.Mapping>, @Composable (Shape) -> Unit> { (i, item) ->
         { shape ->
-            Cell(shape) {
+            Cell(shape, i == editing) {
                 ListItem(
-                    headlineContent = { Text(item.getString("khmer")) },
-                    supportingContent = { Text(item.getString("roman")) },
-                    trailingContent = { IconButton({ save(list - item) }) { Icon(painterResource(R.drawable.ic_delete), "Delete") } },
+                    headlineContent = { Text(item.khmer) },
+                    supportingContent = { Text(item.roman) },
+                    trailingContent = {
+                        IconButton({
+                            app.saveMappings(list - item)
+                            // The places after it move up one.
+                            if (editing == i) app.editMapping(null) else if (editing != null && editing > i) app.editingMapping = editing - 1
+                        }) { Icon(painterResource(R.drawable.ic_delete), t("Delete")) }
+                    },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable { app.editMapping(i, item) },
                 )
             }
         }
     })
+    section(rows = listOfNotNull(
+        { LinkRow(R.drawable.ic_download, "Import from file", it) { app.importDictionary() } },
+        if (list.isNotEmpty()) { { LinkRow(R.drawable.ic_upload, "Export", it) { app.exportDictionary() } } } else null,
+    ))
 }
 
 fun LazyListScope.tipsPage() {
@@ -415,6 +446,9 @@ fun LazyListScope.dictationPage(app: SettingsActivity) {
                         progress != null -> {
                             androidx.compose.material3.LinearWavyProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
                             Text("${(progress * 100).toInt()}%", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            TextButton({ Dictation.cancelDownload() }, enabled = progress < 1f) {
+                                Text(t(if (progress < 1f) "Cancel download" else "Verifying download…"))
+                            }
                         }
                         installed -> {
                             Text(t("Ready") + " · " + "%.0f MB".format(Dictation.installedSize(app) / 1e6), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -427,7 +461,12 @@ fun LazyListScope.dictationPage(app: SettingsActivity) {
                             if (Dictation.checked && !Dictation.checking && !Dictation.updateAvailable(app)) {
                                 Text(t("Voice model is up to date"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            TextButton({ Dictation.delete(app) }) { Text(t("Delete"), color = MaterialTheme.colorScheme.error) }
+                            TextButton({ app.confirmDeleteModel = true }) { Text(t("Delete"), color = MaterialTheme.colorScheme.error) }
+                            if (app.confirmDeleteModel) AlertDialog(onDismissRequest = { app.confirmDeleteModel = false },
+                                title = { Text(t("Remove the voice model?")) },
+                                text = { Text(t("Dictation won't work until you download it again.")) },
+                                confirmButton = { TextButton({ app.confirmDeleteModel = false; Dictation.delete(app) }) { Text(t("Delete")) } },
+                                dismissButton = { TextButton({ app.confirmDeleteModel = false }) { Text(t("Cancel")) } })
                         }
                         else -> {
                             val size = android.text.format.Formatter.formatShortFileSize(app, Dictation.availableModel.size)

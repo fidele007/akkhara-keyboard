@@ -18,6 +18,7 @@ struct AkkharaKeyboardApp: App {
     init() {
         SharedStore.excludePrivateDataFromBackup()
         DictationDonation.retire()
+        CrashReports.start(folder: SharedStore.crashReportsURL)
         #if DEBUG
         FakeDictationSession.startIfRequested()
         #endif

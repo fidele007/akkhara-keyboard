@@ -75,6 +75,10 @@ final class KeyButton: UIView {
     /// The iPad's full-size keycaps: rounder, the hint centred above the
     /// letter, and function keys labelled in their outer bottom corner.
     static var tabletStyle = false
+    /// Whether a consonant flicked up types its subscript.
+    static var subscriptFlicks = true
+    /// Taps back on each key press; nil when the user hasn't turned it on.
+    static var haptic: UIImpactFeedbackGenerator?
 
     private var longPressTimer: Timer?
     private var repeatDelayTimer: Timer?
@@ -354,6 +358,8 @@ final class KeyButton: UIView {
             return
         }
         setHighlighted(true)
+        Self.haptic?.impactOccurred()
+        Self.haptic?.prepare()
 
         if key.isRepeatable {
             // Wait to distinguish a tap from a reversible drag.
@@ -493,7 +499,7 @@ final class KeyButton: UIView {
         }
         guard !didFireLongPress, !isFlickPending else { return }
         let dx = point.x - touchStart.x, dy = point.y - touchStart.y
-        let upcoming = abs(dy) > abs(dx) ? key.flickText(downward: dy > 0, subscripts: true) : nil
+        let upcoming = abs(dy) > abs(dx) ? key.flickText(downward: dy > 0, subscripts: Self.subscriptFlicks) : nil
         showFlick(upcoming, downward: dy > 0,
                   progress: abs(dy) / Key.flickDistance(keyHeight: bounds.height))
         guard Key.isFlick(dx: dx, dy: dy, keyHeight: bounds.height), let text = upcoming
@@ -702,7 +708,7 @@ final class KeyButton: UIView {
 
     /// Whether this key has a flick at all: a sub-label, or a subscript.
     private var hasFlick: Bool {
-        key.subLabel != nil || key.flickText(downward: false, subscripts: true) != nil
+        key.subLabel != nil || key.flickText(downward: false, subscripts: Self.subscriptFlicks) != nil
     }
 
     /// Slide `text` in from the edge the finger pulls away from while the

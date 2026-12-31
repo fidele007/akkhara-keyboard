@@ -14,6 +14,7 @@ struct KeyboardLayoutsView: View {
     @State private var selectedName = SharedStore.selectedLayoutName
     @State private var customLayouts = SharedStore.customLayouts
     @State private var holdDots = SharedStore.holdDotsEnabled
+    @State private var subscriptFlicks = SharedStore.subscriptFlicksEnabled
     /// The layout open in the editor, and the name it had (nil for a new one).
     @State private var editing: (layout: KhmerLayout, originalName: String?)?
     @State private var isImporting = false
@@ -74,6 +75,13 @@ struct KeyboardLayoutsView: View {
                 Text("My layouts")
             } footer: {
                 Text("A new layout starts as a copy of the selected one. Touch and hold a layout to edit, duplicate or export it. Changes apply the next time the keyboard opens.")
+            }
+
+            Section {
+                Toggle("Flick up for a subscript", isOn: $subscriptFlicks)
+                    .onChange(of: subscriptFlicks) { value in SharedStore.subscriptFlicksEnabled = value }
+                TipRow("Flick a consonant up to type its subscript, such as ្រ.", "arrow.up", .flick)
+                TipRow("Flick a consonant down to type its shifted character, such as គ on ក.", "arrow.down", .flickDown)
             }
         }
         .navigationTitle("Khmer keyboard")

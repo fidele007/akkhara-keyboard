@@ -177,7 +177,7 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         quick = QuickStrip(this, onClose = { showQuick(false) }, onDismiss = { requestHideSelf(0) },
             onClipboard = ::showClipboard, onSettings = ::openApp, onColours = ::showColours,
             onChanged = { if (Engine.isReady) Engine.configure(Settings.json(this)); updateSuggestions() }).apply { visibility = View.GONE }
-        searchStrip = EmojiSearchStrip(this, onEmoji = { text -> startTyping(before()); insert(text) }, onClose = ::closeSearch)
+        searchStrip = EmojiSearchStrip(this, tones = { emojiCatalog.second[it].orEmpty() }, onEmoji = ::pickEmoji, onClose = ::closeSearch)
             .apply { visibility = View.GONE }
         val row = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (48 * density).toInt())
         val content = LinearLayout(this).apply {
@@ -280,6 +280,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         keyboard.nintypeTouches = Settings.flag(this, Settings.NINTYPE_SWIPES) && Settings.flag(this, Settings.NINTYPE_TOUCHES)
         keyboard.colourfulTrail = Settings.flag(this, Settings.COLOURFUL_TRAIL)
         keyboard.holdDots = Settings.flag(this, Settings.HOLD_DOTS)
+        keyboard.isHapticFeedbackEnabled = Settings.flag(this, Settings.KEY_VIBRATION)
+        keyboard.keySound = Settings.flag(this, Settings.KEY_SOUND)
         smartAllowed = showsSuggestions && !isAddress
         KhmerFonts.current(this).let { keyboard.khmerTypeface = it; bar.khmerTypeface = it }
         letterTaps.clear()
@@ -1003,17 +1005,26 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
 
     // MARK: - Emoji
 
+    /** The engine's emoji by category, and the skin tones of those that have them. */
+    private val emojiCatalog: Pair<List<Pair<String, List<String>>>, Map<String, List<String>>> by lazy {
+        val list = Engine.call("emoji").optJSONArray("list") ?: JSONArray()
+        val categories = List(list.length(), list::getJSONObject)
+        categories.map { it.getString("name") to it.getJSONArray("emoji").strings() }.filter { it.second.isNotEmpty() } to
+            categories.mapNotNull { it.optJSONObject("tones") }.flatMap { tones ->
+                tones.keys().asSequence().map { it to tones.getJSONArray(it).strings() }
+            }.toMap()
+    }
+
+    private fun pickEmoji(text: String) {
+        EmojiMemory.picked(this, text)
+        startTyping(before())
+        insert(text)
+    }
+
     private fun showEmoji() {
         if (!Engine.isReady) return
-        val list = Engine.call("emoji").optJSONArray("list") ?: return
-        val categories = List(list.length()) { i ->
-            val category = list.getJSONObject(i)
-            category.getString("name") to category.getJSONArray("emoji").strings()
-        }.filter { it.second.isNotEmpty() }
-        val panel = EmojiPanel(this, categories, onEmoji = { text ->
-            startTyping(before())
-            insert(text)
-        }, onBackspace = { sendEditingKey(KeyEvent.KEYCODE_DEL) }, onClose = { closeEmoji() }, onSearch = ::startSearch)
+        val (categories, tones) = emojiCatalog
+        val panel = EmojiPanel(this, categories, tones, onEmoji = ::pickEmoji, onBackspace = { sendEditingKey(KeyEvent.KEYCODE_DEL) }, onClose = { closeEmoji() }, onSearch = ::startSearch)
         emoji = panel
         keysArea.addView(panel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyboard.height))
         keyboard.visibility = View.INVISIBLE

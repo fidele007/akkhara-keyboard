@@ -13,11 +13,12 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
-/** The emoji panel (EmojiCatalog's tabs) in place of the keys. */
+/** The emoji panel in place of the keys: the ones picked lately, then EmojiCatalog's tabs. Holding one with skin tones offers them. */
 @SuppressLint("ViewConstructor")
 class EmojiPanel(
     context: Context,
-    private val categories: List<Pair<String, List<String>>>,
+    categories: List<Pair<String, List<String>>>,
+    private val tones: Map<String, List<String>>,
     onEmoji: (String) -> Unit,
     onBackspace: () -> Unit,
     onClose: () -> Unit,
@@ -25,7 +26,11 @@ class EmojiPanel(
 ) : LinearLayout(context) {
     private val density = resources.displayMetrics.density
     private val colours = KeyColours(context)
-    private var shown: List<String> = categories.firstOrNull()?.second.orEmpty()
+    /** Read once, so picking from the recents doesn't reshuffle them under the finger. */
+    private val sections = listOf("Frequently Used" to EmojiMemory.recents(context)) + categories
+    /** With no recents the panel opens on the smileys. */
+    private val first = if (sections[0].second.isEmpty() && categories.isNotEmpty()) 1 else 0
+    private var shown: List<String> = sections[first].second
 
     private val adapter = object : BaseAdapter() {
         override fun getCount() = shown.size
@@ -38,7 +43,7 @@ class EmojiPanel(
                 setTextColor(colours.plateText)
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (48 * density).toInt())
             }
-            view.text = shown[position]
+            view.text = EmojiMemory.toned(context, shown[position])
             return view
         }
     }
@@ -53,7 +58,13 @@ class EmojiPanel(
             adapter = this@EmojiPanel.adapter
             setOnItemClickListener { view, _, position, _ ->
                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                onEmoji(shown[position])
+                onEmoji(EmojiMemory.toned(context, shown[position]))
+            }
+            setOnItemLongClickListener { _, view, position, _ ->
+                val emoji = shown[position]
+                val choices = tones[emoji] ?: return@setOnItemLongClickListener false
+                showSkinTones(view, emoji, choices) { this@EmojiPanel.adapter.notifyDataSetChanged(); onEmoji(it) }
+                true
             }
         }
         // Search: the keys come back, and what they type finds emoji.
@@ -89,22 +100,26 @@ class EmojiPanel(
             text = "ABC"; textSize = 15f; gravity = Gravity.CENTER
             setTextColor(colours.onSpecial); background = pill(colours.special)
         }, 1.6f, onClose)
-        val categoryTabs = categories.map { (_, emoji) ->
-            TextView(context).apply { text = emoji.first(); textSize = 20f; gravity = Gravity.CENTER }
+        val categoryTabs = sections.mapIndexed { i, (name, emoji) ->
+            TextView(context).apply {
+                text = if (i == 0) "🕒" else emoji.first(); textSize = 20f; gravity = Gravity.CENTER
+                contentDescription = t(name)
+            }
         }
         fun select(index: Int) = categoryTabs.forEachIndexed { i, view -> view.background = if (i == index) pill(colours.pressed) else null }
         categoryTabs.forEachIndexed { i, view ->
             tab(view, 1f) {
-                shown = categories[i].second
+                shown = sections[i].second
                 adapter.notifyDataSetChanged()
                 grid.setSelection(0)
                 select(i)
             }
         }
-        select(0)
+        select(first)
         tab(ImageView(context).apply {
             setImageResource(R.drawable.ic_backspace); setColorFilter(colours.onSpecial)
             scaleType = ImageView.ScaleType.CENTER; background = pill(colours.special)
+            contentDescription = t("Delete")
         }, 1.6f, onBackspace)
         addView(tabs)
     }

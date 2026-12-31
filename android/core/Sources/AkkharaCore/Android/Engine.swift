@@ -182,7 +182,11 @@ enum Engine {
             return shortcut.map { ["replacing": $0.replacing, "with": $0.with] } ?? [:]
 
         case "emoji":
-            return EmojiCatalog.categories.map { ["name": $0.name, "emoji": $0.emoji.map(\.text)] }
+            return EmojiCatalog.categories.map { category in
+                ["name": category.name, "emoji": category.emoji.map(\.text),
+                 "tones": Dictionary(category.emoji.filter { !$0.skinTones.isEmpty }.map { ($0.text, $0.skinTones) },
+                                     uniquingKeysWith: { first, _ in first })]
+            }
 
         case "suggest":
             // As KeyboardViewController.updateSuggestions decides it.

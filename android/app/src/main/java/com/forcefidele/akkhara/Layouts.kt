@@ -22,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -207,14 +209,14 @@ fun LazyListScope.layoutEditorPage(app: SettingsActivity) {
         section(
             if (draft.hasDigitRow && r == 0) "Digit row" else "${t("Row")} ${r + 1}",
             footer = if (last) "The last row sits between shift and delete." else null,
-            rows = keys.mapIndexed<DraftKey, @Composable (Shape) -> Unit> { i, key -> { shape -> KeyFields(key, shape, { keys.removeAt(i) }, if (i > 0) ({ keys.add(i - 1, keys.removeAt(i)) }) else null) } } +
+            rows = keys.mapIndexed<DraftKey, @Composable (Shape) -> Unit> { i, key -> { shape -> KeyFields(key, shape, i, keys) } } +
                 listOf<@Composable (Shape) -> Unit> { shape -> if (keys.size < limit) LinkRow(R.drawable.ic_add, "Add key", shape) { keys.add(DraftKey()) } },
         )
     }
     section(
         "Beside the space bar",
         footer = "Up to 2 keys between space and return. With none, the space bar gets wider.",
-        rows = draft.bottom.mapIndexed<DraftKey, @Composable (Shape) -> Unit> { i, key -> { shape -> KeyFields(key, shape, { draft.bottom.removeAt(i) }, null) } } +
+        rows = draft.bottom.mapIndexed<DraftKey, @Composable (Shape) -> Unit> { i, key -> { shape -> KeyFields(key, shape, i, draft.bottom) } } +
             listOf<@Composable (Shape) -> Unit> { shape -> if (draft.bottom.size < 2) LinkRow(R.drawable.ic_add, "Add key", shape) { draft.bottom.add(DraftKey()) } },
     )
     section(footer = "Key: tap. Shift: flick or hold. Hold: extra characters, separated by spaces.")
@@ -235,15 +237,16 @@ fun SettingsActivity.saveDraft(): Boolean {
 }
 
 @Composable
-private fun KeyFields(key: DraftKey, shape: Shape, onDelete: () -> Unit, onMoveUp: (() -> Unit)?) = Cell(shape) {
-    Row(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
+private fun KeyFields(key: DraftKey, shape: Shape, index: Int, keys: MutableList<DraftKey>) = Cell(shape) {
+    var height by remember { mutableIntStateOf(0) }
+    Row(Modifier.onSizeChanged { height = it.height }.padding(start = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedTextField(key.label, { key.label = it }, Modifier.width(72.dp), label = { Text(t("Key")) }, singleLine = true)
         OutlinedTextField(key.shift, { key.shift = it }, Modifier.width(72.dp), label = { Text(t("Shift")) }, singleLine = true)
         OutlinedTextField(key.hold, { key.hold = it }, Modifier.weight(1f), label = { Text(t("Hold")) }, singleLine = true)
         Column {
-            onMoveUp?.let { IconButton(it) { Icon(painterResource(R.drawable.ic_arrow_upward), t("Move up")) } }
-            IconButton(onDelete) { Icon(painterResource(R.drawable.ic_close), t("Delete")) }
+            if (keys.size > 1) DragHandle(index, keys.size, { height }) { from, to -> keys.add(to, keys.removeAt(from)) }
+            IconButton({ keys.removeAt(index) }) { Icon(painterResource(R.drawable.ic_close), t("Delete")) }
         }
     }
 }

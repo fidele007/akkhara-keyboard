@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.json.JSONObject
+import kotlin.concurrent.thread
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -148,12 +149,31 @@ object Dictation {
         }
     }
 
+    /** A download being stopped: its waits end at once and its connection closes. */
+    private class Cancellation {
+        private val latch = java.util.concurrent.CountDownLatch(1)
+        @Volatile var connection: HttpURLConnection? = null
+        val isCancelled get() = latch.count == 0L
+        fun cancel() {
+            latch.countDown()
+            // Closing a socket is network work, which the main thread may not do.
+            connection?.let { thread(name = "cancel-download") { it.disconnect() } }
+        }
+        fun check() { if (isCancelled) throw java.util.concurrent.CancellationException() }
+        fun sleep(ms: Long) { latch.await(ms, java.util.concurrent.TimeUnit.MILLISECONDS); check() }
+    }
+    private var cancellation = Cancellation()
+
+    /** Stop the download. What arrived stays, so the next one carries on from there. */
+    fun cancelDownload() = cancellation.cancel()
+
     /** Fetch the newest model, resuming if the connection drops, check its SHA-256 and unzip it. */
     fun download(context: Context) {
         if (progress != null) return
         progress = 0f
         error = null
         val khmer = isKhmer
+        val cancel = Cancellation().also { cancellation = it }
         worker.execute {
             val dir = root(context, khmer)
             val partial = File(dir, ".download")
@@ -167,8 +187,10 @@ object Dictation {
                 // A part from another version of the file starts over.
                 if (file.length() > latest.size) file.delete()
                 while (file.length() < latest.size) {
+                    cancel.check()
                     try {
                         val connection = URL(MODELS + latest.name).openConnection() as HttpURLConnection
+                        cancel.connection = connection
                         connection.connectTimeout = 20_000
                         connection.readTimeout = 30_000
                         if (file.length() > 0) connection.setRequestProperty("Range", "bytes=${file.length()}-")
@@ -182,6 +204,7 @@ object Dictation {
                                     while (true) {
                                         val n = input.read(buffer)
                                         if (n < 0) break
+                                        cancel.check()
                                         out.write(buffer, 0, n)
                                         done += n
                                         progress = (done.toFloat() / latest.size).coerceIn(0f, 1f)
@@ -193,8 +216,9 @@ object Dictation {
                             connection.disconnect()
                         }
                     } catch (e: java.io.IOException) {
+                        cancel.check() // closing the connection lands here
                         if (++attempts > 8) throw e
-                        Thread.sleep(2_000L * attempts)
+                        cancel.sleep(2_000L * attempts)
                     }
                 }
                 val digest = MessageDigest.getInstance("SHA-256")
@@ -228,7 +252,7 @@ object Dictation {
             } catch (e: Exception) {
                 // The downloaded part stays, so trying again picks up where this stopped.
                 partial.deleteRecursively()
-                error = e.message ?: e.toString()
+                if (e !is java.util.concurrent.CancellationException) error = e.message ?: e.toString()
             } finally {
                 progress = null
             }
