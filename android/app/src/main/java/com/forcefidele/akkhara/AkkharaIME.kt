@@ -870,6 +870,8 @@ class AkkharaIME : InputMethodService(), KeyboardView.Listener {
         val spaced = result.optBoolean("spaced")
         if (spaced && !spaceAfter) ic.deleteSurroundingText(1, 0)
         if (result.optBoolean("learnedKhmer")) pickedInRun += word
+        // A run of roman words picked as one: learned a word each.
+        result.optJSONArray("picked")?.let { pickedInRun += it.strings() }
         endsInPickSpace = spaced && spaceAfter
         if (result.optBoolean("reverted")) reverted = before() to word
         updateShift()

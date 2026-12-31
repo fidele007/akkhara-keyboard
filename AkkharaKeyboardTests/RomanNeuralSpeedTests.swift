@@ -72,4 +72,46 @@ final class RomanNeuralSpeedTests: XCTestCase {
         // A keystroke must stay well inside a frame or two.
         XCTAssertLessThan(median(fitted), 30)
     }
+
+    /// Runs of roman words over the shipped dictionary, spellings and model, as
+    /// AkkharaCorrector.romanRun reads them; the answers are compare_pairs.py's
+    /// `Typist.run`. Prints what each word of a six-word run costs.
+    func testRunsReadAsMeasured() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let dictionary = try XCTUnwrap(AkkharaDictionary(path: root.appendingPathComponent(
+            "AkkharaKeyboardExtension/akkhara.sqlite").path))
+        let model = try XCTUnwrap(NeuralLM.khmer)
+        var entries: [(roman: String, word: String)] = []
+        var unigrams: [String: Int] = [:]
+        dictionary.forEachUnigram(lang: AkkharaDictionary.langKhmer) { word, other, count in
+            unigrams[word] = count
+            for variant in other.split(separator: ",") {
+                let roman = variant.trimmingCharacters(in: .whitespaces).lowercased()
+                if !roman.isEmpty { entries.append((roman, word)) }
+            }
+        }
+        let generated = try String(contentsOf: root.appendingPathComponent("AkkharaKeyboardExtension/RomanSpellings.tsv"), encoding: .utf8)
+            .split(separator: "\n").compactMap { line -> (roman: String, word: String, probability: Double)? in
+                let fields = line.split(separator: "\t")
+                return fields.count == 3 ? Double(fields[2]).map { (String(fields[0]), String(fields[1]), $0) } : nil
+            }
+        let ranker = RomanRanker(entries: entries, generated: generated, counts: unigrams)
+        func read(_ text: String, after left: [String]) -> String? {
+            RomanRanker.readRun(text.split(separator: " ").map { ranker.spellings(of: String($0)) }) { words, run in
+                let context = ["<s>", "<s>"] + left + run
+                return ranker.probabilities(of: words, prevOne: context[context.count - 2], prevTwo: context[context.count - 1],
+                                            counts: { dictionary.counts(for: $0, gram: $1, lang: AkkharaDictionary.langKhmer) },
+                                            fit: { model.probabilities(of: $0, after: left + run) ?? [:] })
+            }?.joined(separator: " ")
+        }
+        XCTAssertEqual(read("neak tov", after: ["ខ្ញុំ"]), "អ្នក ទៅ")
+        XCTAssertEqual(read("neak na tov psar", after: []), "អ្នក ណា ទៅ ផ្សារ")
+        XCTAssertEqual(read("neak chong tov na", after: []), "អ្នក ចង់ ទៅ ណា")
+        for count in 2...6 {
+            let text = "neak chong tov na neak na".split(separator: " ").prefix(count).joined(separator: " ")
+            let start = DispatchTime.now().uptimeNanoseconds
+            _ = read(text, after: ["ខ្ញុំ", "ថា"])
+            print("RomanNeuralSpeed " + String(format: "run of %d: %.1f ms", count, Double(DispatchTime.now().uptimeNanoseconds - start) / 1e6))
+        }
+    }
 }

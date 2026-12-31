@@ -496,16 +496,40 @@ final class AutocorrectionUITests: XCTestCase {
         XCTAssertEqual(text, "ទៅសាលា")
     }
 
+    /// neak (អ្នក / នាក់) stays in Latin after Khmer; with tov typed the bar
+    /// offers both as one, and a pick teaches each word, not the phrase.
+    func testLeftoverRomanWordsAreOfferedTogether() {
+        forgetLearnedWords()
+        openKeyboard()
+        for (typed, left, phrase, full) in [("knhom neak tov", "ខ្ញុំneak tov", "អ្នកទៅ", "ខ្ញុំអ្នកទៅ"),
+                                            ("kum pruoy na", "kum pruoy na", "កុំព្រួយណា", "កុំព្រួយណា")] {
+            clear()
+            type(typed)
+            XCTAssertEqual(text.lowercased(), left)
+            let pick = app.buttons[phrase].firstMatch
+            XCTAssertTrue(pick.waitForExistence(timeout: 10), "no \(phrase) in the bar: \(barLabels())")
+            attachScreen()
+            pick.tap()
+            XCTAssertEqual(text, full)
+            attachScreen()
+        }
+        clear()
+        type("tov")
+        XCTAssertTrue(app.buttons["ទៅ"].firstMatch.waitForExistence(timeout: 5), "bar: \(barLabels())")
+        XCTAssertFalse(app.buttons["អ្នកទៅ"].exists, "the phrase was learned for tov: \(barLabels())")
+        clear()
+    }
+
     /// "na" spells ណា and នរណា: the sentence decides which one the bar leads with.
     func testNaFollowsTheSentence() {
         openKeyboard()
         for (before, expected, other) in [("kmean ", "នរណា", "ណា"), ("pel ", "ណា", "នរណា")] {
             clear()
             type(before + "na")
-            // «na» shows once "na" itself is looked up; until then the bar
-            // holds next-word guesses, which can include the same words.
-            let typed = app.buttons.matching(NSPredicate(format: "label CONTAINS 'na'")).matching(NSPredicate(format: "label BEGINSWITH '«'")).firstMatch
-            XCTAssertTrue(typed.waitForExistence(timeout: 10), "no «na» after \(before)")
+            // The typed word (quoted when Space would convert it) shows once "na" itself is
+            // looked up; until then the bar holds next-word guesses, which can include the same words.
+            let typed = app.buttons.matching(NSPredicate(format: "label == 'na' OR label == '«na»'")).firstMatch
+            XCTAssertTrue(typed.waitForExistence(timeout: 10), "no na after \(before)")
             let lead = app.buttons[expected].firstMatch, rival = app.buttons[other].firstMatch
             XCTAssertTrue(lead.waitForExistence(timeout: 5), "no \(expected) after \(before)")
             let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

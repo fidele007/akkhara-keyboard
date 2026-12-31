@@ -334,6 +334,32 @@ enum TypingRules {
     /// Sentence-start token in the n-gram tables.
     static let sentenceStart = "<s>"
 
+    /// The roman words Space left in Latin at the end of `sentence` (the text
+    /// before the cursor, cut to its sentence), the one being typed included:
+    /// two to six of them, back to the Khmer or the sentence start before
+    /// them, and nothing but letters and spaces. `span` is their text as typed.
+    /// ponytail: six is as far as compare_pairs.py measured; a longer run gets nothing.
+    static func romanRun(in sentence: String) -> (span: String, words: [String])? {
+        let isGap = { (c: Character) in c.isWhitespace || c == "\u{200B}" }
+        let tail = String(sentence.reversed().prefix { character in
+            !character.unicodeScalars.contains { (0x1780...0x17FF).contains($0.value) }
+        }.reversed())
+        let span = String(tail.drop(while: isGap))
+        let words = span.split(whereSeparator: isGap).map(String.init)
+        guard (2...6).contains(words.count), let last = span.last, !isGap(last),
+              words.allSatisfy({ word in
+                  word.first != "'" && word.first != "’"
+                      && word.allSatisfy { ($0.isASCII && $0.isLetter) || $0 == "'" || $0 == "’" }
+              }) else { return nil }
+        return (span, words)
+    }
+
+    /// Whether the neighbours `one` `two` read as a Latin language: it has
+    /// seen them together, or both are very common in it. `count(key, gram)`.
+    static func readsLatin(_ one: String, _ two: String, count: (String, Int32) -> Int) -> Bool {
+        count("\(one) \(two)", 2) > 0 || min(count(one, 1), count(two, 1)) >= commonEnglishCount
+    }
+
     /// The word typed twice running, as (the doubled text, the word with ៗ):
     /// `word` is the one being composed and `previous` the word before it,
     /// joined or spaced. Khmer writes a repeat as ក្រុមៗ.

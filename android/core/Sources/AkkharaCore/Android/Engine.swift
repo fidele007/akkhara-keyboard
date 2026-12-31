@@ -637,6 +637,16 @@ enum Engine {
         let areNextWords = request.areNextWords ?? false
         let learns = request.learns ?? false
         let corrector = AkkharaCorrector.shared
+        // Roman words Space left in Latin, as the Khmer they spell together
+        // (KeyboardViewController.commit(run:before:)).
+        if !areNextWords, request.after?.first.map(TypingEngine.isBoundary) ?? true,
+           let run = typing.romanRun(before: before), suggestion == run.khmer {
+            logCorrection(.picked, typed: run.span, correction: suggestion, before: before, request)
+            typing.learnPick(of: run, learnsWords: learns)
+            return ["replacing": run.span.unicodeScalars.count, "insertion": suggestion, "picked": learns ? run.words : [],
+                    "next": ["prevOne": run.words[run.words.count - 2], "prevTwo": run.words[run.words.count - 1],
+                             "sentence": run.sentence + suggestion]]
+        }
         let ctx = typing.composingContext(before: before)
         // Undo an as-you-type fix, and never make it again.
         if let restore = settledRestore(before: before, request), suggestion == restore.typed {

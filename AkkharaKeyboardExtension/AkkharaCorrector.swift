@@ -392,6 +392,7 @@ final class AkkharaCorrector {
             touchModel = TouchModel()
             UserDefaults.standard.removeObject(forKey: Self.touchModelKey)
             UserDefaults.standard.removeObject(forKey: Self.customPicksKey)
+            UserDefaults.standard.removeObject(forKey: Self.confirmedPicksKey)
             keptOnce = []
             saveKeptOnce()
             pickedOnce = [:]
@@ -457,6 +458,11 @@ final class AkkharaCorrector {
         saveCorrections(corrections)
         saveSpellings(spellings)
         customPicks = customPicks.filter { Set($0.value.keys).isDisjoint(with: gone) }
+        if let picks = UserDefaults.standard.dictionary(forKey: Self.confirmedPicksKey) as? [String: Int] {
+            // Keyed "roman|word".
+            UserDefaults.standard.set(picks.filter { pick in !gone.contains { pick.key.hasSuffix("|" + $0) } },
+                                      forKey: Self.confirmedPicksKey)
+        }
         keptOnce.subtract(removals.map { $0.lowercased() })
         saveKeptOnce()
         pickedOnce = pickedOnce.filter { !gone.contains($0.key) && !gone.contains($0.value) }
@@ -1418,6 +1424,63 @@ final class AkkharaCorrector {
             return candidate
         }
         return RomanRanker.isSafeAutoCommit(ranked) ? candidate : nil
+    }
+
+    /// romanRun's probabilities after the text `left`, by the run's words
+    /// before and the words judged: a run grows a word at a time, so each
+    /// keystroke asks the model only about the last. Guarded by `runFitsLock`.
+    private var runFits: (left: [String], fits: [[String]: [String: Double]]) = ([], [:])
+    private let runFitsLock = NSLock()
+
+    /// The Khmer that the roman words `romans`, left in Latin after the text
+    /// `sentence`, spell together, a word each; nil unless one reading clearly
+    /// leads (RomanRanker.readRun), or when they read as an enabled Latin
+    /// language.
+    /// ponytail: ranks without the user's own n-grams (PersonalNgrams.adapted);
+    /// add them if runs keep missing words this user favours.
+    func romanRun(_ romans: [String], after sentence: String) -> [String]? {
+        stateLock.lock()
+        let trees = treeSet
+        stateLock.unlock()
+        guard let trees, let dictionary else { return nil }
+        var options: [[String: Double]] = []
+        for roman in romans.map(Self.romanKey) {
+            if let custom = trees.customRoman[roman] {
+                options.append([TypingRules.customOverride(for: roman, picks: customPicks) ?? custom: 1])
+                continue
+            }
+            keptLock.lock()
+            let learned = learnedSpellings[roman].map { Array($0.keys) } ?? []
+            keptLock.unlock()
+            let spellings = trees.romanRanker.spellings(of: roman, learned: learned)
+            // Not a whole spelling (yet): done before the model is asked.
+            guard !spellings.isEmpty else { return nil }
+            options.append(spellings)
+        }
+        let latin = romans.map(TypingRules.latinWordKey), pairs = Array(zip(latin, latin.dropFirst()))
+        for language in SharedStore.latinLanguages {
+            // Not the user's own counts: words Space left in Latin are in them.
+            let counts = [
+                1: dictionary.counts(for: latin, gram: 1, lang: language.dbLang, includingLearned: false),
+                2: dictionary.counts(for: pairs.map { "\($0) \($1)" }, gram: 2, lang: language.dbLang, includingLearned: false),
+            ]
+            if pairs.contains(where: { TypingRules.readsLatin($0, $1, count: { counts[Int($1)]?[$0] ?? 0 }) }) { return nil }
+        }
+        let left = khmerModelTokens(in: sentence, segmenter: trees.segmenter)
+        runFitsLock.lock(); defer { runFitsLock.unlock() }
+        if runFits.left != left || runFits.fits.count > 200 { runFits = (left, [:]) }
+        return RomanRanker.readRun(options) { words, run in
+            if SearchCancellation.isCancelled { return nil }
+            let key = run + ["|"] + words.sorted()
+            if let known = runFits.fits[key] { return known }
+            let context = [RomanRanker.sentenceStart, RomanRanker.sentenceStart] + left + run
+            let fit = trees.romanRanker.probabilities(
+                of: words, prevOne: context[context.count - 2], prevTwo: context[context.count - 1],
+                counts: { dictionary.counts(for: $0, gram: $1, lang: AkkharaDictionary.langKhmer) },
+                fit: NeuralLM.khmer.map { model in { model.probabilities(of: $0, after: left + run) ?? [:] } })
+            runFits.fits[key] = fit
+            return fit
+        }
     }
 
     private static let confirmedPicksKey = "confirmedRomanPicks"

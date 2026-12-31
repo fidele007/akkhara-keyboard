@@ -23,7 +23,7 @@ enum SharedStore {
         var latinLanguages = ["en"]
         var autoCorrection = true
         var wordLearning = true
-        var romanCorrection = false
+        var romanCorrection = true
         var khmerRepeat = true
         var layout = KhmerLayout.default.name
         var latinLayout = LatinLayout.qwerty.rawValue

@@ -65,7 +65,7 @@ object Settings {
     const val NINTYPE_TOUCHES = "nintypeTouches"
 
     val defaults = mapOf(
-        AUTO_CORRECTION to true, WORD_LEARNING to true, ROMAN_CORRECTION to false, KHMER_REPEAT to true,
+        AUTO_CORRECTION to true, WORD_LEARNING to true, ROMAN_CORRECTION to true, KHMER_REPEAT to true,
         AUTO_CAPS to true, SUBSCRIPT_FLICKS to true, PERIOD_SHORTCUT to true, KHAN_SHORTCUT to true,
         SMART_PUNCTUATION to true, SWIPE to false, COLOURFUL_TRAIL to false, SWIPE_AUTOSPACE to true, DRAG_DELETE_BY_WORD to false, CLIPBOARD to false, HOLD_DOTS to true, DICTATION to true,
         SYSTEM_SPELLING to false, CONTACT_NAMES to false, DONATE_DICTATIONS to false, DICTATION_TYPO_CORRECTION to false, EXPERIMENTAL_DICTATION_SUGGESTIONS to false,

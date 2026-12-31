@@ -30,6 +30,17 @@ final class RomanRankerTests: XCTestCase {
         XCTAssertTrue(RomanRanker.isSafeAutoCommit(ranked))
     }
 
+    /// A run is read as a whole: the word after settles the one before.
+    func testARunIsReadTogetherAndOnlyWhenOneReadingLeads() {
+        let options = [["អ្នក": 1.0, "នាក់": 1.0], ["ទៅ": 1.0]]
+        let after = ["អ្នក": 0.9, "នាក់": 0.1]
+        XCTAssertEqual(RomanRanker.readRun(options) { words, run in
+            Dictionary(uniqueKeysWithValues: words.map { ($0, run.last.flatMap { after[$0] } ?? 0.5) })
+        }, ["អ្នក", "ទៅ"])
+        XCTAssertNil(RomanRanker.readRun(options) { words, _ in Dictionary(uniqueKeysWithValues: words.map { ($0, 0.5) }) })
+        XCTAssertNil(RomanRanker.readRun(options) { _, _ in nil })
+    }
+
     /// Regression: "nov" → នៅ is one edit from "tov" and commoner than ទៅ;
     /// that typo guess must not stop space from committing ទៅ.
     func testCommonerFuzzyNeighbourDoesNotBlockAutoCommit() {

@@ -115,6 +115,26 @@ final class TypingRulesTests: XCTestCase {
         XCTAssertFalse(keeps("ban", after: ["lift", "the"], enabled: []))
     }
 
+    func testRomanRunIsTheLeftoverWordsAfterTheKhmer() {
+        func run(_ text: String) -> [String]? { TypingRules.romanRun(in: text)?.words }
+        XCTAssertEqual(run("Tov tais"), ["Tov", "tais"])
+        XCTAssertEqual(run("ខ្ញុំneak tov"), ["neak", "tov"])
+        XCTAssertEqual(run("ខ្ញុំ neak\u{200B}k'nhom tov"), ["neak", "k'nhom", "tov"])
+        XCTAssertEqual(TypingRules.romanRun(in: "ខ្ញុំ Neak  tov")?.span, "Neak  tov")
+        XCTAssertEqual(run("a b c d e f")?.count, 6)
+        for text in ["", "tov", "ខ្ញុំtov", "neak tov ", "neak, tov", "12 neak tov", "neak tov2", "neak 🙂 tov", "été neak tov", "a b c d e f g"] {
+            XCTAssertNil(run(text), text)
+        }
+    }
+
+    func testNeighboursReadAsLatin() {
+        let counts = ["the ban": 3, "you": 5000, "do": 9000, "tov": 10]
+        let reads = { TypingRules.readsLatin($0, $1, count: { key, _ in counts[key] ?? 0 }) }
+        XCTAssertTrue(reads("the", "ban"))
+        XCTAssertTrue(reads("you", "do"))
+        XCTAssertFalse(reads("you", "tov"))
+    }
+
     func testShippedCountsPreserveEnglishBanButAllowKhmerContext() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let dictionary = try XCTUnwrap(AkkharaDictionary(path: root.appendingPathComponent(

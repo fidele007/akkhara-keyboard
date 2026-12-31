@@ -65,6 +65,7 @@ class SuggestionBar(
 
     /** The Khmer font chosen in the app; null for the system's. */
     var khmerTypeface: Typeface? = null
+        set(value) { field = value; layoutSlots() }
     var expanded = false
         set(value) { field = value; invalidate() }
     private val chevron = context.getDrawable(R.drawable.ic_expand_more)!!.mutate()
@@ -74,12 +75,15 @@ class SuggestionBar(
     var canTeach = false
         private set
     private val teachWidth get() = if (canTeach && !showsPaste && message == null) 44 * density else 0f
-    private val slotWidth get() = (width - moreWidth - teachWidth) / SLOTS
+    /** Where each slot begins, and the last one's end. */
+    private var edges = listOf(0f)
+    private val padding = 20 * density
     private val plus = context.getDrawable(R.drawable.ic_add)!!.mutate()
     private var pressedTeach = false
     /** A line standing in for the candidates (iOS: showMessage); a tap on it calls [onMessageTap]. */
     private var message: String? = null
     private var onMessageTap: (() -> Unit)? = null
+    private var all: List<String> = emptyList()
     private var words: List<String> = emptyList()
     private var extras: List<String> = emptyList()
     val extraWords: List<String> get() = extras
@@ -96,7 +100,7 @@ class SuggestionBar(
     private var pressedPaste = false
     internal val showsPaste: Boolean get() = pasteLabel != null && atLineStart
     /** A fresh copy takes the first free slot, right after the suggestions, while one is free, so it never displaces a suggestion. */
-    internal val showsInlinePaste: Boolean get() = pasteLabel != null && !atLineStart && pasteInline && words.size < SLOTS && !canTeach
+    internal val showsInlinePaste: Boolean get() = pasteLabel != null && !atLineStart && pasteInline && all.size < SLOTS && !canTeach
 
     fun setPasteOffer(label: String?, before: String, kind: PasteKind = PasteKind.TEXT,
                      preview: String? = null, inline: Boolean = false, onPaste: () -> Unit) {
@@ -106,6 +110,7 @@ class SuggestionBar(
         pasteKind = kind
         atLineStart = before.isEmpty() || before.lastOrNull() in listOf('\n', '\r')
         this.onPaste = onPaste
+        layoutSlots()
         updatePasteAccessibility()
         invalidate()
     }
@@ -147,7 +152,8 @@ class SuggestionBar(
     fun showMessage(text: String, onTap: () -> Unit) {
         message = text
         onMessageTap = onTap
-        words = emptyList(); extras = emptyList(); canTeach = false
+        all = emptyList(); canTeach = false
+        layoutSlots()
         if (expanded) onExpand()
         invalidate()
     }
@@ -155,13 +161,42 @@ class SuggestionBar(
     fun set(words: List<String>, quote: String? = null, highlight: String? = null, canTeach: Boolean = false) {
         message = null
         this.canTeach = canTeach
-        this.words = words.take(SLOTS)
-        this.extras = words.drop(SLOTS)
+        all = words
         this.quote = quote
         this.highlight = highlight
+        layoutSlots()
         if (expanded) onExpand()   // new candidates close the panel of the old ones
         updatePasteAccessibility()
         invalidate()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = layoutSlots()
+
+    /** Khmer in the chosen font; the word space applies in bold. */
+    private fun face(word: String): Typeface {
+        val face = khmerTypeface?.takeIf { word.any { it in '\u1780'..'\u17FF' } } ?: Typeface.DEFAULT
+        return if (word == highlight) Typeface.create(face, Typeface.BOLD) else face
+    }
+
+    private fun shown(word: String) = if (word == quote) "“$word”" else word
+
+    /** Three words at their own size, or two when three don't fit: the third then waits behind the chevron. */
+    private fun layoutSlots() {
+        words = all.take(SLOTS)
+        extras = all.drop(SLOTS)
+        if (width == 0) return
+        fun room() = width - moreWidth - teachWidth
+        var natural = words.map { paint.typeface = face(it); paint.measureText(shown(it)) + padding }
+        var slots = SLOTS
+        if (words.size == SLOTS && natural.sum() > room()) {
+            slots = SLOTS - 1
+            words = all.take(slots)
+            extras = all.drop(slots)
+            natural = natural.take(slots)
+        }
+        // A free slot gives up its room, unless the paste chip sits in it.
+        val free = if (showsInlinePaste) room() / SLOTS else 0f
+        edges = slotWidths(natural + List(slots - words.size) { free }, room(), padding).runningFold(0f, Float::plus)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -183,7 +218,6 @@ class SuggestionBar(
             paint.textSize = fullSize
             return
         }
-        val slot = slotWidth
         if (teachWidth > 0) {
             val left = width - moreWidth - teachWidth
             val size = (24 * density).toInt()
@@ -200,7 +234,7 @@ class SuggestionBar(
         // Alone, the chip gets the bar's width like the line-start one; beside suggestions, one slot.
         if (showsInlinePaste) {
             if (words.isEmpty()) drawPasteChip(canvas, 8 * density, width - 8 * density)
-            else drawPasteChip(canvas, words.size * slot + 4 * density, (words.size + 1) * slot - 4 * density)
+            else drawPasteChip(canvas, edges[words.size] + 4 * density, edges[words.size + 1] - 4 * density)
         }
         if (moreWidth > 0) {
             chevron.setTint(colours.plateText)
@@ -215,30 +249,31 @@ class SuggestionBar(
             canvas.drawLine(width - moreWidth, 10 * density, width - moreWidth, height - 10 * density, divider)
         }
         words.forEachIndexed { i, word ->
+            val left = edges[i]
+            val right = edges[i + 1]
             // The correction space applies sits in a pill; a pressed word gets one too.
             val chosen = word == highlight
             if (chosen || i == pressed) {
                 pill.color = if (i == pressed) colours.pressed else colours.special
-                canvas.drawRoundRect(i * slot + 4 * density, 5 * density, (i + 1) * slot - 4 * density,
+                canvas.drawRoundRect(left + 4 * density, 5 * density, right - 4 * density,
                     height - 5 * density, height / 2f, height / 2f, pill)
             }
             paint.color = if (i == pressed) colours.onPressed else if (chosen) colours.onSpecial else colours.plateText
-            val face = if (khmerTypeface != null && word.any { it in '\u1780'..'\u17FF' }) khmerTypeface!! else Typeface.DEFAULT
-            paint.typeface = if (chosen) Typeface.create(face, Typeface.BOLD) else face
-            val shown = if (word == quote) "“$word”" else word
+            paint.typeface = face(word)
+            val shown = shown(word)
             // A word shrinks to fit its slot; one still too long is centred and clipped at the
             // slot's edges, like the iOS bar's.
             val fullSize = paint.textSize
-            paint.textSize = fullSize * (slot - 20 * density).div(paint.measureText(shown)).coerceIn(0.6f, 1f)
+            paint.textSize = fullSize * (right - left - padding).div(paint.measureText(shown)).coerceIn(0.6f, 1f)
             val save = canvas.save()
-            canvas.clipRect(i * slot, 0f, (i + 1) * slot, height.toFloat())
-            canvas.drawText(shown, (i + 0.5f) * slot, height / 2f - (paint.descent() + paint.ascent()) / 2, paint)
+            canvas.clipRect(left, 0f, right, height.toFloat())
+            canvas.drawText(shown, (left + right) / 2, height / 2f - (paint.descent() + paint.ascent()) / 2, paint)
             canvas.restoreToCount(save)
             paint.textSize = fullSize
             // A hairline between words, left out beside the highlighted word's pill, like the iOS bar's.
             if (i > 0 && !chosen && words[i - 1] != highlight) {
                 divider.color = Color.argb(77, Color.red(colours.plateText), Color.green(colours.plateText), Color.blue(colours.plateText))
-                canvas.drawLine(i * slot, 10 * density, i * slot, height - 10 * density, divider)
+                canvas.drawLine(left, 10 * density, left, height - 10 * density, divider)
             }
         }
     }
@@ -332,7 +367,7 @@ class SuggestionBar(
             }
             return true
         }
-        val index = (event.x / slotWidth).toInt()
+        val index = edges.drop(1).count { event.x >= it }
         val inMore = moreWidth > 0 && event.x >= width - moreWidth
         val inTeach = teachWidth > 0 && !inMore && event.x >= width - moreWidth - teachWidth
         when (event.actionMasked) {
@@ -393,6 +428,24 @@ class SuggestionBar(
 
     companion object {
         const val SLOTS = 3
+
+        /**
+         * Equal slots, except that a word too long for one takes the room the others can spare.
+         * When all are too long together, the text (all but [padding]) shrinks alike. iOS: SuggestionBarView.slotWidths.
+         */
+        fun slotWidths(natural: List<Float>, room: Float, padding: Float): List<Float> {
+            if (natural.sum() > room) {
+                val scale = (room - padding * natural.size) / (natural.sum() - padding * natural.size)
+                return natural.map { padding + (it - padding) * scale }
+            }
+            var share = room / natural.size
+            while (true) {
+                val (long, short) = natural.partition { it > share }
+                val next = if (short.isEmpty()) share else (room - long.sum()) / short.size
+                if (next >= share) return natural.map { maxOf(it, share) }
+                share = next
+            }
+        }
         /** How far (dp) a finger slides up on a word to list the rest. */
         private const val SLIDE_UP = 24
         private val PREVIEW_SPACES = Regex("\\s+")

@@ -166,6 +166,7 @@ final class SuggestionBarView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        sizeSlots()
         scrollView.layoutIfNeeded()   // size the stack before measuring it
         let overflows = displayedSuggestions != nil && (pasteOffer == nil || pasteInline)
             && stack.frame.width > scrollView.bounds.width + 1
@@ -178,6 +179,34 @@ final class SuggestionBarView: UIView {
         }
         let inset: CGFloat = moreButton.isHidden ? 0 : -Self.moreWidth
         if scrollTrailing.constant != inset { scrollTrailing.constant = inset }
+    }
+
+    /// The widths of up to three spread candidates, with what each word needs.
+    private var slots: [(width: NSLayoutConstraint, natural: CGFloat)] = []
+
+    private func sizeSlots() {
+        guard !slots.isEmpty else { return }
+        var room = scrollView.bounds.width
+        if pasteOffer != nil, !displayedTeach { room *= CGFloat(slots.count) / 3 }   // the chip keeps its third
+        if displayedTeach { room -= Self.teachWidth }
+        for (slot, width) in zip(slots, Self.slotWidths(slots.map(\.natural), in: room)) where slot.width.constant != width {
+            slot.width.constant = width
+        }
+    }
+
+    /// Equal slots, except that a word too long for one takes the room the others can spare.
+    /// When they are too long together, each keeps its own width and the bar scrolls.
+    static func slotWidths(_ natural: [CGFloat], in room: CGFloat) -> [CGFloat] {
+        guard natural.reduce(0, +) <= room else { return natural }
+        var share = room / CGFloat(natural.count)
+        while true {
+            let long = natural.filter { $0 > share }
+            guard !long.isEmpty, long.count < natural.count else { break }
+            let next = (room - long.reduce(0, +)) / CGFloat(natural.count - long.count)
+            guard next < share else { break }
+            share = next
+        }
+        return natural.map { max($0, share) }
     }
 
     override func willMove(toSuperview newSuperview: UIView?) {
@@ -256,15 +285,13 @@ final class SuggestionBarView: UIView {
             (button as? CandidateButton)?.showsDivider = index > 0
                 && suggestion != highlighted && suggestions[index - 1] != highlighted
             stack.addArrangedSubview(button)
-            // Up to three spread across the bar; more pack at their own
+            // Up to three spread across the bar (sizeSlots); more pack at their own
             // width, like the iOS pinyin keyboard's.
             if suggestions.count <= 3 {
-                let slots = inlineChip == nil ? suggestions.count : 3
-                let spread = button.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor,
-                                                           multiplier: 1 / CGFloat(slots),
-                                                           constant: canTeach ? -Self.teachWidth / CGFloat(slots) : 0)
-                spread.priority = .defaultHigh
-                spread.isActive = true
+                let slot = button.widthAnchor.constraint(equalToConstant: button.intrinsicContentSize.width)
+                slot.priority = .init(999)
+                slot.isActive = true
+                slots.append((slot, button.intrinsicContentSize.width))
             }
         }
         if let inlineChip {
@@ -301,6 +328,7 @@ final class SuggestionBarView: UIView {
 
     private func clearStack() {
         collapseMore()
+        slots = []
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         scrollView.setContentOffset(.zero, animated: false)
         setNeedsLayout()   // re-check whether the chevron is needed

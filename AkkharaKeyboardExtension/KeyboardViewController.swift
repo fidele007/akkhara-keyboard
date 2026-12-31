@@ -2341,6 +2341,10 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
             updateSuggestions()
             return
         }
+        if !suggestionsAreNextWords, cursorWordTail().isEmpty, let run = engine.romanRun(before: context),
+           suggestion == run.khmer {
+            return commit(run: run, before: context)
+        }
         // Undo an as-you-type fix, and never make it again.
         if let restore = settledRestore(), suggestion == restore.typed {
             if let fix = settledRevert {
@@ -2569,6 +2573,25 @@ extension KeyboardViewController: SuggestionBarViewDelegate {
         page = .normal
         reloadGrid()
         updateShift()
+    }
+
+    /// Replace the roman words Space left in Latin with the Khmer they spell together.
+    private func commit(run: TypingEngine.RomanRun, before: String) {
+        logCorrection(.picked, typed: run.span, correction: run.khmer, before: before)
+        engine.learnPick(of: run, learnsWords: learnsFromTyping)
+        if learnsFromTyping { pickedInRun += run.words }
+        revertOffer = nil
+        swipedWord = nil
+        swipeRetry = nil
+        loggedSwipe = nil
+        replaceBeforeCursor(scalarCount: run.span.unicodeScalars.count, with: run.khmer)
+        endsInPickSpace = false
+        updateShift()
+        scheduleSuggestions { [weak self] _, _ in
+            guard let self else { return ([], true, nil) }
+            return (self.suggestionProvider.nextWords(prevOne: run.words[run.words.count - 2], prevTwo: run.words[run.words.count - 1],
+                                                      sentence: run.sentence + run.khmer), true, nil)
+        }
     }
 
     /// `replacing` overrides the text replaced, which is otherwise the

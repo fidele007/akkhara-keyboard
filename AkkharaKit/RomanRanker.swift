@@ -175,27 +175,13 @@ struct RomanRanker {
         guard !channels.isEmpty else { return [] }
 
         let candidates = Array(channels.keys)
-        let trigrams = ngramCounts(candidates.map { "\(prevOne) \(prevTwo) \($0)" }, 3)
-        let bigrams = ngramCounts(candidates.map { "\(prevTwo) \($0)" } + ["\(prevOne) \(prevTwo)"], 2)
-        let triContext = bigrams["\(prevOne) \(prevTwo)"] ?? 0
-        let biContext = ngramCounts([prevTwo], 1)[prevTwo] ?? 0
-        let fitted = fit?(candidates)
+        let probabilities = probabilities(of: candidates, prevOne: prevOne, prevTwo: prevTwo,
+                                          counts: ngramCounts, fit: fit)
 
         var ranked: [Candidate] = []
         for word in candidates {
-            let probability: Double
-            if let tri = trigrams["\(prevOne) \(prevTwo) \(word)"], tri > 0, triContext > 0 {
-                probability = Double(tri) / Double(triContext)
-            } else if let bi = bigrams["\(prevTwo) \(word)"], bi > 0, biContext > 0 {
-                probability = Self.backoff * Double(bi) / Double(biContext)
-            } else {
-                probability = Self.backoff * Self.backoff * Double(counts[word] ?? 0) / total
-            }
-            let mixed = fitted.map {
-                Self.neuralWeight * ($0[word] ?? 0) + (1 - Self.neuralWeight) * probability
-            } ?? probability
             let channel = channels[word]!
-            ranked.append(Candidate(word: word, score: channel.weight * mixed,
+            ranked.append(Candidate(word: word, score: channel.weight * probabilities[word]!,
                                     match: channel.match))
         }
         ranked.sort {
@@ -205,6 +191,79 @@ struct RomanRanker {
             return $0.word < $1.word
         }
         return Self.limited(ranked, to: limit)
+    }
+
+    /// P(word | context) of each of `candidates`: the stupid-backoff estimate
+    /// after `prevOne` `prevTwo`, mixed with the neural `fit` when given.
+    func probabilities(of candidates: [String], prevOne: String, prevTwo: String,
+                       counts ngramCounts: (_ keys: [String], _ gram: Int32) -> [String: Int],
+                       fit: (([String]) -> [String: Double])?) -> [String: Double] {
+        let trigrams = ngramCounts(candidates.map { "\(prevOne) \(prevTwo) \($0)" }, 3)
+        let bigrams = ngramCounts(candidates.map { "\(prevTwo) \($0)" } + ["\(prevOne) \(prevTwo)"], 2)
+        let triContext = bigrams["\(prevOne) \(prevTwo)"] ?? 0
+        let biContext = ngramCounts([prevTwo], 1)[prevTwo] ?? 0
+        let fitted = fit?(candidates)
+
+        var out: [String: Double] = [:]
+        for word in candidates {
+            let probability: Double
+            if let tri = trigrams["\(prevOne) \(prevTwo) \(word)"], tri > 0, triContext > 0 {
+                probability = Double(tri) / Double(triContext)
+            } else if let bi = bigrams["\(prevTwo) \(word)"], bi > 0, biContext > 0 {
+                probability = Self.backoff * Double(bi) / Double(biContext)
+            } else {
+                probability = Self.backoff * Self.backoff * Double(counts[word] ?? 0) / total
+            }
+            out[word] = fitted.map {
+                Self.neuralWeight * ($0[word] ?? 0) + (1 - Self.neuralWeight) * probability
+            } ?? probability
+        }
+        return out
+    }
+
+    // MARK: - Runs of roman words
+
+    /// The least share of all its readings' score the best one needs to be
+    /// offered for a run of roman words Space left in Latin. On Tatoeba and
+    /// speech transcripts 86-95% of those offered are right, at any length of 2-6
+    /// (comparison/compare_pairs.py, `Typist.run` the twin of `readRun`).
+    static let runShare = 0.7
+    /// Readings of the run so far kept per word.
+    static let runBeam = 8
+
+    /// The words `roman` spells as it stands, no typo or completion, with
+    /// their channel weights. `learned` as in `rank`.
+    func spellings(of roman: String, learned: [String] = []) -> [String: Double] {
+        var out: [String: Double] = [:]
+        for spelling in generatedToWords[roman] ?? [] {
+            out[spelling.word] = Self.generatedWeight * spelling.probability
+        }
+        for word in words(spelledBy: roman) {
+            out[word] = suggestionOnly[roman]?.contains(word) == true ? Self.aliasWeight : 1
+        }
+        for word in learned { out[word] = 1 }
+        return out
+    }
+
+    /// The likeliest reading of a run of roman words, each given its
+    /// `spellings`, when it takes `runShare` of them all. `probabilities`
+    /// gives P(word | the sentence, then the run's words `after`), or nil to
+    /// give up.
+    static func readRun(_ options: [[String: Double]],
+                        probabilities: (_ words: [String], _ after: [String]) -> [String: Double]?) -> [String]? {
+        var beam: [(words: [String], score: Double)] = [([], 1)]
+        for spellings in options {
+            var next: [(words: [String], score: Double)] = []
+            for (words, score) in beam {
+                guard let fit = probabilities(Array(spellings.keys), words) else { return nil }
+                for (word, weight) in spellings { next.append((words + [word], score * weight * (fit[word] ?? 0))) }
+            }
+            next.sort { $0.score != $1.score ? $0.score > $1.score : $0.words.lexicographicallyPrecedes($1.words) }
+            beam = Array(next.prefix(runBeam))
+        }
+        let total = beam.reduce(0) { $0 + $1.score }
+        guard let best = beam.first, total > 0, best.score >= runShare * total else { return nil }
+        return best.words
     }
 
     /// The first `limit` of a full ranking (all of it for nil), as `rank`

@@ -17,8 +17,7 @@ class BrandNamesEmulatorTest {
         val ready = CountDownLatch(1)
         inst.runOnMainSync { Engine.start(inst.targetContext) { ready.countDown() } }
         assertTrue("engine starts", ready.await(120, TimeUnit.SECONDS))
-        // Roman → Khmer is off by default on Android.
-        inst.runOnMainSync { Engine.configure(Settings.json(inst.targetContext).put("romanCorrection", true)) }
+        inst.runOnMainSync { Engine.configure(Settings.json(inst.targetContext)) }
         fun suggest(word: String, before: String = "ខ្ញុំទៅ"): JSONObject {
             var reply = JSONObject()
             inst.runOnMainSync {

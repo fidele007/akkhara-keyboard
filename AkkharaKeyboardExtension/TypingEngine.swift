@@ -112,7 +112,64 @@ final class TypingEngine {
             suggestions = [prevTwo + "ៗ", prevTwo] + suggestions.filter { $0 != prevTwo }
         }
         if isCancelled() { return (suggestions, false, nil) }
+        if !midWord, let run = romanRun(before: before) {
+            suggestions = [run.khmer] + suggestions.filter { $0 != run.khmer }
+        }
+        stage("roman run (cumulative)")
         return (suggestions, false, found.map { ($0.word, $0.correction, before) })
+    }
+
+    // MARK: - Runs of roman words
+
+    /// Roman words Space left in Latin (tov tais), read together as Khmer.
+    struct RomanRun {
+        /// Their text as typed, which a pick replaces.
+        let span: String
+        let romans: [String]
+        let words: [String]
+        /// The sentence before them.
+        let sentence: String
+        var khmer: String { words.joined() }
+    }
+
+    private let runLock = NSLock()
+    /// The last text looked at and its run: a pick asks again for the one the bar shows.
+    private var lastRun: (before: String, run: RomanRun?)?
+
+    /// The run of roman words ending `before`, when it clearly spells Khmer
+    /// (AkkharaCorrector.romanRun): a suggestion only, never what Space does.
+    func romanRun(before: String) -> RomanRun? {
+        // The kept words last: hasLearnedWord asks a system service, so only for a run found.
+        guard SharedStore.romanCorrectionEnabled, let run = foundRun(before: before),
+              !run.romans.contains(where: { AkkharaCorrector.shared.isKept($0) || UITextChecker.hasLearnedWord($0) })
+        else { return nil }
+        return run
+    }
+
+    private func foundRun(before: String) -> RomanRun? {
+        let sentence = Self.currentSentence(in: before)
+        guard let (span, romans) = TypingRules.romanRun(in: sentence) else { return nil }
+        runLock.lock(); defer { runLock.unlock() }
+        if let lastRun, lastRun.before == before { return lastRun.run }
+        let head = Self.dropping(span, from: sentence)
+        let run = AkkharaCorrector.shared.romanRun(romans, after: head)
+            .map { RomanRun(span: span, romans: romans, words: $0, sentence: head) }
+        // Cut short by the next keystroke, or the trees aren't built yet: nothing was found out.
+        if SearchCancellation.isCancelled || AkkharaCorrector.shared.segmenter == nil { return nil }
+        lastRun = (before, run)
+        return run
+    }
+
+    /// Learn a picked `run` as if each of its words had been picked in turn;
+    /// `learnsWords` when the field lets the keyboard learn what is typed.
+    func learnPick(of run: RomanRun, learnsWords: Bool) {
+        let ctx = composingContext(before: run.sentence)
+        var (one, two) = ctx.word.isEmpty ? (ctx.prevOne, ctx.prevTwo) : (ctx.prevTwo, ctx.word)
+        for (roman, word) in zip(run.romans, run.words) {
+            AkkharaCorrector.shared.learn(roman: roman, khmer: word)
+            if learnsWords { AkkharaCorrector.shared.learnWord(word, prevOne: one, prevTwo: two) }
+            (one, two) = (two, word)
+        }
     }
 
     /// A Khmer pick replaces the complete roman spelling, including a prefix
