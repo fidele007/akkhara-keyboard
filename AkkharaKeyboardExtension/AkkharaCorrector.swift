@@ -705,10 +705,8 @@ final class AkkharaCorrector {
         }
         let key = typed.lowercased()
         let stored = TypingRules.learnedForm(of: word, for: typed)
+        unkeep(typed)
         keptLock.lock()
-        let unkept = keptWords.removeValue(forKey: key)
-        keptForNow.remove(key)
-        let words = Array(keptWords.values)
         let isNew = learnedCorrections[key] != stored
         learnedCorrections[key] = stored
         let corrections = learnedCorrections
@@ -716,12 +714,23 @@ final class AkkharaCorrector {
         let rejected = rejectedCorrections
         keptLock.unlock()
         if wasRejected { saveRejected(rejected) }
+        if isNew { saveCorrections(corrections) }
+    }
+
+    /// Take back a keep of `typed`: the user picked something else for it.
+    /// Main thread only, without `keptLock`.
+    private func unkeep(_ typed: String) {
+        let key = typed.lowercased()
+        keptLock.lock()
+        let unkept = keptWords.removeValue(forKey: key)
+        keptForNow.remove(key)
+        let words = Array(keptWords.values)
+        keptLock.unlock()
         if keptOnce.remove(key) != nil { saveKeptOnce() }
         if let unkept {
             UITextChecker.unlearnWord(unkept)
             saveKept(words)
         }
-        if isNew { saveCorrections(corrections) }
     }
 
     /// Learn where the user tapped the keys of a word they committed as
@@ -1393,13 +1402,16 @@ final class AkkharaCorrector {
                                isStartSentence: isStartSentence, sentence: sentence, limit: nil)
         guard let candidate = ranked.first?.word else { return nil }
         // A spelling only the user's picks give converts once picked twice,
-        // and never in a Latin sentence when it's a Latin word (valise).
+        // even beside another word picked for it (one stray tais → ទិស
+        // mustn't hold back tais → ផ្ទះ), and never in a Latin sentence when
+        // it's a Latin word (valise).
         if !trees.romanRanker.words(spelledBy: roman).contains(candidate),
            learnedPicks(of: candidate, for: roman) > 0 {
             guard learnedPicks(of: candidate, for: roman) >= 2 else { return nil }
             if !khmerContext, SharedStore.latinLanguages.contains(where: { count(of: lower, in: $0) > 0 }) {
                 return nil
             }
+            return candidate
         }
         if ranked.first?.match == .exact,
            (UserDefaults.standard.dictionary(forKey: Self.confirmedPicksKey) as? [String: Int])?["\(roman)|\(candidate)"] ?? 0 >= 2 {
@@ -1463,7 +1475,8 @@ final class AkkharaCorrector {
     /// Remember that the user picked `khmer` for the roman spelling `roman`,
     /// as a pinyin keyboard remembers a pick: from then on it ranks as if
     /// the dictionary spelled it so, and Space converts it only once picked
-    /// twice (isSafeToAutoCommit). Only a pairing no stored spelling gives:
+    /// twice (romanAutoCommit). A spelling they had kept as typed is kept no
+    /// longer. Only a pairing no stored spelling gives:
     /// a known one (reang → រាង) is left to context ranking, which the pick
     /// itself teaches (learnWord). Removed with the word from the app's
     /// learned words. Off when the user disables learning. Main thread only.
@@ -1471,6 +1484,7 @@ final class AkkharaCorrector {
         let lower = Self.romanKey(roman)
         guard SharedStore.wordLearningEnabled,
               !lower.isEmpty, lower.allSatisfy({ $0.isASCII && $0.isLetter }) else { return }
+        unkeep(roman)
         stateLock.lock()
         let trees = treeSet
         stateLock.unlock()
