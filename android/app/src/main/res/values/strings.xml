@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Akkhara Keyboard</string>
+    <string name="ime_name">Akkhara</string>
     <string name="subtype">ខ្មែរ · English</string>
 </resources>
