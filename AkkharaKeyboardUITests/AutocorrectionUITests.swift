@@ -541,4 +541,20 @@ final class AutocorrectionUITests: XCTestCase {
         }
         clear()
     }
+
+    /// A custom mapping of a Latin word (im, to) waits in the bar when no Khmer
+    /// comes before it, and converts after Khmer; one of no Latin word (zkh)
+    /// always converts. Needs the App Group's key_custom_mappings seeded with
+    /// im → អ៊ឹម, to → តូ and zkh → ខ្មែរ.
+    func testACustomMappingYieldsToALatinWordWithoutContext() {
+        forgetLearnedWords()
+        openKeyboard()
+        clear()
+        type("im")
+        XCTAssertTrue(app.buttons["អ៊ឹម"].firstMatch.waitForExistence(timeout: 5), "bar: \(barLabels())")
+        attachScreen()
+        assertTyping([("im", "I'm"), ("to", "To"), ("zkh", "ខ្មែរ"),
+                      ("knhom im", "ខ្ញុំអ៊ឹម"), ("knhom to", "ខ្ញុំតូ")])
+        clear()
+    }
 }

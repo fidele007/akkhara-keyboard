@@ -1367,7 +1367,8 @@ final class AkkharaCorrector {
 
     /// The Khmer the composing roman word `word` silently auto-corrects to,
     /// or nil to leave it: a user-defined custom mapping (the user wrote it
-    /// themselves), or RomanRanker's top candidate when it's an exact
+    /// themselves; with no Khmer before it, only when it isn't a Latin word,
+    /// mappingYieldsToLatin), or RomanRanker's top candidate when it's an exact
     /// spelling match that clearly beats every alternative
     /// (RomanRanker.isSafeAutoCommit). Fuzzy, prefix and model suggestions
     /// are never committed silently, and neither is a very common word of an
@@ -1382,10 +1383,12 @@ final class AkkharaCorrector {
         let trees = treeSet
         stateLock.unlock()
         guard let trees, let dictionary else { return nil }
+        let khmerContext = [prevOne, prevTwo].contains { $0.first.map(CorrectionRanker.isKhmer) ?? false }
         if let custom = trees.customRoman[roman] {
+            // Not `ranked` below either: the mapping's word is in it too.
+            if !khmerContext, mappingYieldsToLatin(word) { return nil }
             return TypingRules.customOverride(for: roman, picks: customPicks) ?? custom
         }
-        let khmerContext = [prevOne, prevTwo].contains { $0.first.map(CorrectionRanker.isKhmer) ?? false }
         if !khmerContext {
             let enabled = SharedStore.latinLanguages
             let words = [word, prevOne, prevTwo].map(TypingRules.latinWordKey)
@@ -1424,6 +1427,28 @@ final class AkkharaCorrector {
             return candidate
         }
         return RomanRanker.isSafeAutoCommit(ranked) ? candidate : nil
+    }
+
+    /// Whether `word`, spelled as one of the user's custom mappings, reads as
+    /// Latin when no Khmer comes before it: a very common word of an enabled
+    /// language (to), or one missing its apostrophe or accent (Im → I'm),
+    /// unless the user undid that fix. The mapping is then only offered in
+    /// the bar. False for a word that isn't a custom mapping.
+    func mappingYieldsToLatin(_ word: String) -> Bool {
+        stateLock.lock()
+        let isMapping = treeSet?.customRoman[Self.romanKey(word)] != nil
+        stateLock.unlock()
+        guard isMapping else { return false }
+        return SharedStore.latinLanguages.contains { language in
+            let count = self.count(of: word, in: language)
+            if count >= TypingRules.commonEnglishCount { return true }
+            let twin = LatinRanker.misspelledTwin(
+                of: word,
+                among: latinCorrections(word: word, language: language, prevOne: "<s>", prevTwo: "<s>",
+                                        isStartSentence: false),
+                count: { $0 == word ? count : shippedCount(of: $0, in: language) })
+            return twin.map { !isRejected($0, of: word) } ?? false
+        }
     }
 
     /// romanRun's probabilities after the text `left`, by the run's words
@@ -1575,7 +1600,8 @@ final class AkkharaCorrector {
 
     /// The user typed the Khmer for `roman` themselves because the bar had
     /// none: save it as the newest custom mapping for that spelling, so it's
-    /// offered first and Space converts it from now on.
+    /// offered first and Space converts it from now on (a Latin word only
+    /// after Khmer, mappingYieldsToLatin).
     /// Unlike `learn`, a spelling the dictionary knows is taught too: the user
     /// chose this word. Main thread only.
     func teach(roman: String, khmer: String) {

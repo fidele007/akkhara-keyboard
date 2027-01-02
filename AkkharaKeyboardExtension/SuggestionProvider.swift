@@ -258,6 +258,7 @@ final class SuggestionProvider {
               !corrector.isKept(word),
               !corrector.mayBeRoman(word)
                 || corrector.contextLanguage(prevOne: prevOne, prevTwo: prevTwo, enabled: languages, preferring: lastLanguage) != nil
+                || corrector.mappingYieldsToLatin(word)
         else { return nil }
         // A word the dictionary knows leads its own corrections, so it's
         // left alone, bar its capitalisation (aaron → Aaron). A real word is
